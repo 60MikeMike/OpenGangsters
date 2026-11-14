@@ -52,6 +52,9 @@ The script:
 2. checks the binaries for runtime DLL dependencies;
 3. stages the files and writes `dist\OpenGOC-Setup-<version>.exe`.
 
+The wizard's pictures are `installer/images/*.bmp`, made from `installer/sidepanel.jpg` and `installer/cornerimage.jpg`
+by `python installer/make_wizard_images.py` (needs Pillow). Re-run it after changing either picture.
+
 ## Layout
 
 | Folder | Contents |

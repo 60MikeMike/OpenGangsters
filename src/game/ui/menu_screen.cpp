@@ -1639,6 +1639,15 @@ void MenuScreen::draw(FrameContext& fc) {
     if (ui_font && ms.page != MenuPage::Briefing) {
         ui_font->draw(mfb, ps.X(10), ps.Y(10), "V1.4 OPENGOC", kWhite, ts);
     }
+    // Recode credit in the title page's footer (not in the original; the
+    // user asked for it). Title page only, so the other pages stay as retail.
+    if (ui_font && ms.page == MenuPage::Main) {
+        const int sh = std::max(1, ps.W(1));   // dark shadow: the art is busy here
+        ui_font->draw_centred(mfb, ps.X(320) + sh, ps.Y(468) + sh, "OpenGOC by KeenAsGreen",
+                              Rgba{0, 0, 0, 255}, ts);
+        ui_font->draw_centred(mfb, ps.X(320), ps.Y(468), "OpenGOC by KeenAsGreen",
+                              Rgba{215, 215, 215, 255}, ts);
+    }
     // UX8-06: the Overview deck is a retail-faithful dead-end while the
     // narration drains (0x63BD00 builds Previous/Cancel/Next only when the
     // voice handle stops — re-verified from the export this wave; no widget

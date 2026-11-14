@@ -19,7 +19,10 @@ AppId={{295F826F-E225-4925-B703-69800874825C}
 AppName=OpenGOC
 AppVersion={#AppVersion}
 AppVerName=OpenGOC {#AppVersion}
-AppPublisher=OpenGOC
+AppPublisher=KeenAsGreen
+AppCopyright=OpenGOC by KeenAsGreen
+VersionInfoCompany=KeenAsGreen
+VersionInfoDescription=OpenGOC setup
 DefaultDirName={autopf}\OpenGOC
 DefaultGroupName=OpenGOC
 DisableProgramGroupPage=yes
@@ -31,12 +34,22 @@ OutputBaseFilename=OpenGOC-Setup-{#AppVersion}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+; Made from sidepanel.jpg / cornerimage.jpg by make_wizard_images.py; the
+; wizard picks the size closest to the screen's DPI.
+WizardImageFile=images\wizard_100.bmp,images\wizard_125.bmp,images\wizard_150.bmp,images\wizard_175.bmp,images\wizard_200.bmp,images\wizard_225.bmp,images\wizard_250.bmp
+WizardSmallImageFile=images\wizard_small_100.bmp,images\wizard_small_125.bmp,images\wizard_small_150.bmp,images\wizard_small_175.bmp,images\wizard_small_200.bmp,images\wizard_small_225.bmp,images\wizard_small_250.bmp
 UninstallDisplayIcon={app}\OpenGOC.exe
 UninstallDisplayName=OpenGOC
 CloseApplications=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Messages]
+; Bottom-left of every wizard page.
+BeveledLabel=By KeenAsGreen
+WelcomeLabel1=Welcome to the OpenGOC Setup Wizard
+WelcomeLabel2=This will install OpenGOC [ver] by KeenAsGreen on your computer.%n%nOpenGOC plays with the files of your own copy of Gangsters: Organised Crime, which must already be installed.%n%nIt is recommended that you close all other applications before continuing.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
