@@ -38,6 +38,15 @@ option(GOC_STATIC_CRT "Link the MSVC C/C++ runtime statically" OFF)
 if(MSVC AND GOC_STATIC_CRT)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
+# Release packaging: drop the build machine's folders from __FILE__ (the
+# assert / error strings libsmacker and SDL compile in), so the shipped
+# binaries carry no local paths. Set before the SDL fetch so SDL gets it too.
+option(GOC_TRIM_PATHS "Strip the source / build folder prefix from __FILE__ (MSVC)" OFF)
+if(MSVC AND GOC_TRIM_PATHS)
+    file(TO_NATIVE_PATH "${CMAKE_SOURCE_DIR}" _goc_src_native)
+    file(TO_NATIVE_PATH "${CMAKE_BINARY_DIR}" _goc_bin_native)
+    add_compile_options("/d1trimfile:${_goc_src_native}" "/d1trimfile:${_goc_bin_native}")
+endif()
 
 # ---- Dependencies ----------------------------------------------------------
 # SDL3 is the platform backend (window/input/audio/2D). Kept behind the

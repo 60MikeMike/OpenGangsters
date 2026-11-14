@@ -38,7 +38,10 @@ WizardStyle=modern
 ; wizard picks the size closest to the screen's DPI.
 WizardImageFile=images\wizard_100.bmp,images\wizard_125.bmp,images\wizard_150.bmp,images\wizard_175.bmp,images\wizard_200.bmp,images\wizard_225.bmp,images\wizard_250.bmp
 WizardSmallImageFile=images\wizard_small_100.bmp,images\wizard_small_125.bmp,images\wizard_small_150.bmp,images\wizard_small_175.bmp,images\wizard_small_200.bmp,images\wizard_small_225.bmp,images\wizard_small_250.bmp
-UninstallDisplayIcon={app}\OpenGOC.exe
+; icon.ico: made from icon.jpg by make_icon.py. The setup's own icon, and
+; the shortcuts' and Apps & features' icon (OpenGOC.exe carries none).
+SetupIconFile=icon.ico
+UninstallDisplayIcon={app}\OpenGOC.ico
 UninstallDisplayName=OpenGOC
 CloseApplications=yes
 
@@ -56,10 +59,11 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "icon.ico"; DestDir: "{app}"; DestName: "OpenGOC.ico"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\OpenGOC"; Filename: "{app}\OpenGOC.exe"; WorkingDir: "{app}"
-Name: "{autodesktop}\OpenGOC"; Filename: "{app}\OpenGOC.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autoprograms}\OpenGOC"; Filename: "{app}\OpenGOC.exe"; WorkingDir: "{app}"; IconFilename: "{app}\OpenGOC.ico"
+Name: "{autodesktop}\OpenGOC"; Filename: "{app}\OpenGOC.exe"; WorkingDir: "{app}"; IconFilename: "{app}\OpenGOC.ico"; Tasks: desktopicon
 
 [Registry]
 ; Remembered so a reinstall or upgrade offers the same game folder.

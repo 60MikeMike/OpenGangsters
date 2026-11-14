@@ -41,7 +41,7 @@ $version = $Matches[1]
 Write-Host "OpenGOC $version"
 
 if ($Clean -and (Test-Path $BuildDir)) { Remove-Item -Recurse -Force $BuildDir }
-& $cmake -S $root -B $BuildDir -A x64 -DGOC_BUILD_TESTS=OFF -DGOC_STATIC_CRT=ON
+& $cmake -S $root -B $BuildDir -A x64 -DGOC_BUILD_TESTS=OFF -DGOC_STATIC_CRT=ON -DGOC_TRIM_PATHS=ON
 if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed' }
 & $cmake --build $BuildDir --config Release --target OpenGOC --parallel
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
@@ -63,6 +63,18 @@ if ($dumpbin) {
 } else {
     Write-Warning 'dumpbin not found; skipped the runtime dependency check.'
 }
+
+# The shipped binaries must not carry this machine's folders (user name):
+# GOC_TRIM_PATHS strips them from __FILE__; check nothing slipped through.
+$leaks = @($root, $BuildDir, $env:USERPROFILE) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\').ToLowerInvariant() }
+foreach ($f in $exe, $sdl) {
+    $text = [System.Text.Encoding]::GetEncoding(28591).GetString([System.IO.File]::ReadAllBytes($f)).ToLowerInvariant()
+    $wide = [System.Text.Encoding]::Unicode.GetString([System.IO.File]::ReadAllBytes($f)).ToLowerInvariant()
+    foreach ($l in $leaks) {
+        if ($text.Contains($l) -or $wide.Contains($l)) { throw "$f contains the local path '$l'" }
+    }
+}
+Write-Host 'Path check: no local folders in the binaries.'
 
 # Stage the file set the setup installs.
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }

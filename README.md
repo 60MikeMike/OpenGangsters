@@ -53,7 +53,8 @@ The script:
 3. stages the files and writes `dist\OpenGOC-Setup-<version>.exe`.
 
 The wizard's pictures are `installer/images/*.bmp`, made from `installer/sidepanel.jpg` and `installer/cornerimage.jpg`
-by `python installer/make_wizard_images.py` (needs Pillow). Re-run it after changing either picture.
+by `python installer/make_wizard_images.py` (needs Pillow). Re-run it after changing either picture. The setup and
+shortcut icon `installer/icon.ico` is made from `installer/icon.jpg` by `python installer/make_icon.py`.
 
 ## Layout
 
