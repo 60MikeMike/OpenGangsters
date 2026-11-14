@@ -1,0 +1,4 @@
+# Save fixtures are byte-exact binaries — never let EOL normalization or
+# diff text-mangling touch them (the bad-magic file has no NUL byte, so
+# git's text heuristic would otherwise consider it text).
+*.gocsave binary

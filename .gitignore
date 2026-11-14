@@ -1,0 +1,25 @@
+# Build trees
+/build/
+/build_*/
+/out/
+/cmake-build-*/
+
+# Setup output (dist/stage is the staged file set)
+/dist/
+
+# Written beside the exe / working directory when run from a build tree
+/saves/
+settings.ini
+Hall Of Fame.local.dat
+installed.ini
+
+# Crash dumps and logs
+*.dmp
+*.log
+
+# IDE / OS
+.vs/
+.vscode/
+*.user
+Thumbs.db
+.DS_Store

@@ -1,0 +1,507 @@
+#include "game/ui/watch_windows.h"
+
+#include <algorithm>
+#include <string>
+#include <utility>
+
+#include "core/entity/entity.h"
+#include "core/map/city_grid.h"
+#include "core/sim/world.h"
+#include "game/pixel_font.h"
+#include "game/ui/chrome.h"
+#include "game/ui/scaled_blit.h"
+#include "game/ui/watch_window.h"
+#include "game/world_queries.h"
+#include "platform/sdl/sdl_platform.h"
+#include "present/camera/camera.h"
+
+namespace goc::game::ui {
+
+using assets::Rgba;
+
+// The follow view's camera focus. Retail's follow step 0x4A9380
+// L113-L135 scrolls to his map point (96 * cell + sub) as the centring
+// 0x737F20 does, but 48 px further: scrollY = (wy - wx) / 2 - h / 2 - 96
+// (flipped + h / 2 + 192), so through 0x7380D0 his map point sits 48 view px
+// BELOW the client centre in both modes and his body fills the middle. The
+// recode's flipped camera turns about the focus, so the focus is the point
+// 48 px above him plain and 48 px below him flipped. (The old focus was his
+// plot line, 38 px below the map point: he stood 86 px too high.) Recorded
+// reductions: retail also clears bit 0 of the scroll x (& ~1), not modelled;
+// the client centre is the recode's (the view area under the strip).
+void WatchWindows::follow_focus(const core::Entity& e, bool flipped,
+                                float& wx, float& wy) {
+    present::IsoView::cell_to_view(e.fine_col, e.fine_row, e.sub_x, e.sub_y,
+                                   wx, wy);
+    wy += flipped ? 48.0f : -48.0f;
+}
+
+// The window's own flip (0x4A9380 L80-L111, run by the watch
+// window's draw 0x4A8D10 every frame in street mode, before the compose
+// takes this[79]). The four neighbours of his cell are asked for a built
+// cell (vt+0x20 != 0; 0x664D50 returns no cell off the map), in this order,
+// each hit writing the flag: col - 1 -> 1, col + 1 -> 0, row + 1 -> 1,
+// row - 1 -> 0 (the last hit wins). With no hit at all, the same four at
+// distance 2; with none there either, the flag keeps its value. The cell
+// asked is follow_target's.
+bool WatchWindows::follow_flip(const core::CityGrid& grid, int col, int row,
+                               bool flipped) {
+    const auto built = [&](int c, int r) {
+        if (c < 0 || r < 0) return false;
+        const core::Cell* cell =
+            grid.at(static_cast<std::uint32_t>(c), static_cast<std::uint32_t>(r));
+        return cell != nullptr && cell->type != 0;
+    };
+    for (int dist = 1; dist <= 2; ++dist) {
+        bool hit = false;
+        if (built(col - dist, row)) { flipped = true; hit = true; }
+        if (built(col + dist, row)) { flipped = false; hit = true; }
+        if (built(col, row + dist)) { flipped = true; hit = true; }
+        if (built(col, row - dist)) { flipped = false; hit = true; }
+        if (hit) break;
+    }
+    return flipped;
+}
+
+// The object whose position the follow step asks.
+// 0x4A9DA0 (run by the window's update 0x4A97F0 and by SetTarget 0x4A91C0)
+// derives this[86] from the watched object this[82] by its tag byte +10:
+// 28 -> himself, 29 -> his +0xBC (+188), 31 -> himself when his +0xC0
+// (+192) is himself, else his +0xBC; any other tag -> none. 0x4A9380
+// L69-L81 then takes the position of this[86]'s +0x154 (the gangster
+// class's car slot, 0x4C5810) in place of the watched man's when this[86]
+// is in the normal state ((+0x24 & 0x38000000) == 0), has an order holder
+// (+0x54) and its current goal is (10, phase 2) - riding hidden in the car
+// (0x460AE0 case 2). Both the flip test and the scroll (L121-L143) use it.
+// The recode's +0xBC is squad_leader1 and +0xC0 crew_head_of, as
+// OrderSystem::bout_head_of reads them; goal (10, 2) is `aboard` with a
+// bound car.
+std::size_t WatchWindows::follow_target(const std::vector<core::Entity>& all,
+                                        std::size_t man) {
+    if (man >= all.size()) return man;
+    const core::Entity& e = all[man];
+    const auto me1 = static_cast<std::uint32_t>(man) + 1;
+    std::uint32_t who1 = 0;
+    switch (e.raw_tag) {
+        case 28: who1 = me1; break;
+        case 29: who1 = e.squad_leader1; break;
+        case 31:
+            who1 = core::crew_head_of(all, me1) == me1 ? me1 : e.squad_leader1;
+            break;
+        default: break;
+    }
+    if (who1 == 0 || who1 > all.size()) return man;
+    const core::Entity& v = all[who1 - 1];
+    if (v.kind != core::EntityKind::Person || !v.alive || !v.aboard)
+        return man;
+    if (v.vehicle_index1 == 0 || v.vehicle_index1 > all.size()) return man;
+    return v.vehicle_index1 - 1;
+}
+
+bool WatchWindows::find_slot(const std::vector<Rect>& outers, int scr_w,
+                             int scr_h, Rect& out) {
+    // 0x752820 L63-110: slide the candidate past every overlapping window
+    // (inclusive edges), dropping 10 px back at x 4 past the screen width.
+    Rect c{kFirstL, kFirstT, kFirstR, kFirstB};
+    int top = kFirstT, bot = kFirstB;
+    bool placed = false;
+    for (int guard = 0; guard < 1000 && !placed; ++guard) {
+        std::size_t k = 0;
+        for (; k < outers.size(); ++k) {
+            const Rect& o = outers[k];
+            if (o.l <= c.r && o.r >= c.l && o.t <= c.b && o.b >= c.t) break;
+        }
+        if (k == outers.size()) {
+            placed = true;
+            break;
+        }
+        c.l = outers[k].r + 1;
+        c.r = outers[k].r + 121;
+        if (scr_w < c.r) {
+            top += 10;
+            bot += 10;
+            c = Rect{kFirstL, top, kFirstR, bot};
+        }
+    }
+    if (scr_h < c.b) placed = false;
+    out = c;
+    return placed;
+}
+
+bool WatchWindows::open(std::uint32_t ent_index1, int scr_w, int scr_h,
+                        int S) {
+    // One window per person: a second request is refused (no raise).
+    for (const WatchWin& w : wins)
+        if (w.ent_index1 == ent_index1) return false;
+    const int s = std::max(1, S);
+    Rect slot{};
+    bool ok = false;
+    if (static_cast<int>(wins.size()) < kMaxWindows) {
+        std::vector<Rect> outers;
+        for (const WatchWin& w : wins) {
+            const int l = static_cast<int>(w.x) / s;
+            const int t = static_cast<int>(w.y) / s;
+            outers.push_back({l, t, l + w.cw + 8, t + w.ch + 25});
+        }
+        ok = find_slot(outers, scr_w, scr_h, slot);
+    }
+    if (ok) {
+        WatchWin w;
+        w.ent_index1 = ent_index1;
+        w.x = static_cast<float>(slot.l * s);
+        w.y = static_cast<float>(slot.t * s);
+        w.cw = slot.r - slot.l;
+        w.ch = slot.b - slot.t;
+        wins.push_back(std::move(w));
+        return true;
+    }
+    // L34-50: the oldest window takes the new person and moves to the end.
+    if (!wins.empty()) {
+        WatchWin w = std::move(wins.front());
+        wins.erase(wins.begin());
+        w.ent_index1 = ent_index1;
+        w.dragging = false;
+        w.resize_code = 0;
+        wins.push_back(std::move(w));
+    }
+    return false;
+}
+
+void WatchWindows::close(std::size_t idx) {
+    if (idx >= wins.size()) return;
+    wins.erase(wins.begin() + static_cast<std::ptrdiff_t>(idx));
+}
+
+bool WatchWindows::open_tag_list(int S) {
+    if (tags.open) return true;   // raise (0x62ED80): it is drawn on top
+    const int hg = human_gang_idx(world_);
+    bool members = false;
+    for (const core::Entity& e : world_.entities().all())
+        if (e.alive && hg >= 0 && e.gang == hg && e.raw_tag >= 0x1A &&
+            e.raw_tag <= 0x1F)
+            members = true;
+    if (!members) return false;   // gang+0x108 == 0
+    const int s = std::max(1, S);
+    tags.open = true;
+    tags.mode = 1;
+    tags.x = static_cast<float>(400 * s);
+    tags.y = static_cast<float>(70 * s);
+    populate_tags();
+    return true;
+}
+
+void WatchWindows::populate_tags() {
+    tags.rows.clear();
+    tags.row_ent.clear();
+    const int hg = human_gang_idx(world_);
+    const auto& all = world_.entities().all();
+    std::vector<std::size_t> walk;
+    for (std::size_t i = 0; i < all.size(); ++i)
+        if (all[i].raw_tag == 0x1E) walk.push_back(i);
+    for (std::size_t i = 0; i < all.size(); ++i)
+        if (all[i].raw_tag >= 0x1A && all[i].raw_tag <= 0x1F &&
+            all[i].raw_tag != 0x1E)
+            walk.push_back(i);
+    for (const std::size_t i : walk) {
+        const core::Entity& e = all[i];
+        if (!e.alive || hg < 0 || e.gang != hg) continue;
+        const core::OrderQueue* q = world_.orders().queue(i);
+        if (q == nullptr || !q->has_current()) continue;   // -> +0x150
+        std::string nick, sur;
+        const std::string nm = wq_.person_ident(e, nick, sur)
+                                   ? leader_initial_name(nick, sur)
+                                   : wq_.person_name(e);
+        const std::string ord = wq_.order_status_text(i);
+        const auto id1 = static_cast<std::uint32_t>(i + 1);
+        if (tags.mode == 1) {
+            tags.rows.push_back(nm + " " + ord);
+            tags.row_ent.push_back(id1);
+        } else {
+            tags.rows.push_back(nm);
+            tags.row_ent.push_back(id1);
+            tags.rows.push_back(ord);
+            tags.row_ent.push_back(id1);
+        }
+    }
+    if (tags.rows.empty()) {
+        tags.rows.push_back("No current orders.");
+        tags.row_ent.push_back(0);
+    }
+    // 0x68DD00: width = the list + 3, height = the list + one TagButtons
+    // frame + 4 (never narrower than the two tabs).
+    const SprFont* f = assets_.ui_font ? &*assets_.ui_font : nullptr;
+    int lw = 0;
+    for (const std::string& r : tags.rows)
+        lw = std::max(lw, f ? f->text_width(r) : static_cast<int>(r.size()) * 6);
+    const int lh = f ? f->line_height() : 9;
+    int tw = 0, th = 0;
+    if (assets_.tag_buttons && assets_.tag_buttons->size() >= 4) {
+        tw = (*assets_.tag_buttons)[0].w + (*assets_.tag_buttons)[3].w;
+        th = (*assets_.tag_buttons)[0].h;
+    }
+    tags.cw = std::max(lw + 3, tw);
+    tags.ch = static_cast<int>(tags.rows.size()) * lh + th + 4;
+}
+
+void WatchWindows::draw_tags(FrameContext& fc) {
+    if (!tags.open) return;
+    present::Framebuffer& fbr = fc.fb;
+    const int S = fc.wnd_scale;
+    populate_tags();   // 0x68EB00 re-populates on any order change
+    draw_chrome_window(fbr, assets_, S, static_cast<int>(tags.x),
+                       static_cast<int>(tags.y), tags.cw, tags.ch,
+                       "Tagged Characters");
+    const int cx0 = static_cast<int>(tags.x) + 4 * S;
+    const int cy0 = static_cast<int>(tags.y) + 21 * S;
+    // 0x68DF50: the client fill is palette 240.
+    if (assets_.pal)
+        fill_rect(fbr, cx0, cy0, tags.cw * S, tags.ch * S, (*assets_.pal)[240]);
+    const SprFont* f = assets_.ui_font ? &*assets_.ui_font : nullptr;
+    const int lh = f ? f->line_height() : 9;
+    for (std::size_t r = 0; r < tags.rows.size(); ++r) {
+        const int ry = cy0 + static_cast<int>(r) * lh * S;
+        if (f)
+            f->draw(fbr, cx0 + 2 * S, ry, tags.rows[r], Rgba{20, 14, 8, 255},
+                    static_cast<float>(S));
+    }
+    // The two tabs on the client foot (0x68E010: left half / right half,
+    // y = clientH - frameH - 2).
+    if (assets_.tag_buttons && assets_.tag_buttons->size() >= 4) {
+        const int lf = tags.mode == 0 ? 1 : 0;
+        const int rf = 3 - (tags.mode == 0 ? 1 : 0);
+        const assets::Sprite& a =
+            (*assets_.tag_buttons)[static_cast<std::size_t>(lf)];
+        const assets::Sprite& b =
+            (*assets_.tag_buttons)[static_cast<std::size_t>(rf)];
+        const int ty = cy0 + (tags.ch - a.h - 2) * S;
+        draw_sprite_scaled(fbr, a, cx0, ty, a.w * S, a.h * S);
+        draw_sprite_scaled(fbr, b, cx0 + (tags.cw / 2) * S, ty, b.w * S,
+                           b.h * S);
+    }
+}
+
+bool WatchWindows::click_tags(FrameContext& fc, float mx, float my) {
+    if (!tags.open) return false;
+    const int S = fc.wnd_scale;
+    const float ox = tags.x, oy = tags.y;
+    const float ow = static_cast<float>((tags.cw + 8) * S);
+    const float oh = static_cast<float>((tags.ch + 25) * S);
+    if (mx < ox || my < oy || mx >= ox + ow || my >= oy + oh) return false;
+    if (chrome_hit(S, static_cast<int>(ox), static_cast<int>(oy), mx, my) ==
+        400) {   // 0x68EB00: 400 closes it
+        tags.open = false;
+        return true;
+    }
+    const float lx = (mx - ox) / static_cast<float>(S) - 4.0f;
+    const float ly = (my - oy) / static_cast<float>(S) - 21.0f;
+    if (ly < 0.0f) return true;
+    int th = 0;
+    if (assets_.tag_buttons && assets_.tag_buttons->size() > 0)
+        th = (*assets_.tag_buttons)[0].h;
+    if (ly >= static_cast<float>(tags.ch - th - 2)) {
+        // 408 -> mode 1 (the left tab), 409 -> mode 0 (the right tab).
+        tags.mode = lx < static_cast<float>(tags.cw / 2) ? 1 : 0;
+        populate_tags();
+        return true;
+    }
+    const SprFont* f = assets_.ui_font ? &*assets_.ui_font : nullptr;
+    const int lh = f ? f->line_height() : 9;
+    const std::size_t r =
+        static_cast<std::size_t>(ly) / static_cast<std::size_t>(lh);
+    if (r < tags.row_ent.size() && tags.row_ent[r] != 0)
+        open(tags.row_ent[r], fc.fb.w / S, fc.fb.h / S, S);
+    return true;
+}
+
+bool WatchWindows::click(FrameContext& fc, float mx, float my) {
+    if (click_tags(fc, mx, my)) return true;
+    for (std::size_t ri = wins.size(); ri > 0; --ri) {
+        const std::size_t i = ri - 1;
+        const WatchWin& hw = wins[i];
+        const int code = watch_hit_code(mx, my, hw.x, hw.y, hw.cw, hw.ch,
+                                        fc.wnd_scale);
+        if (code == 0) continue;
+        // Raise (0x62E830): move to the front of the z-list.
+        WatchWin w = std::move(wins[i]);
+        wins.erase(wins.begin() + static_cast<std::ptrdiff_t>(i));
+        wins.push_back(std::move(w));
+        WatchWin& fw = wins.back();
+        // The style-4 strip rows (client y 0..23): 100 'd' locates the
+        // person; 101..104 are documented no-ops (see the header).
+        const int S = fc.wnd_scale;
+        const float sx = mx - (fw.x + 4.0f * S);
+        const float sy = my - (fw.y + 21.0f * S);
+        if (code == 9 && sy >= 0.0f && sy < static_cast<float>(kStripH * S)) {
+            const int id = 100 + static_cast<int>(sx) / (24 * S);
+            if (id == 100 && locate) locate(fw.ent_index1);
+            return true;
+        }
+        if (code == 400) {
+            close(wins.size() - 1);
+        } else if (code == 402) {
+            fw.dragging = true;
+            fw.drag_dx = mx - fw.x;
+            fw.drag_dy = my - fw.y;
+        } else if (code >= 1 && code <= 8) {
+            fw.resize_code = code;
+        }
+        return true;   // 9/11 = inside dead zone: consumed, no action
+    }
+    return false;
+}
+
+void WatchWindows::track(const platform::InputFrame& in,
+                         const FrameContext& fc) {
+    if (wins.empty()) return;
+    WatchWin& w = wins.back();   // only the front window drags
+    const present::Framebuffer& fbr = fc.fb;
+    const int S = fc.wnd_scale;
+    if (w.dragging) {
+        if (!in.lmb_down) {
+            w.dragging = false;
+        } else {
+            w.x = static_cast<float>(
+                static_cast<int>(in.mouse_x - w.drag_dx) & ~3);
+            w.y = std::clamp(in.mouse_y - w.drag_dy, 0.0f,
+                             static_cast<float>(fbr.h - 25 * S));
+        }
+    }
+    if (w.resize_code != 0) {
+        if (!in.lmb_down) {
+            w.resize_code = 0;
+        } else {
+            const int ox = static_cast<int>(w.x);
+            const int oy = static_cast<int>(w.y);
+            const int ow = watch_outer_w(w.cw, S);
+            const int oh = watch_outer_h(w.ch, S);
+            const int minc = 96;   // [WSS] min client 96x96
+            const bool lft = w.resize_code == 1 || w.resize_code == 2 ||
+                             w.resize_code == 5;
+            const bool rgt = w.resize_code == 3 || w.resize_code == 4 ||
+                             w.resize_code == 6;
+            const bool top = w.resize_code == 1 || w.resize_code == 3 ||
+                             w.resize_code == 7;
+            const bool bot = w.resize_code == 2 || w.resize_code == 4 ||
+                             w.resize_code == 8;
+            if (rgt)
+                w.cw = std::max(
+                    minc, (static_cast<int>(in.mouse_x) - ox - 8 * S) / S);
+            if (bot)
+                w.ch = std::max(
+                    minc, (static_cast<int>(in.mouse_y) - oy - 25 * S) / S);
+            if (lft) {
+                const int right = ox + ow;
+                const int ncw = std::max(
+                    minc, (right - static_cast<int>(in.mouse_x) - 8 * S) / S);
+                w.x = static_cast<float>((right - (ncw * S + 8 * S)) & ~3);
+                w.cw = ncw;
+            }
+            if (top) {
+                const int bottom = oy + oh;
+                const int nch = std::max(
+                    minc,
+                    (bottom - static_cast<int>(in.mouse_y) - 25 * S) / S);
+                w.y = static_cast<float>(bottom - (nch * S + 25 * S));
+                w.ch = nch;
+            }
+            w.cw = std::min(w.cw, (fbr.w - 8 * S) / S);
+            w.ch = std::min(w.ch, (fbr.h - 25 * S) / S);
+        }
+    }
+}
+
+// Chrome + the follow view + the 0x68E120 status line band.
+void WatchWindows::draw(FrameContext& fc) {
+    present::Framebuffer& fbr = fc.fb;
+    const int S = fc.wnd_scale;
+    for (std::size_t i = 0; i < wins.size();) {
+        WatchWin& w = wins[i];
+        const auto& all = world_.entities().all();
+        if (w.ent_index1 == 0 || w.ent_index1 > all.size() ||
+            !all[w.ent_index1 - 1].alive) {
+            close(i);
+            continue;
+        }
+        const core::Entity& e = all[w.ent_index1 - 1];
+        w.x = std::clamp(w.x, -static_cast<float>(w.cw * S),
+                         static_cast<float>(fbr.w - 40));
+        w.y = std::clamp(w.y, 0.0f, static_cast<float>(fbr.h - 40));
+        // 0x4A97F0: "%c%c. %s" = the marker char (' '), the forename's
+        // initial, ". ", the surname.
+        std::string nick, sur;
+        std::string title = wq_.person_ident(e, nick, sur)
+                                ? " " + leader_initial_name(nick, sur)
+                                : " " + wq_.person_name(e);
+        draw_chrome_window(fbr, assets_, S, static_cast<int>(w.x),
+                           static_cast<int>(w.y), w.cw, w.ch, title);
+        const int cx0 = static_cast<int>(w.x) + 4 * S;
+        const int cy0 = static_cast<int>(w.y) + 21 * S;
+        // The style-4 strip (WindowIcons fr 3) at the client top, clipped
+        // to the client width.
+        if (assets_.winicons_bank &&
+            assets_.winicons_bank->size() > static_cast<std::size_t>(kStripFrame)) {
+            const assets::Sprite& st =
+                (*assets_.winicons_bank)[static_cast<std::size_t>(kStripFrame)];
+            for (int yy = 0; yy < st.h && yy < kStripH; ++yy)
+                for (int xx = 0; xx < st.w && xx < w.cw; ++xx) {
+                    const Rgba c = st.pixels[static_cast<std::size_t>(yy) * st.w + xx];
+                    if (c.a == 0) continue;
+                    fill_rect(fbr, cx0 + xx * S, cy0 + yy * S, S, S, c);
+                }
+        }
+        // The follow view: an IsoView pass into the client target below
+        // the strip, centred on the person (the type-6 street viewport).
+        const int vw = w.cw * S, vh = (w.ch - kStripH) * S;
+        if (view_ && vw > 0 && vh > 0) {
+            if (w.wfb.w != vw || w.wfb.h != vh) {
+                w.wfb.w = vw;
+                w.wfb.h = vh;
+            }
+            w.wfb.px.assign(static_cast<std::size_t>(vw) * vh,
+                            Rgba{12, 10, 8, 255});
+            // The position asked - his, or his (leader's) car
+            // while that man rides in it (0x4A9DA0 / 0x4A9380 L69-L81).
+            const core::Entity& at = all[follow_target(all, w.ent_index1 - 1)];
+            // 0x4A9380's flip step comes before the compose.
+            if (world_.grid())
+                w.flipped = follow_flip(*world_.grid(), at.fine_col, at.fine_row,
+                                        w.flipped);
+            present::Camera wc;
+            wc.set_zoom(static_cast<float>(S));
+            wc.set_flipped(w.flipped);   // This window's +0x13C
+            // The watch window composes with rebuildPick 0 and its
+            // client (less the strip) as viewW / viewH (0x4A8D10 ->
+            // 0x5C5400 via vt+0x6C): one V at the client centre, no band.
+            {
+                present::Camera::ComposeWindow cwin;
+                cwin.view_w = cwin.client_w = w.cw;
+                cwin.view_h = cwin.client_h = w.ch - kStripH;
+                cwin.band = false;
+                wc.set_compose_window(cwin);
+            }
+            float fx = 0.0f, fy = 0.0f;
+            follow_focus(at, w.flipped, fx, fy);
+            wc.set_focus(fx, fy);
+            view_->render(w.wfb, wc);
+            view_->render_entities(w.wfb, wc, world_.entities());
+            const int my0 = cy0 + kStripH * S;
+            for (int yy = 0; yy < vh; ++yy) {
+                const int dy = my0 + yy;
+                if (dy < 0 || dy >= fbr.h) continue;
+                for (int xx = 0; xx < vw; ++xx) {
+                    const int dx = cx0 + xx;
+                    if (dx < 0 || dx >= fbr.w) continue;
+                    fbr.px[static_cast<std::size_t>(dy) * fbr.w + dx] =
+                        w.wfb.px[static_cast<std::size_t>(yy) * vw + xx];
+                }
+            }
+            // The flip badge after the compose (0x4A8D10
+            // L40-47): the view's top-left below the strip, its client width.
+            if (w.flipped) draw_flip_badge(fbr, assets_, S, cx0, my0, vw);
+        }
+        ++i;
+    }
+    draw_tags(fc);
+}
+
+}  // namespace goc::game::ui
