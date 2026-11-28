@@ -105,8 +105,9 @@ public:
     const std::vector<MarkerWitness>& keepers() const { return keepers_; }
     std::vector<MarkerWitness>& keepers_mutable() { return keepers_; }
     // The per-gangster previous-cell latch of the cell-change broadcast
-    // (packed row<<16|col; 0xFFFFFFFF = none yet). Serialized (GOCS v47) so
-    // a load does not re-fire every gangster's entry broadcast.
+    // (packed row<<16|col; a man joins the latch at his current cell, S25).
+    // Serialized (GOCS v47) so a load does not re-fire every gangster's entry
+    // broadcast.
     std::vector<std::uint32_t>& prev_cell() { return prev_cell_; }
     const std::vector<std::uint32_t>& prev_cell() const { return prev_cell_; }
 

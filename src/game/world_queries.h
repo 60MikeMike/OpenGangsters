@@ -35,10 +35,11 @@ int human_gang_idx(const core::World& w);
 std::size_t human_gang_slot(const core::World& w);
 
 // The management-book roster (clip_rebuild_roster's query): the human
-// gang's live Person entities with a roster tag (28 lieutenant / 29 hood /
-// 31 boss), in entity-store order, at most `cap` (the 8 roster tabs,
-// ids 709-716). With no human gang the gang test runs against -1 exactly
-// like the app's lookup did.
+// gang's lieutenant list (U13: retail's gang +0xFC, 0x5FF5E0) - its live
+// tag-28 persons less the section-15 records and the authored owners - in
+// entity-store order, at most `cap` (the 8 roster tabs, ids 709-716). With
+// no human gang the gang test runs against -1 exactly like the app's lookup
+// did.
 std::vector<std::size_t> gang_roster(const core::World& w,
                                      std::size_t cap = 8);
 
@@ -133,10 +134,18 @@ public:
     // The Buy Premises purchase quote for a staged target (0 when the
     // target is outside the settlement contract).
     std::int32_t buy_quote_at(int fc, int fr) const;
+    // U9.4: Donate's amount for a staged target (0x5B8920 L83-L100: +12612 =
+    // 0x4038DC = 0x55EC80 on the target's cell, 1250 * (block LV >> 4) +
+    // 2500); 0 off the grid.
+    std::int32_t donate_quote_at(int fc, int fr) const;
 
     // -- orders --
     // person_order_status_text (0x68E120).
     std::string order_status_text(std::size_t ent_idx) const;
+    // WATCH-STRIP-B: 0x68E120's line as retail builds it, for the
+    // watch window's order band (no leading tab, no queued count; a hood shows
+    // his squad leader's order). world_queries.cpp has the reductions.
+    std::string order_band_text(std::size_t ent_idx) const;
     // The popup's order recipient: the book's selected roster unit when it
     // is a free field unit, else the first free one (tags 28/29/31).
     std::size_t popup_unit(const std::vector<std::size_t>& roster,
@@ -162,6 +171,9 @@ public:
                                         int wrap_width) const;
 
 private:
+    // The cell's display name for an order line (the UX10-03 gate), "" none.
+    std::string order_cell_name(std::uint16_t col, std::uint16_t row) const;
+
     const core::World& w_;
     const data::NamesDat* names_;
     const data::EconomicsTable* econ_;

@@ -16,6 +16,7 @@
 #include "core/sim/world.h"
 #include "data/codec/dat_codec.h"
 #include "test_framework.h"
+#include "world_tables.h"
 
 namespace fs = std::filesystem;
 using goc::core::Cell;
@@ -134,11 +135,22 @@ GOC_TEST(s2_scene1_collect_orders_spread_over_the_gang) {
 // say. Retail's Scene1 week 5: g1 22,650 + 1,432, g2 19,755 + 1,198, g3 25,721 + 1,142.
 // Runs on retail's scenario byte, 0. Paid 127 of 129, 360 of 446,
 // 485 of 528; lanes 10,520 - 210, 26,214 + 5,170, 40,623 - 130 (g1 low, g3 high).
+// Retail's paid share (one run) at the end of counter 4, the week this
+// test samples: g1 202 of 209 (96.7%), g2 243 of 360 (67.5%), g3 350 of 411 (85.2%); counters
+// 3 / 5: 79.8-89.1% / 71.9-97.3%. Retail fails a 70% floor, so the floor is 60%, under retail's
+// lowest (g2's 67.5%). Counter 4's lanes (legal / illegal) 1,339 / 18,311, 1,101 / 17,975,
+// 1,072 / 23,320: 63,118 together.
 GOC_TEST(s2_scene1_rivals_collect_most_of_their_rackets) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = scene1();
     EXPECT(w.has_value());
     if (!w) return;
+    wire_app_crime_table(*w);   // the app's CrimeTime
+    wire_app_economics_table(*w);   // and its Economics
+    wire_app_people_bank(*w);       // and its people bank's strides
+    // S39 (AI-HIRE, main's approval): retail always loads the table (0x6F1BE0 -> 0x4F2730);
+    // the app wires it in Session::inject_tables.
+    wire_app_chargen_table(*w);
     w->set_ticks_per_week(24000);
     w->set_opponents_ai(0);
     to_week(*w, 4);
@@ -167,7 +179,10 @@ GOC_TEST(s2_scene1_rivals_collect_most_of_their_rackets) {
                     paid[static_cast<std::size_t>(g)], held[static_cast<std::size_t>(g)],
                     static_cast<long long>(led.legal_income),
                     static_cast<long long>(led.illegal_income));
-        EXPECT(paid[static_cast<std::size_t>(g)] * 10 >= held[static_cast<std::size_t>(g)] * 7);
+        // (on main's ruling): each rival's 60% paid-share floor, unchanged,
+        // is held on the median of 9 RNG streams by q1_s2_paid_share_median_of_streams
+        // (test_lane_q1.cpp, GOC_SOAK class). g2's share moves 59.7-68.7% between streams
+        // (.2), so this one game prints its reading.
         income += led.legal_income + led.illegal_income;
     }
     EXPECT(income >= 40000);   // the three together; retail's week 4 is 61,000

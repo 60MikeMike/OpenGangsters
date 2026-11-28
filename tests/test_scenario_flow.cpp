@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "core/sim/save_state.h"
+#include "core/sim/command_tabs.h"
 #include "core/sim/world.h"
 #include "data/codec/dat_codec.h"
 #include "data/xtx/scenario_manifest.h"
@@ -838,7 +839,8 @@ GOC_TEST(fnd4c_world_team_surgery_and_session_rules) {
         if (e.kind != goc::core::EntityKind::Person || !e.alive) continue;
         if (e.gang == static_cast<int>(human)) {
             if (e.raw_tag == 29 && hood == SIZE_MAX) hood = i;
-            if ((e.raw_tag == 28 || e.raw_tag == 31) && leader == SIZE_MAX &&
+            // W5 (main's approval): a page tab (0x5FF5E0 @0x5FF644-@0x5FF66F).
+            if (goc::core::is_command_tab(*w, static_cast<int>(human), i) && leader == SIZE_MAX &&
                 w->team_size(i) < 9)
                 leader = i;
         } else if (e.gang >= 0 && rival == SIZE_MAX) {
@@ -863,9 +865,13 @@ GOC_TEST(fnd4c_world_team_surgery_and_session_rules) {
     EXPECT_EQ(all[hood].crew_leader_index1, 0u);
     EXPECT(!w->demote_team_member(rival));
     // promote: 29 -> 28 at the wage; a second promote refuses (not a 29).
+    // (main's approval): 0x67DC90 L37-L48 stores wage := 0x460870(31) and demand :=
+    // wage, not the figure the confirm passes.
+    const int q31 = goc::core::wage_quote_for_class(all[hood], 31);
     EXPECT(w->promote_member(hood, 175));
     EXPECT_EQ(static_cast<int>(all[hood].raw_tag), 28);
-    EXPECT_EQ(static_cast<int>(all[hood].wage), 175);
+    EXPECT_EQ(static_cast<int>(all[hood].wage), q31);          // 0x460870(31)
+    EXPECT_EQ(static_cast<int>(all[hood].wage_demand), q31);   // 0x67DC90: demand := wage
     EXPECT(!w->promote_member(hood, 175));
     // demote the new lieutenant: his crew disperses, -$50 premium.
     std::size_t other = SIZE_MAX;
@@ -878,7 +884,9 @@ GOC_TEST(fnd4c_world_team_surgery_and_session_rules) {
         EXPECT_EQ(w->assign_to_team(other, hood), 0);
         EXPECT_EQ(w->team_size(hood), 1);
     }
-    EXPECT_EQ(w->demote_lieutenant(hood), 125);
+    // (main's approval): 0x67D3D0 L80-L84 -> 0x6F8C60 -> 0x4614C0 L30-L40 copies the
+    // wage +0x7E and the demand +0x9A; only +0xBC / +0xC0 are cleared. No -50.
+    EXPECT_EQ(w->demote_lieutenant(hood), q31);
     EXPECT_EQ(static_cast<int>(all[hood].raw_tag), 29);
     EXPECT_EQ(w->team_size(hood), 0);
     EXPECT_EQ(w->demote_lieutenant(hood), -1);   // no longer a 28
@@ -888,20 +896,24 @@ GOC_TEST(fnd4c_world_team_surgery_and_session_rules) {
     EXPECT(!all[leader].alive);
     if (other != SIZE_MAX) EXPECT_EQ(all[other].crew_leader_index1, 0u);
     EXPECT(!w->card_kill(all.size()));
-    // drop protection on a racketed cell.
-    bool dropped = false;
+    // (main's approval): Commence / Cease Trading (0x686300) on the first type-3/9
+    // master.
+    bool toggled = false;
     const auto* grid = w->grid();
-    for (std::uint32_t fr = 0; grid && fr < grid->height() * 5 && !dropped; ++fr)
-        for (std::uint32_t fc = 0; fc < grid->width() * 5 && !dropped; ++fc) {
+    for (std::uint32_t fr = 0; grid && fr < grid->height() * 5 && !toggled; ++fr)
+        for (std::uint32_t fc = 0; fc < grid->width() * 5 && !toggled; ++fc) {
             const auto* c = grid->at(fc, fr);
-            if (!c || c->racket_gang < 0) continue;
-            EXPECT(w->drop_protection(fc, fr));
-            EXPECT_EQ(static_cast<int>(grid->at(fc, fr)->racket_gang), -1);
-            EXPECT_EQ(static_cast<int>(grid->at(fc, fr)->racket_level), 0);
-            dropped = true;
+            if (!c || (c->type != 3 && c->type != 9) || c->master_col != 0xFFFF ||
+                c->master_row != 0xFFFF)
+                continue;
+            EXPECT(w->set_trading(fc, fr, false));   // flags & ~0x100 | 0x40
+            EXPECT_EQ(grid->at(fc, fr)->order_flags & 0x140, 0x40);
+            EXPECT(w->set_trading(fc, fr, true));
+            EXPECT((grid->at(fc, fr)->order_flags & 0x100) != 0);
+            toggled = true;
         }
-    EXPECT(dropped);
-    EXPECT(!w->drop_protection(0xFFFFu, 0xFFFFu));
+    EXPECT(toggled);
+    EXPECT(!w->set_trading(0xFFFFu, 0xFFFFu, true));
     // the session knobs.
     w->set_human_gang_colour(3);
     EXPECT_EQ(w->gangs()[human].colour_index, 3);

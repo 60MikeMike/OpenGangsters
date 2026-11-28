@@ -39,8 +39,9 @@ using CmdPayload =
                  SetEvadeTaxCmd, SnitchBuyCmd, SetPrisonerActionCmd, SetPrisonerCursorCmd,
                  SetStanceCmd, CellCmd, CellGangCmd, BuyArmoryCmd,
                  ResourceCmd, SetSpeedCmd, SetPausedCmd, SetGangColourCmd,
-                 ToggleGenMuteCmd, SetValueCmd, SetHumanGangNameCmd,
-                 SetCareerStampCmd, SetPlanningEnabledCmd, CheatCashCmd>;
+                 ToggleGenMuteCmd, SetValueCmd, SetHumanGangNameCmd, SetTeamNameCmd,
+                 SetCareerStampCmd, SetPlanningEnabledCmd, CheatCashCmd,
+                 CellToggleCmd>;
 
 // The sim-state key a log is checked by: one FNV-1a fold of the GOCS
 // writer's per-section hashes (debug_save_section_hashes) minus the

@@ -9,6 +9,7 @@
 #include "game/cell_info.h"
 #include "game/sim_commands.h"
 #include "game/ui/book/book_faces.h"
+#include "game/ui/book/gang_page.h"
 #include "game/ui/drag_payload.h"
 #include "game/ui/scaled_blit.h"
 #include "game/world_queries.h"
@@ -61,6 +62,21 @@ NameTriple split_name(const std::string& full) {
     return t;
 }
 
+}  // namespace
+
+// The PERSONNEL card's value 0x4607B0(person):
+// base 100 (types 0x1A / 0x1B / 0x1F) or 50 (0x1C / 0x1D) + (vt+268 - fear(g) +
+// hostility(g) + vt+272 + Intelligence) / 4 + 10 * vt+316, g = his faction bits,
+// which a listed man carries as the recruiter's (0x4CF0A0 L862): 0x460A20's quote
+// toward the human gang (core::wage_quote).
+int hp_hire_cost(const core::World& w, const core::Entity& e) {
+    core::Entity as_listed = e;
+    as_listed.gang = human_gang_idx(w);
+    return core::wage_quote(as_listed);
+}
+
+namespace {
+
 int human_lieutenants(const core::World& w) {
     const int hg = human_gang_idx(w);
     return hg < 0 ? 0 : lieutenant_count(w.entities().all(), hg);
@@ -89,12 +105,14 @@ std::vector<std::size_t> hoods_sorted(const core::World& w, int key) {
     return out;
 }
 
+// The list build 0x602230 walks playerGang+636, the human's
+// +0x27C (World::human_listed), and splits it by the type byte +10.
 std::vector<std::size_t> personnel_rows(const core::World& w, int tab) {
     std::vector<std::size_t> out;
-    const auto& pool = w.hire_pool();
     const std::uint8_t ty = kHpTabType[std::clamp(tab, 0, 2)];
-    for (std::size_t i = 0; i < pool.size(); ++i)
-        if (pool[i].tag == ty) out.push_back(i);
+    const auto& all = w.entities().all();
+    for (const std::size_t i : w.human_listed())
+        if (all[i].raw_tag == ty) out.push_back(i);
     return out;
 }
 
@@ -114,7 +132,9 @@ void HirePage::deselect() const {
         st.hood_sel = -1;
 }
 
-void HirePage::close_clip() const {
+void HirePage::close_clip() const { hp_clip_close(bx_); }
+
+void hp_clip_close(const BookContext& bx_) {
     BookState& st = bx_.st;
     if (!st.hp_clip) return;
     st.hp_clip = false;
@@ -177,8 +197,8 @@ std::vector<HpButton> hp_buttons(const BookState& st, const core::World& w,
                 {kHpPromoteId, 2, 25},
                 {kHpPayId, 3, 18},
                 {kHpTeamId, 4, 79}};
-    const auto& pool = w.hire_pool();
-    if (row < pool.size() && pool[row].tag == 29)
+    const auto& all = w.entities().all();
+    if (row < all.size() && all[row].raw_tag == 29)
         return {{kHpPromoteId, 0, 25},
                 {kHpPayId, 1, 18},
                 {kHpTeamId, 2, 79},
@@ -268,9 +288,13 @@ void HirePage::layout(const PageSpace& ps, WidgetList& wl) const {
                     if (s.hp_clip) {
                         close_clip();
                     } else {
+                        // U13: HOODS 0x5E7E50 case 0x9E closes the gang page's
+                        // clips first (0x416A70(1), 0x416B20(1): each commits).
+                        // PERSONNEL's handler 0x5E8140 was not read for it.
+                        if (!pers) pay_clip_close(bx_);
                         s.hp_clip = true;
                         s.hp_clip_val =
-                            pers ? w.hire_pool()[sel_row].price
+                            pers ? hp_hire_cost(w, w.entities().all()[sel_row])
                                  : w.entities().all()[sel_row].paid_wage();
                     }
                     bx_.cues.play(UiCue::Click);
@@ -327,16 +351,16 @@ void HirePage::layout(const PageSpace& ps, WidgetList& wl) const {
                     if (hooks_.hire_as_member) hooks_.hire_as_member(row);
                     return;
                 }
-                // 155: recruit to the pool (a second specialist
-                // raises the retail replace-confirm first).
-                const auto& cand = w.hire_pool()[sel_row];
+                // 155: recruit to the pool, cmd 26 (0x5EE040: a tag 26 / 27
+                // with the gang's slot filled raises the replace-confirm first).
+                const std::uint8_t cand_tag = w.entities().all()[sel_row].raw_tag;
                 const int hgi2 = human_gang_idx(w);
                 const bool replacing =
                     hgi2 >= 0 &&
-                    ((cand.tag == 26 &&
+                    ((cand_tag == 26 &&
                       w.gangs()[static_cast<std::size_t>(hgi2)]
                               .accountant_index1 != 0) ||
-                     (cand.tag == 27 &&
+                     (cand_tag == 27 &&
                       w.gangs()[static_cast<std::size_t>(hgi2)]
                               .attorney_index1 != 0));
                 const auto commit_hire = [this, row]() {
@@ -352,7 +376,7 @@ void HirePage::layout(const PageSpace& ps, WidgetList& wl) const {
                 if (replacing) {
                     bx_.confirm.active = true;
                     bx_.confirm.text =
-                        cand.tag == 26
+                        cand_tag == 26
                             ? "Do you really want to replace your current "
                               "accountant?"
                             : "Do you really want to replace your current "
@@ -473,22 +497,22 @@ void HirePage::draw(const BookPaint& p, float mx, float my) const {
         std::uint32_t seed = 0;
         bool jailed = false, kidnapped = false, red = false;
         int key_byte_hs = 0;
-        if (pers) {
-            const core::HireCandidate& c = world.hire_pool()[r];
-            nm = split_name(c.name);
-            seed = name_seed(c.name);
-            key_byte_hs = hp_half_stars(0, c.intelligence);
-        } else {
+        {
             const core::Entity& e = world.entities().all()[r];
             std::string first, nick, sur;
             if (wq.person_triple(e, first, nick, sur)) {
                 nm.first = first;
                 nm.nick = nick;
                 nm.last = sur;
+            } else if (pers) {
+                nm = split_name(wq.person_name(e));
             } else {
                 nm.last = wq.member_label(r, st.roster);
             }
             seed = e.id + 1;
+        }
+        if (!pers) {
+            const core::Entity& e = world.entities().all()[r];
             jailed = hp_jailed(e);
             kidnapped = hp_kidnapped(world, r);
             red = e.paid_wage() + 20 < e.wage_demand;
@@ -517,8 +541,8 @@ void HirePage::draw(const BookPaint& p, float mx, float my) const {
         if (!pers) stars(key_byte_hs, hp_slot(kBHpStar0, k), 16, 19);
         p.putB(a.mg_ll1, 63, hp_slot(kBHpPayBox, k));
         if (pers) {
-            p.textB(hp_slot(kBHpPay, k), money(world.hire_pool()[r].price),
-                    kInk);
+            p.textB(hp_slot(kBHpPay, k),
+                    money(hp_hire_cost(world, world.entities().all()[r])), kInk);
         } else {
             const core::Entity& e = world.entities().all()[r];
             p.textB(hp_slot(kBHpDemand, k), money(e.wage_demand), ink);
@@ -551,7 +575,7 @@ void HirePage::draw(const BookPaint& p, float mx, float my) const {
     // The detail panel for the selected slot.
     if (sel < 0) return;
     const std::size_t r = rows[static_cast<std::size_t>(scroll + sel)];
-    const bool specialist = pers && world.hire_pool()[r].tag != 29;
+    const bool specialist = pers && world.entities().all()[r].raw_tag != 29;
     const auto skill_row = [&](int row, int i, std::uint8_t b) {
         const B lb{kHpLabelX6, kHpLabelY6[row], kHpLabelX8, kHpLabelY8[row]};
         p.textB(lb, kHpSkillNames[i], kInk);
@@ -561,12 +585,10 @@ void HirePage::draw(const BookPaint& p, float mx, float my) const {
     };
     if (specialist) {
         // Types 26 / 27: one row — Intelligence at the +1444 berth.
-        skill_row(10, 0, world.hire_pool()[r].intelligence);
+        skill_row(10, 0, world.entities().all()[r].intelligence);
     } else {
         for (int i = 0; i < 11; ++i)
-            skill_row(i, i,
-                      pers ? hp_skill(world.hire_pool()[r], i)
-                           : hp_skill(world.entities().all()[r], i));
+            skill_row(i, i, hp_skill(world.entities().all()[r], i));
     }
     for (const HpButton& b : hp_buttons(st, world, r)) {
         const B bb = hp_button(b.row);

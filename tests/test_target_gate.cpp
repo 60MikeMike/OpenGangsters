@@ -27,8 +27,7 @@ GOC_TEST(target_gate_verb_class_table) {
         OrderKind::Shoot,          OrderKind::BribePerson,
         OrderKind::IntimidatePerson, OrderKind::Kidnap,
         OrderKind::AssaultPerson,  OrderKind::KillPerson,
-        OrderKind::TailPerson,     OrderKind::EmployPolice,
-        OrderKind::BribeOfficial};
+        OrderKind::TailPerson,     OrderKind::BribeOfficial};
     for (OrderKind k : person)
         EXPECT(stage_target_class(k) == StageTargetClass::Person);
     // Business/building-entity verbs: the known-list gate.
@@ -46,7 +45,9 @@ GOC_TEST(target_gate_verb_class_table) {
     const OrderKind ground[] = {OrderKind::GoTo,     OrderKind::Explore,
                                 OrderKind::Recruit,  OrderKind::Ambush,
                                 OrderKind::SetUpBusiness,
-                                OrderKind::Patrol};
+                                OrderKind::Patrol,
+                                // X6 (main's approval): page 0x1A, mode 3.
+                                OrderKind::EmployPolice};
     for (OrderKind k : ground)
         EXPECT(stage_target_class(k) == StageTargetClass::Ground);
 }
@@ -218,10 +219,10 @@ GOC_TEST(target_gate_buy_settlement_contract) {
     Cell& kitchen = at(6, 1);         // single-cell type 7 = soup kitchen
     kitchen.type = 7;
     kitchen.known_mask = 0x1;
-    Cell& shut = at(8, 1);            // closed business shell
+    Cell& shut = at(8, 1);            // vacant business (vt+0xDC, 0x4CC8F0 L78)
     shut.type = 3;
     shut.cls = CellClass::Business;
-    shut.closed_weeks = 3;
+    shut.vacant = true;
     shut.known_mask = 0x1;
     EXPECT(buy_target_class(grid, 1, 1) == BuyTarget::Business);
     EXPECT(buy_target_class(grid, 3, 1) == BuyTarget::Warehouse);

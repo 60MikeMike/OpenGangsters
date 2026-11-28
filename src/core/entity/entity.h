@@ -7,6 +7,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace goc::core {
@@ -147,11 +148,29 @@ struct Entity {
     // the human gang's men from it; Person_DropWeapon 0x6F8D70 consumes it
     // ahead of the gang stock. Zero on everyone else. GOCS v38 tail.
     std::array<std::int32_t, 6> lt_armory{};
+    // UI-TEAMNAME (U8.4): a team record's (tag 28) name, retail +352 (+0x160).
+    // Promotion writes "<forename>'s Team" (0x499F80; "' Team" after a final 's'),
+    // scenarios author it (the section-15 tag-31 +352 blob), the gang card edits it
+    // (0x687170 / 0x687030, at most 50 chars). Empty = none (the card shows "No name").
+    // GOCS v70.
+    std::string team_name;
     std::uint16_t wage_demand = 0;
     std::uint8_t intelligence = 128;
     std::uint8_t ethnic = 0;
     std::uint8_t first_name = 0;
     std::uint8_t second_name = 0;
+    // T1: +0x70 the nickname index, nicks[+0x70] (vt+0x78 0x461AF0 on the
+    // person classes; the AO2 stream's byte 1, 0x44A350; a hire's Hoods.xtx nick). GOCS v75.
+    // kNoNick (past the 216-name pool) = none: a non-AO2 class, a generated hire.
+    static constexpr std::uint8_t kNoNick = 0xFF;
+    std::uint8_t nick_name = kNoNick;
+    // G2B (W5.4 (a), GOCS v88): a gang command's own name strings, +2036 / +2064 / +2050
+    // (forename / nickname / surname), which his vt+0x70 / vt+0x12C / vt+0x74 (0x6DE960 /
+    // 0x6DE980 / 0x6DE970) return. 0x6CBE10 copies them from the New Game blob for a named
+    // slot (the human's), with +0x3C = +0x3D = +0x70 = 0; an unnamed slot's are the getters
+    // of his rolled bytes, so the recode leaves them empty and reads the bytes. Set: the
+    // name surfaces (person_name_parts) read them first.
+    std::string name_first, name_nick, name_last;
     std::uint8_t home_col = 0;
     std::uint8_t home_row = 0;
     bool has_home = false;        // home authored (M-family person records)
@@ -159,10 +178,23 @@ struct Entity {
     // or never; the paper after that week's rollover sees week_ == it) — the LUCKY'S IN TOWN! reduction's stand-in for the +0x27C
     // recruit-pool membership. GOCS v37 tail.
     std::uint32_t joined_week = 0;
-    // +0x9D as authored. Retail adds one at every rollover and at a hire
-    // starts from 0 (0x6D8D10); age_weeks() derives that from the week. GOCS v59.
+    // +0x9D, weeks of service, the live byte. A
+    // scenario person starts on his authored byte; the hire register 0x6D8D10 sets 100
+    // (L33, @0x6D8D8B) on every hire path; the person ctors 0x460120 / 0x460640 zero
+    // it, so a runtime-minted man starts at 0. 0x460300 L97-L99 (@0x4603FC..0x460408) adds
+    // one, cap 255, for every person whose weekly reaches it (World::run_weekly_crew_morale):
+    // a posted class-28 / 31 man (0x4C3AA0 L45, 0x48E140 L1263) and the command person
+    // stand still. The prisoner record 0x4A6C60 reads it (>> 3 men, >> 4 buildings).
+    // GOCS v59 tail; the live byte from v69 (before v69 the field held the authored or
+    // hire byte and legacy_age() derived the rest).
     std::uint8_t age_base = 0;
     int age_weeks(std::uint32_t week) const {
+        (void)week;   // R10: the byte is kept live; the week no longer adds to it
+        return age_base;
+    }
+    // The pre-v69 derivation (every rollover counted from the authored byte, or from the
+    // hire week), which the pre-v69 load turns into the live byte.
+    int legacy_age(std::uint32_t week) const {
         const std::uint32_t served =
             joined_week == 0 ? week : (week + 1 > joined_week ? week + 1 - joined_week : 0);
         return static_cast<int>(served + age_base > 255 ? 255 : served + age_base);
@@ -236,6 +268,12 @@ struct Entity {
     // over 200 toward the gang (0x4DE2FE). The M ctor 0x5A1580 zeroes it.
     // GOCS v35 tail, sparse.
     std::array<std::uint8_t, 4> attitude_crime{0, 0, 0, 0};
+    // S36: a class-24 record's +0x70/+0x72 cell (Pos6; the section-5 L1 load
+    // 0x468BE0 -> 0x6062F0), the centre of the weekly 0x4692D0 opinion spread.
+    // -1 / -1 when not authored (the Pos6 ctor 0x606340's default). GOCS v76
+    // tail, sparse (retail's class-24 save 0x468C30 writes it).
+    std::int16_t anchor_col = -1;
+    std::int16_t anchor_row = -1;
     // Police +0x90 bits 0-3 = flag A — on gang g's payroll (0x51B2C0
     // get / 0x51B320 set / 0x51B390 clear). GOCS v34 tail (c).
     std::uint8_t payroll_flags = 0;
@@ -247,9 +285,43 @@ struct Entity {
     // click gate (0x70C6D0). Nothing clears them. GOCS v58.
     std::uint8_t case_witness_mark = 0;
     std::uint8_t case_juror_mark = 0;
+    // S40 (.1): the person +0x24 bits 20..23, bit g = "he tipped the police
+    // off about gang g" (reader 0x5A4720, setter 0x5A4780; no writer clears them, only
+    // the record ctors). Every setter call follows a victim's refusal whose +0x20
+    // channel toward g runs over 200, after the crime it files (vt+0x144 / 0x40183E,
+    // +0x24 += 5, 0x43AED0): 0x4DD6A0 (Bribe), 0x4DE030 (Intimidate), 0x4DFCB0,
+    // 0x75E0E0 and 0x75F940 mark the victim person; 0x4CD730 / 0x4DD9C0 / 0x4C64C0
+    // and Intimidate's keeper arm the occupier (Cell::occ_tip_marks). Readers: the
+    // Bribe page plane +0x2AC (0x5AB500, the strip's +0x37C cover), the Clipboard's
+    // person lists (0x500B50 / 0x500F00 / 0x501970 / 0x502C40) and the map's tag-16
+    // click gate (0x70C6D0 L26). GOCS v79.
+    std::uint8_t tip_marks = 0;
     // The gang a walk-out left (0x460300 L201-206 logs him to the event
     // book's type 1), which the Deaths report shows as "(DESERTED)". -1 none. GOCS v58.
     std::int8_t deserted_gang = -1;
+    // Two person +0x84 bits. `settled` is 0x200000, "has
+    // had a reset with this employer": the weekly reset sets it for an employed person
+    // ahead of its loyalty step (0x460300 L106), an accepted Recruit offer clears it
+    // (0x4CF0A0 L350) and so does the ctor (0x460120); no hire path writes it. The
+    // release 0x6D87A0 reads it (L38-L39): a settled leaver costs every list person of
+    // his gang 2 loyalty (0x6D40A0). `leaving` is 0x100000: an accepted Recruit sets it
+    // (0x4CF0A0 L348) and the man walks out at his next reset (0x460300 L201), which
+    // clears it at its end (L209). A scenario person takes both from his authored +0x84
+    // dword (0x44A350 reads it whole). GOCS v67.
+    bool settled = false;
+    bool leaving = false;
+    // WATCH-SCATTER: person +0x84 bit 0x800000. The watch window's SetTarget
+    // 0x4A91C0 (L66-L77) sets it on a rival 27..31 of an AI gang in single player; the
+    // window's 0x4A8C90 and the weekly reset 0x460300 (step 1, L49) clear it. Read by
+    // the ReturnToBase execs (0x4CED60 L74, 0x4BF5D0 L457, 0x75E0E0 L526): the walk's
+    // target is scattered by 0x60B040(25). GOCS v81.
+    bool watch_scatter = false;
+    // -B: on his gang's +0x15C list. A class-31 lieutenant record held
+    // (+0x84 bit 7) at his weekly 0x48E140 is re-made there as a class-29 hood (the tail's
+    // held arm, @0x48F39E-@0x48F40F); each rollover 0x6CFB30 (L1063-L1110) deletes his
+    // order and, once he is no longer held, moves him to the pool +0x13C and resets him; a
+    // held one stays there with no reset. GOCS v84.
+    bool parked = false;
     // The LAWYER's +0xCC payroll node list {fee, officer,
     // half-paid} (0x75D3B0 appends, 0x75DA90 pays weekly, 0x4F6750 culls).
     // Empty on everyone else. GOCS v34 tail (d), sparse.
@@ -261,17 +333,41 @@ struct Entity {
     std::vector<PayrollNode> payroll;
     // While arrested: the escorting officer's entity index + 1 (0 = none).
     std::uint32_t escort_officer = 0;
+    // RAID-RECLASS stage 3 (.3 / O4): a gang command (class 30) the raid
+    // holds standing. 0x585CB0's tag-30 arm runs his vt+0x104 0x4616D0, which sets +0x84 bit
+    // 0x80 (`arrested`) and his holder +0xA4 := the detail, and, for a class 30, nothing else:
+    // no goal flush, no follow, no escort. held_standing marks that state (arrested with no
+    // escort; custody only once moved to the station); held_by1 is +0xA4, the recode's detail
+    // (the raid squad's leader, entity index + 1), which his per-tick slot 0x462F30 watches.
+    bool held_standing = false;
+    std::uint32_t held_by1 = 0;
     // Week-order/meeting mode (person +0x150 bits 2-3):
     // 0 Normal / 1 InWeekOrder / 2 GoingToMeeting / 3 AtMeeting.
     std::uint8_t week_order_mode = 0;
-    // Crew leader backref (person +0xBC): the lieutenant/boss this hood
-    // reports to (entity index + 1; 0 = unassigned). Meetings transfer it.
+    // ROSTER-LINKS (.1 / M5a): retail keeps two roster links per man.
+    // crew_leader_index1 is +0xC0, his TEAM: the class-31 0x284 lieutenant whose pool list
+    // +0x1A0 he is on. The team join 0x48DE90 writes it (@0x48DEBF, with +0xBC := 0); the
+    // team readers (the +0x1A0 / +0x1AC walks, the gang page) read it. Entity index + 1;
+    // 0 = the gang's pool (a lieutenant's own +0xC0 names himself; the recode keeps 0).
     std::uint32_t crew_leader_index1 = 0;
+    // head_index1 is +0xBC, his crew HEAD: the meeting check-in 0x5226D0 writes the host
+    // (@0x522A11 / A7A / B07 / B84 / C46) and only reads +0xC0; the assembly 0x48FF60 writes
+    // the squad leader (@0x491362; squad_leader1 below is the live squad); the copy into a
+    // new class-28 head (0x4D9C20) and the team join clear it. Its readers are the +0x114
+    // staff walks (the street look 0x4C8520 / 0x4E0950 / 0x4E0A20, the death notify 0x6F84B0
+    // L279, the suspicion and team list of 0x4DB700) and the raid's vt+0x104 (0x585CB0
+    // -> 0x6F8F90). Entity index + 1; 0 = none. GOCS v97.
+    std::uint32_t head_index1 = 0;
+    // RAID-RECLASS stage 2: a class-31 lieutenant on his gang's
+    // second list +0x11C, appended at run time (0x6F8F90's +0x74 arm, 0x68BE60 @0x6F9239),
+    // so not one of the gang page's +0xFC tabs. GOCS v98.
+    bool second_list = false;
     // The squad of a crew order. The
     // leader's member list (+0x114 CList; entity index + 1 per member) and
     // the member's squad-leader backref (+0xBC as the 0x48FF60 assembly
-    // writes it @0x491362 — crew_leader_index1 above keeps the recode's
-    // crew-head role, the org +0xC0 link). squad_released = the gangster
+    // writes it @0x491362; the assembly writes head_index1 too, and
+    // squad_leader1 is the recode's live squad, cleared when the squad
+    // dissolves). squad_released = the gangster
     // tick's release of the leader's wait-forever Stop (0x4C3DD0 case 1:
     // goal+8 := 1 once vt+0xD0 0x4C5F70 reports the squad gathered).
     // GOCS v40 tail (a), sparse.
@@ -407,6 +503,51 @@ inline std::uint32_t crew_head_of(const std::vector<Entity>& all,
         if (cur == index1) break;
     }
     return head;
+}
+
+// A person's own vt+0x110 (top) and vt+0x10C (mean) stat getters.
+// Tags 26 / 27 (0x461B30 / 0x461B20): Intelligence / 4 both. Tags 28 / 29 / 31 (0x6F9620 /
+// 0x6F95C0): top = max(I / 4, max skill), mean = (I / 4 + the ten skills) / 11. The wage
+// quote 0x460A20 and the Recruit sweep's skill tests (0x4CF0A0 ph3) read them.
+inline int person_stat_top(const Entity& e) {
+    int top = e.intelligence >> 2;
+    if (e.raw_tag == 26 || e.raw_tag == 27) return top;
+    for (const std::uint8_t s : e.hood_skills())
+        if (s > top) top = s;
+    return top;
+}
+inline int person_stat_mean(const Entity& e) {
+    const int i4 = e.intelligence >> 2;
+    if (e.raw_tag == 26 || e.raw_tag == 27) return i4;
+    int sum = i4;
+    for (const std::uint8_t s : e.hood_skills()) sum += s;
+    return sum / 11;
+}
+
+// 0x6D8B80 (gang_list_strength): the gang's men on its lists, the live and unconvicted
+// persons with its code less the section-15 tag-28 owners, who stand on none.
+inline int gang_list_strength_of(const std::vector<Entity>& all, int g) {
+    int members = 0;
+    for (const Entity& e : all)
+        if (e.kind == EntityKind::Person && e.alive && !e.convicted && e.gang == g &&
+            !(e.source_section == 15 && e.raw_tag == 28))
+            ++members;
+    return members;
+}
+
+// 0x6D40A0, a loyalty add to every person on gang g's lists: the two
+// specialists, both lieutenant lists with each one's three lists and their crews, and the
+// lists +0x13C / +0x15C / +0x1BC, each through the saturating 0x463400 (0..255). Those are
+// the people the bill 0x6D3B20 walks, which the recode takes as a wage over 0 (the pay
+// ladder's hits in gang_finance.cpp read the same set). The release 0x6D87A0 calls it with
+// -2 for a settled leaver while he is still on his list (L38-L39).
+inline void gang_lists_loyalty_add(std::vector<Entity>& all, int g, int delta) {
+    for (Entity& e : all) {
+        if (e.kind != EntityKind::Person || !e.alive || e.gang != g || e.wage == 0) continue;
+        if (!((e.raw_tag >= 26 && e.raw_tag <= 31) || e.source_section == 0xFF)) continue;
+        const int v = static_cast<int>(e.loyalty) + delta;
+        e.loyalty = static_cast<std::uint8_t>(v < 0 ? 0 : v > 255 ? 255 : v);
+    }
 }
 
 }  // namespace goc::core

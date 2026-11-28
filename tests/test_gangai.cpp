@@ -12,6 +12,8 @@
 #include "core/sim/world.h"
 #include "data/codec/dat_codec.h"
 #include "data/xtx/combat_tables.h"
+#include "game/app_assets.h"
+#include "platform/vfs/vfs.h"
 #include "test_framework.h"
 
 namespace fs = std::filesystem;
@@ -77,6 +79,19 @@ GOC_TEST(gangai_kill_order_executes) {
     EXPECT(w.has_value());
     if (!w || !combat) return;
     w->set_combat_tables(&*combat);
+    // S32: the people bank's strides, as the app wires them (test_lane_b20.cpp:779), so the
+    // pursuit's Run row moves at its own stride: retail's Kill chases at Run (goal 6's walks
+    // pass speed 1: 0x5DF4C0 -> 0x564060 -> 0x565120 +0x10). Without them Run strides 2 like
+    // Walk and the hunter can never close on a walking man.
+    static goc::platform::Vfs vfs(GOC_GAME_ROOT);
+    static goc::game::AppAssets assets;
+    static const bool assets_loaded = assets.load(vfs);
+    (void)assets_loaded;
+    if (!assets.anim_shapes.empty()) w->set_anim_shapes(assets.anim_shapes);
+    // The app's Actions table (game/session.cpp:39; user-approved, fix): MovementSystem
+    // changes a walker's anim_id only through it, so without it Run takes Walk's strides and
+    // the hunter never closes on a fleeing victim (0x5D2740 case 5 flees 4 px; Run is 4 px).
+    if (assets.actions) w->set_actions_table(&*assets.actions);
 
     // Civilians all start INSIDE their buildings (population director) —
     // run the sim briefly so walkers step out onto the pavements before
@@ -84,14 +99,21 @@ GOC_TEST(gangai_kill_order_executes) {
     w->debug_run_ticks(1500);
 
     // Shooter: an outdoor gang person; victim: the nearest outdoor civilian.
+    // S39 (main's ruling): the shooter is the outdoor gang man with the highest Firearms, ties
+    // by index. The first outdoor one moved with 4d454f09's door draws (a walk from inside a
+    // building starts at the 0x6071E0 door point, 0x564060 @0x5640E4) to a class-1 pistol man
+    // (Firearms 4) who, at the 2-5 cells he holds, kills on roughly 0-3% of shots, and every
+    // shot sends the civilian fleeing (0x5DBF30): consistent with 0x4D6E40 (fire within 7 with
+    // the line clear, close past the pistol's chase range 1), not a pursuit fault, but a pick
+    // that cannot finish the order.
     const auto& all = w->entities().all();
     std::size_t shooter = static_cast<std::size_t>(-1), victim = static_cast<std::size_t>(-1);
     for (std::size_t i = 0; i < all.size(); ++i) {
         const auto& e = all[i];
         if (e.kind != goc::core::EntityKind::Person) continue;
         if (!w->movement().walkable(e.fine_col, e.fine_row)) continue;
-        if (shooter == static_cast<std::size_t>(-1) &&
-            (e.raw_tag == 28 || e.raw_tag == 29 || e.raw_tag == 31) && e.gang >= 0) {
+        if ((e.raw_tag == 28 || e.raw_tag == 29 || e.raw_tag == 31) && e.gang >= 0 &&
+            (shooter == static_cast<std::size_t>(-1) || e.firearms > all[shooter].firearms)) {
             shooter = i;
         }
     }
@@ -208,6 +230,29 @@ GOC_TEST(gangai_strategic_layer_stances_and_growth) {
         if (e.alive && e.gang >= 0 && e.gang != static_cast<int>(human) &&
             e.kind == goc::core::EntityKind::Person)
             ++members0;
+    // Set-up re-pinned for S23 / S24 (main's approval): 0x6D7080 hires only from the
+    // gang's +0x27C list (113cc6df retired the HQ spawn), which a Recruit order fills and
+    // a 400-tick week never lets one finish. Two free hoods are listed on each rival's list
+    // after the opening plan, so "ai_recruit hired" reads what it read.
+    w->advance(0.002);
+    {
+        auto& ents = const_cast<goc::core::EntityStore&>(w->entities());
+        for (std::size_t g = 0; g < w->gangs().size() && g < 4; ++g) {
+            if (g == human || !w->gangs()[g].active) continue;
+            for (int k = 0; k < 2; ++k) {
+                goc::core::Entity fa;
+                fa.id = 0xFA242000u + static_cast<std::uint32_t>(g * 8 + static_cast<std::size_t>(k));
+                fa.kind = goc::core::EntityKind::Person;
+                fa.raw_tag = 29;
+                fa.source_section = 0xFE;
+                fa.gang = -1;
+                fa.fine_col = static_cast<std::uint16_t>(w->gangs()[g].hq_col + 1);
+                fa.fine_row = static_cast<std::uint16_t>(w->gangs()[g].hq_row + 1);
+                ents.add(fa);
+                w->debug_list_recruit(g, static_cast<std::uint32_t>(ents.all().size()));
+            }
+        }
+    }
 
     for (int i = 0; i < 4; ++i) {
         const std::uint32_t wk = w->week();

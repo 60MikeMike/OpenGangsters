@@ -85,8 +85,8 @@ bool Settings::save() const {
         std::filesystem::create_directories(path_.parent_path(), ec);
     std::ofstream f(path_, std::ios::trunc);
     if (!f) return false;
-    f << "# OpenGOC settings (original registry value names,\n";
-    f << "# HKLM\\SOFTWARE\\Hothouse\\Gangsters; docs/re/deep/06 A.8)\n";
+    f << "# OpenGangsters settings (original registry value names,\n";
+    f << "# HKLM\\SOFTWARE\\Hothouse\\Gangsters)\n";
     for (const auto& [k, v] : kv_) f << k << "=" << v << "\n";
     return static_cast<bool>(f);
 }

@@ -179,6 +179,10 @@ struct ScenarioContent {
     std::vector<std::vector<MobileRecord>> newspaper_reporters;   // parallel
     // Section-5 L2, the tag-36 HQ-patrol spies.
     std::vector<SpyRecord> spies;
+    // S24: section-5 L6 (0x450F80 @0x453AEC..0x453BE2 -> city+0x124
+    // via 0x434960 @0x453BC8) then L5 (city+0x64 via 0x45C670 @0x453AAC): the free men
+    // up for recruitment (tags 26 / 27 / 29, bits 15, no employer) at their file cells.
+    std::vector<MobileRecord> free_men;
     ScenarioExtras extras;
     bool gangs_ok = false;
     bool buildings_ok = false;

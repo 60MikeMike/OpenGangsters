@@ -27,9 +27,16 @@ struct RiverCourse {
     std::vector<std::uint8_t> bend;   // record bit0
     std::vector<int> row;             // record bits 1-7 (block row)
     std::vector<int> delta;           // record +4 (signed)
+    // (PLANNER-5F2F60 (a)): the river band bytes city+5336 / +5337
+    // (fine rows; CityGrid::river_band_top / river_band_bottom), carried to the
+    // move systems with the course table.
+    int band_top = 0;
+    int band_bottom = 0;
 
     static RiverCourse from_grid(const CityGrid& g) {
         RiverCourse rc;
+        rc.band_top = g.river_band_top();
+        rc.band_bottom = g.river_band_bottom();
         const int W = static_cast<int>(g.width());
         const int H = static_cast<int>(g.height());
         rc.bend.assign(static_cast<std::size_t>(W), 0);
@@ -92,6 +99,20 @@ struct RiverCourse {
         }
         if (5 * r + 1 > fine_row) return -1;
         return (5 * r + 3 < fine_row) ? 1 : 0;
+    }
+
+    // 0x5F2F60's band test (0x5F3040-0x5F306A): a fine row strictly inside
+    // (top - 5, bottom + 5), the bytes zero-extended before the -5 / +5
+    // (`cmp eax, edx; jge` / `cmp ecx, edx; jg`).
+    bool near_band(int fine_row) const {
+        return band_top - 5 < fine_row && fine_row < band_bottom + 5;
+    }
+    // 0x5F2F60's dispatch for ends on the same bank (0x606670 false): the
+    // flood 0x5F6880 (a6 = 0) when either end's row is near the band, else the
+    // greedy tracer 0x5F4E70. The to-end is tested first (no effect on the
+    // result).
+    bool same_bank_floods(int from_row, int to_row) const {
+        return near_band(to_row) || near_band(from_row);
     }
 
     // 0x606670: both positions on a bank, and not the same one.

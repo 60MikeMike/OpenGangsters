@@ -25,7 +25,7 @@
 // drive the real input path; the arrow/home/end quartet rides the
 // platform Key events; f1-f4/end/kp5/escape = the armed-
 // order + rotate-glide surface) / "rclick" (right-button press: the
-// armed-mode disarm path) / "clickent rival|civ|law" (QA6 §2 aiming
+// armed-mode disarm path) / "clickent rival|civ|law|own" (QA6 §2 aiming
 // aid: synthesizes the click at the nearest matching on-map person's
 // projected plot point — persons MOVE, so a static script cannot land
 // a person-target click; the synthesized click still travels the real

@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "core/map/gang_host.h"
 #include "core/combat/choreo.h"
 #include "core/police/justice.h"
 #include "core/sim/save_state.h"
@@ -352,7 +353,7 @@ GOC_TEST(sweep17_ambush_random_area_point_loop) {
 }
 
 // The racket setter's claim steps (0x526570 @0x5265E4 / @0x52682A)
-// — CityGrid::step_block_claim; drop_protection runs the teardown -1.
+// — CityGrid::step_block_claim; a keeper install (0x526570's teardown) steps -1.
 GOC_TEST(ord10b_racket_setter_claim_steps) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = world_of("Scene1");
@@ -374,7 +375,7 @@ GOC_TEST(ord10b_racket_setter_claim_steps) {
     EXPECT_EQ(claim(), std::min(255, before + 1));
     grid->step_block_claim(rk->fine_col, rk->fine_row, g, -1);
     EXPECT_EQ(claim(), before);
-    EXPECT(w->drop_protection(rk->fine_col, rk->fine_row));
+    goc::core::keeper_install_clears_racket(*grid, *rk);
     EXPECT_EQ(claim(), std::max(0, before - 1));
     EXPECT_EQ(static_cast<int>(rk->racket_gang), -1);
 }

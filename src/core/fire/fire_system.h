@@ -98,9 +98,8 @@ struct FireContext {
     // Detonation alerts (police converge); the 0x4DE430 cascade's police-
     // dept arms book onto its dept-favor channel.
     JusticeSystem* justice = nullptr;
-    // In-week hostility feed (gang_hostility_direct, core/sim/gang.h): a
-    // blast kill of a made man books +33 on the victim gang's book toward
-    // the bomber's gang (no asset echo); optional.
+    // The gang books: the 0x4DE430 cascade's gang-host arm scales one
+    // (a blast kill books no +33: KILL-CREDIT); optional.
     std::vector<GangDef>* gangs = nullptr;
     // Mayor-org sentiment channels (14 chain 1): the
     // 0x4DE430 cascade's mayor arms (per victim class, scaled by the
@@ -108,12 +107,9 @@ struct FireContext {
     CivicSentiment* mayor = nullptr;
     // Sim event counters + "[sim]" lines (observability); optional.
     struct SimTelemetry* telemetry = nullptr;
-    // Telegram producer sink (blast deaths broadcast the retail
-    // Msg_Dead like the combat kills); optional.
+    // Telegram producer sink; optional. BURN-DEATH-KILL:
+    // the blast no longer sends Msg_Dead (0x524820 sends none; the Die does).
     class TelegramFeed* telegrams = nullptr;
-    // W19-3: per-gang kill attribution (gang+1232 — the HoF kills record);
-    // blast kills credit the bomber's gang; optional.
-    std::array<std::int32_t, 4>* gang_kills = nullptr;
     // W19-7 (17 §4.7 steps 2-4): the works-event dressing queue. The blast
     // pass RECORDS footprint evacuations / tough-occupier reactions /
     // gawker spawns here; World drains it AFTER the fire tick — order
@@ -125,6 +121,12 @@ struct FireContext {
     // an occupant has no escape and dies in place (the door-less branch).
     const class MovementSystem* movement = nullptr;
     const class CivilianDirector* civilians = nullptr;
+    // SQUAD-HEAD-FALL: the persons whose Die (vt+0x30) ran in this tick, in order
+    // (entity index + 1): the street bomb's walk (0x722610 @0x722710) and a set-on-fire with
+    // no door (0x5DC080 @0x5DC203). World runs each one's head team arm after the fire tick
+    // (OrderSystem::head_fell; the order system is not the fire system's to call). A man set
+    // burning here dies later, in the order system's burning run. Optional.
+    std::vector<std::uint32_t>* fallen = nullptr;
 };
 
 // One dressing record (17 §4.7): Evacuate = a survivor on a footprint cell
@@ -178,6 +180,7 @@ public:
         derived_ = AppearanceRegistry{};
         stats_ = FireStats{};
         completing_.clear();
+        ruining_.clear();
     }
 
     // ---- projectile layer --------------------------------------------------
@@ -306,7 +309,8 @@ public:
     //       a claim on the WALKED block (0x5A2AE0 over block+0x6A..D ->
     //       occupier vt+0x6C = 0x5A2B10). The recode keeps occupiers on
     //       footprint masters (the loader's normalization), so the walk
-    //       books masters.
+    //       books masters - once per walked cell of the shop: a type-3/9
+    //       part forwards vt+0x20 / vt+0xA8 / vt+0xB0 to its master.
     //     toward the PERP otherwise: 17/18 police victim (@0x4DE952) mayor
     //       +8, police +16; 19/20 FBI victim (@0x4DEA15) mayor +8; 21
     //       (@0x4DEAD8) and 22 (@0x4DECDF) mayor +16, police +16; 24
@@ -333,9 +337,29 @@ public:
 
     // ---- weekly passes (world.cpp fire hooks) -------------------------------
     // BEFORE weekly_works_pass: first-week footprint spread (mask per the
-    // 0x558D00 type rule), ruins conversion for independent blazing masters
-    // (0x557AF0), and records the state-3 masters completing this week.
+    // 0x558D00 type rule), records the independent blazing masters due to be
+    // razed this week (ruin_due) and the state-3 masters completing.
     void weekly_pre_works(const FireContext& ctx, IRng& rng);
+    // 0x527640's state-3 arm (vt+0x18 of the civilian branch), after the cell
+    // weeklies' racket stanza: each recorded master's vt+0xF0 (its teardown, ending in
+    // vt+0xAC(0) = 0x525710's null arm: vacate_cell) and `flags |= 0x80`.
+    void weekly_ruins_mark(const FireContext& ctx);
+    // The block pass 0x557A40's raze (0x557AF0) of the marked masters, after the
+    // weeklies (their count decrement and flag step): convert_to_ruins.
+    void weekly_ruins_raze(const FireContext& ctx);
+    // The masters 0x527640's state-3 arm razes: works state 3, type not 8 (the arm's
+    // own test) and not 1 (0x557AF0 has no Lot arm), run by no gang (the civilian branch of
+    // the class weeklies).
+    // Nor 10 (0x557AF0 has no type-10 arm either; base_teardown_due takes both).
+    static bool ruin_due(const Cell& master) {
+        return master.works_state == 3 && master.type != 8 && master.type != 1 &&
+               master.type != 10 && master.runner_gang < 0;
+    }
+    // (VACANT-B 4): 0x527640's state-3 arm on a Lot / type-10 master (their weekly
+    // for every occupier): the teardown and 0x80, no raze.
+    static bool base_teardown_due(const Cell& master) {
+        return master.works_state == 3 && (master.type == 1 || master.type == 10);
+    }
     // AFTER weekly_works_pass: the 0x726670 completion re-roll over the
     // recorded footprints + burn-end fire-flag/mask cleanup.
     void weekly_post_works(const FireContext& ctx, IRng& rng);
@@ -374,6 +398,8 @@ private:
     const AppearanceRegistry* ext_registry_ = nullptr;
     AppearanceRegistry derived_;
     std::vector<std::uint32_t> completing_;   // cell indices re-rolled post-works
+    std::vector<std::uint32_t> ruining_;      // Masters razed this rollover
+    std::vector<std::uint32_t> tearing_;      // Lot / type-10 state-3 teardowns
     FireStats stats_;
 };
 

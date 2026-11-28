@@ -28,6 +28,21 @@ struct DragPayload;
 
 namespace goc::game::ui::book {
 
+// U17 (TIP-CHIPS): a hovered roster tab's text tip, 0x58EFD0 @0x58F084:
+// wsprintf("%s \"%s\" %s<newline>%s", vt+0x70(15) forename 0x461A90, vt+0x12C nickname
+// 0x461AF0 (+0x70), vt+0x74(15) surname 0x461AC0, +352 the team name) - the
+// arguments are pushed by the three calls in turn (the 0x284 vtable 0x77E848
+// slots 28 / 75 / 29). The recode's names: person_name_parts. Reduction: an
+// unset team name prints an empty second line (retail passes the +352 pointer).
+std::string roster_tab_tip(const BookContext& bx, std::size_t ent);
+// U17: its anchor, the panel's +260 / +264 from 0x62A940's offsTab case 0 for
+// the roster strip record (gang table +1632: 640 0x7A6120 (11,41), 800 0x7AAE10
+// (11,48); bank 0 LieutenantsLeftScreen, size frame 63, ids 709-716): x = record
+// x + frame width + 10, y = record y + frame height / 2 + the offsTab-0 y offset
+// of tab `i` (640 0x7A65F8: 6 + 52i; 800 0x7AB2E8: 4, 68, 134, 199, 264, 329,
+// 394, 459). Screen pixels.
+void roster_tab_anchor(const AppAssets& a, const PageSpace& ps, int i, int& x, int& y);
+
 // Confirm dialog furniture (640-space; shared by draw / click / cursor).
 inline constexpr int kCfPlX = 170, kCfPlY = 200, kCfPlW = 300, kCfPlH = 86;
 inline constexpr int kCfYesX = 205, kCfYesY = 254, kCfBtnW = 60,
@@ -118,6 +133,9 @@ public:
     void draw_spine(const BookPaint& p) const;
     void draw_confirm(const BookPaint& p) const;
     void draw_curl_hint(const BookPaint& p, float mx, float my) const;
+    // U15: post the curl / roster-tab hover to the book's Tooltip clock
+    // (book_state tip_post) ahead of the page draws.
+    void post_tips(const BookPaint& p, float mx, float my) const;
     void draw_overlays(const BookPaint& p, float mx, float my) const;
 
 private:

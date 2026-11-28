@@ -70,6 +70,121 @@ static WidgetRect jc_rect(const AppAssets& a, const PageSpace& ps, const ui::B& 
     return {ps.BX(b), ps.BY(b), w, h};
 }
 
+// U9 (.2): the card table +5092 (0x7A7F58 / 0x7ACC48) records that
+// the right-page pass 0x471280 L125-L145 draws while the level (+12600) or a
+// cost (+12609) is up: the plate +506 (LieutLeft fr97), the level buttons +638
+// / +652 (LieutLeft piece3 111-113 / 114-116, on the 800 rung 117-119 /
+// 120-122), the level face +624 (LieutLeft1 pieceN 79 + level, 800: 80 +
+// level), the cost box +540 / +544 (LieutLeft1 $-digits from fr5) and the
+// treasury box +568 / +572 (LawyerRight1 $-digits from fr1).
+static constexpr ui::B kJcPlate{475, 344, 595, 430};
+static constexpr ui::B kJcLvlDown{475, 403, 595, 504};
+static constexpr ui::B kJcLvlUp{583, 403, 732, 504};
+static constexpr ui::B kJcLvlFace{496, 403, 620, 504};
+static constexpr ui::B kJcCostBox{498, 404, 623, 506};
+static constexpr ui::B kJcCashBox{498, 432, 624, 540};
+// UI-PAYCLIP (U11.3): the money clip, right-page-common table +5064 (0x7A6310 /
+// 0x7AB000) records drawn by the right-page pass 0x471280 L101-L116 while the
+// man's record +373 is set: the plate +16 (LieutLeft fr97), the spinners +22 /
+// +36 (LieutLeft piece3 31 / 32 / 113 and 33 / 34 / 116; the 800 rung's third
+// frames 119 / 122; states +5213 / +5214), the staged wage +50 / +5060+1814 /
+// +58 (LieutLeft1 $-digits from fr5), the treasury plate +72 (LawyerRight1 fr0)
+// and its digits +78 / +82 / +86 (LawyerRight1 from fr1).
+static constexpr ui::B kClipPlate{342, 344, 428, 430};
+static constexpr ui::B kClipUp{342, 403, 428, 504};
+static constexpr ui::B kClipDown{450, 403, 565, 504};
+static constexpr ui::B kClipWageBox{365, 404, 456, 506};
+static constexpr ui::B kClipCashPlate{361, 377, 445, 473};
+static constexpr ui::B kClipCashBox{365, 432, 457, 540};
+static std::size_t clip_btn_fr(const PageSpace& ps, bool up, int state) {
+    if (state >= 2) return static_cast<std::size_t>(up ? (ps.hi ? 119 : 113) : (ps.hi ? 122 : 116));
+    return static_cast<std::size_t>((up ? 31 : 33) + state);
+}
+static std::size_t lvl_btn_fr(const PageSpace& ps, bool up, int state) {
+    return static_cast<std::size_t>((ps.hi ? (up ? 120 : 117) : (up ? 114 : 111)) + state);
+}
+// A piece's hit rect: its frame at the record plus the frame's hot spot
+// (retail paints every piece that way, 0x629820 -> 0x6A0820).
+static WidgetRect piece_rect(const AppAssets& a, const PageSpace& ps,
+                             const std::optional<assets::SpriteBank>& lo, const ui::B& b,
+                             std::size_t fr) {
+    int w = ps.W(24), h = ps.W(24), hx = 0, hy = 0;
+    const auto& bank = book_bank(a, ps.hi, lo);
+    if (bank && fr < bank->size() && (*bank)[fr].w > 0) {
+        const float sc = ps.hi ? ps.s : static_cast<float>(ps.W(1000)) / 1000.0f;
+        w = static_cast<int>(static_cast<float>((*bank)[fr].w) * sc);
+        h = static_cast<int>(static_cast<float>((*bank)[fr].h) * sc);
+        hx = static_cast<int>(static_cast<float>((*bank)[fr].hotspot_x) * sc);
+        hy = static_cast<int>(static_cast<float>((*bank)[fr].hotspot_y) * sc);
+    }
+    return {ps.BX(b) + hx, ps.BY(b) + hy, w, h};
+}
+static WidgetRect ll_rect(const AppAssets& a, const PageSpace& ps, const ui::B& b,
+                          std::size_t fr) {
+    return piece_rect(a, ps, a.mg_ll, b, fr);
+}
+
+// U9.1: Set Up Business's type picker, the Clipboard table +5088 records
+// 0x473A70 draws: plates +0 / +6 (ClipB 244 / 254, the Clipboard's own
+// backdrop and list plate), the tab strip +444 (640 (48,258) / 800 (51,323),
+// offsTab 5: x +3 / +1, y 4 + 26i / 3 + 32i; ClipB base 229, lit 230+i, cover
+// 235+i, ids 792-796), the arrows +474 / +488 (ClipB 240 / 242 and 241 / 243,
+// ids 174 / 175) and the rows +514 + 20i ((102,291) 168x16 / (124,364) 196x21,
+// inks 87 / 181 hover / 3 selected, ids 176-186).
+static constexpr ui::B kSetupStrip{48, 258, 51, 323};
+static constexpr ui::B kSetupUp{308, 416, 367, 381};
+static constexpr ui::B kSetupDown{308, 446, 367, 430};
+static ui::B setup_tab_b(int i) {
+    return {static_cast<short>(kSetupStrip.x6 + 3), static_cast<short>(kSetupStrip.y6 + 4 + 26 * i),
+            static_cast<short>(kSetupStrip.x8 + 1), static_cast<short>(kSetupStrip.y8 + 3 + 32 * i)};
+}
+static ui::B setup_row_b(int i) {
+    return {102, static_cast<short>(291 + 17 * i), 124, static_cast<short>(364 + 21 * i)};
+}
+static WidgetRect setup_row_rect(const PageSpace& ps, int i) {
+    const ui::B b = setup_row_b(i);
+    return {ps.BX(b), ps.BY(b), static_cast<int>((ps.hi ? 196.0f : 168.0f) * ps.s),
+            static_cast<int>((ps.hi ? 21.0f : 16.0f) * ps.s)};
+}
+// The Set Up card is ready to confirm: a type and a site it accepts (retail's
+// +11705 is 2 while +12621 / +12640 hold, 0x5B82F0 L44-L56 / L96-L106).
+static bool setup_ready(const BookState& st, const core::World& w) {
+    return st.setup.kind >= 0 && st.target_staged &&
+           setup_site_ok(w, st.setup, st.target_fc, st.target_fr, human_gang_idx(w));
+}
+
+// U9.3: Recruit's type strip, right-page-common record +698 (table +5064):
+// 640 (329,233) / 800 (410,290), offsTab 9 (x +20 / +23; y 101, 135, 169 /
+// 111, 154, 197), LieutRight base 114, lit 115+i, cover 118+i (0x471280
+// L66-L82 draws it while the card is up on page 0xB, the class's item lit).
+static constexpr ui::B kRecStrip{329, 233, 410, 290};
+static constexpr ui::B kRecItem[3] = {
+    {349, 334, 433, 401}, {349, 368, 433, 444}, {349, 402, 433, 487}};
+static WidgetRect rec_item_rect(const PageSpace& ps, int i) {
+    const ui::B& b = kRecItem[i];
+    return {ps.BX(b), ps.BY(b), ps.W(34), ps.W(34)};
+}
+
+const char* recruit_class_caption(int cls) {
+    switch (cls) {
+        case 26: return "Recruit an accountant";
+        case 27: return "Recruit a lawyer";
+        case 29: return "Recruit a hood";
+        default: return "Recruit";
+    }
+}
+
+const char* prot_level_caption(int level) {
+    switch (level) {
+        case 0: return "Level: Zero";
+        case 1: return "Level: Low";
+        case 2: return "Level: Normal";
+        case 3: return "Level: High";
+        case 4: return "Level: Very high";
+        default: return "";
+    }
+}
+
 // The selected card's team, the rows of 0x5FF5E0 L371 (at most nine).
 static std::vector<std::size_t> team_members(const core::World& w, std::size_t leader) {
     std::vector<std::size_t> out;
@@ -464,10 +579,201 @@ std::size_t GangPage::hood_sheet() const {
                : SIZE_MAX;
 }
 
+// ---- UI-TEAMNAME (U8.4): the gang card's team-name line ----------
+// 0x687170 builds the text-entry control (0x62A1D0 over record gang+132: 640
+// (62,46) width 169, count 17; 800 (95,50) width 195, count 19) while the card
+// shows a lieutenant and fills it from his +352 ("No name" when unset); 0x687030
+// reads up to 50 characters back into +352 on the roster-tab select 0x5EE200, the
+// page leave 0x414BA0 and every roster apply (thunk 0x4081FC callers).
+std::size_t team_line_max(bool hi_rung) { return hi_rung ? 19u : 17u; }
+
+std::size_t team_line_subject(const BookState& st, const core::World& w) {
+    if (!st.open || st.left_mode != BookLeft::Gang || st.roster.empty()) return SIZE_MAX;
+    const std::size_t ei = st.roster[static_cast<std::size_t>(
+        std::clamp(st.roster_sel, 0, static_cast<int>(st.roster.size()) - 1))];
+    const auto& all = w.entities().all();
+    if (ei >= all.size() || !all[ei].alive || all[ei].raw_tag != 28) return SIZE_MAX;
+    return ei;
+}
+
+void team_line_sync(const BookContext& bx, bool hi_rung) {
+    BookState& st = bx.st;
+    const std::size_t cur = team_line_subject(st, bx.app.world);
+    if (cur == st.team_ent) return;
+    if (st.team_ent != SIZE_MAX)   // 0x687030: the line held goes back to +352
+        (void)bx.app.cmd.set_team_name(
+            {static_cast<std::uint32_t>(st.team_ent), st.team_text});
+    st.team_ent = cur;
+    st.team_focus = false;
+    st.team_text.clear();
+    std::string fill;
+    if (cur != SIZE_MAX) {   // 0x687170: "No name" when +352 is unset
+        const std::string& nm = bx.app.world.entities().all()[cur].team_name;
+        fill = nm.empty() ? std::string("No name") : nm;
+    }
+    // U15: 0x5FB5F0 (the set text) leaves the caret at the text's end. U17
+    // (UI-TEAMNAME-B): it copies at most the capacity +288 (strncpy, length :=
+    // capacity), so a longer name is cut here and the cut line is what 0x687030
+    // commits back.
+    edit_set(st.team_text, st.team_caret, team_line_max(hi_rung), fill);
+}
+
+// U15: a key read by 0x5FAAF0 (L40-42): +312 = now + 500, +316 = 1.
+static void team_blink_restart(BookState& st) {
+    st.team_blink_ms = st.clock_ms + 500;
+    st.team_caret_on = true;
+}
+
+// ---- UI-PAYCLIP (U11.3.3): the card Pay button's money clip ----
+// 'j' (106) toggles it (0x5E5E70: open -> 0x416A70(1); shut -> the other editors
+// close, 0x417E40(1) opens it with +16696 := the man's wage +0x7E). 160 / 161
+// step +16696 by one, clamped 0..999 (0x5E6C20 L371-L390; retail repeats while
+// held, +9800 - the recode steps once per press, as the hire page's arrows).
+// 0x416A70(1) shuts it and commits through 0x67FC90 (0x40355D: the wage).
+std::size_t pay_clip_subject(const BookState& st, const core::World& w) {
+    if (!st.open || st.left_mode != BookLeft::Gang || st.roster.empty() || st.saveload ||
+        st.news)
+        return SIZE_MAX;
+    const std::size_t ei = st.roster[static_cast<std::size_t>(
+        std::clamp(st.roster_sel, 0, static_cast<int>(st.roster.size()) - 1))];
+    const auto& all = w.entities().all();
+    if (ei >= all.size() || !all[ei].alive) return SIZE_MAX;
+    return ei;
+}
+
+std::size_t hood_clip_subject(const BookState& st, const core::World& w) {
+    if (pay_clip_subject(st, w) == SIZE_MAX) return SIZE_MAX;
+    if (st.team_sel == SIZE_MAX || st.book_open || st.show_skills || st.report_tab >= 0)
+        return SIZE_MAX;
+    const std::size_t lead = st.roster[static_cast<std::size_t>(
+        std::clamp(st.roster_sel, 0, static_cast<int>(st.roster.size()) - 1))];
+    return on_team(w, lead, st.team_sel);
+}
+
+// 0x416A70(1) -> 0x67FC90 (the card clip) and 0x416B20(1) -> 0x67FE60 (the hood
+// clip) commit the same way: SP 0x40355D(+16696) on the man, then the "$%i" line.
+void pay_clip_close(const BookContext& bx) {
+    BookState& st = bx.st;
+    if (st.pay_clip_ent == SIZE_MAX) return;
+    const std::size_t ent = st.pay_clip_ent;
+    st.pay_clip_ent = SIZE_MAX;
+    st.pay_clip_hood = false;
+    const auto& all = bx.app.world.entities().all();
+    if (ent >= all.size() || !all[ent].alive) return;
+    const CmdResult pr = bx.app.cmd.set_pay(
+        {static_cast<std::uint32_t>(ent), std::clamp(st.pay_clip_value, 0, 999)});
+    if (pr.ok) {
+        char ws[40];
+        std::snprintf(ws, sizeof(ws), "Pay set to $%u/wk.", static_cast<unsigned>(pr.amount));
+        st.order_status = ws;
+    }
+}
+
+// The open of either clip (0x417E40(1) / 0x417EB0(1)): the man, his wage staged.
+static void pay_clip_open(const BookContext& bx, std::size_t ent, bool hood) {
+    BookState& st = bx.st;
+    const auto& all = bx.app.world.entities().all();
+    if (ent >= all.size()) return;
+    st.pay_clip_ent = ent;
+    st.pay_clip_hood = hood;
+    // CHOICE: the clip starts from the wage the card shows. Retail reads +0x7E; the
+    // recode's authored members carry wage 0 and show the $40 placeholder
+    // (ui::pay_step), so a 0 here starts at 40.
+    st.pay_clip_value = all[ent].wage > 0 ? std::min<int>(all[ent].wage, 999) : 40;
+}
+
+void pay_clip_toggle(const BookContext& bx, std::size_t ent) {
+    BookState& st = bx.st;
+    const bool own = st.pay_clip_ent != SIZE_MAX && !st.pay_clip_hood;
+    pay_clip_close(bx);   // its own clip (0x416A70(1)) or the hood clip (0x416B20(1))
+    if (own) return;
+    hp_clip_close(bx);    // U13: 0x4020C2 = 0x416BF0, the HOODS page's clip
+    pay_clip_open(bx, ent, false);
+}
+
+void hood_clip_toggle(const BookContext& bx, std::size_t ent) {
+    BookState& st = bx.st;
+    const bool own = st.pay_clip_ent != SIZE_MAX && st.pay_clip_hood;
+    pay_clip_close(bx);   // its own clip (0x416B20(1)) or the card clip (0x416A70(1))
+    if (own) return;
+    hp_clip_close(bx);    // 0x4020C2 = 0x416BF0
+    pay_clip_open(bx, ent, true);
+}
+
+void pay_clip_sync(const BookContext& bx) {
+    BookState& st = bx.st;
+    if (st.pay_clip_ent == SIZE_MAX) return;
+    const std::size_t subject = st.pay_clip_hood ? hood_clip_subject(st, bx.app.world)
+                                                 : pay_clip_subject(st, bx.app.world);
+    if (subject != st.pay_clip_ent || bx.confirm.active) pay_clip_close(bx);
+}
+
+void team_line_type(const BookContext& bx, const std::string& text, bool hi_rung) {
+    BookState& st = bx.st;
+    if (!team_line_has_keyboard(st)) return;
+    const std::size_t max = team_line_max(hi_rung);
+    edit_for_each_cp(text, [&](unsigned cp) {
+        // U15: every key restarts the blink; 0x5FB110 inserts at the caret
+        // and steps it, refusing a full line. U17: a character outside
+        // 0x5FB7A0's charset (off_7A5954) is dropped before the insert.
+        team_blink_restart(st);
+        if (cp > 0xFFu || cp <= 0x1Fu || !edit_char_ok(cp)) return;
+        (void)edit_insert(st.team_text, st.team_caret, max,
+                          static_cast<char>(static_cast<unsigned char>(cp)));
+    });
+}
+
+void team_line_backspace(const BookContext& bx) {
+    BookState& st = bx.st;
+    if (!team_line_has_keyboard(st)) return;
+    // U15: 0x5FB280 takes the character before the caret (none at column 0).
+    team_blink_restart(st);
+    edit_backspace(st.team_text, st.team_caret);
+}
+
+void team_line_key(const BookContext& bx, TeamKey k, bool hi_rung) {
+    BookState& st = bx.st;
+    if (!team_line_has_keyboard(st)) return;
+    team_blink_restart(st);
+    // 0x5FB400 (Delete): length > 0 and the caret on a character.
+    edit_key(st.team_text, st.team_caret, team_line_max(hi_rung), k);
+}
+
+void team_line_focus(const BookContext& bx, float rel_x, float scale, bool hi_rung) {
+    BookState& st = bx.st;
+    st.team_focus = true;
+    const std::size_t len = st.team_text.size();
+    const SprFont* f = bx.app.assets.ui_font ? &*bx.app.assets.ui_font : nullptr;
+    if (rel_x < 0.0f || f == nullptr) {
+        st.team_caret = len;
+        return;
+    }
+    // 0x5FAAF0 L104-123 over the column table +320 (0x5FB5F0: the line padded
+    // with spaces to its capacity, each column the sum of the widths before
+    // it): the first column at or past the press.
+    const std::size_t cap = team_line_max(hi_rung);
+    std::string padded = st.team_text;
+    if (padded.size() < cap) padded.append(cap - padded.size(), ' ');
+    std::size_t k = 0;
+    while (k < cap && static_cast<float>(f->text_width(padded.substr(0, k), scale)) < rel_x)
+        ++k;
+    st.team_caret = std::min(k, len);
+}
+
+int team_caret_x(const BookContext& bx, float scale) {
+    const BookState& st = bx.st;
+    const SprFont* f = bx.app.assets.ui_font ? &*bx.app.assets.ui_font : nullptr;
+    const std::size_t c = std::min(st.team_caret, st.team_text.size());
+    if (c == 0 || f == nullptr) return 0;
+    return f->text_width(st.team_text.substr(0, c), scale) - static_cast<int>(2.0f * scale);
+}
+
 void GangPage::layout(const PageSpace& ps, WidgetList& wl) const {
     BookState& clip = bx_.st;
     const core::World& world = bx_.app.world;
     const PageSpace& cps = ps;
+    // U12: this week's strip snapshot, before any press reads it.
+    clip.strip_cover.refresh(world);
     if (!clip.roster.empty()) {
         const std::size_t sel_ent =
             clip.roster[static_cast<std::size_t>(std::clamp(
@@ -481,12 +787,45 @@ void GangPage::layout(const PageSpace& ps, WidgetList& wl) const {
         // (ui::kBCardBtn — 640 (54+31i,132), 800 (62+39i,165)): retail
         // hit-tests the active rung's own layout record; the old 640 rect
         // scaled 1.25 sat 4-5 px off the 800 art.
+        // UI-PAYCLIP (U11.3): the clip's spinners 160 / 161 (+1 / -1 on the
+        // staged wage, 0..999; 0x5E6C20 L371-L390).
+        // U13: the hood clip lays the same records out as 162 / 163 (+140 / +154).
+        if (clip.pay_clip_ent != SIZE_MAX) {
+            const AppAssets& pa = bx_.app.assets;
+            const int up_id = clip.pay_clip_hood ? kHoodClipUpId : kPayClipUpId;
+            const int down_id = clip.pay_clip_hood ? kHoodClipDownId : kPayClipDownId;
+            wl.add(up_id, ll_rect(pa, ps, kClipUp, clip_btn_fr(ps, true, 0)), [this] {
+                BookState& c = bx_.st;
+                if (c.pay_clip_value < 999) ++c.pay_clip_value;
+                bx_.cues.play(UiCue::Click);
+            });
+            wl.add(down_id, ll_rect(pa, ps, kClipDown, clip_btn_fr(ps, false, 0)), [this] {
+                BookState& c = bx_.st;
+                if (c.pay_clip_value > 0) --c.pay_clip_value;
+                bx_.cues.play(UiCue::Click);
+            });
+        }
+        // UI-TEAMNAME: a press on the team-name line gives it the keyboard.
+        if (clip.team_ent != SIZE_MAX && clip.team_ent == sel_ent)
+            wl.add(kTeamNameId,
+                   {ps.BX(ui::kBCardBanner), ps.BY(ui::kBCardBanner),
+                    ps.hi ? static_cast<int>(195.0f * ps.s) : ps.W(169),
+                    ps.hi ? static_cast<int>(16.0f * ps.s) : ps.W(16)},
+                   // U15 (UI-TEAMNAME-B): the keyboard and the caret at the
+                   // pressed column (0x5FAAF0 L90-125; 0x40886E takes it
+                   // from the other edits - the recode's line and boxes
+                   // are exclusive through `typing`).
+                   [this,
+                    rel = press_x_ < 0.0f
+                              ? -1.0f
+                              : std::max(0.0f, press_x_ - static_cast<float>(
+                                                              ps.BX(ui::kBCardBanner))),
+                    sc = ps.ts, hi = ps.hi] { team_line_focus(bx_, rel, sc, hi); });
         for (int cb = 0; cb < 5; ++cb)
             wl.add(kCardBtnId0 + cb, card_btn_rect(ps, cb),
                    [this, cb, sel_ent] {
                        BookState& clip = bx_.st;
                        const core::World& world = bx_.app.world;
-                       SimCommands& cmd = bx_.app.cmd;
                        BookConfirm& book_confirm = bx_.confirm;
                        const WorldQueries& wq = bx_.wq;
                        const core::Entity& me = world.entities().all()[sel_ent];
@@ -555,21 +894,9 @@ void GangPage::layout(const PageSpace& ps, WidgetList& wl) const {
                            clip.show_skills = !clip.show_skills;
                            bx_.cues.play(UiCue::Click);
                        } else {
-                           // Pay editor: +$5 per click (right-click -$5
-                           // rides the parallel right-click handler).
-                           // (wave-15): ui::pay_step — the rise
-                           // starts from the EFFECTIVE wage the card
-                           // shows (authored wage-0 members display the
-                           // $40 flat), never from the raw 0 (which set
-                           // the boss's shown $40 to $5/wk).
-                           const CmdResult pr = cmd.set_pay(
-                               {static_cast<std::uint32_t>(sel_ent),
-                                ui::pay_step(me.wage, true)});
-                           char ws[40];
-                           std::snprintf(ws, sizeof(ws),
-                                         "Pay set to $%u/wk.",
-                                         static_cast<unsigned>(pr.amount));
-                           clip.order_status = ws;
+                           // UI-PAYCLIP (U11.3): 'j' opens the money clip on
+                           // him, or shuts (commits) the open one (0x5E5E70).
+                           pay_clip_toggle(bx_, sel_ent);
                            bx_.cues.play(UiCue::Click);
                        }
                    })
@@ -604,8 +931,19 @@ void GangPage::layout(const PageSpace& ps, WidgetList& wl) const {
             // Verb slots (retail ids 743+i: the RIGHT-page strip at
             // (324,43), offsTab-3 34-px column; the map page hosts it).
             const ui::VerbCat& bc = ui::kVerbCats[clip.book_cat];
+            // U12: the planning-HUD build's strip state
+            // (0x5AB220). A covered item (state 2) is dead paper: retail's hit
+            // test 0x62A6C0 answers 0 for it, so the press does nothing.
+            const game::StripCover& cover = clip.strip_cover.refresh(bx_.app.world);
             for (int j = 0; j < bc.count && clip.right_mode == BookRight::Map;
-                 ++j)
+                 ++j) {
+                if (game::strip_item_covered(cover, clip.book_cat, j)) {
+                    wl.add(kVerbSlotId0 + j,
+                           page_widget(ps, ui::kVerbStripX + ui::kVerbSlotX,
+                                       ui::kVerbStripY + ui::verb_slot_y(j), 34, 34))
+                        .live = false;
+                    continue;
+                }
                 wl.add(kVerbSlotId0 + j,
                        page_widget(ps, ui::kVerbStripX + ui::kVerbSlotX,
                                    ui::kVerbStripY + ui::verb_slot_y(j), 34,
@@ -644,6 +982,14 @@ void GangPage::layout(const PageSpace& ps, WidgetList& wl) const {
                                card_crew_cap(clip, world);
                                clip.order_status =
                                    "Pick a target on the map.";
+                               // U9.1: 0x5B1D70 case 2 opens the type picker
+                               // (0x5BAE40's sequence: 0x541260 lists,
+                               // 0x5424B0(1), 0x5419A0 / 0x5419F0 tabs).
+                               if (it.kind == static_cast<std::uint8_t>(
+                                                  core::OrderKind::SetUpBusiness) &&
+                                   world.econ_state())
+                                   setup_open(clip.setup, *world.econ_state(),
+                                              bx_.wq.economics(), clip.strip_cover);
                                bx_.cues.play(UiCue::Click);
                            } else {
                                // Immediate kinds stage the job
@@ -669,6 +1015,7 @@ void GangPage::layout(const PageSpace& ps, WidgetList& wl) const {
                                bx_.cues.play(UiCue::Click);
                            }
                        });
+            }
             // The job card's own buttons (0x4735E0
             // records): Priority, Public/Private or Repeat, Wait, Manpower
             // (left-click up; right-click down rides right_click below),
@@ -702,6 +1049,49 @@ void GangPage::layout(const PageSpace& ps, WidgetList& wl) const {
                         bx_.cues.play(UiCue::Click);
                     }
                 });
+                // U9: Adjust Protection's level buttons (0x5B1600 L156-L230:
+                // 197 one down, 198 one up, +12604 held to 0..4; a button at its
+                // end is state 2 and takes no press, 0x590940 L19-L24).
+                if (clip.order_pending ==
+                        static_cast<int>(core::OrderKind::AdjustProtection) &&
+                    clip.right_mode == BookRight::Map) {
+                    if (clip.prot_level > 0)
+                        wl.add(kJcLevelDownId,
+                               ll_rect(jca, ps, kJcLvlDown, lvl_btn_fr(ps, false, 0)),
+                               [this] {
+                                   BookState& c = bx_.st;
+                                   if (c.prot_level > 0) --c.prot_level;
+                                   bx_.cues.play(UiCue::Click);
+                               });
+                    if (clip.prot_level < 4)
+                        wl.add(kJcLevelUpId,
+                               ll_rect(jca, ps, kJcLvlUp, lvl_btn_fr(ps, true, 0)),
+                               [this] {
+                                   BookState& c = bx_.st;
+                                   if (c.prot_level < 4) ++c.prot_level;
+                                   bx_.cues.play(UiCue::Click);
+                               });
+                }
+                // U9.3: Recruit's type strip, 754 / 755 / 756 = classes 26 /
+                // 27 / 29 (0x5B10E0 L104-L170). A press that changes the class
+                // re-masks the Clipboard (0x5BB160) and drops the pick
+                // (0x403DC8(0); 0x5B6DA0 "Select territory").
+                if (clip.order_pending == static_cast<int>(core::OrderKind::Recruit) &&
+                    clip.right_mode == BookRight::Map)
+                    for (int i = 0; i < 3; ++i)
+                        wl.add(kRecruitTypeId0 + i, rec_item_rect(ps, i), [this, i] {
+                            BookState& c = bx_.st;
+                            const int cls = kRecruitClassOf[i];
+                            if (c.recruit_class != cls) {
+                                c.recruit_class = cls;
+                                c.target_staged = false;
+                                c.target_victim = SIZE_MAX;
+                                c.area_sel.clear();
+                                c.map_dirty = true;
+                                clipboard_refresh(bx_);
+                            }
+                            bx_.cues.play(UiCue::Click);
+                        });
             }
             if (clip.order_pending >= 0)
             wl.add(kTrayIssueId, jc_rect(jca, ps, ui::kBJcConfirm, 4), [this, hg, sel_ent] {
@@ -709,7 +1099,12 @@ void GangPage::layout(const PageSpace& ps, WidgetList& wl) const {
                 const core::World& world = bx_.app.world;
                 SimCommands& cmd = bx_.app.cmd;
                 const WorldQueries& wq = bx_.wq;
-                if (clip.order_pending >= 0 && clip.target_staged) {
+                // U9.1: the Set Up card confirms only with a type and a site
+                // it accepts (+11705 = 2 otherwise, 0x5B82F0).
+                const bool card_ready =
+                    clip.order_pending != static_cast<int>(core::OrderKind::SetUpBusiness) ||
+                    setup_ready(clip, world);
+                if (clip.order_pending >= 0 && clip.target_staged && card_ready) {
                     core::Order o;
                     o.kind = static_cast<core::OrderKind>(
                         clip.order_pending);
@@ -769,6 +1164,33 @@ void GangPage::layout(const PageSpace& ps, WidgetList& wl) const {
                     if (o.kind == core::OrderKind::BuyPremises)
                         o.money = wq.buy_quote_at(
                             clip.target_fc, clip.target_fr);
+                    // U9: 0x5B8DC0 case 5 L227: +28 = +12604, the level the
+                    // card's 197 / 198 set (the executor 0x4C9820 stamps it).
+                    if (o.kind == core::OrderKind::AdjustProtection)
+                        o.money = std::clamp(clip.prot_level, 0, 4);
+                    // U9.4: 0x5B8DC0 case 7 L251: +28 = +12612, the amount
+                    // 0x5B8920 quoted for the target (0x55EC80).
+                    if (o.kind == core::OrderKind::DeliverMoney)
+                        o.money = wq.donate_quote_at(clip.target_fc, clip.target_fr);
+                    // U9.1: 0x5B8DC0 case 2: +68 = +12628 (mode), +69 = +12624
+                    // (kind), +28 = +12612 (the quote 0x5B82F0 showed).
+                    if (o.kind == core::OrderKind::SetUpBusiness) {
+                        o.setup_mode = static_cast<std::uint8_t>(clip.setup.mode);
+                        o.bkind = static_cast<std::uint8_t>(clip.setup.kind);
+                        o.money = setup_quote(world, clip.setup, clip.target_fc,
+                                              clip.target_fr);
+                        // UI-SETUP-B (2): +70 / +72 = the front 0x69DAB0 picked
+                        // (+12632 / +12636), which 0x4CD2E0 case 2 copies into
+                        // the premises cell.
+                        int front_c = 0, front_r = 0;
+                        if (clip.setup.mode == 2 && world.grid() &&
+                            game::setup_front(*world.grid(), world.entities().all(),
+                                              human_gang_idx(world), clip.target_fc,
+                                              clip.target_fr, &front_c, &front_r)) {
+                            o.front_col = static_cast<std::uint16_t>(front_c);
+                            o.front_row = static_cast<std::uint16_t>(front_r);
+                        }
+                    }
                     // PLANNING: staged-target orders book into
                     // the week plan too (SimCommands' one
                     // planning-vs-live routing).
@@ -785,6 +1207,10 @@ void GangPage::layout(const PageSpace& ps, WidgetList& wl) const {
                     if (!booked.ok && booked.refusal != core::kRefusalNone &&
                         bx_.refusal_voice)
                         bx_.refusal_voice(booked.refusal);
+                    // U12: 0x5B9C00 case 2 (@0x5BA250): a booked Set Up at a
+                    // block centre drops that site from the phase's +0x10C.
+                    if (booked.ok && o.kind == core::OrderKind::SetUpBusiness)
+                        clip.strip_cover.note_setup_booked(clip.target_fc, clip.target_fr);
                     clip.order_status =
                         !booked.ok ? std::string("Refused: ") +
                                          core::order_name(o.kind)
@@ -875,6 +1301,16 @@ void GangPage::layout(const PageSpace& ps, WidgetList& wl) const {
                                // record's crew - 1 (L1120).
                                clip.opt_crew = std::max<int>(1, bo.crew);
                                card_crew_cap(clip, bx_.app.world);
+                               // U9: the booked level back (0x5B3440's type-5
+                               // arm prints the record's level caption).
+                               if (bo.kind == core::OrderKind::AdjustProtection)
+                                   clip.prot_level = std::clamp<int>(bo.money, 0, 4);
+                               // U9.1: the type picker back on the booked type.
+                               if (bo.kind == core::OrderKind::SetUpBusiness &&
+                                   bx_.app.world.econ_state() &&
+                                   setup_open(clip.setup, *bx_.app.world.econ_state(),
+                                              bx_.wq.economics(), clip.strip_cover))
+                                   setup_restore(clip.setup, bo.setup_mode, bo.bkind);
                                // The card comes back with its
                                // territory (0x5B8DC0's bitmap), as it does
                                // with its place and options: an edit that
@@ -900,6 +1336,47 @@ void GangPage::layout(const PageSpace& ps, WidgetList& wl) const {
     // Opening keeps the map up on the right (the retail target surface).
     // settled: the toggles (118/119, in 0x5FF080's 100-298 arrow
     // band) are live whenever they take the click, roster or not.
+    // U9.1: Set Up Business's type picker (hit 0x590D40: the tab strip, the
+    // arrows when not state 2, the rows, then the plate's dead 9), over the
+    // Clipboard (0x473A70 draws after 0x473150).
+    if (bx_.st.setup.open) {
+        const AppAssets& sa = bx_.app.assets;
+        const SetupPicker& sp = bx_.st.setup;
+        for (int i = 0; i < kSetupCats; ++i)
+            if (sp.cat_state[static_cast<std::size_t>(i)] != 2)
+                wl.add(kSetupCatId0 + i,
+                       piece_rect(sa, ps, sa.mg_cb, setup_tab_b(i), 230u + static_cast<unsigned>(i)),
+                       [this, i] {
+                           setup_tab(bx_.st.setup, i);
+                           bx_.cues.play(UiCue::Click);
+                       });
+        if (setup_can_up(sp))
+            wl.add(kSetupUpId, piece_rect(sa, ps, sa.mg_cb, kSetupUp, 240), [this] {
+                setup_page(bx_.st.setup, -1);
+                bx_.cues.play(UiCue::Click);
+            });
+        if (setup_can_down(sp))
+            wl.add(kSetupDownId, piece_rect(sa, ps, sa.mg_cb, kSetupDown, 241), [this] {
+                setup_page(bx_.st.setup, 1);
+                bx_.cues.play(UiCue::Click);
+            });
+        for (int i = 0; i < kSetupRows && sp.scroll + i < static_cast<int>(sp.rows().size()); ++i)
+            wl.add(kSetupRowId0 + i, setup_row_rect(ps, i), [this, i] {
+                BookState& c = bx_.st;
+                if (!setup_pick_row(c.setup, i)) return;
+                // 0x542540: the new type's site mask; a staged site the new
+                // type does not accept goes (retail keeps it and holds the
+                // confirm off, +12640; the recode re-picks).
+                if (c.target_staged &&
+                    !setup_site_ok(bx_.app.world, c.setup, c.target_fc, c.target_fr,
+                                   human_gang_idx(bx_.app.world)))
+                    c.target_staged = false;
+                c.map_dirty = true;
+                bx_.cues.play(UiCue::Click);
+            });
+        wl.add(kSetupBackId, piece_rect(sa, ps, sa.mg_cb, ui::kBOrdBackdrop, 244), [] {})
+            .live = false;
+    }
     // The Clipboard sits over the notepad and under the job card.
     clipboard_layout(bx_, ps, wl);
     wl.add(kTogOrdersId, page_widget(ps, ui::kTogOrdersHit), [this] {
@@ -1124,12 +1601,33 @@ void GangPage::layout(const PageSpace& ps, WidgetList& wl) const {
                        bx_.cues.play(UiCue::Click);
                    });
         }
+        // With no sheet up the list is shown (rec+62), so
+        // 0x58F810 L41-L43 hit-tests 107 too, and 0x5E5E70 case 107 (@0x5E6198)
+        // runs 0x417390(1): the list flag and the row's sheet flag go down
+        // and, the lieutenant (rec+20) being there, the skills sheet comes up
+        // (rec+50 = 1, +5203 = 1: the 103 toggle lit). The recode's list-shown
+        // state is this block's; the skills sheet is show_skills.
+        if (sheet == SIZE_MAX) {
+            const auto& ll = book_bank(bx_.app.assets, ps.hi, bx_.app.assets.mg_ll);
+            int w = ps.W(24), h = ps.W(24);
+            if (ll && 21 < ll->size() && (*ll)[21].w > 0) {
+                const float sc = ps.hi ? ps.s : static_cast<float>(ps.W(1000)) / 1000.0f;
+                w = static_cast<int>(static_cast<float>((*ll)[21].w) * sc);
+                h = static_cast<int>(static_cast<float>((*ll)[21].h) * sc);
+            }
+            wl.add(kSheetBackId, WidgetRect{ps.BX(ui::kBWatermark), ps.BY(ui::kBWatermark), w, h},
+                   [this] {
+                       bx_.st.team_sel = SIZE_MAX;
+                       bx_.st.show_skills = true;
+                       bx_.cues.play(UiCue::Click);
+                   });
+        }
         if (const std::size_t m = sheet; m != SIZE_MAX) {
             // Widget 107 'k' (record +5060+1228 = 0x7A5F8C: (49,412),
             // LieutLeft fr21, hit while the list or a sheet is up, 0x58F810):
             // with the row's sheet flag up 0x5E5E70 calls 0x417780(1), which
-            // takes the flag down and shows the team list again. Recorded,
-            // not ported: its arm with no sheet up (the list shown: 0x417390(1)).
+            // takes the flag down and shows the team list again. Its arm with
+            // no sheet up is above.
             {
                 const auto& ll = book_bank(bx_.app.assets, ps.hi, bx_.app.assets.mg_ll);
                 int w = ps.W(24), h = ps.W(24);
@@ -1159,10 +1657,10 @@ void GangPage::layout(const PageSpace& ps, WidgetList& wl) const {
                 bx_.st.team_sel = SIZE_MAX;
                 bx_.cues.play(UiCue::Click);
             });
+            // U13: 'p' (112) toggles the hood clip (0x5E5E70 L392-L404); the old
+            // +$5 / -$5 steps (left / right click, the pay_step) are gone.
             wl.add(kHoodBtnId0 + 4, hb(4), [this, m] {
-                const auto& all = bx_.app.world.entities().all();
-                bx_.app.cmd.set_pay({static_cast<std::uint32_t>(m),
-                                     ui::pay_step(all[m].wage, true)});
+                hood_clip_toggle(bx_, m);
                 bx_.cues.play(UiCue::Click);
             });
         }
@@ -1194,47 +1692,11 @@ void GangPage::confirm_fire(std::size_t ent, bool kill) const {
 
 bool GangPage::right_click(const PageSpace& ps, float x, float y) const {
     BookState& clip = bx_.st;
-    const core::World& world = bx_.app.world;
-    SimCommands& cmd = bx_.app.cmd;
     const PageSpace& cps = ps;
     const float click_x = x, click_y = y;
-    if (!clip.saveload && !clip.news && clip.left_mode == BookLeft::Gang &&
-        !clip.roster.empty() && !bx_.confirm.active) {
-        const WidgetRect r5 = card_btn_rect(cps, 4);   // berth
-        if (ui::point_in_rect(click_x, click_y, r5.x, r5.y, r5.w, r5.h)) {
-            const std::size_t pay_ent =
-                clip.roster[static_cast<std::size_t>(std::clamp(
-                    clip.roster_sel, 0,
-                    static_cast<int>(clip.roster.size()) - 1))];
-            // (wave-15): ui::pay_step — decrement from the
-            // EFFECTIVE wage (authored wage-0 members display the
-            // $40 flat), floored at $5 so the field never flips
-            // back to the placeholder.
-            const CmdResult pr = cmd.set_pay(
-                {static_cast<std::uint32_t>(pay_ent),
-                 ui::pay_step(world.entities().all()[pay_ent].wage,
-                              false)});
-            char ws[40];
-            std::snprintf(ws, sizeof(ws), "Pay set to $%u/wk.",
-                          static_cast<unsigned>(pr.amount));
-            clip.order_status = ws;
-            bx_.cues.play(UiCue::Click);
-            return true;
-        }
-    }
-    // Hood's Pay, the same step down as the card's. Only
-    // while his sheet is up (hood_sheet: the layout's own predicate).
-    if (const std::size_t hood = hood_sheet();
-        hood != SIZE_MAX && !clip.saveload && !clip.news &&
-        clip.left_mode == BookLeft::Gang && !bx_.confirm.active) {
-        const ui::B& b = ui::kBHoodBtn[4];
-        if (ui::point_in_rect(click_x, click_y, cps.BX(b), cps.BY(b), cps.W(26), cps.W(25))) {
-            cmd.set_pay({static_cast<std::uint32_t>(hood),
-                         ui::pay_step(world.entities().all()[hood].wage, false)});
-            bx_.cues.play(UiCue::Click);
-            return true;
-        }
-    }
+    // UI-PAYCLIP (U11.3): the card's Pay button no longer steps -$5 on a right
+    // click; its editor is the money clip (106 'j', spinner 161 steps down).
+    // U13: nor does the hood sheet's (112 'p', its clip's 163).
     if (clip.order_pending >= 0 && !clip.saveload && !clip.news &&
         clip.left_mode == BookLeft::Gang && clip.book_open) {
         const WidgetRect men = jc_rect(bx_.app.assets, cps, ui::kBJcMen, 103);
@@ -1333,12 +1795,9 @@ void GangPage::draw(const BookPaint& p, float mx, float my) const {
     // `nick' surname, the retail row and job-card form ('Silent'
     // Bassett, capture sweep17_*), from the card's own name source.
     const auto nick_sur = [&](const core::Entity& m) -> std::string {
-        if (!names_dat) return wq.person_name(m);
-        const std::uint32_t nseed = m.id * 2654435761u + 12345u;
-        const std::string full = names_dat->pick_full_name(nseed, false);
-        const std::string nick = names_dat->pick_nickname(nseed);
-        const std::size_t sp = full.find(' ');
-        const std::string sur = sp == std::string::npos ? full : full.substr(sp + 1);
+        std::string fore, nick, sur;   // T1: retail's getters (WorldQueries::person_triple)
+        if (!wq.person_triple(m, fore, nick, sur)) return wq.person_name(m);
+        if (sur.empty()) sur = fore;
         return nick.empty() ? sur : "'" + nick + "' " + sur;
     };
     p.putB(mg_ll, 30, ui::kBRosterBase);       // roster strip base
@@ -1432,19 +1891,37 @@ void GangPage::draw(const BookPaint& p, float mx, float my) const {
                 leader = e.crew_leader_index1 - 1;
             const core::Entity& le = world.entities().all()[leader];
             const int hg3 = human_gang_idx(world);
+            // UI-TEAMNAME: a lieutenant's line is his +352 name (0x687170,
+            // "No name" when unset), the edit text while the line holds him.
+            const bool line = clip.team_ent != SIZE_MAX && clip.team_ent == leader;
             if (le.raw_tag == 31) {
                 if (hg3 >= 0)
                     team = world.gangs()[static_cast<std::size_t>(hg3)]
                                .name;
-            } else {
-                std::string ln = wq.person_name(le);
-                const std::size_t sp = ln.find(' ');
-                if (sp != std::string::npos) ln.resize(sp);
-                if (!ln.empty()) team = ln + "'s team";
+            } else if (line) {
+                team = clip.team_text;
+            } else if (le.raw_tag == 28) {
+                team = le.team_name.empty() ? std::string("No name") : le.team_name;
             }
-            if (team.empty() && hg3 >= 0)
+            if (team.empty() && !line && hg3 >= 0)
                 team = world.gangs()[static_cast<std::size_t>(hg3)].name;
             p.textB(ui::kBCardBanner, team, kInk);
+            // UI-TEAMNAME-B: the caret (0x5FA7B0 L46-62) while the line
+            // has the keyboard: flipped every 500 ms of the book clock, a
+            // 2-px bar the text's height in its ink at column x - 2 (x 0 at
+            // column 0). The recode's old fixed "_" is gone.
+            if (line && clip.team_focus) {
+                if (clip.clock_ms > clip.team_blink_ms) {
+                    clip.team_blink_ms = clip.clock_ms + 500;
+                    clip.team_caret_on = !clip.team_caret_on;
+                }
+                if (clip.team_caret_on && ui_font) {
+                    const int cx = ps.BX(ui::kBCardBanner) + team_caret_x(bx_, ps.ts);
+                    fill_rect(out, cx, ps.BY(ui::kBCardBanner) + p.text_dy(),
+                              std::max(1, static_cast<int>(2.0f * ps.ts)),
+                              ui_font->line_height(ps.ts), kInk);
+                }
+            }
         }
         // The three name rows: first / 'nick' / last (the 0x5FF5E0
         // name triple into the baked ruled box; the nickname from the
@@ -1453,16 +1930,8 @@ void GangPage::draw(const BookPaint& p, float mx, float my) const {
         // from the roster context, location is map
         // highlight + street grammar elsewhere).
         if (names_dat) {
-            const std::uint32_t nseed = e.id * 2654435761u + 12345u;
-            const std::string full =
-                names_dat->pick_full_name(nseed, false);
-            const std::string nick = names_dat->pick_nickname(nseed);
-            std::string fore = full, sur;
-            const std::size_t sp = full.find(' ');
-            if (sp != std::string::npos) {
-                fore = full.substr(0, sp);
-                sur = full.substr(sp + 1);
-            }
+            std::string fore, nick, sur;   // T1: retail's getters (vt+0x70 / +0x74, 0x461AF0)
+            (void)wq.person_triple(e, fore, nick, sur);
             p.textB(ui::kBCardName[0], fore, kInk);
             if (!nick.empty())
                 p.textB(ui::kBCardName[1], "'" + nick + "'", kInk);
@@ -1661,15 +2130,12 @@ void GangPage::draw(const BookPaint& p, float mx, float my) const {
                                            ps.W(ui::kCardPortS), ps.W(ui::kCardPortS));
                     p.put_hotB(mg_ll1, 1, ui::kBHoodSlip);
                     if (names_dat) {
-                        const std::uint32_t ns = h.id * 2654435761u + 12345u;
-                        const std::string full = names_dat->pick_full_name(ns, false);
-                        const std::size_t sp = full.find(' ');
-                        p.textB(ui::kBHoodName[0], full.substr(0, sp), kInk);
-                        const std::string nk = names_dat->pick_nickname(ns);
+                        std::string hf, nk, hs;   // T1: retail's getters
+                        (void)wq.person_triple(h, hf, nk, hs);
+                        p.textB(ui::kBHoodName[0], hf, kInk);
                         if (!nk.empty())
                             p.textB(ui::kBHoodName[1], "'" + nk + "'", kInk);
-                        if (sp != std::string::npos)
-                            p.textB(ui::kBHoodName[2], full.substr(sp + 1), kInk);
+                        if (!hs.empty()) p.textB(ui::kBHoodName[2], hs, kInk);
                     }
                     p.put_hotB(mg_ll1, 65, ui::kBHoodMoney);
                     // The card's own effective wage (wage-0 members read $40).
@@ -1678,8 +2144,12 @@ void GangPage::draw(const BookPaint& p, float mx, float my) const {
                     p.textB(ui::kBHoodDemand, "$" + std::to_string(hwage), kInk);
                     for (int hb = 0; hb < 5; ++hb) {
                         const ui::B& bb = ui::kBHoodBtn[hb];
+                        // U13: 'p' reads lit while its clip is open (+5211 = 1,
+                        // 0x46FD00 L504).
                         const bool hov = ui::point_in_rect(mx, my, ps.BX(bb), ps.BY(bb),
-                                                           ps.W(26), ps.W(25));
+                                                           ps.W(26), ps.W(25)) ||
+                                         (hb == 4 && clip.pay_clip_hood &&
+                                          clip.pay_clip_ent == clip.team_sel);
                         p.put_hotB(mg_ll, static_cast<std::size_t>(ui::kHoodBtnFr[hb] + (hov ? 1 : 0)),
                                    bb);
                     }
@@ -1706,6 +2176,41 @@ void GangPage::draw(const BookPaint& p, float mx, float my) const {
         // The Clipboard (0x473150), drawn after the page and before
         // the job card.
         clipboard_draw(bx_, p, mx, my);
+        // U9.1: Set Up Business's type picker (0x473A70), after the Clipboard.
+        if (clip.setup.open) {
+            const SetupPicker& sp = clip.setup;
+            p.put_hotB(a.mg_cb, 244, ui::kBOrdBackdrop);
+            p.put_hotB(a.mg_cb, 254, ui::kBOrdListPlate);
+            p.put_hotB(a.mg_cb, 229, kSetupStrip);
+            for (int i = 0; i < kSetupCats; ++i) {
+                const int st = sp.cat_state[static_cast<std::size_t>(i)];
+                if (st == 1) p.put_hotB(a.mg_cb, 230u + static_cast<unsigned>(i), setup_tab_b(i));
+                else if (st == 2) p.put_hotB(a.mg_cb, 235u + static_cast<unsigned>(i), setup_tab_b(i));
+            }
+            const auto over = [&](const WidgetRect& r) {
+                return ui::point_in_rect(mx, my, r.x, r.y, r.w, r.h);
+            };
+            if (setup_can_up(sp))
+                p.put_hotB(a.mg_cb,
+                           clip.lmb && over(piece_rect(a, ps, a.mg_cb, kSetupUp, 240)) ? 242u : 240u,
+                           kSetupUp);
+            if (setup_can_down(sp))
+                p.put_hotB(a.mg_cb,
+                           clip.lmb && over(piece_rect(a, ps, a.mg_cb, kSetupDown, 241)) ? 243u : 241u,
+                           kSetupDown);
+            if (a.pal) {
+                const auto& rows = sp.rows();
+                for (int i = 0; i < kSetupRows && sp.scroll + i < static_cast<int>(rows.size()); ++i) {
+                    // 0x5420B0 L24-L35: state 1 = pressed on (the id under
+                    // the mouse with the button down), 2 = the selection.
+                    int ink = 87;
+                    if (clip.lmb && over(setup_row_rect(ps, i))) ink = 181;
+                    if (sp.sel == sp.scroll + i) ink = 3;
+                    p.textB(setup_row_b(i), rows[static_cast<std::size_t>(sp.scroll + i)].name,
+                            (*a.pal)[static_cast<std::uint8_t>(ink)]);
+                }
+            }
+        }
         // ---- the job card (0x4735E0, primary 3). Retail's order panel
         // is this card over the team notepad.
         if (clip.book_open) {
@@ -1761,7 +2266,11 @@ void GangPage::draw(const BookPaint& p, float mx, float my) const {
                 piece3(ui::kBJcWait, 3, 8, 13, wait ? 1 : 0);
                 if (editing)
                     piece3(ui::kBJcConfirm, 4, 9, 14,
-                           !clip.target_staged ? 2
+                           !clip.target_staged ||
+                                   (card_kind ==
+                                        static_cast<int>(core::OrderKind::SetUpBusiness) &&
+                                    !setup_ready(clip, world))
+                               ? 2
                            : hov(ui::kBJcConfirm, 4) ? 1
                                                      : 0);
                 else {
@@ -1792,7 +2301,19 @@ void GangPage::draw(const BookPaint& p, float mx, float my) const {
                     : card_pref(clip, world, ei) != SIZE_MAX
                         ? world.entities().all()[clip.order_pref]
                         : e));
-                card_row(core::order_name(static_cast<core::OrderKind>(card_kind)));
+                // U9.3: an open Recruit card names its class on line 2
+                // (0x5BB4C0 / 0x5B10E0 -> 0x5BB570).
+                const bool setup_card =
+                    !ce && card_kind == static_cast<int>(core::OrderKind::SetUpBusiness);
+                if (!ce && card_kind == static_cast<int>(core::OrderKind::Recruit))
+                    card_row(recruit_class_caption(clip.recruit_class));
+                else if (setup_card)
+                    // U9.1: 0x5B82F0 L43-L46 / L68-L70: the type's name once a
+                    // site holds, else "Set up business".
+                    card_row(clip.setup.kind >= 0 && clip.target_staged ? clip.setup.name
+                                                                        : "Set up business");
+                else
+                    card_row(core::order_name(static_cast<core::OrderKind>(card_kind)));
                 if (ce) {
                     if (ce->order.target_index1 > 0)
                         card_row(wq.person_rank_name(
@@ -1800,8 +2321,35 @@ void GangPage::draw(const BookPaint& p, float mx, float my) const {
                     else if (ce->order.dest_col != 0xFFFF)
                         card_row(wq.place_label(ce->order.dest_col,
                                                 ce->order.dest_row));
-                    if (ce->order.money > 0)
+                    if (ce->order.kind == core::OrderKind::AdjustProtection) {
+                        // U9: +28 is the level here, not a cost (0x5B3440
+                        // type 5: the level caption on the fourth line).
+                        row = 3;
+                        card_row(prot_level_caption(ce->order.money));
+                    } else if (ce->order.money > 0)
                         card_row("Cost $" + std::to_string(ce->order.money));
+                } else if (setup_card) {
+                    // U9.1: a site: line 3 "Behind %s" for an illegal type
+                    // (0x5B8B90, the front's name) else blank, line 4 "Cost
+                    // $%i" (0x5B82F0 L74-L83); no site: "Select location".
+                    if (clip.setup.kind >= 0 && clip.target_staged) {
+                        // U12: the site is the block centre; the name is its
+                        // front's (0x69DAB0 -> +12632 / +12636, game::setup_front;
+                        // the booked order carries it at +70 / +72, S37).
+                        int front_c = clip.target_fc, front_r = clip.target_fr;
+                        if (clip.setup.mode == 2 && world.grid())
+                            game::setup_front(*world.grid(), world.entities().all(),
+                                              human_gang_idx(world), clip.target_fc,
+                                              clip.target_fr, &front_c, &front_r);
+                        if (clip.setup.mode == 2)
+                            card_row("Behind " + wq.cell_place_name(front_c, front_r));
+                        row = 3;
+                        const std::int32_t q = setup_quote(world, clip.setup, clip.target_fc,
+                                                           clip.target_fr);
+                        if (q > 0) card_row("Cost $" + std::to_string(q));
+                    } else {
+                        card_row("Select location");
+                    }
                 } else if (clip.target_staged) {
                     card_row(ui::area_pick_mode(card_kind) != 0 &&
                                      !clip.area_sel.empty()
@@ -1815,6 +2363,23 @@ void GangPage::draw(const BookPaint& p, float mx, float my) const {
                         const std::int32_t q =
                             wq.buy_quote_at(clip.target_fc, clip.target_fr);
                         if (q > 0) card_row("Cost $" + std::to_string(q));
+                    }
+                    // U9.4: Donate's amount on the fourth line (0x5B8920
+                    // L95-L99: "$%i").
+                    if (card_kind == static_cast<int>(core::OrderKind::DeliverMoney)) {
+                        const std::int32_t q =
+                            wq.donate_quote_at(clip.target_fc, clip.target_fr);
+                        if (q > 0) {
+                            row = 3;
+                            card_row("$" + std::to_string(q));
+                        }
+                    }
+                    // U9: the level caption on the fourth line (0x5B7250 at
+                    // the open, 0x5B1600 on each step; record +226).
+                    if (card_kind ==
+                        static_cast<int>(core::OrderKind::AdjustProtection)) {
+                        row = 3;
+                        card_row(prot_level_caption(clip.prot_level));
                     }
                 } else {
                     const auto tc = game::stage_target_class(
@@ -1836,9 +2401,12 @@ void GangPage::draw(const BookPaint& p, float mx, float my) const {
     // team-attributes toggle / edit pay). piece3 triplets — the +1
     // frame is the authored lit face (hover/active).
     static const int kCardBtnFr[5] = {6, 9, 15, 12, 18};
-    static const char* kCardBtnCap[5] = {
-        "SACK", "KILL", "DEMOTE TO POOL", "TEAM / ATTRIBUTES",
-        "PAY  (CLICK +$5, RIGHT-CLICK -$5)"};
+    // U17 (TIP-CHIPS): each button record's tooltip id (gang table +228 / +242 /
+    // +256 / +270 / +284, 640 0x7A5BA4..: ids 101 / 102 / 104 / 103 / 106, tips
+    // 118 / 119 / 121 / 120 / 123), as Tooltips.dat rows (id - 1): "Sack
+    // Lieutenant", "Kill Lieutenant", "Demote Lieutenant", "Lieutenant's Team /
+    // Attributes", "Lieutenant's Pay". The recode's own SACK / KILL / ... are gone.
+    static const int kCardBtnTipRow[5] = {117, 118, 120, 119, 122};
     int card_btn_hover = -1;
     for (int i = 0; i < 5; ++i) {
         // W-D: the authored per-rung berths (the baked white boxes on
@@ -1847,8 +2415,9 @@ void GangPage::draw(const BookPaint& p, float mx, float my) const {
         const int wx = ps.BX(bb), wy = ps.BY(bb);
         const bool hov5 = ui::point_in_rect(mx, my, wx, wy, ps.W(26), ps.W(25));
         if (hov5) card_btn_hover = i;
-        const bool lit5 =
-            hov5 || (i == 3 && clip.show_skills && !clip.book_open);
+        // UI-PAYCLIP: 'j' reads lit while its clip is open (+5206 = 1, 0x417E40).
+        const bool lit5 = hov5 || (i == 3 && clip.show_skills && !clip.book_open) ||
+                          (i == 4 && clip.pay_clip_ent != SIZE_MAX && !clip.pay_clip_hood);
         // Sack / Kill / Demote read disabled (piece3 third frame) while
         // a job card is up (capture sweep17_extort_jobcard vs _business_orders).
         const bool off5 = i < 3 && clip.book_open && clip.order_pending >= 0;
@@ -1871,21 +2440,46 @@ void GangPage::draw(const BookPaint& p, float mx, float my) const {
     {
         const char* hint = nullptr;
         std::string hint_owned;
-        if (mouse_on(ui::kTogOrdersHit))
-            hint = clip.book_open ? "CLOSE THE ORDERS PANEL"
-                                  : "GIVE ORDERS";
-        else if (mouse_on(ui::kTogReportsHit)) {
-            // The record's authored caption (Tooltips.dat row
-            // 144 "Reports"; the old roster-flip hints are gone).
-            const std::size_t rt =
-                static_cast<std::size_t>(ui::kTogReportsTip);
-            hint_owned = rt < tooltips.size() && !tooltips[rt].empty()
-                             ? tooltips[rt]
-                             : std::string("REPORTS");
+        // U15: the hovered control's id for the book's Tooltip clock (the
+        // toggles are widgets 119 / 118; the card buttons and the report
+        // tabs take recode keys - only the id's identity matters).
+        int hint_id = 0;
+        // U17 (TIP-CHIPS): the anchor 0x58EFD0 hands the tooltip is the panel's
+        // +260 / +264, set by the record's hit test: a button record through
+        // 0x62A6C0 (thunk 0x4032B0) gives (x + 5, y - 10); a strip through
+        // 0x62A940 per its offsTab (case 2: x - 55, y + the table's y offset).
+        int ax = 0, ay = 0;
+        const auto button_anchor = [&](const ui::B& b) {
+            ax = ps.BX(ui::B{static_cast<short>(b.x6 + 5), static_cast<short>(b.y6 - 10),
+                             static_cast<short>(b.x8 + 5), static_cast<short>(b.y8 - 10)});
+            ay = ps.BY(ui::B{static_cast<short>(b.x6 + 5), static_cast<short>(b.y6 - 10),
+                             static_cast<short>(b.x8 + 5), static_cast<short>(b.y8 - 10)});
+        };
+        const auto row_caption = [&](int row, const char* fallback) {
+            const std::size_t r = static_cast<std::size_t>(row);
+            hint_owned = r < tooltips.size() && !tooltips[r].empty() ? tooltips[r]
+                                                                    : std::string(fallback);
             hint = hint_owned.c_str();
+        };
+        if (mouse_on(ui::kTogOrdersHit)) {
+            // U17: record +2012 (0x7A629C: (243,44), id 119, tooltip 146 ->
+            // Tooltips.dat row 145 "Orders"), whichever column is up.
+            row_caption(ui::kTogReportsTip + 1, "Orders");
+            hint_id = 119;
+            button_anchor(ui::kBTogOrders);
+        } else if (mouse_on(ui::kTogReportsHit)) {
+            hint_id = 118;
+            // The record's authored caption (Tooltips.dat row
+            // 144 "Reports"; the old roster-flip hints are gone). U17: record
+            // +1998 (0x7A628E: (268,44), id 118, tooltip 145).
+            row_caption(ui::kTogReportsTip, "Reports");
+            button_anchor(ui::kBTogReports);
         }
-        else if (card_btn_hover >= 0)
-            hint = kCardBtnCap[card_btn_hover];
+        else if (card_btn_hover >= 0) {
+            row_caption(kCardBtnTipRow[card_btn_hover], "");
+            hint_id = kTipCardBtnId0 + card_btn_hover;
+            button_anchor(ui::kBCardBtn[card_btn_hover]);
+        }
         // Reports column: name the hovered tab (the authored
         // Tooltips.dat captions 146-151).
         if (!hint && !clip.book_open && !clip.roster.empty()) {
@@ -1901,36 +2495,23 @@ void GangPage::draw(const BookPaint& p, float mx, float my) const {
                                         ui::kRepItemY8[t] * ps.s)
                           : ps.Y(ui::kRepItemY6[t]);
                 if (ui::point_in_rect(mx, my, wx, wy, ps.W(34), ps.W(34))) {
-                    const std::size_t ti2 =
-                        static_cast<std::size_t>(ui::kRepTipBase + t);
-                    hint_owned = ti2 < tooltips.size() &&
-                                         !tooltips[ti2].empty()
-                                     ? tooltips[ti2]
-                                     : std::string(ui::kRepTabNames[t]);
-                    hint = hint_owned.c_str();
+                    row_caption(ui::kRepTipBase + t, ui::kRepTabNames[t]);
+                    hint_id = kTipRepTabId0 + t;
+                    // U17: the strip record +2026 (640 0x7A62AA: (243,44),
+                    // offsTab 2, ids 719-724; 800 (307,51)) -> 0x62A940 case 2:
+                    // (x - 55, y + the offsTab-2 y offset = the item's y).
+                    ax = ps.hi ? ps.ox + static_cast<int>((ui::kBCatCol.x8 - 55) * ps.s)
+                               : ps.X(ui::kBCatCol.x6 - 55);
+                    ay = wy;
                     break;
                 }
             }
         }
         if (hint) {
-            // Tooltip chip at the cursor (the retail hover-caption
-            // surface; the bottom band berth collides with the
-            // planning plaque).
-            const SprFont* hf =
-                tip_font ? &*tip_font : (ui_font ? &*ui_font : nullptr);
-            if (hf) {
-                const int tw = hf->text_width(hint, 1);
-                const int th = hf->line_height(1);
-                int ax = static_cast<int>(mx) + ps.W(10);
-                int ay = static_cast<int>(my) - th - 10;
-                ax = std::clamp(ax, 0, std::max(0, out.w - tw - 12));
-                ay = std::clamp(ay, 0, std::max(0, out.h - th - 8));
-                const Rgba bg = (*pal)[253], rule = (*pal)[213],
-                           tink = (*pal)[134];
-                fill_rect_alpha(out, ax, ay, tw + 12, th + 8, bg, 245);
-                outline_rect(out, ax, ay, tw + 12, th + 8, 1, rule);
-                hud_text(out, hf, ax + 6, ay + 4, 2, tink, hint);
-            }
+            // U15: posted to the book's Tooltip clock (1000 ms, ui/tip_clock.h)
+            // and drawn by SpreadChrome::draw_overlays when it shows; U17: at
+            // the record's anchor, on the 0x42B0B0 surface.
+            tip_post(clip, hint_id, ax, ay, hint, BookState::kTipPlate);
         }
     }
 }
@@ -1987,6 +2568,9 @@ void GangPage::draw_verbs(const BookPaint& p, float mx, float my) const {
     [[maybe_unused]] const Rgba kInkBlue = bx_.inks.blue;
     [[maybe_unused]] const Rgba kInkRed = bx_.inks.red;
     const ui::PageProbe mouse_on{ps, mx, my};
+    // U13 (U8-TIP): the hovered verb's id and the anchor 0x62A940 gives an
+    // offsTab-3 strip (case 3: x + item width 34 + offs_x + 5, y + offs_y).
+    int tip_id = 0, tip_x = 0, tip_y = 0;
     // ---- retail order-VERB picker strip (finisher + this
     // lane's +5344 resolution; ui/verb_picker.h) -------------------
     // ONE of four per-CATEGORY variants at the right-page-common
@@ -2005,15 +2589,120 @@ void GangPage::draw_verbs(const BookPaint& p, float mx, float my) const {
             const bool hov = mouse_on(sx, sy, 34, 34);
             // State 1 (lit face, red-ring authored): the armed verb +
             // the pressed slot (LMB held over it). State 0 = the baked
-            // base face. (State-2 covers ride vc.cover_fr — no recode
-            // disable rule feeds them yet.)
-            if (clip.order_pending == v.kind || (hov && clip.lmb))
+            // base face. State 2 = the parchment cover (vc.cover_fr + i):
+            // U12, the Business strip's Set Up / Export per 0x5AB220.
+            if (game::strip_item_covered(clip.strip_cover.refresh(bx_.app.world),
+                                         clip.book_cat, i))
+                p.put_hot(mg_lr, vc.cover_fr + static_cast<std::size_t>(i), sx, sy);
+            else if (clip.order_pending == v.kind || (hov && clip.lmb))
                 p.put_hot(mg_lr, vc.lit_fr + static_cast<std::size_t>(i),
                         sx, sy);
-            if (hov && ui_font)
-                ui_font->draw(out, ps.X(sx + 42), ps.Y(sy + 12),
-                              verb_caption(v, tooltips), kInk, ps.ts);
+            // U8 (user report: the caption read bare over the map tiles):
+            // retail shows a verb's caption as a TOOLTIP on the Tooltip
+            // object's own surface (Tooltip_Ctor 0x42AD10 loads the tooltip
+            // font; the surface build 0x42B0B0, book_paint draw_tip_surface).
+            if (hov) {
+                tip_id = kVerbSlotId0 + i;
+                tip_x = ps.X(sx + 34 + 5);
+                tip_y = ps.Y(sy);
+            }
         }
+    }
+    // U13 (U8-TIP): 0x58EFD0 hands the hovered id and its anchor to the tooltip
+    // (0x42B4C0) every frame; Tooltip_Update 0x42B600 shows it after 1000 ms, at
+    // once within 500 ms of the last tip closing, and keeps a left tip up for the
+    // same wait (ui/tip_clock.h). The chip clamps to the frame (0x42B600's tail).
+    {
+        // U15: the one clock of the frame (the posted non-verb hint when no
+        // verb is hovered; book_state tip_step).
+        const int shown = tip_step(clip, tip_id, tip_x, tip_y);
+        const int si = shown - kVerbSlotId0;
+        if (shown != 0 && pal && clip.book_open && clip.left_mode == BookLeft::Gang &&
+            !clip.roster.empty()) {
+            const ui::VerbCat& vc = ui::kVerbCats[clip.book_cat];
+            const SprFont* tf = tip_font ? &*tip_font : ui_font ? &*ui_font : nullptr;
+            if (tf && si >= 0 && si < vc.count)
+                draw_tip_surface(out, *tf, *pal, clip.verb_tip.ax, clip.verb_tip.ay,
+                                  verb_caption(vc.verbs[si], tooltips), ps.ts);
+        }
+    }
+    // U9: the right-page pass 0x471280 L125-L131 - Adjust Protection's level
+    // plate (+12600, set by 0x5B1D70 case 5): the plate, the two buttons
+    // (state 2 at an end, 1 while pressed, 0x5B1600) and the level face.
+    if (clip.book_open && clip.left_mode == BookLeft::Gang &&
+        clip.right_mode == BookRight::Map &&
+        clip.order_pending == static_cast<int>(core::OrderKind::AdjustProtection)) {
+        const int lvl = std::clamp(clip.prot_level, 0, 4);
+        p.put_hotB(mg_ll, 97, kJcPlate);
+        const auto btn_state = [&](const ui::B& b, bool up, bool at_end) {
+            if (at_end) return 2;
+            const WidgetRect r = ll_rect(a, ps, b, lvl_btn_fr(ps, up, 0));
+            return clip.lmb && ui::point_in_rect(mx, my, r.x, r.y, r.w, r.h) ? 1 : 0;
+        };
+        p.put_hotB(mg_ll, lvl_btn_fr(ps, false, btn_state(kJcLvlDown, false, lvl == 0)),
+                   kJcLvlDown);
+        p.put_hotB(mg_ll, lvl_btn_fr(ps, true, btn_state(kJcLvlUp, true, lvl == 4)),
+                   kJcLvlUp);
+        p.put_hotB(mg_ll1, static_cast<std::size_t>((ps.hi ? 80 : 79) + lvl), kJcLvlFace);
+    }
+    // U9.3: Recruit's type strip (0x471280 L66-L82), the class's item lit.
+    if (clip.book_open && clip.left_mode == BookLeft::Gang &&
+        clip.right_mode == BookRight::Map &&
+        clip.order_pending == static_cast<int>(core::OrderKind::Recruit)) {
+        p.put_hotB(mg_lr, 114, kRecStrip);
+        for (int i = 0; i < 3; ++i)
+            if (clip.recruit_class == kRecruitClassOf[i])
+                p.put_hotB(mg_lr, 115u + static_cast<unsigned>(i), kRecItem[i]);
+    }
+    // U9.4: the cost plate (+12609, 0x471280 L132-L145) while a card holds a
+    // cost: the plate, the cost in LieutLeft1 $-digits (+540 / +544 / +548,
+    // digit 0 = fr5) and the gang's treasury in LawyerRight1 $-digits (+568 /
+    // +572 / +576, fr1). Donate sets it with its picked target (0x5B8920 L87).
+    std::int32_t plate_cost = 0;
+    if (clip.book_open && clip.left_mode == BookLeft::Gang &&
+        clip.right_mode == BookRight::Map && clip.target_staged &&
+        clip.order_pending == static_cast<int>(core::OrderKind::DeliverMoney))
+        plate_cost = wq.donate_quote_at(clip.target_fc, clip.target_fr);
+    // U9.1: Set Up's site staged (0x5B82F0 L60-L62: +12609 = 1).
+    if (clip.book_open && clip.left_mode == BookLeft::Gang &&
+        clip.right_mode == BookRight::Map &&
+        clip.order_pending == static_cast<int>(core::OrderKind::SetUpBusiness) &&
+        setup_ready(clip, world))
+        plate_cost = setup_quote(world, clip.setup, clip.target_fc, clip.target_fr);
+    const int hgi = human_gang_idx(world);
+    // UI-PAYCLIP (U11.3): the money clip (0x471280 L101-L116), on any right page
+    // while it is open: plate, spinners (1 while held over), the staged wage, the
+    // treasury plate and the treasury.
+    if (clip.pay_clip_ent != SIZE_MAX && hgi >= 0) {
+        p.put_hotB(mg_ll, 97, kClipPlate);
+        const auto spin = [&](const ui::B& b, bool up) {
+            const WidgetRect r = ll_rect(a, ps, b, clip_btn_fr(ps, up, 0));
+            const int s = clip.lmb && ui::point_in_rect(mx, my, r.x, r.y, r.w, r.h) ? 1 : 0;
+            p.put_hotB(mg_ll, clip_btn_fr(ps, up, s), b);
+        };
+        spin(kClipUp, true);
+        spin(kClipDown, false);
+        if (const auto& d = p.bk(mg_ll1))
+            draw_digits(out, *d, 5, ps.BX(kClipWageBox), ps.BY(kClipWageBox),
+                        ps.hi ? static_cast<int>(105.0f * ps.s) : ps.W(84),
+                        ps.hi ? static_cast<int>(23.0f * ps.s) : ps.W(19),
+                        clip.pay_clip_value, true, ps.s);
+        p.put_hotB(a.mg_lwr1, 0, kClipCashPlate);
+        if (const auto& d = p.bk(a.mg_lwr1))
+            draw_digits(out, *d, 1, ps.BX(kClipCashBox), ps.BY(kClipCashBox),
+                        ps.hi ? static_cast<int>(105.0f * ps.s) : ps.W(85),
+                        ps.hi ? static_cast<int>(28.0f * ps.s) : ps.W(21),
+                        world.gangs()[static_cast<std::size_t>(hgi)].cash, true, ps.s);
+    }
+    if (plate_cost > 0 && hgi >= 0) {
+        p.put_hotB(mg_ll, 97, kJcPlate);
+        if (const auto& d = p.bk(mg_ll1))
+            draw_digits(out, *d, 5, ps.BX(kJcCostBox), ps.BY(kJcCostBox), ps.W(84),
+                        ps.W(19), plate_cost, true, ps.s);
+        if (const auto& d = p.bk(a.mg_lwr1))
+            draw_digits(out, *d, 1, ps.BX(kJcCashBox), ps.BY(kJcCashBox), ps.W(85),
+                        ps.W(21), world.gangs()[static_cast<std::size_t>(hgi)].cash, true,
+                        ps.s);
     }
 }
 

@@ -335,7 +335,9 @@ GOC_TEST(savestate_v40_sweep17_area_ladder) {
         if (q && q->pending_count() == 1u)
             EXPECT(q->pending().front().area.empty());
         const Cell* c3 = w3->grid()->at(shops[0]->fine_col, shops[0]->fine_row);
-        EXPECT(c3 && c3->order_flags == 0);
+        // S43 FLAG-100 (main's approval): a pre-v40 file has no low flags; the pre-v86 arm
+        // restores 0x100 (0x5275A0's 11-bit word).
+        EXPECT(c3 && (c3->order_flags & 0xFF) == 0 && (c3->order_flags & 0x100) != 0);
     }
     std::error_code ec;
     fs::remove(tmp, ec);

@@ -13,11 +13,17 @@
 // EVERY page handler); a curl returns to the book page.
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <string>
 #include <utility>
 
 #include "game/ui/book/book_page.h"
+#include "game/ui/book/edit_line.h"
+
+namespace goc::game {
+class SprFont;
+}
 
 namespace goc::game::ui::book {
 
@@ -28,6 +34,43 @@ namespace goc::game::ui::book {
 // directory is not there and could not be made; the save then fails like any
 // other write error (the weekly autosave's rule, session_tick.cpp).
 bool ensure_slot_dir(const std::string& slot_path);
+
+// U15: the weekly autosave's file (0x7041E0, single player): the even week
+// counter (city+9620) takes slot 11 ("Saved Games\Week %i.011"), the odd one
+// slot 12 (".012"), named with the counter + 1. `listed_slot_file(i)` is the
+// file the vault lists for 0-based slot i (0x703730's first `*.0<i+1>`;
+// "saves/<name>", "" none): the autosave unlinks it before writing.
+std::string autosave_file(std::uint32_t week);
+int autosave_slot(std::uint32_t week);
+std::string listed_slot_file(int i);
+// U15: a file name of the autosave pattern "Week <n>.011" / ".012".
+bool is_autosave_name(const std::string& filename);
+
+// U13 (UI-SAVENAME): the vault's save-name edit (0x703E70 builds the text-entry
+// control 0x62A1D0 over the vault table record +1024: 640 (196,180) / 800
+// (227,214), capacity 12; it takes the keyboard at once, 0x5FBB70). Live while a
+// save-list row is picked.
+inline constexpr std::size_t kSaveNameMax = 12;
+bool save_name_has_keyboard(const BookState& st);
+// Typed text, Backspace, Return (gives the keyboard back, 0x5FAAF0 L43-47).
+// U17 (UI-SAVENAME-B): the same control as the team line (edit_line.h): a typed
+// character passes 0x5FB7A0's charset, then inserts at the caret (refused on a
+// full line); the caret keys and Delete (save_name_key). Every key that posts
+// message 9 (Backspace, Delete, a charset character) runs the vault's handler
+// 0x703630 (panel vt+4 0x5FF120, msg 9 arm @0x5FF4DD, thunk 0x406753): Accept
+// +16815 := 2 when the buffer equals asc_7BD9D4 (14 spaces), else 0 with the
+// buffer copied to +16960. The buffer is the capacity's 12 characters, padded
+// with spaces, so it never equals the 14 and every such key leaves Accept live.
+// CHOICE: of the charset, ? " * < > / (no Windows file name holds them)
+// are not inserted; they still post message 9 as retail's do.
+void save_name_type(BookState& st, const std::string& text);
+void save_name_backspace(BookState& st);
+void save_name_key(BookState& st, EditKey k);
+// U17: a press on the edit (0x5FAAF0 L90-125): the keyboard, and the caret at the
+// first column whose left edge is at or past `rel_x` (the space-padded line's
+// character starts in `font` at `scale`); `rel_x` < 0 or no font leaves it at
+// the end.
+void save_name_click(BookState& st, const SprFont* font, float rel_x, float scale);
 
 class ObjectivesPage;
 
@@ -85,6 +128,7 @@ inline constexpr int kOptCdKnobId = 134;
 inline constexpr int kOptTrackId0 = 135;    // 135-138 = tracks 2..5
 inline constexpr int kOptTestId = 139;
 inline constexpr int kOptObjectivesId = 140;
+inline constexpr int kSaveNameId = 0x2470;   // U13: the name edit (recode id)
 inline constexpr int kVaultCurlTopId = 438;
 inline constexpr int kVaultCurlBotId = 400;
 
@@ -109,19 +153,42 @@ public:
 
     void set_hooks(SaveLoadHooks h) { hooks_ = std::move(h); }
 
-    // Save slot path (12 slots per scenario, native GOCS container). Stem
-    // sanitised: ':' et al. would silently divert the file into an
-    // NTFS alternate data stream. Slots 11 / 12 are the weekly
+    // The pre-U13 slot file (12 slots per scenario, native GOCS container),
+    // still read when slot i holds no retail-named file. Stem sanitised
+    // ':' et al. would silently divert the file into an NTFS
+    // alternate data stream. Slots 11 / 12 are the weekly
     // autosave pair (retail "Week %i.011" even weeks / ".012" odd weeks,
     // 0x7041E0) — the recode's saves/auto_even|odd_<scene>.gocsave.
     std::string slot_path(int i) const;
-    // The slot name row: the GOCS header's scene + 1-based sim week,
-    // "--- Empty ---" for no file (0x703730), the file size for an
-    // unreadable header. The date row: the file's local short date
-    // (0x703730 GetDateFormatA; "" for an empty slot).
+    // U13 (UI-SAVENAME, 0x703F80 / 0x703730): retail's slot file is
+    // "Saved Games\<name>.0<i+1>" - the save name IS the file stem. The
+    // recode writes saves/<name>.0<i+1>.
+    static std::string named_slot_path(const std::string& name, int i);
+    // The file slot i holds: the first saves/*.0<i+1> (0x703730's
+    // _findfirst), else the pre-U13 slot_path(i) when it exists, else "".
+    std::string slot_file(int i) const;
+    // The slot's save name: a retail-named file's stem (the list's text,
+    // 0x703730), "" for a pre-U13 file or no file.
+    std::string slot_name(int i) const;
+    // The slot name row: the save name; a pre-U13 file's GOCS header scene +
+    // 1-based sim week; "--- Empty ---" for no file (0x703730); the file
+    // size for an unreadable header. The date row: the file's local short
+    // date (0x703730 GetDateFormatA; "" for an empty slot).
     std::string slot_label(int i) const;
     std::string slot_date(int i) const;
     bool slot_exists(int i) const;
+    // The save-name edit's Accept (103) is live: U17 (UI-SAVENAME-B), retail's
+    // +16815 == 0 - set at a used slot's pick (0x703E70) and by the vault's
+    // message-9 handler 0x703630 after an edit key (BookState::save_accept).
+    // CHOICE (U13, kept): a pre-U13 file has no name, so its pick leaves Accept
+    // dead as an empty slot's does.
+    bool save_name_ok() const;
+    // The edit's text, trailing spaces cut (all of them).
+    static std::string trimmed_save_name(const std::string& text);
+    // U17: the name 0x703F80 saves under: the 12-character padded buffer with its
+    // trailing spaces cut, the loop stopping at index 1 - so a blank buffer saves
+    // as " ".
+    static std::string save_stem(const std::string& text);
     // Any slot holds a file (+16936 != 0: Load is greyed without one).
     bool any_slot() const;
     // The session is a tutorial (city+11970: the Objectives button 140 is
@@ -137,6 +204,14 @@ public:
     // retail panel buttons (fired on release over the same id) act on the
     // press.
     void layout(const PageSpace& ps, WidgetList& wl) const;
+    // U17: the click chain's layout with the press point (the name edit puts its
+    // caret at the pressed column).
+    void layout(const PageSpace& ps, WidgetList& wl, float x, float y) const {
+        (void)y;
+        press_x_ = x;
+        layout(ps, wl);
+        press_x_ = -1.0f;
+    }
     void draw(const BookPaint& p, float mx = -1.0f, float my = -1.0f) const;
     // The per-frame service (any state): the knob drag while LMB is held
     // (0x5EC440 L128-157 -> 0x7049D0), the Quit lits dropping with the
@@ -164,6 +239,7 @@ private:
     const ObjectivesPage& objectives_;
     SaveLoadHooks hooks_;
     mutable bool test_live_ = false;   // the shell's Test.wav stream is open
+    mutable float press_x_ = -1.0f;    // U17: the layout's press x (-1 none)
 };
 
 }  // namespace goc::game::ui::book

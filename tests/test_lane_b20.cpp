@@ -18,9 +18,12 @@
 #include "core/sim/world.h"
 #include "data/codec/dat_codec.h"
 #include "game/app_assets.h"
+#include "game/ui/book/hire_page.h"
+#include "game/world_queries.h"
 #include "platform/vfs/vfs.h"
 #include "test_framework.h"
 #include "world_tables.h"
+#include "deep49_play.h"
 
 namespace fs = std::filesystem;
 using goc::core::CrimeEvent;
@@ -449,8 +452,10 @@ GOC_TEST(sweep14_tree_shape_and_v56_round_trip) {
     fs::remove(tmp, ec);
 }
 
-// 0x6761B0 sends one kind-12 order per marked block, at most 10, and a
-// marked block holds an unknown footprint master of type 1..10.
+// 0x6761B0's marked blocks each hold an unknown footprint master of type
+// 1..10, and its batch sends at most 10 kind-12 orders. Re-pin: the batch
+// 0x6753B0 / 0x6756F0 fills each order with several marked blocks (areas of
+// 3-12), so the checks read the order's area, not one destination cell.
 GOC_TEST(sweep14_scouts_mark_unknown_blocks) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = world_of("Scene1");
@@ -468,13 +473,23 @@ GOC_TEST(sweep14_scouts_mark_unknown_blocks) {
     EXPECT(orders.size() <= 10u);
     for (const auto& o : orders) {
         EXPECT(o.kind == goc::core::OrderKind::Explore);
-        const auto* c = w->grid()->at(o.dest_col, o.dest_row);
-        EXPECT(c != nullptr);
-        if (!c) continue;
-        EXPECT(c->type >= 1 && c->type <= 10);
-        EXPECT(!c->known_to(static_cast<int>(g)));
-        EXPECT(o.area.test(o.dest_col / 5, o.dest_row / 5));
-        EXPECT(o.dest_col / 5 > 0);   // the callback skips column 0
+        EXPECT(o.area.count() >= 1);
+        for (int by = 0; by < o.area.h; ++by)
+            for (int bx = 0; bx < o.area.w; ++bx) {
+                if (!o.area.test(bx, by)) continue;
+                EXPECT(bx > 0);   // the callback skips column 0
+                // a marked block: an unknown footprint master of type 1..10 in
+                // rows 1-3, columns 0-3
+                bool hit = false;
+                for (int row = 1; row <= 3 && !hit; ++row)
+                    for (int col = 0; col <= 3 && !hit; ++col) {
+                        const auto* c = w->grid()->at(static_cast<std::uint32_t>(bx * 5 + col),
+                                                      static_cast<std::uint32_t>(by * 5 + row));
+                        hit = c && c->type >= 1 && c->type <= 10 && c->master_col == 0xFFFF &&
+                              c->master_row == 0xFFFF && !c->known_to(static_cast<int>(g));
+                    }
+                EXPECT(hit);
+            }
     }
 }
 
@@ -559,86 +574,84 @@ GOC_TEST(deep49_scene1_opening_plan_runs_before_the_first_week) {
 
 // Wages now cost an idle human about $2,400 a week. A player who works his
 // rackets has to stay ahead of that: each week his people collect what he holds and
-// extort the nearest free shops. GOC_SOAK class.
+// extort the nearest free shops.
+//
+// R11 (DEEP49-ANCHOR.1; main's set-up ruling): the plan runs as retail can
+// book it. Scene1's human has 3 lieutenants (1 / 0 / 0 hoods) and 18 pool hoods
+// (gang +0x13C), and retail books every order on a team, priced against its man-weeks
+// ((+0x1AC + 1) x 12,000, 0x4917D0). So at the week-0 planning screen the pool hoods go
+// round-robin to the lieutenants through the book's assign (0x67ED30: 0x4A2910 unlink,
+// 0x48DE90 attach; World::assign_to_team, the SimCommands::assign_team rule), and every
+// week the orders are booked in the planning window through World::plan_assign (the
+// 0x5B9C00 gate: 0x48F860 / 0x4917D0, the 0x492E80 trim re-booked on -10, a refusal
+// dropped as 0x48FAE0 drops it) and released by begin_working_week()'s muster. The crew
+// is the class-29 hoods on the human's teams. C18 read retail on this plan: 0 refusals,
+// 19 orders a week, $14,694 / 15 blocks and no outcome at counter 20.
+namespace {
+
+using deep49::Deep49Play;
+using deep49::Deep49Week;
+using deep49::deep49_active_play;
+
+void deep49_print(const Deep49Play& r) {
+    std::printf("  deep49 burn %3d: teams", r.burn);
+    for (const int t : r.team_sizes) std::printf(" %d", t);
+    std::printf(" pool %d (assign refused %d); ended wk %d outcome %d; cash %lld blocks %d\n",
+                r.pool_left, r.assign_refused, r.end_week, r.outcome, r.cash, r.blocks);
+    std::printf("    rivals at the end: g1 $%lld / %d, g2 $%lld / %d, g3 $%lld / %d\n",
+                r.rival_cash[1], r.rival_blocks[1], r.rival_cash[2], r.rival_blocks[2],
+                r.rival_cash[3], r.rival_blocks[3]);
+    for (const Deep49Week& k : r.weeks)
+        std::printf("    wk %2d: $%lld blocks %d | L %lld I %lld wages %lld | crew %d held %d free %d"
+                    " | booked %d refused %d trimmed %d | extorts won %d/%d\n",
+                    k.week, k.cash, k.blocks, k.legal, k.illegal, k.wages, k.crew, k.held,
+                    k.free_cells, k.booked, k.refused, k.trimmed, k.extorts_won, k.extorts);
+}
+
+int deep49_env_int(const char* name, int fallback) {
+#if defined(_MSC_VER)
+    char buf[16];
+    std::size_t len = 0;
+    if (getenv_s(&len, buf, sizeof(buf), name) == 0 && len != 0) return std::atoi(buf);
+#else
+    if (const char* v = std::getenv(name)) return std::atoi(v);
+#endif
+    return fallback;
+}
+
+}  // namespace
+
+// GOC_SOAK class.
 GOC_TEST(deep49_scene1_active_player_stays_solvent) {
     if (!install_present() || !soak_enabled()) {
         std::printf("  (skipped: GOC_SOAK=1 runs this)\n");
         return;
     }
-    auto w = world_of("Scene1");
-    EXPECT(w.has_value());
-    if (!w) return;
-    wire_app_combat_tables(*w);   // the game the app runs
-    wire_app_chargen_table(*w);   // and the men it hires
-    w->scheduler().set_speed_level(4);
-    const int hq_c = w->gangs()[0].hq_col, hq_r = w->gangs()[0].hq_row;
-    const auto plan_week = [&] {
-        std::vector<std::size_t> crew;
-        const auto& all = w->entities().all();
-        for (std::size_t i = 0; i < all.size(); ++i) {
-            const Entity& e = all[i];
-            if (e.kind == EntityKind::Person && e.alive && e.gang == 0 && e.on_map() &&
-                e.raw_tag == 29 && e.source_section != 15)
-                crew.push_back(i);
-        }
-        std::vector<const goc::core::Cell*> mine, free_shops;
-        for (const auto& c : w->grid()->cells()) {
-            if (!c.is_business() || c.master_col != 0xFFFF || c.master_row != 0xFFFF) continue;
-            if (c.racket_gang == 0) mine.push_back(&c);
-            else if (c.racket_gang < 0 && c.runner_gang < 0 && !c.premises) free_shops.push_back(&c);
-        }
-        const auto nearer = [&](const goc::core::Cell* a, const goc::core::Cell* b) {
-            return std::abs(a->fine_col - hq_c) + std::abs(a->fine_row - hq_r) <
-                   std::abs(b->fine_col - hq_c) + std::abs(b->fine_row - hq_r);
-        };
-        std::sort(free_shops.begin(), free_shops.end(), nearer);
-        std::size_t u = 0, next_shop = 0;
-        // Half the crew collects: each hood sweeps his share of the held blocks.
-        const std::size_t collectors = crew.size() / 2;
-        for (std::size_t k = 0; k < collectors && !mine.empty(); ++k) {
-            goc::core::Order o;
-            o.kind = goc::core::OrderKind::CollectProtection;
-            o.area.resize(static_cast<std::uint16_t>(w->grid()->width()),
-                          static_cast<std::uint16_t>(w->grid()->height()));
-            for (std::size_t m = k; m < mine.size(); m += collectors) {
-                o.area.set(mine[m]->fine_col / 5, mine[m]->fine_row / 5);
-                o.dest_col = mine[m]->fine_col;
-                o.dest_row = mine[m]->fine_row;
-            }
-            if (o.dest_col == 0xFFFF) continue;
-            w->orders().clear(crew[u]);
-            w->orders().assign(crew[u++], o);
-        }
-        for (; u < crew.size() && next_shop < free_shops.size(); ++u, ++next_shop) {
-            goc::core::Order o;
-            o.kind = goc::core::OrderKind::ExtortBusiness;
-            o.dest_col = free_shops[next_shop]->fine_col;
-            o.dest_row = free_shops[next_shop]->fine_row;
-            w->orders().clear(crew[u]);
-            w->orders().assign(crew[u], o);
-        }
-    };
-    plan_week();
-    int guard = 0;
-    std::uint32_t last = w->week();
-    while (w->outcome() == goc::core::Outcome::None && w->week() < 20 && ++guard < 400000) {
-        w->advance(0.25);
-        if (w->week() != last) {
-            last = w->week();
-            const auto& led = w->last_week().gang_ledgers[0];
-            std::printf("  wk %u: human $%lld blocks %d L %lld I %lld wages %lld\n", last,
-                        static_cast<long long>(w->gangs()[0].cash),
-                        w->grid()->claimed_blocks(0), static_cast<long long>(led.legal_income),
-                        static_cast<long long>(led.illegal_income),
-                        static_cast<long long>(led.wages_paid));
-            plan_week();
-        }
+    const Deep49Play r = deep49_active_play(0);
+    EXPECT(r.cash >= 0);   // Scene1 loaded
+    if (r.cash < 0) return;
+    deep49_print(r);
+    EXPECT(r.outcome == static_cast<int>(goc::core::Outcome::None));   // no bankruptcy, no dead boss
+    EXPECT(r.end_week >= 20);
+    EXPECT(r.cash > 30000);                 // ahead of his starting cash
+    EXPECT(r.blocks > 6);                   // he grew past his start
+}
+
+// R11: the same play over Q1's streams (burn 11 * k), printed for the
+// coordinator's ruling. A read, not a gate: GOC_SOAK=1 with GOC_Q1_READS=1 runs it, and
+// GOC_Q1_STREAMS / GOC_Q1_FIRST pick the streams as in test_lane_q1.cpp.
+GOC_TEST(deep49_scene1_active_player_streams_read) {
+    if (!install_present() || !soak_enabled() || deep49_env_int("GOC_Q1_READS", 0) == 0) {
+        std::printf("  (skipped: GOC_SOAK=1 GOC_Q1_READS=1 runs this)\n");
+        return;
     }
-    std::printf("  ended wk %u outcome %d\n", w->week(), static_cast<int>(w->outcome()));
-    EXPECT(w->outcome() == goc::core::Outcome::None);   // no bankruptcy, no dead boss
-    EXPECT(w->week() >= 20u);
-    EXPECT(w->gangs()[0].cash > 30000);                 // ahead of his starting cash
-    EXPECT(w->grid()->claimed_blocks(0) > 6);           // he grew past his start
+    const int n = std::max(1, deep49_env_int("GOC_Q1_STREAMS", 9));
+    const int first = std::max(0, deep49_env_int("GOC_Q1_FIRST", 0));
+    for (int k = first; k < first + n; ++k) {
+        const Deep49Play r = deep49_active_play(11 * k);
+        EXPECT(r.cash >= 0);
+        deep49_print(r);
+    }
 }
 
 // Retail's idle Scene1 keeps the human's boss alive through weeks 17-18, when
@@ -657,6 +670,9 @@ GOC_TEST(sweep14_idle_scene1_soak_lasts_like_retail) {
     w->set_suspicion_table(suspicion_table_for_tests());
     wire_app_combat_tables(*w);   // the game the app runs
     wire_app_chargen_table(*w);   // and the men it hires
+    wire_app_crime_table(*w);     // and its CrimeTime
+    wire_app_economics_table(*w); // and its Economics
+    wire_app_people_bank(*w);     // and its people bank's strides
     w->set_ticks_per_week(24000);
     w->set_opponents_ai(0);
     w->scheduler().set_speed_level(4);
@@ -666,8 +682,10 @@ GOC_TEST(sweep14_idle_scene1_soak_lasts_like_retail) {
         w->advance(0.25);
         if (w->week() != last) {
             last = w->week();
-            if (last == 5) EXPECT(w->gangs()[0].cash >= 17500 && w->gangs()[0].cash <= 19000);
-            if (last == 10) EXPECT(w->gangs()[0].cash >= 5500 && w->gangs()[0].cash <= 8500);
+            // Q1 (on main's ruling): the week-5 (17500..19000) and week-10
+            // (5500..8500) cash bands are held on the median of 9 streams by
+            // q1_idle_scene1_pacing_median_of_streams (test_lane_q1.cpp); this stream 0
+            // is one of them, printed here.
             std::printf("  wk %u: human $%lld blocks %d %d %d %d stance-to-human %d %d %d\n",
                         last, static_cast<long long>(w->gangs()[0].cash),
                         w->grid()->claimed_blocks(0), w->grid()->claimed_blocks(1),
@@ -677,8 +695,9 @@ GOC_TEST(sweep14_idle_scene1_soak_lasts_like_retail) {
         }
     }
     std::printf("  ended wk %u outcome %d\n", w->week(), static_cast<int>(w->outcome()));
-    EXPECT(static_cast<int>(w->outcome()) == 9);   // bankrupt, no YOU WERE KILLED
-    EXPECT(w->week() >= 13u && w->week() <= 19u);   // retail's 14..18, +/-1
+    // Q1 (on main's ruling): bankrupt (outcome 9) in weeks 13..19, retail's 14..18
+    // +/-1, is held on the median of 9 streams by q1_idle_scene1_pacing_median_of_streams
+    // (test_lane_q1.cpp; a stream that ends any other way counts as late).
 }
 
 // The idle human's weekly ledger, four RNG streams, to lay beside retail's
@@ -704,8 +723,8 @@ GOC_TEST(idle_scene1_weekly_ledger_read) {
         app_tables = std::getenv("GOC_LEDGER_APP") != nullptr;
 #endif
     }
-    // GOC_LEDGER_BANK=1 adds the people bank's animation shapes to the pinned
-    // soak's set and nothing else (what the bank alone changes).
+    // The pinned soak's set carries the people bank's animation shapes (the
+    // GOC_LEDGER_BANK=1 switch that added them is gone with it).
     // GOC_LEDGER_STREAMS=<n> reads n streams (burns 0, 11, 22, ...) in place of four.
     const auto env_int = [](const char* name) {
         char buf[16] = {};
@@ -719,11 +738,10 @@ GOC_TEST(idle_scene1_weekly_ledger_read) {
 #endif
         return 0;
     };
-    const bool bank_only = !app_tables && env_int("GOC_LEDGER_BANK") != 0;
     const int n_streams = env_int("GOC_LEDGER_STREAMS") > 0 ? env_int("GOC_LEDGER_STREAMS") : 4;
     static goc::platform::Vfs vfs(GOC_GAME_ROOT);
     static goc::game::AppAssets assets;
-    if (app_tables || bank_only) {
+    if (app_tables) {
         static const bool loaded = assets.load(vfs);
         (void)loaded;
     }
@@ -762,7 +780,9 @@ GOC_TEST(idle_scene1_weekly_ledger_read) {
             w->set_suspicion_table(suspicion_table_for_tests());
             wire_app_combat_tables(*w);
             wire_app_chargen_table(*w);
-            if (bank_only && !assets.anim_shapes.empty()) w->set_anim_shapes(assets.anim_shapes);
+            wire_app_crime_table(*w);
+            wire_app_economics_table(*w);
+            wire_app_people_bank(*w);
         }
         w->set_ticks_per_week(24000);
         w->set_opponents_ai(0);

@@ -328,12 +328,15 @@ void QaScript::step(Frame& f, const QaHooks& hooks) {
                 // -6 on an empty armoury slot; stock one first so
                 // the plant machine runs to the blast.
                 const std::size_t hg = human_gang_slot(f.world);
-                if (f.world.armory(hg)[4] <= 0) {
+                // S28 (main's approval): the bomb stock is the +0x340 word,
+                // kArmoryBomb (0x4D2950 @0x4D2CE1), not slot 4.
+                if (f.world.armory(hg)[core::World::kArmoryBomb] <= 0) {
                     const bool bought =
                         hooks.cmd != nullptr &&
                         hooks.cmd
                             ->qa_stock_armory(
-                                {static_cast<std::uint32_t>(hg), 4})
+                                {static_cast<std::uint32_t>(hg),
+                                 core::World::kArmoryBomb})
                             .ok;
                     std::printf("[qa] simorder bomb: armoury %s\n",
                                 bought ? "stocked (+1 bomb)"
@@ -522,7 +525,7 @@ void QaScript::step(Frame& f, const QaHooks& hooks) {
         }
         ++ip_;
     } else if (st.kind == 12) {
-        // clickent rival|civ|law: jump the camera onto the nearest
+        // clickent rival|civ|law|own: jump the camera onto the nearest
         // matching on-map person (world distance from the current
         // focus) and click its projected plot point — the same
         // anchor the armed pick uses. The click still travels the
@@ -544,6 +547,17 @@ void QaScript::step(Frame& f, const QaHooks& hooks) {
                 match = !law && t.gang < 0;
             else if (st.path == "law")
                 match = law;
+            else if (st.path == "own") {
+                // One of the player's men the street draws (a
+                // single-level cell), for the Order Box evidence script.
+                const core::Cell* oc =
+                    f.world.grid() ? f.world.grid()->at(t.fine_col, t.fine_row)
+                                   : nullptr;
+                match = human >= 0 && t.gang == human &&
+                        (t.raw_tag == 28 || t.raw_tag == 29 ||
+                         t.raw_tag == 31) &&
+                        oc != nullptr && oc->levels.size() <= 1;
+            }
             if (!match) continue;
             // Aim at his map point (on his drawn body, 38 px above
             // his feet): the armed pick since 9b0e4229 takes the man drawn

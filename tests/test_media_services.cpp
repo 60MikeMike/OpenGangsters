@@ -123,6 +123,6 @@ GOC_TEST(soundtrack_disabled_start_is_inert) {
 // The window title (user decision 2026-11-06) is the product name alone: it
 // takes no session input, so no scene, save or generated city can reach it.
 GOC_TEST(display_modes_window_title_is_the_product_name) {
-    EXPECT_EQ(goc::game::DisplayModes::window_title(), std::string("OpenGOC"));
+    EXPECT_EQ(goc::game::DisplayModes::window_title(), std::string("OpenGangsters"));
     EXPECT(goc::game::DisplayModes::window_title().find("Scene") == std::string::npos);
 }

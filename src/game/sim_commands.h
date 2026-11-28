@@ -72,7 +72,7 @@ enum class CmdId : std::uint16_t {
     BuyVehicle = 33,         // cmd33_emit_buy_vehicle 0x684560 -> 0x684660
     SellVehicle = 34,        // cmd34 0x685BC0 -> 0x685CC0
     SetManagerWage = 35,     // cmd35 pay entity 0x686220 (Order_SetManagerWage, widget 410)
-    DropProtection = 36,     // 0x407112(x, y, 0) -> 0x686300 (clear 0x100, set 0x40)
+    SetTrading = 36,         // Commence / Cease Trading: 0x407112(x, y, on) -> 0x686300
     BookShutdown = 38,       // 0x686610 (flags &~0x100 | 0xC0)
     BookSale = 39,           // 0x686740 ((flags & 0xFCBF) | 0x240)
     SackManager = 40,        // 0x686870 (building-panel sack, confirm mode 5)
@@ -86,6 +86,11 @@ enum class CmdId : std::uint16_t {
     ArmedTail = 0x010D,      // 0x4895E0 (goal 29)
     SetSpeed = 0x0111,       // game+0x16D8 speed byte
     StopUnit = 0x0112,       // ArmedOrder_StopSelection 0x70D680 -> 0x4037BA(18)
+    // The watch window's strip 102 / 103 / 104 (0x4A97F0 'f' / 'g' /
+    // 'h' -> 0x4037BA(14 / 15 / 16); payload StopUnitCmd {gang, unit}).
+    WatchCancelOrder = 0x010E,   // 0x4DBF10
+    WatchWaitContinue = 0x010F,  // 0x4DC2E0 on a hold, else 0x4DC130
+    WatchLeaveVehicle = 0x0110,  // 0x4DC320 -> 0x4DC130 while riding
     // -- session messages ------------------------------------------------------
     BeginWeek = 0x020C,      // week barrier (MP); SP: the 0x5EE440 confirm commit
     Pause = 0x020D,          // pause request (SP: game+0x14E4 toggle)
@@ -105,6 +110,12 @@ enum class CmdId : std::uint16_t {
     SnitchBuy = 0x100D,
     SetPrisonerAction = 0x100E,
     SetPrisonerCursor = 0x1018,
+    SetTeamName = 0x1019,    // UI-TEAMNAME: the gang card's commit 0x687030
+    // WATCH-SCATTER: the watch window's +0x84 0x800000 write on c.unit (payload
+    // StopUnitCmd): SetTarget 0x4A91C0 L66-L77 sets it, the window's 0x4A8C90 clears it.
+    // Retail writes the person from the UI (single player, no net command).
+    WatchScatterMark = 0x101A,
+    WatchScatterClear = 0x101B,
     SetGangColour = 0x100F,  // Change Details colour (session start / reload)
     ToggleGenMute = 0x1010,  // reader second toggle row (inbox+146..151)
     SetEconomyStrength = 0x1011,
@@ -180,6 +191,8 @@ struct SetManagerWageCmd { std::uint32_t unit = 0; std::int32_t wage = 0; };
 struct PromoteCmd { std::uint32_t unit = 0; std::int32_t wage = 0; };
 struct AssignTeamCmd { std::uint32_t unit = 0, leader = 0; };
 struct DemoteCmd { std::uint32_t unit = 0; };
+// `row` is the listed man's entity index (the PERSONNEL rows
+// are the men on the human's +0x27C list, World::human_listed).
 struct HireCmd { std::int32_t row = -1; };
 struct LieutenantAreaCmd {
     std::uint32_t lieutenant = 0;   // entity index1
@@ -207,6 +220,8 @@ struct SetStanceCmd {
     std::int32_t stance = 0;
 };
 struct CellCmd { std::uint32_t fc = 0, fr = 0; };
+// The building panel's widget 100 (0x6B3DE0 case 'd' -> 0x407112(x, y, on)).
+struct CellToggleCmd { std::uint32_t fc = 0, fr = 0; bool on = false; };
 struct CellGangCmd { std::uint32_t fc = 0, fr = 0; std::int32_t gang = -1; };
 struct BuyArmoryCmd { std::uint32_t gang = 0; std::int32_t slot = 0; };
 // Cmds 27-34: the person (entity index), the weapon kind / vehicle
@@ -222,6 +237,7 @@ struct SetGangColourCmd { std::int32_t colour = 0; };
 struct ToggleGenMuteCmd { std::uint32_t slot = 0; };
 struct SetValueCmd { std::int32_t value = 0; };   // the int session knobs
 struct SetHumanGangNameCmd { std::string name; };
+struct SetTeamNameCmd { std::uint32_t unit = 0; std::string name; };
 struct SetCareerStampCmd { std::uint32_t stamp = 0; };
 struct SetPlanningEnabledCmd { bool on = false; };
 struct CheatCashCmd { std::uint32_t gang = 0; std::int64_t cash = 0; };
@@ -269,6 +285,15 @@ public:
     // ArmedOrder_StopSelection (End): drop every order now (+ the unit's
     // booked plan rows during the halt).
     CmdResult stop_unit(const StopUnitCmd& c);
+    // The watch strip's entity sub-commands 14 / 15 / 16, applied
+    // at once (the single-player arm of 0x487EF0) on c.unit.
+    CmdResult watch_cancel_order(const StopUnitCmd& c);
+    CmdResult watch_wait_continue(const StopUnitCmd& c);
+    CmdResult watch_leave_vehicle(const StopUnitCmd& c);
+    // WATCH-SCATTER: World::set_watch_scatter(c.unit, on); refused when the man
+    // does not qualify or holds the bit already.
+    CmdResult watch_scatter_mark(const StopUnitCmd& c);
+    CmdResult watch_scatter_clear(const StopUnitCmd& c);
     CmdResult plan_remove(const PlanRemoveCmd& c);
 
     // ---- the roster verbs (card buttons) ------------
@@ -284,22 +309,26 @@ public:
     CmdResult assign_team(const AssignTeamCmd& c);
     CmdResult demote_lieutenant(const DemoteCmd& c);
     CmdResult demote_member(const DemoteCmd& c);
-    // Hire verbs: World::hire (asking price, tag-29 hood at the HQ); the new
-    // member's index comes back in `entity` (World::hire appends exactly one
-    // Person — verified, never assumed). Any World::hire refusal carries
-    // the "not enough money" voice (kRefusalNotEnoughMoney).
-    // hire_to_pool: World::hire as-is (the personnel page's button; the
-    // drag spine drop guards its row in the UI first).
+    // Hire verbs: the PERSONNEL page's commands on a man of
+    // the human's +0x27C list (World::hire_listed, the 0x6D8D10 register; no
+    // cash moves). The hired man's index comes back in `entity`. A row that is
+    // no longer listed (a drop or a confirm can outlive the next Begin's
+    // release) refuses silently.
+    // hire_to_pool: net cmd 26 (0x6813A0 / 0x681460) - a hood to the pool, a
+    // tag 26 / 27 into the gang's slot.
     CmdResult hire_to_pool(const HireCmd& c);
     // (§1.6): the personnel hood tab's "Move all hoods to
-    // pool" (widget 233, net cmd 47): core::World::hire_all_to_pool;
+    // pool" (widget 233, net cmd 47 0x681980): World::hire_listed_all_to_pool;
     // amount = the number moved.
     CmdResult hire_all_to_pool();
     CmdResult toggle_lieutenant_area(const LieutenantAreaCmd& c);
-    // The drag verbs: a stale pool row refuses SILENTLY (the drop or the
-    // confirm can outlive the weekly pool refresh). amount = the new wage
-    // (lieutenant).
+    // hire_as_lieutenant: net cmd 16 (0x680DC0 / 0x680E40), amount = the new
+    // wage; hire_as_member: net cmd 15 (0x6808C0 / 0x680980) into `leader`'s
+    // team (gate: team members < 9, the 159 ladder).
     CmdResult hire_as_lieutenant(const HireCmd& c);
+    // True while `row` names a man on the human's +0x27C list (the hire
+    // verbs' silent stale-row guard).
+    bool hire_row_open(int row) const;
     CmdResult hire_as_member(const HireAsMemberCmd& c);
     CmdResult dismiss(const DismissCmd& c);
     CmdResult kill_member(const KillMemberCmd& c);
@@ -322,8 +351,8 @@ public:
     CmdResult set_stance(const SetStanceCmd& c);
 
     // ---- the building panel ----------------------------------------------------
-    // Drop protection on the panel's MASTER cell (fc, fr).
-    CmdResult drop_protection(const CellCmd& c);
+    // Widget 100, Commence / Cease Trading (0x686300) on the panel's MASTER cell (fc, fr).
+    CmdResult set_trading(const CellToggleCmd& c);
     // The confirm-page verbs take the SELECTED cell and resolve its master
     // (WorldQueries::biz_cell) like the panel; refusals carry the shared
     // biz_action_gates deny line (the one-classifier contract).
@@ -358,6 +387,8 @@ public:
     CmdResult set_economy_strength(const SetValueCmd& c);
     CmdResult set_opponents_ai(const SetValueCmd& c);
     CmdResult set_human_gang_name(const SetHumanGangNameCmd& c);
+    // UI-TEAMNAME: a lieutenant's team name (0x687030; World::set_team_name).
+    CmdResult set_team_name(const SetTeamNameCmd& c);
     CmdResult set_career_stamp(const SetCareerStampCmd& c);
     CmdResult set_planning_enabled(const SetPlanningEnabledCmd& c);
     CmdResult cheat_cash(const CheatCashCmd& c);
@@ -390,9 +421,6 @@ private:
     // Returns the booking refusal (core::OrderRefusal; 0 = ok).
     int route_order(std::size_t gang, std::size_t unit,
                     const core::Order& o);
-    // World::hire + the verified new index; false on a hire refusal.
-    bool hire_row(int row, std::size_t* ni);
-    bool hire_row_open(int row) const;
 
     core::World& w_;
     SoundEventService* snd_;

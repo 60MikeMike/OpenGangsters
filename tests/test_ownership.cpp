@@ -22,6 +22,7 @@
 #include "core/sim/save_state.h"
 #include "core/sim/world.h"
 #include "data/codec/dat_codec.h"
+#include "hire_helper.h"
 #include "data/scenario/scenario_load.h"
 #include "sha256.h"
 #include "stock_install.h"
@@ -576,7 +577,7 @@ GOC_TEST(ownership_wealth_rating_business_and_premises_terms) {
             if (c.type == type && c.master_col == 0xFFFF &&
                 c.master_row == 0xFFFF && c.runner_gang < 0 && !c.premises &&
                 c.works_state == 0 && c.closed_weeks == 0 &&
-                c.pending_disposal == 0 &&
+                c.pending_disposal() == 0 &&
                 (type != 3 || w->economy()->valid_kind(c.biz_kind)))
                 return &c;
         return nullptr;
@@ -595,11 +596,13 @@ GOC_TEST(ownership_wealth_rating_business_and_premises_terms) {
     biz->works_state = 3;          // full rebuild: off the 0x6E0890 list
     EXPECT_EQ(delta(), 0LL);
     biz->works_state = 0;
-    biz->pending_disposal = 1;     // booked shutdown (+0x88 bit 7)
+    biz->order_flags = static_cast<std::uint16_t>((biz->order_flags & ~0x100u) | 0xC0u);     // booked shutdown (+0x88 bit 7)
     EXPECT_EQ(delta(), 0LL);
-    biz->pending_disposal = 2;     // a booked sale keeps it listed
+    // W2 (main's approval): a booked sale with no shut left standing - the 0x280 clear,
+    // then the Sell 0x686740 write.
+    biz->order_flags = static_cast<std::uint16_t>(((biz->order_flags & ~0x280u) & 0xFCBFu) | 0x240u);     // a booked sale keeps it listed
     EXPECT_EQ(delta(), 6LL * val / 5);
-    biz->pending_disposal = 0;
+    biz->order_flags = static_cast<std::uint16_t>(biz->order_flags & ~0x280u);
     biz->closed_weeks = 2;         // the +0x34 timer runs
     EXPECT_EQ(delta(), 0LL);
     biz->closed_weeks = 0;
@@ -696,7 +699,7 @@ GOC_TEST(ownership_booked_sale_final_tick_earns_nothing) {
             c.master_row == 0xFFFF && c.occupied && c.runner_gang < 0 &&
             c.runner_entity == 0 && c.racket_gang < 0 && !c.premises &&
             c.works_state == 0 && c.closed_weeks == 0 &&
-            c.pending_disposal == 0 && w->economy()->valid_kind(c.biz_kind)) {
+            c.pending_disposal() == 0 && w->economy()->valid_kind(c.biz_kind)) {
             biz.push_back(&c);
             if (biz.size() == 2) break;
         }
@@ -728,7 +731,7 @@ GOC_TEST(ownership_booked_sale_final_tick_earns_nothing) {
     std::printf("  booked: profit %d (cost %d); twin: profit %d (cost %d)\n",
                 biz[0]->biz_profit, cost[0], biz[1]->biz_profit, cost[1]);
     EXPECT_EQ(static_cast<int>(biz[0]->runner_gang), -1);   // sold
-    EXPECT_EQ(static_cast<int>(biz[0]->pending_disposal), 0);
+    EXPECT_EQ(static_cast<int>(biz[0]->pending_disposal()), 0);
     EXPECT_EQ(static_cast<int>(biz[0]->biz_profit), -cost[0]);
     EXPECT(static_cast<int>(biz[1]->biz_profit) > -cost[1]);   // it earned
 }
@@ -1664,27 +1667,23 @@ GOC_TEST(ownership_econ12_runner_pct_reads_business_organisation) {
     EXPECT_EQ(value(126, 0, 0, 0), v100);        // either byte counts
 }
 
-// The hire market rolls the pair from the authored tables and the hire hands
-// it to the new member (CharGen file columns 1 Business / 0 Organisation,
-// Hoods.xtx the same order); GOCS v34 (a) carries a hired member's bytes.
+// GOCS v34 (a) carries a hired member's Business / Organisation bytes. (lane
+// S35): the pool's roll of the pair is retired; the man hired through the register
+// carries bytes set by hand.
 GOC_TEST(ownership_econ12_hire_carries_business_organisation_v34) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = scene1_world();
     EXPECT(w.has_value());
     if (!w) return;
-    w->debug_refresh_hire_pool();
-    EXPECT(!w->hire_pool().empty());
-    if (w->hire_pool().empty()) return;
-    std::size_t pick = 0;
-    for (std::size_t i = 0; i < w->hire_pool().size(); ++i)
-        if (w->hire_pool()[i].tag == 29) { pick = i; break; }
-    auto& pool = const_cast<std::vector<goc::core::HireCandidate>&>(
-        w->hire_pool());
-    pool[pick].business = 37;
-    pool[pick].organisation = 211;
-    pool[pick].price = 0;
     const std::size_t before = w->entities().size();
-    EXPECT(w->hire(pick));
+    const std::size_t man = goctest::hire_test_man(*w, 29);
+    EXPECT(man != SIZE_MAX);
+    if (man == SIZE_MAX) return;
+    {
+        auto& mall = const_cast<goc::core::EntityStore&>(w->entities()).all_mutable();
+        mall[man].business = 37;
+        mall[man].organisation = 211;
+    }
     EXPECT_EQ(w->entities().size(), before + 1);
     const auto& hired = w->entities().all().back();
     EXPECT_EQ(static_cast<int>(hired.business), 37);

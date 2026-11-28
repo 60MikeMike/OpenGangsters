@@ -108,21 +108,6 @@ GOC_TEST(dragpayload_single_slot_gate) {
     EXPECT_EQ(p.code, ui::kDragPoolHood);
 }
 
-// Staged WageQuote(31) (0x460870 port note in the header): quote = wage +
-// the $50 lieutenant class premium; retained (wage-0) members price like a
-// bottom-band hire + premium; the +20 waiver folds a near-quote to the
-// current wage (no dialog).
-GOC_TEST(dragpayload_promote_wage_quote) {
-    EXPECT_EQ(ui::promote_wage_quote(40), 90);    // wage-earner: +$50
-    EXPECT_EQ(ui::promote_wage_quote(24), 74);
-    EXPECT_EQ(ui::promote_wage_quote(0), 74);     // retained: 24 + 50
-    // The waiver branch (quote <= wage + 20 -> current wage) is
-    // structurally present per the retail shape; with the +50 premium it
-    // never folds — pin that the premium beats the waiver everywhere.
-    for (int w = 0; w <= 999; w += 37)
-        EXPECT(ui::promote_wage_quote(w) > w);
-}
-
 // (wave-15): the card PAY editor step — a click RAISES the shown wage
 // by $5, never resets it. Authored members carry wage 0 and the
 // card displays the $40 flat: the step must start from that effective

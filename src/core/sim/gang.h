@@ -122,6 +122,13 @@ struct GangDef {
     std::int64_t cash = 0;      // starting treasury
     int hq_col = -1;            // HQ fine coords (or -1 if unplaced)
     int hq_row = -1;
+    // NEW-HQ: the command's second tile record +0x2D6 / +0x2D8, the hideaway
+    // (section 15's second Pos6, part A #5; Scene1 g0 (87,37)). A generated city
+    // (0x6566A0 @0x657790) and a successor (0x6D1410 @0x6D23C5) set it to the HQ cell.
+    // Task 41's 0x4B5DA0 tests it (its second arm) and moves it (0x6DBC40). GOCS v103 with
+    // the HQ. -1 = unplaced.
+    int hideaway_col = -1;
+    int hideaway_row = -1;
     int colour_index = 0;       // palette/team colour
     bool human = false;         // human-controlled gang
     bool active = false;        // participates in this scenario
@@ -180,12 +187,13 @@ struct GangDef {
     // attorney; the FBI accountant-flag pass reads the accountant.
     std::uint32_t accountant_index1 = 0;
     std::uint32_t attorney_index1 = 0;
-    // The strategy object's once-per-strategy
-    // "no specialist known" latches — bit 0 = byte +0x49 (task 39 Recruit
-    // Lawyer 0x676D60 L279-283), bit 1 = byte +0x4A (task 53 Recruit
-    // Accountant 0x6768D0). The first week a gang knows no candidate it
-    // batches the kind-15 Recruiting orders and sets the latch; SetRoot
-    // (a fresh strategy at succession, 0x6D1410) clears both. GOCS v41.
+    // The strategy object's "no specialist known"
+    // latches — bit 0 = byte +0x49 (task 39 Recruit Lawyer 0x676D60
+    // L279-283), bit 1 = byte +0x4A (task 53 Recruit Accountant 0x6768D0).
+    // A turn in which the gang knows no candidate batches the kind-15
+    // Recruiting orders and sets the latch; the next turn's root walk
+    // 0x677DE0 clears both before the tree runs (@0x677DF1 / @0x677DF5, lane
+    // P6), as does SetRoot (a fresh strategy at succession, 0x6D1410). GOCS v41.
     std::uint8_t ai_recruit_latch = 0;
     // The GangCommand's FBI suspicion word (gang +0x7C i16 — the 0x844
     // GangCommand is a person-class object, so this is its notoriety word;
@@ -210,9 +218,10 @@ struct GangDef {
     std::int32_t week_raid_take = 0;
     // Scheduling-error plumbing: need_vehicles (gang+0x58C)
     // set by error -3 when the garage is empty, read by task 46 Buy
-    // Vehicles, cleared at the top of each plan; armory_budget (+0x340
-    // category 5) grows +5 per -6 weapons-shortage error and is spent by
-    // task 45; garage_vehicles counts the +0x19C garage list.
+    // Vehicles, cleared at the top of each plan; garage_vehicles counts the
+    // +0x19C garage list. armory_budget: S28 has no writer;
+    // the -6 bump's +0x340 word is the bomb stock World::kArmoryBomb
+    // (0x6D4690 L669-L670). Kept for the save layout.
     bool need_vehicles = false;
     std::int32_t armory_budget = 0;
     std::int32_t garage_vehicles = 0;
@@ -245,6 +254,16 @@ struct VictoryInfo {
     int starting_cash = 0;     // sandbox gang setup defaults
     int starting_hoods = 0;    // (clamped 2..50 by sub_654C50)
     int starting_blocks = 0;   // (clamped 1..50 by sub_6566A0)
+    // G2B (W5.4 (c), GOCS v88): a generated city's starting cars per gang, Constants[6]
+    // (dword_9028F0, 1): 0x6CC190's first loop builds that many class-13 0x168 cars
+    // (0x5FA0D0, model 0 by 0x5FA220(0)) on the command's garage +0x19C at the HQ. -1 = the
+    // staged garage (a scenario; a pre-v88 generated city). Not saved: the generator sets it.
+    int starting_vehicles = -1;
+    // Y4 (GEN-ROSTER-B (3), GOCS v93): each starting car is parked as 0x6CC190 parks it:
+    // vt+0x3C (0x5FA380 -> 0x614E10) with the command's +0x2D0, the HQ position, whose
+    // 0x6161E0 spiral takes the first free two-lane cell (DrivingSystem::seed_gang_garages).
+    // Off: the recode's lane berth (a pre-v93 generated city). Not saved: the generator sets it.
+    bool starting_cars_at_hq = false;
     std::string briefing;      // optional embedded string -> city[8630]
 };
 

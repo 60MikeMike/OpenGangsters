@@ -157,7 +157,19 @@ void WitnessSystem::tick(EntityStore& entities, const CityGrid& grid,
                          std::vector<WitnessPost>& posts) {
     const std::uint64_t tick = ++serial_;
     auto& all = entities.all_mutable();
-    if (prev_cell_.size() < all.size()) prev_cell_.resize(all.size(), 0xFFFFFFFFu);
+    // S25: a man the latch has not seen yet is seeded with his cell, not "none". Retail's
+    // broadcast fires only when the gangster's own move step changes his cell inside one
+    // Update (0x6F22D0 @0x6F2559..0x6F2597: +0x4 / +0x6 saved, 0x405795 steps, vt+0x88
+    // only on a difference), so a man standing still never broadcasts - not at the load,
+    // not when he first appears in the store. The "none" seed made every gangster on the
+    // map broadcast on the first heavy tick, section 5's free men standing on their
+    // business cells among them (c5939650; telegram_seen_rival_gate_is_a_byte_ai9).
+    // CHOICE (the tick-latch reduction): a man's move on the very tick he joins the store
+    // is not broadcast.
+    while (prev_cell_.size() < all.size()) {
+        const Entity& e = all[prev_cell_.size()];
+        prev_cell_.push_back((static_cast<std::uint32_t>(e.fine_row) << 16) | e.fine_col);
+    }
     const auto master_index = [&](std::uint32_t c, std::uint32_t r) -> long long {
         const Cell* cell = grid.at(c, r);
         if (!cell) return -1;

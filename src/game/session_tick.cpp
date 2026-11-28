@@ -17,6 +17,7 @@
 #include "game/sim_commands.h"
 #include "game/sound_director.h"
 #include "game/ui/book/book_state.h"
+#include "game/ui/book/saveload_page.h"
 #include "game/ui/msg_reader.h"
 #include "game/ui/street_overlays.h"
 #include "game/ui/ui_cues.h"
@@ -91,14 +92,17 @@ void SessionTick::rollover(std::uint32_t week_before,
             std::error_code aec;
             std::filesystem::create_directories("saves", aec);
             core::SaveView asv{cam.x(), cam.y(), zoom, true};
-            // Stem sanitised: with ':' in scene_name the
-            // autosave became an extension-less ADS carrier that
-            // newest_autosave() could never find (Continue broken
-            // for original-save/tutorial sessions).
-            const std::string apath =
-                "saves/auto_" +
-                std::string(world.week() % 2 == 0 ? "even" : "odd") +
-                "_" + sanitize_save_stem(scene_name) + ".gocsave";
+            // U15: retail's names (0x7041E0, single player): the slot's
+            // listed file is unlinked, then "Week <counter + 1>.011" (even)
+            // / ".012" (odd) is written - the vault's slots 11 / 12. The
+            // name holds no scene text, so the stem rule is moot.
+            // (The pre-U15 auto_even / auto_odd files stay readable: the
+            // vault lists them for an empty slot, Continue still finds
+            // them.)
+            const int aslot = ui::book::autosave_slot(world.week());
+            const std::string listed = ui::book::listed_slot_file(aslot);
+            if (!listed.empty()) std::filesystem::remove(listed, aec);
+            const std::string apath = ui::book::autosave_file(world.week());
             if (core::save_world_state(world, scene_name, apath,
                                        &asv)) {
                 std::printf("[autosave] week %u -> %s\n", world.week(),

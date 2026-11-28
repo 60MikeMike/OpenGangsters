@@ -43,7 +43,12 @@ namespace goc::core {
 
 enum class RaidSquadPhase : std::uint8_t {
     Travel = 0,    // walking to the site (early arrivals Stand and wait)
-    Execute = 1,   // assembled — the world seam runs the raid resolution
+    // Assembled: the Raid order's phase 3 (RAID-TICK; X6.1: the squad is
+    // the FBI detail 0x4F6ED0 builds, so its tick is 0x584940). The world
+    // seam starts it (notify 22 + sound 12), `ticks` ages as the +8 dwell
+    // (CrimeTime[0x15]) and the site work (0x584940's tail, then 0x585CB0)
+    // runs when it is out.
+    Execute = 1,
     Return = 2,    // resolution done; officers walking home / escorting
 };
 
@@ -71,6 +76,11 @@ struct RaidSquad {
     // aboard flags already round-trip in the v13 order/entity layers).
     std::uint32_t car_index1 = 0;
     bool riding = false;
+    // ESCORT-CAPTIVE-FBI-LIST: the detail's +0xBC, the F.B.I. docket crime its raid
+    // answers (0x4F6ED0 @0x4F719B stores its argument: the planner's state-4 racket crime
+    // 0x4F5AE0 L205, or the laundering / fencing crime 0x4F6220 files @0x4F654D just before).
+    // A crime serial; 0 = none. The escort order carries it into 0x580360's delivery. GOCS v102.
+    std::uint32_t case_serial = 0;
 };
 
 class PoliceRaidSquads {

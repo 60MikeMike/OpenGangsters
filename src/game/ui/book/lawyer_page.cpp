@@ -1,4 +1,5 @@
 #include "game/ui/book/clipboard_panel.h"
+#include "core/sim/person_identity.h"
 #include "game/ui/book/lawyer_page.h"
 
 #include <cctype>
@@ -11,6 +12,7 @@
 #include "game/cell_info.h"
 #include "game/pixel_font.h"
 #include "game/sim_commands.h"
+#include "game/ui/area_band.h"
 #include "game/ui/book_layout.h"
 #include "game/ui/drag_payload.h"
 #include "game/ui/scaled_blit.h"
@@ -22,6 +24,14 @@ namespace goc::game::ui::book {
 using assets::Rgba;
 
 namespace {
+
+// EMPLOY-POLICE-AREA: the job card page 0x1A builds order kind 0x26.
+constexpr int kEmployPoliceKind = static_cast<int>(core::OrderKind::EmployPolice);
+
+// The lawyer's Employ Police card goes down with the map pick it armed.
+void drop_area_card(BookState& st) {
+    if (st.order_pending == kEmployPoliceKind) drop_job_card(st);
+}
 
 // ---- records (table +5104 = 0x7A81F8; view7_8_layout L163-186) ----
 struct LRec {
@@ -224,6 +234,7 @@ void LawyerPage::confirm_order() const {
     const auto done = [this] {
         bx_.st.law_order = -1;
         bx_.st.law_pick = -1;
+        drop_area_card(bx_.st);
     };
     switch (st.law_order) {
         case 0: {
@@ -243,7 +254,26 @@ void LawyerPage::confirm_order() const {
             return;
         }
         case 1: {
-            const CmdResult r = bx_.app.cmd.employ_police({human32});
+            // EMPLOY-POLICE-AREA: 0x5B8DC0 case 0x1A builds a fresh record of
+            // kind 0x26 and copies the picked cells block-reduced into OTGT
+            // +0x24; the lawyer runs it (0x75FFF0, whose ring search fills the
+            // officer, +28). No pick, no order ("Select territory").
+            const std::uint32_t law1 =
+                human < world.gangs().size() ? world.gangs()[human].attorney_index1 : 0;
+            const bool picked = st.order_pending == kEmployPoliceKind && st.target_staged &&
+                                st.area_sel_kind == kEmployPoliceKind &&
+                                !st.area_sel.empty() && world.grid();
+            if (!picked || law1 == 0 || law1 > world.entities().all().size()) {
+                bx_.cues.play(UiCue::Invalid);
+                return;
+            }
+            core::Order o;
+            o.kind = core::OrderKind::EmployPolice;
+            o.area = ui::area_from_selection(
+                kEmployPoliceKind, st.area_sel,
+                static_cast<int>(world.grid()->fine_width()),
+                static_cast<int>(world.grid()->fine_height()));
+            const CmdResult r = bx_.app.cmd.issue_order({human32, law1 - 1, o});
             st.lawyer_status = r.ok ? std::string() : r.reason;
             bx_.cues.play(r.ok ? UiCue::Message : UiCue::Invalid);
             if (r.ok) done();
@@ -321,6 +351,7 @@ void LawyerPage::layout(const PageSpace& ps, WidgetList& wl) const {
         wl.add(kLawCancelId, btn(ui::kBJcCancel, 0), [this] {
             bx_.st.law_order = -1;
             bx_.st.law_pick = -1;
+            drop_area_card(bx_.st);
             bx_.cues.play(UiCue::Click);
         });
         wl.add(kLawConfirmId, btn(ui::kBJcConfirm, 4), [this] { confirm_order(); });
@@ -367,6 +398,7 @@ void LawyerPage::layout(const PageSpace& ps, WidgetList& wl) const {
         bx_.st.law_orders = false;
         bx_.st.law_order = -1;
         bx_.st.law_pick = -1;
+        drop_area_card(bx_.st);
         bx_.cues.play(UiCue::Click);
     });
     wl.add(kLawTogOrdersId, page_widget(ps, ui::kTogOrdersHit), [this] {
@@ -390,6 +422,19 @@ void LawyerPage::layout(const PageSpace& ps, WidgetList& wl) const {
                        // Clipboard's Dignitaries (0x6C97D0, 0x5BC170 table 12901).
                        clipboard_close(bx_);
                        if (c.law_order == 0) clipboard_open(bx_);
+                       // EMPLOY-POLICE-AREA: 730 opens job card page 0x1A
+                       // (0x5E8D70 L201-L222 -> 0x407680 = 0x5B1D70 case 0x1A),
+                       // whose 0x5B6DA0 sends the map children op 0x409: the
+                       // cell pick, mode 3 ("Select territory"). Any other
+                       // card, or the same one again, takes it down.
+                       if (c.law_order == 1) {
+                           arm_job_card(c, kEmployPoliceKind);
+                           c.target_staged = false;
+                           c.area_sel.clear();
+                           c.area_sel_kind = -1;
+                       } else {
+                           drop_area_card(c);
+                       }
                    });
     }
     // ---- the Reports strip (ids 719-724; the click arms of
@@ -495,14 +540,11 @@ void LawyerPage::draw(const BookPaint& p) const {
         p.put_hotB(a8.mg_ll1, 1, ui::kBCardSlip);
         const Rgba c101 = (*a8.pal)[101];
         if (a8.names_dat) {
-            const std::uint32_t ns = lp.id * 2654435761u + 12345u;
-            const std::string full = a8.names_dat->pick_full_name(ns, false);
-            const std::size_t sp = full.find(' ');
-            p.textB(ui::kBCardName[0], full.substr(0, sp), c101);
-            const std::string nk = a8.names_dat->pick_nickname(ns);
-            if (!nk.empty()) p.textB(ui::kBCardName[1], "'" + nk + "'", c101);
-            if (sp != std::string::npos)
-                p.textB(ui::kBCardName[2], full.substr(sp + 1), c101);
+            core::PersonName pn;   // T1: retail's getters (person_identity.h)
+            (void)core::person_name_parts(&*a8.names_dat, lp, pn);
+            p.textB(ui::kBCardName[0], pn.first, c101);
+            if (!pn.nick.empty()) p.textB(ui::kBCardName[1], "'" + pn.nick + "'", c101);
+            if (!pn.sur.empty()) p.textB(ui::kBCardName[2], pn.sur, c101);
         }
         p.put_hotB(a8.mg_ll1, 65, ui::kBCardMoneyPlate);
         const std::string wage = "$" + std::to_string(lp.wage > 0 ? static_cast<int>(lp.wage) : 40);
@@ -665,7 +707,11 @@ void LawyerPage::draw_card(const BookPaint& p) const {
         const auto& os = a8.mg_os;
         p.put_hotB(a8.mg_os1, 3, ui::kBJobCard);
         p.put_hotB(os, 0, ui::kBJcCancel);
-        const bool ready = clip.law_order != 0 || clip.law_pick >= 0;
+        const bool area_picked = clip.order_pending == kEmployPoliceKind &&
+                                 clip.target_staged && !clip.area_sel.empty();
+        const bool ready = clip.law_order == 1   ? area_picked
+                           : clip.law_order == 0 ? clip.law_pick >= 0
+                                                 : true;
         p.put_hotB(os, ready ? 4u : 14u, ui::kBJcConfirm);
         p.putB(a8.mg_os1, 2, ui::kBJobSheet);
         static constexpr const char* kOrderName[4] = {"Bribe Officials", "Employ Police",
@@ -701,8 +747,11 @@ void LawyerPage::draw_card(const BookPaint& p) const {
             }
             p.textB(ui::kBJobLine[2], who, c87);
         } else if (clip.law_order == 1) {
-            p.textB(ui::kBJobLine[2],
-                    "Cost " + format_money(world.employ_police_quote(human)), c87);
+            // 0x5B6DA0 at the open: "Select territory" (+11716); the gang
+            // card's reading once cells are picked. 0x5B8920 writes no cost
+            // row for page 0x1A.
+            p.textB(ui::kBJobLine[2], area_picked ? "Territory selected" : "Select territory",
+                    c87);
         }
         if (!clip.lawyer_status.empty()) {
             p.textB(ui::kBJobLine[3], clip.lawyer_status, c87);

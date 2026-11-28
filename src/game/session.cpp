@@ -262,6 +262,25 @@ bool Session::generate_scene(std::uint32_t seed, int difficulty,
         ident && ident->present && !ident->leader_name.empty()
             ? ident->leader_name
             : player_name;
+    // ROSTER-B3 (GOCS v80): a pre-v80 save's city is the merged-roster generator's.
+    params.merged_roster_pre_v80 = ident && core::regen_merged_roster(*ident);
+    // G2B (W5.4, GOCS v88): a pre-v88 save's city is the pre-v88 generator's; a v88 save
+    // replays its own blob identity, a fresh start takes the menu's (set_leader_blob).
+    params.generator_pre_v88 = ident && core::regen_pre_v88(*ident);
+    // V3 (GEN-ROSTER-B, GOCS v91): a pre-v91 save's city is the pre-v91 generator's. A save's
+    // blob carries no face word (the body's v38 tail restores the command's +0x24).
+    params.generator_pre_v91 = ident && core::regen_pre_v91(*ident);
+    // Y4 (GEN-ROSTER-B (3), GOCS v93): a pre-v93 save's starting cars are on the lane berth.
+    params.generator_pre_v93 = ident && core::regen_pre_v93(*ident);
+    if (ident && ident->version >= 88) {
+        params.leader.first = ident->leader_first;
+        params.leader.nick = ident->leader_nick;
+        params.leader.last = ident->leader_last;
+        params.leader.female = ident->leader_female;
+        params.leader.ethnic = ident->leader_ethnic;
+    } else if (!ident || ident->version == 0) {
+        params.leader = leader_blob_;
+    }
     // New Game knobs (F6 sliders / §A.8): DEFAULT_MONEY -> city[2416],
     // DEFAULT_HOODS -> city[2417] (2..50 clamp inside the generator).
     // The store is the single source of truth — the menu persists every
@@ -282,7 +301,9 @@ bool Session::generate_scene(std::uint32_t seed, int difficulty,
         params, *econ_tables, &app_tables,
         assets_.names_dat ? &*assets_.names_dat : nullptr, ver_pool, hor_pool,
         assets_.game_constants ? &*assets_.game_constants : nullptr,
-        assets_.chargen_table ? &*assets_.chargen_table : nullptr);
+        assets_.chargen_table ? &*assets_.chargen_table : nullptr,
+        assets_.crime_table ? &*assets_.crime_table : nullptr,
+        assets_.suspicion_table ? &*assets_.suspicion_table : nullptr);
     if (!result) {
         std::fprintf(stderr, "[app] new-game: generation failed\n");
         return false;
@@ -456,8 +477,19 @@ bool Session::reload_from_save(const std::string& spath,
         if (rebuilt) *rebuilt = true;
         scene_ok = load_scene(sscene);
     }
-    const bool ok =
+    bool ok =
         scene_ok && core::load_world_state(world_, scene_name, spath, &sv);
+    // Merge 36: a "New City" file stamped below v80 whose body holds the v80 roster (a
+    // restamped file) refuses the merged regeneration; retry with the v80 generator. A real
+    // pre-v80 file loads on the first pass and never reaches this.
+    if (!ok && scene_ok && sscene.rfind("New City #", 0) == 0 && core::regen_pre_v93(gi)) {
+        const auto seed = static_cast<std::uint32_t>(
+            std::strtoul(sscene.c_str() + 10, nullptr, 10));
+        core::SaveGenIdentity gi80 = gi;
+        gi80.version = core::current_save_version();   // G2B: the current generator
+        scene_ok = generate_scene(seed, gen_diff, opp, player, &gi80);
+        ok = scene_ok && core::load_world_state(world_, scene_name, spath, &sv);
+    }
     if (scene_ok) {
         // Applied even when the snapshot itself refused (exotic: the
         // scenario file changed on disk since the save) so the fallback
@@ -593,7 +625,18 @@ Session::StartResult Session::start_save(const std::string& file, int economy,
     } else {
         scene_ok = load_scene(sscene);
     }
-    if (scene_ok && core::load_world_state(world_, sscene, file, &res.gsv)) {
+    bool loaded = scene_ok && core::load_world_state(world_, sscene, file, &res.gsv);
+    // Merge 36: as reload_from_save, a sub-v80 stamp on a v80-roster body retries the v80
+    // generator once (a restamped file; a real pre-v80 file loads on the first pass).
+    if (!loaded && scene_ok && generated && core::regen_pre_v93(gi)) {
+        const auto seed = static_cast<std::uint32_t>(
+            std::strtoul(sscene.c_str() + 10, nullptr, 10));
+        core::SaveGenIdentity gi80 = gi;
+        gi80.version = core::current_save_version();   // G2B: the current generator
+        scene_ok = generate_scene(seed, economy, opponents, leader, &gi80);
+        loaded = scene_ok && core::load_world_state(world_, sscene, file, &res.gsv);
+    }
+    if (loaded) {
         res.started = true;
         res.gsv_loaded = true;
         // W19-5: "play again" from a loaded session restarts the

@@ -54,6 +54,9 @@ inline constexpr std::array<int, 8> kClipCatSubs{7, 3, 1, 7, 4, 1, 4, 3};
 using ClipMask = std::array<std::uint8_t, 16>;
 // 0x5BC170 by retail UI verb id; 0 (or an unknown id) = 0x50B660's open mask.
 ClipMask clipboard_verb_mask(int ui_id, int own_colour);
+// U9.3: Recruit's mask by the card's class (0x5BB160 picks +12917 hood, +12933
+// accountant, +12949 lawyer; 0x5BC170 L249-L292).
+ClipMask clipboard_recruit_mask(int cls, int own_colour);
 // The retail UI id of the armed OrderKind (verb_picker.h); 0 = none.
 int clipboard_ui_id(int order_kind);
 

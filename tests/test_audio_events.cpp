@@ -689,9 +689,10 @@ GOC_TEST(audio_police_siren_and_vehicle_states) {
         else if (e.kind == goc::core::EntityKind::Person && e.alive &&
                  e.gang >= 0 && perp == SIZE_MAX)
             perp = i;
-        else if (e.kind == goc::core::EntityKind::Vehicle &&
-                 e.driver_index1 != 0 && car == SIZE_MAX)
-            car = i;
+        else if (e.kind == goc::core::EntityKind::Vehicle && e.raw_tag == 13 &&
+                 goc::core::DrivingSystem::ambient_traffic(e, *w->grid()) &&
+                 car == SIZE_MAX)
+            car = i;   // AMBIENT-DRIVERS: an ambient car runs its own engine (0x53B0A0)
     }
     EXPECT(officer != SIZE_MAX);
     EXPECT(perp != SIZE_MAX);
@@ -753,20 +754,23 @@ GOC_TEST(audio_police_siren_and_vehicle_states) {
     EXPECT(saw_precinct);
     EXPECT(saw_female_react);
 
-    // A driven car standing still idles (def 3). Drive it one step first:
-    // a car that NEVER moved during observation counts as eternal scenery
-    // (the engine-start/horn windows key off time-since-last-move).
+    // A running car standing still keeps its drive voice (def 2): 0x6A89D0 case 0xD asks
+    // for def 2 whenever +79 is set, moving or held; def 3 is the van's row (case 0xC,
+    // VAN-SOUND-ROWS). Drive it one step first: a car that NEVER moved during observation
+    // counts as eternal scenery (the horn window keys off time-since-last-move).
     all[car].sub_x = static_cast<std::int8_t>(all[car].sub_x + 4);
     (void)svc.update(*w, lis, 0.25);
-    bool saw_idle = false;
-    for (int t = 0; t < 8 && !saw_idle; ++t) {
+    bool saw_held_drive = false, saw_idle = false;
+    for (int t = 0; t < 8; ++t) {
         (void)svc.update(*w, lis, 0.25);
-        for (const LoopWant& lw : svc.loops())
-            if (lw.entity == static_cast<std::uint32_t>(car) &&
-                lw.sample == kSampleVehicleIdle)
-                saw_idle = true;
+        for (const LoopWant& lw : svc.loops()) {
+            if (lw.entity != static_cast<std::uint32_t>(car)) continue;
+            if (lw.sample == kSampleVehicleDrive && t >= 2) saw_held_drive = true;
+            if (lw.sample == kSampleVehicleIdle) saw_idle = true;
+        }
     }
-    EXPECT(saw_idle);
+    EXPECT(saw_held_drive);
+    EXPECT(!saw_idle);
 
     // ...honks once another vehicle blocks it in (def 21, cadence-gated)...
     std::size_t car2 = SIZE_MAX;
@@ -786,15 +790,16 @@ GOC_TEST(audio_police_siren_and_vehicle_states) {
                 saw_horn = true;
     EXPECT(saw_horn);
 
-    // ...and fires the engine-start one-shot when it pulls away (def 5).
+    // ...and fires no engine-start one-shot when it pulls away: def 5 is the van's moving
+    // voice (0x6A89D0 case 0xC, +79 == 1); case 0xD never asks for it.
     bool saw_start = false;
     all[car].sub_x = static_cast<std::int8_t>(all[car].sub_x + 4);
     for (int t = 0; t < 2 && !saw_start; ++t)
         for (const AudioEvent& ev : svc.update(*w, lis, 0.25))
             if (ev.type == AudioEvent::Type::Clip &&
-                std::strcmp(ev.what, "engine start") == 0)
+                (std::strcmp(ev.what, "engine start") == 0 || ev.sample == kSampleEngineStart))
                 saw_start = true;
-    EXPECT(saw_start);
+    EXPECT(!saw_start);
 }
 
 // (measured in retail): the tram bell, the train's and the moving
@@ -1326,7 +1331,9 @@ GOC_TEST(audio_bomb_bark_public_private_split) {
                 }
             }
     EXPECT(placed);
-    const_cast<std::int32_t*>(w->armory(static_cast<std::size_t>(hg)))[4] = 2;
+    // S28 (main's approval): the bomb stock is the +0x340 word, kArmoryBomb (0x4D2950 @0x4D2CE1;
+    // the -6 bump 0x6D4690 L669-L670); slot 4 was the recode's, which no retail word fills.
+    const_cast<std::int32_t*>(w->armory(static_cast<std::size_t>(hg)))[goc::core::World::kArmoryBomb] = 2;
 
     SoundEventService svc;
     svc.set_pan_curve(PanCurve::synthetic());

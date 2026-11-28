@@ -180,7 +180,12 @@ GOC_TEST(rev3_g2_card_buttons_are_dead_under_a_job_card) {
     EXPECT(r.st.show_skills != skills);
     r.st.show_skills = skills;
     const int wage = r.world.entities().all()[t.lead].wage;
-    EXPECT(press(r.screen->gang, ps, book::kCardBtnId0 + 4));   // Pay
+    // UI-PAYCLIP (main's approval): 'j' opens the money clip (0x5E5E70
+    // 'j', 0x417E40), 160 steps it (0x5E6C20 L371-L390), 'j' again commits
+    // (0x416A70 -> 0x67FC90).
+    EXPECT(press(r.screen->gang, ps, book::kCardBtnId0 + 4));   // Pay: the money clip opens
+    EXPECT(press(r.screen->gang, ps, book::kPayClipUpId));        // 160: +1
+    EXPECT(press(r.screen->gang, ps, book::kCardBtnId0 + 4));   // shut: commits the wage
     EXPECT(r.world.entities().all()[t.lead].wage != wage);
     // Orders mode with no card up: the three are live.
     r.st.order_pending = -1;
@@ -191,11 +196,13 @@ GOC_TEST(rev3_g2_card_buttons_are_dead_under_a_job_card) {
     EXPECT(r.confirm.active);
 }
 
-// G3: the right-click "Hood's Pay" step-down is the hood sheet's button
-// (0x46FD00 L491-513): it exists exactly when the layout lays the sheet out.
-// The old test was only "a hood was picked once and the orders book is
-// closed", so it fired with the skill sheet or a report card up, for a hood
-// who had left the team, and read the store at a stale index.
+// G3: the hood sheet's Pay acts only while his sheet is up (0x46FD00 L491-513).
+// U13 re-pin (main's approval): retail's Pay 'p' (112, 0x5E5E70 L392-L404) has no
+// right-click step; it toggles the hood clip (0x417EB0(1) opens on his +0x7E,
+// 0x416B20(1) -> 0x67FE60 commits; spinners 162 / 163, 0x5E6C20 L383-L398). The
+// "right page 3" arms of those calls are dead (0x414BA0 is the only writer of
+// +280 and no setMode passes 3). The G3 rule now rides the clip: it opens only
+// from the laid-out sheet and closes (commits) the moment the sheet goes.
 GOC_TEST(rev3_g3_hood_pay_right_click_needs_the_sheet) {
     BookRig r("g3");
     if (!r.load()) {
@@ -211,31 +218,36 @@ GOC_TEST(rev3_g3_hood_pay_right_click_needs_the_sheet) {
     const auto wage = [&] { return static_cast<int>(r.world.entities().all()[t.hood].wage); };
     r.ent(t.hood).wage = 50;
     r.st.team_sel = t.hood;
-    // The sheet is up: the right press steps his pay down.
-    EXPECT(r.screen->gang.right_click(ps, x, y));
-    EXPECT_EQ(wage(), 45);
-    // The skill sheet replaces the team rows and the hood's sheet.
-    r.st.show_skills = true;
+    // The sheet is up: the right press is no pay step any more.
     EXPECT(!r.screen->gang.right_click(ps, x, y));
+    EXPECT_EQ(wage(), 50);
+    // 112 opens the clip on him with his wage staged.
+    EXPECT(press(r.screen->gang, ps, book::kHoodBtnId0 + 4));
+    EXPECT(r.st.pay_clip_ent == t.hood && r.st.pay_clip_hood);
+    EXPECT_EQ(r.st.pay_clip_value, 50);
+    // The skill sheet replaces the team rows and the hood's sheet: the clip
+    // closes and commits the staged figure.
+    r.st.pay_clip_value = 45;
+    r.st.show_skills = true;
+    book::pay_clip_sync(r.bx());
+    EXPECT(r.st.pay_clip_ent == SIZE_MAX);
     EXPECT_EQ(wage(), 45);
     r.st.show_skills = false;
-    // A report card hides the notepad.
-    r.st.report_tab = 2;
-    EXPECT(!r.screen->gang.right_click(ps, x, y));
-    EXPECT_EQ(wage(), 45);
-    r.st.report_tab = -1;
-    // Another card: the picked hood is not on that team.
-    EXPECT(r.st.roster.size() >= 2);
-    r.st.roster_sel = static_cast<int>((t.row + 1) % r.st.roster.size());
-    EXPECT(!r.screen->gang.right_click(ps, x, y));
-    EXPECT_EQ(wage(), 45);
-    r.st.roster_sel = static_cast<int>(t.row);
-    // He left the team (moved, sacked, dead): no sheet, no pay step.
+    // He left the team (moved, sacked, dead): the sheet goes, the clip closes.
+    EXPECT(press(r.screen->gang, ps, book::kHoodBtnId0 + 4));
+    EXPECT(r.st.pay_clip_ent == t.hood);
+    r.st.pay_clip_value = 40;
     r.ent(t.hood).crew_leader_index1 = 0;
-    EXPECT(!r.screen->gang.right_click(ps, x, y));
-    EXPECT_EQ(wage(), 45);
-    // An index from another session's store is refused, not read.
+    book::pay_clip_sync(r.bx());
+    EXPECT(r.st.pay_clip_ent == SIZE_MAX);
+    EXPECT_EQ(wage(), 40);
+    // With no sheet laid out there is no 112 to press.
+    EXPECT(!press(r.screen->gang, ps, book::kHoodBtnId0 + 4));
+    // An index from another session's store never opens a clip.
+    join_team(r, t.hood, t.lead);
     r.st.team_sel = r.world.entities().all().size() + 1000;
+    EXPECT(!press(r.screen->gang, ps, book::kHoodBtnId0 + 4));
+    EXPECT(r.st.pay_clip_ent == SIZE_MAX);
     EXPECT(!r.screen->gang.right_click(ps, x, y));
 }
 
@@ -461,8 +473,10 @@ GOC_TEST(rev3_g7_roster_selection_follows_the_person) {
         book::rebuild_roster(r.st, r.world);
     });
     const auto& all = r.world.entities().all();
-    EXPECT(r.st.roster.size() >= 4);
-    if (r.st.roster.size() < 4) return;
+    // U13 re-pin (main's approval): retail's roster is the +0xFC lieutenant list
+    // (0x5FF5E0), no boss row: Scene1 shows three.
+    EXPECT(r.st.roster.size() >= 3);
+    if (r.st.roster.size() < 3) return;
     // Select the third-last row; sack an earlier row that is not the boss.
     const int sel = static_cast<int>(r.st.roster.size()) - 2;
     const std::size_t who = r.st.roster[static_cast<std::size_t>(sel)];
@@ -583,14 +597,9 @@ GOC_TEST(rev3_g8_lieutenants_area_drag_needs_no_armed_order) {
     EXPECT_EQ(ui::area_pick_mode(r.st.order_pending), 0);
     EXPECT(drag());
     EXPECT_EQ(blocks(), lit);
-    // The boss's card has no lieutenant to allocate to: no band.
-    const std::size_t boss = r.roster_row_with_tag(31);
-    if (boss != SIZE_MAX) {
-        r.st.roster_sel = static_cast<int>(boss);
-        r.st.order_pending = -1;
-        EXPECT(!drag());
-        EXPECT_EQ(blocks(), lit);
-    }
+    // U13 re-pin (main's approval): the boss is the 0x844 command object, never a tab
+    // (0x5FF5E0 walks gang +0xFC alone), so there is no boss card to drag on.
+    EXPECT(r.roster_row_with_tag(31) == SIZE_MAX);
 }
 
 // G10: the Clipboard's search box (+11588) is retail's edit control with the

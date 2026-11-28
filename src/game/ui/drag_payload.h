@@ -95,24 +95,6 @@ private:
     float press_y_ = 0.0f;
 };
 
-// Promote wage quote — the staged WageQuote(31) port (retail 0x460870 via
-// thunk 0x406D48). The retail quote = class base ($100 for the
-// lieutenant/specialist ranks 26/27/31 vs $50 for hoods 28/29 — a $50 class
-// premium, the same $50 the hire-as-lieutenant confirm quotes) + per-person
-// skill/attitude terms + a raise waiver: a quote within $20 of the current
-// wage folds to the current wage (no dialog, no raise). The recode wage
-// ladder prices rank + skills once at hire (24 + 8·rank + 4·d4) and wages do
-// not drift afterwards, so the skill terms reduce to the person's own
-// demanded wage and the quote = wage + the $50 class premium; retained
-// (wage-0 authored) members price like a fresh bottom-band hire ($24) plus
-// the premium. The waiver branch is kept for the retail shape (reachable
-// when a custom manager wage was set near the quote).
-inline int promote_wage_quote(int current_wage) {
-    const int base = current_wage > 0 ? current_wage : 24;
-    const int quote = base + 50;
-    return quote <= current_wage + 20 ? current_wage : quote;
-}
-
 // (wave-15): the card PAY editor step ("+$5 / right-click
 // -$5"). The adjustment starts from the EFFECTIVE wage the card displays —
 // authored members carry wage 0 (they bill inside baked running costs)

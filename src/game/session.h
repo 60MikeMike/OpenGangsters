@@ -15,6 +15,7 @@
 #include <memory>
 #include <string>
 
+#include "core/map/city_gen.h"
 #include "core/sim/save_state.h"
 #include "game/app_context.h"
 #include "present/views/iso_view.h"
@@ -65,6 +66,9 @@ public:
     bool generate_scene(std::uint32_t seed, int difficulty, int ai_difficulty,
                         const std::string& player_name,
                         const core::SaveGenIdentity* ident = nullptr);
+    // G2B (W5.4 (a)): the New Game identity blob a fresh generated city's human command
+    // takes (0x6CBE10's named arm); the app sets it from the Change Details page.
+    void set_leader_blob(const core::CityGenParams::LeaderIdentity& b) { leader_blob_ = b; }
     // The boot-path AI difficulty: --ai wins over DEFAULT_OPPONENTS.
     int boot_ai_difficulty() const;
     // The one-line "[sim] config" echo of the applied difficulty knobs.
@@ -124,6 +128,7 @@ private:
     // Stepped where a build starts replacing the World (load_scene
     // / generate_scene): start_save reads whether its attempt got that far.
     std::uint32_t world_builds_ = 0;
+    core::CityGenParams::LeaderIdentity leader_blob_;   // G2B (W5.4 (a))
 };
 
 }  // namespace goc::game

@@ -402,7 +402,8 @@ GOC_TEST(telegram_order_reports_lifecycle) {
     o2.kind = OrderKind::AdjustProtection;
     w->orders().assign(m, o1);   // idle -> current (Starting via the watch)
     w->orders().assign(m, o2);   // queued behind -> Waiting
-    w->debug_run_ticks(2);
+    // S32: 4 ticks, 2 person updates (Person_Tick 0x4C3DD0 runs on the heavy tick only).
+    w->debug_run_ticks(4);
     {
         const auto got = drain(*w);
         const std::string goto_v = goc::core::order_name(OrderKind::GoTo);

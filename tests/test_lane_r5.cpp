@@ -384,105 +384,6 @@ bool restamp(const std::string& path, std::uint32_t version) {
 
 }  // namespace
 
-// ---- C3: a named hood on offer keeps his Hoods.xtx index over a load -------
-// HireCandidate::hood_index rode no save tail: a loaded named candidate came
-// back as -1, so hiring him no longer set his used flag (World::hire) and the
-// next refresh could offer, and the player hire, the same named hood again.
-GOC_TEST(rev2_c3_named_hood_on_offer_keeps_his_index_over_a_load) {
-    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
-    auto secs = scene_sections("Scene1");
-    EXPECT(secs.has_value());
-    if (!secs) return;
-    const auto data = fs::path(GOC_GAME_ROOT) / "Data";
-    auto hoods = goc::data::HoodsTable::load((data / "Hoods.xtx").string());
-    auto cg = goc::data::CharGenTable::load((data / "Character Generation.xtx").string());
-    EXPECT(hoods.has_value() && cg.has_value());
-    if (!hoods || !cg) return;
-    goc::core::World w;
-    w.set_hoods_table(&*hoods);
-    w.set_chargen_table(&*cg);
-    EXPECT(w.load(*secs));
-    int named = -1;
-    for (std::size_t i = 0; i < w.hire_pool().size(); ++i)
-        if (w.hire_pool()[i].hood_index >= 0) { named = static_cast<int>(i); break; }
-    EXPECT(named >= 0);
-    if (named < 0) return;
-    const int hood = w.hire_pool()[static_cast<std::size_t>(named)].hood_index;
-    EXPECT(!w.hoods_used()[static_cast<std::size_t>(hood)]);
-    const std::string tmp = goctest::temp_fixture("goc_r5_c3_hood");
-    EXPECT(goc::core::save_world_state(w, "Scene1", tmp));
-
-    goc::core::World w2;
-    w2.set_hoods_table(&*hoods);
-    w2.set_chargen_table(&*cg);
-    EXPECT(w2.load(*secs));
-    EXPECT(goc::core::load_world_state(w2, "Scene1", tmp));
-    EXPECT_EQ(w2.hire_pool().size(), w.hire_pool().size());
-    if (w2.hire_pool().size() != w.hire_pool().size()) return;
-    for (std::size_t i = 0; i < w.hire_pool().size(); ++i)
-        EXPECT_EQ(w2.hire_pool()[i].hood_index, w.hire_pool()[i].hood_index);
-    // Hiring the loaded candidate consumes the named hood, as it does unsaved.
-    {
-        auto& gangs = const_cast<std::vector<goc::core::GangDef>&>(w2.gangs());
-        for (auto& g : gangs)
-            if (g.human) g.cash = 100000;
-    }
-    EXPECT(w2.hire(static_cast<std::size_t>(named)));
-    EXPECT(w2.hoods_used()[static_cast<std::size_t>(hood)] != 0);
-    // With him consumed, no refresh offers him a second time.
-    for (int k = 0; k < 60; ++k) {
-        w2.debug_refresh_hire_pool();
-        for (const auto& c : w2.hire_pool()) EXPECT(c.hood_index != hood);
-    }
-    std::error_code ec;
-    fs::remove(tmp, ec);
-}
-
-// GOCS v62 (a): the rung sits after v61, a count and one byte a candidate;
-// a v61 file has none and every candidate loads as a generated man.
-GOC_TEST(savestate_v62_hire_hood_index_ladder) {
-    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
-    auto secs = scene_sections("Scene1");
-    EXPECT(secs.has_value());
-    if (!secs) return;
-    const auto data = fs::path(GOC_GAME_ROOT) / "Data";
-    auto hoods = goc::data::HoodsTable::load((data / "Hoods.xtx").string());
-    EXPECT(hoods.has_value());
-    if (!hoods) return;
-    goc::core::World w;
-    w.set_hoods_table(&*hoods);
-    EXPECT(w.load(*secs));
-    int named = -1;
-    for (std::size_t i = 0; i < w.hire_pool().size(); ++i)
-        if (w.hire_pool()[i].hood_index >= 0) { named = static_cast<int>(i); break; }
-    EXPECT(named >= 0);
-    if (named < 0) return;
-    const std::string tmp = goctest::temp_fixture("goc_r5_v62_ladder");
-    EXPECT(goc::core::save_world_state(w, "Scene1", tmp));
-    {
-        std::vector<char> b = slurp(tmp);
-        std::uint32_t stamp = 0;
-        EXPECT(b.size() > 8);
-        if (b.size() > 8) std::memcpy(&stamp, b.data() + 4, 4);
-        EXPECT(stamp >= 62u);
-        std::size_t img = 0, e61 = 0, e62 = 0;
-        for (const auto& [name, end] : goc::core::debug_save_section_ends(w, &img)) {
-            if (name == "v61") e61 = end;
-            if (name == "v62") e62 = end;
-        }
-        EXPECT(e61 > 0 && e61 + 4 + w.hire_pool().size() <= e62 && e62 <= img);
-    }
-    EXPECT(restamp(tmp, 61));
-    goc::core::World w2;
-    w2.set_hoods_table(&*hoods);
-    EXPECT(w2.load(*secs));
-    EXPECT(goc::core::load_world_state(w2, "Scene1", tmp));
-    EXPECT_EQ(w2.hire_pool().size(), w.hire_pool().size());
-    for (const auto& c : w2.hire_pool()) EXPECT_EQ(c.hood_index, -1);
-    std::error_code ec;
-    fs::remove(tmp, ec);
-}
-
 namespace {
 
 const goc::data::HitDamageTables* combat_tables() {
@@ -1506,4 +1407,824 @@ GOC_TEST(rev2_d4_clearing_a_queue_takes_the_man_out_of_his_squad) {
     EXPECT_EQ(all[lead].squad.size(), n0 - 1);
     EXPECT(std::find(all[lead].squad.begin(), all[lead].squad.end(), m2_1) ==
            all[lead].squad.end());
+}
+
+namespace {
+
+// A walkable cell no walk from (c, r) reaches: it is in another component
+// than (c, r) and than every cell of the walker's pocket hop (the radius 1..2
+// ring round him, MovementSystem::pick_directed_step). A walled yard, for a
+// man on the street.
+bool unreachable_cell(goc::core::World& w, int c, int r, int& oc, int& orow) {
+    const auto& mv = w.movement();
+    const int fw = static_cast<int>(w.grid()->fine_width());
+    const int fh = static_cast<int>(w.grid()->fine_height());
+    for (int y = 2; y < fh - 2; ++y)
+        for (int x = 2; x < fw - 2; ++x) {
+            if (!mv.walkable(x, y)) continue;
+            bool reach = false;
+            for (int dy = -2; dy <= 2 && !reach; ++dy)
+                for (int dx = -2; dx <= 2 && !reach; ++dx)
+                    if (mv.walkable(c + dx, r + dy) && mv.reachable(c + dx, r + dy, x, y))
+                        reach = true;
+            if (reach) continue;
+            oc = x;
+            orow = y;
+            return true;
+        }
+    return false;
+}
+
+}  // namespace
+
+// ---- D6: a Guard, and a squad member, whose walk gives up -------------------
+// Retail's Guard 0x4CBD00, phase 1 (04C/004CBD00.txt L84-150): the route goal
+// has ended; if the arrival test (0x609F40 through thunk 0x4046A6) passes he
+// takes his post (phase 2), else he barks (samples 4 / 5), Msg_OrderFailed
+// goes out (0x40818E, order flags & 0xA0) and the order's done bit is set.
+// The same fail arm as the chase. execute_guard ordered the
+// leg again on every tick instead: the Guard never ended and its walker spent
+// a plan a tick.
+GOC_TEST(rev2_d6_guard_whose_walk_gives_up_fails) {
+    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
+    auto w = world_of("Scene1");
+    EXPECT(w.has_value());
+    if (!w || !w->grid()) return;
+    const int hg = human_gang(*w);
+    const auto& gd = w->gangs()[static_cast<std::size_t>(hg)];
+    const std::size_t g = spawn(*w, hg, 29, gd.hq_col, gd.hq_row);
+    EXPECT(g != SIZE_MAX);
+    if (g == SIZE_MAX) return;
+    w->debug_run_ticks(1);   // the walk cache
+    const auto& all = w->entities().all();
+    int ic = 0, ir = 0;
+    const bool found = unreachable_cell(*w, all[g].fine_col, all[g].fine_row, ic, ir);
+    EXPECT(found);
+    if (!found) return;
+    std::printf("  post (%d,%d): walkable, out of reach of (%u,%u)\n", ic, ir, all[g].fine_col,
+                all[g].fine_row);
+    Order o;
+    o.kind = OrderKind::GuardPosition;
+    o.dest_col = static_cast<std::uint16_t>(ic);
+    o.dest_row = static_cast<std::uint16_t>(ir);
+    w->orders().assign(g, o);
+    const OrderQueue* q = w->orders().queue(g);
+    int t = 0;
+    while (t < 1500 && q && q->has_current()) {
+        w->debug_run_ticks(1);
+        ++t;
+    }
+    std::printf("  Guard over after %d ticks\n", t);
+    EXPECT(q && !q->has_current());
+    EXPECT(count_telegrams(*w, goc::core::TelegramKind::OrderFailed) >= 1);
+    EXPECT_EQ(count_telegrams(*w, goc::core::TelegramKind::OrderCompleted), 0);
+}
+
+// A reachable post is taken and held, as before.
+GOC_TEST(rev2_d6_guard_on_a_reachable_post_holds_it) {
+    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
+    auto w = world_of("Scene1");
+    EXPECT(w.has_value());
+    if (!w || !w->grid()) return;
+    const int hg = human_gang(*w);
+    const auto& gd = w->gangs()[static_cast<std::size_t>(hg)];
+    const std::size_t g = spawn(*w, hg, 29, gd.hq_col, gd.hq_row);
+    EXPECT(g != SIZE_MAX);
+    if (g == SIZE_MAX) return;
+    w->debug_run_ticks(1);
+    const auto& all = w->entities().all();
+    int pc = 0, pr = 0;
+    EXPECT(street_cell_near(*w, all[g].fine_col, all[g].fine_row, 6, 10, pc, pr));
+    Order o;
+    o.kind = OrderKind::GuardPosition;
+    o.dest_col = static_cast<std::uint16_t>(pc);
+    o.dest_row = static_cast<std::uint16_t>(pr);
+    w->orders().assign(g, o);
+    w->debug_run_ticks(3000);
+    const OrderQueue* q = w->orders().queue(g);
+    EXPECT(q && q->has_current() && q->current()->kind == OrderKind::GuardPosition);
+    EXPECT(cheb(all[g].fine_col, all[g].fine_row, pc, pr) <= 1);
+    EXPECT_EQ(count_telegrams(*w, goc::core::TelegramKind::OrderFailed), 0);
+}
+
+// The squad's side: a member's walk to the leader that gives up was ordered
+// again for ever, and the leader waited for a gathering that could not
+// happen. CHOICE (not read from retail: what pushes a member's parking Stop is
+// open): the member leaves the squad, as the chase and the Guard
+// end, and the leader goes on with whoever came.
+GOC_TEST(rev2_d6_squad_member_who_cannot_reach_the_leader_is_dropped) {
+    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
+    auto w = world_of("Scene1");
+    EXPECT(w.has_value());
+    if (!w || !w->grid()) return;
+    const int hg = human_gang(*w);
+    const auto& gd = w->gangs()[static_cast<std::size_t>(hg)];
+    const std::size_t lead = spawn(*w, hg, 28, gd.hq_col, gd.hq_row);
+    const std::size_t nearby = spawn(*w, hg, 29, gd.hq_col, gd.hq_row);
+    const std::size_t stranded = spawn(*w, hg, 29, gd.hq_col, gd.hq_row);
+    EXPECT(lead != SIZE_MAX && nearby != SIZE_MAX && stranded != SIZE_MAX);
+    if (lead == SIZE_MAX || nearby == SIZE_MAX || stranded == SIZE_MAX) return;
+    w->debug_run_ticks(1);
+    auto& all = store_of(*w).all_mutable();
+    int ic = 0, ir = 0, dc = 0, dr = 0;
+    const bool found =
+        unreachable_cell(*w, all[stranded].fine_col, all[stranded].fine_row, ic, ir);
+    EXPECT(found);
+    if (!found) return;
+    EXPECT(street_cell_near(*w, all[lead].fine_col, all[lead].fine_row, 8, 12, dc, dr));
+    // The leader and one man are in the yard; the other is out on the street,
+    // where no walk reaches them. (The leader's own walk hops out of it.)
+    for (const std::size_t i : {lead, nearby}) {
+        all[i].fine_col = static_cast<std::uint16_t>(ic);
+        all[i].fine_row = static_cast<std::uint16_t>(ir);
+    }
+    const int lc0 = all[lead].fine_col, lr0 = all[lead].fine_row;
+    w->orders().assign(lead, goto_order(dc, dr, 3));
+    w->orders().form_squad(lead,
+                           {static_cast<std::uint32_t>(nearby) + 1,
+                            static_cast<std::uint32_t>(stranded) + 1},
+                           store_of(*w));
+    EXPECT_EQ(all[lead].squad.size(), 2u);
+    int t = 0;
+    while (t < 3000 && !all[lead].squad_released) {
+        w->debug_run_ticks(1);
+        ++t;
+    }
+    std::printf("  squad released after %d ticks with %zu member(s)\n", t,
+                all[lead].squad.size());
+    EXPECT(all[lead].squad_released);
+    EXPECT_EQ(all[stranded].squad_leader1, 0u);
+    EXPECT_EQ(all[lead].squad.size(), 1u);
+    EXPECT_EQ(all[nearby].squad_leader1, static_cast<std::uint32_t>(lead) + 1);
+    const OrderQueue* fq = w->orders().queue(stranded);
+    EXPECT(fq && !fq->has_current());   // his copy of the order went with the link
+    w->debug_run_ticks(600);
+    std::printf("  leader at (%u,%u), from (%d,%d)\n", all[lead].fine_col, all[lead].fine_row, lc0,
+                lr0);
+    EXPECT(all[lead].fine_col != lc0 || all[lead].fine_row != lr0);   // under way
+}
+
+// ---- D9: the home legs of an arrest and a kidnap ---------------------------
+// Retail's police escort (0x583DC0 phase 3, 058/00583DC0.txt): the suspect goes
+// into custody only when the officer stands on the station cell (his force's
+// +344 / +346) and the suspect has come up; from anywhere else phase 2 routes
+// to the station again. The recode walked the officer to his anchor, a cell
+// inside the station that no walk reaches, and took goto_done for arrival: the
+// leg gave up on its first plan and the suspect was "banked at the station" on
+// the cell where he was cuffed. The leg now goes to the walkable cell at the
+// station's door (the recode's reduction of the station cell: its walkers do
+// not enter built cells) and the bank waits for the arrival.
+GOC_TEST(rev2_d9_arrest_banks_the_suspect_at_the_station) {
+    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
+    auto w = world_of("Scene1");
+    EXPECT(w.has_value());
+    if (!w || !w->grid()) return;
+    w->debug_run_ticks(1);   // the walk cache
+    auto& all = store_of(*w).all_mutable();
+    // An officer posted inside his station, with pavement at its door.
+    std::size_t cop = SIZE_MAX;
+    int door_c = 0, door_r = 0;
+    for (std::size_t i = 0; i < all.size() && cop == SIZE_MAX; ++i) {
+        const Entity& e = all[i];
+        if (e.kind != EntityKind::Person || e.raw_tag != 17 || !e.on_map()) continue;
+        if (w->movement().walkable(e.fine_col, e.fine_row)) continue;
+        if (!w->orders().queue(i)) continue;
+        for (int rad = 1; rad <= 2 && cop == SIZE_MAX; ++rad)
+            for (int dy = -rad; dy <= rad && cop == SIZE_MAX; ++dy)
+                for (int dx = -rad; dx <= rad && cop == SIZE_MAX; ++dx) {
+                    if (std::max(std::abs(dx), std::abs(dy)) != rad) continue;
+                    if (!w->movement().walkable(e.fine_col + dx, e.fine_row + dy)) continue;
+                    cop = i;
+                    door_c = e.fine_col + dx;
+                    door_r = e.fine_row + dy;
+                }
+    }
+    EXPECT(cop != SIZE_MAX);
+    if (cop == SIZE_MAX) return;
+    const int sc = all[cop].fine_col, sr = all[cop].fine_row;   // the station (his anchor)
+    int pc = 0, pr = 0;
+    EXPECT(street_cell_near(*w, door_c, door_r, 12, 18, pc, pr));
+    const std::size_t perp = spawn(*w, rival_gang(*w), 29, pc, pr);
+    EXPECT(perp != SIZE_MAX);
+    if (perp == SIZE_MAX) return;
+    auto& ents = store_of(*w).all_mutable();
+    w->orders().clear(cop);
+    Order o;
+    o.kind = OrderKind::ArrestEscort;
+    o.flags = goc::core::kOrderAutoIssued;
+    o.target_index1 = static_cast<std::uint32_t>(perp) + 1;
+    o.target_id = ents[perp].id;
+    w->orders().assign(cop, o);
+    int t = 0;
+    while (t < 12000 && !ents[perp].arrested) {
+        w->debug_run_ticks(1);
+        ++t;
+    }
+    EXPECT(ents[perp].arrested);
+    if (!ents[perp].arrested) return;
+    const int cuff_d = cheb(ents[cop].fine_col, ents[cop].fine_row, sc, sr);
+    std::printf("  cuffed after %d ticks, %d cells from the station\n", t, cuff_d);
+    EXPECT(cuff_d >= 8);
+    t = 0;
+    while (t < 30000 && !ents[perp].custody) {
+        w->debug_run_ticks(1);
+        ++t;
+    }
+    const int bank_d = cheb(ents[cop].fine_col, ents[cop].fine_row, sc, sr);
+    std::printf("  in custody after %d more ticks, the officer %d cells from the station\n", t,
+                bank_d);
+    EXPECT(ents[perp].custody);
+    EXPECT(bank_d <= 2);
+}
+
+// Retail's Kidnap registers the prisoner (0x4D45B0 phase 6) only with the
+// captor and the victim both on the gang's hideout cell (gang +720 / +722);
+// a walk that ends anywhere else sets the done bit and registers nobody
+// (LABEL_246). The recode's home leg had the arrest's fault: a hideout inside
+// a building gave the leg up at once and custody registered at the grab.
+GOC_TEST(rev2_d9_kidnap_registers_custody_at_the_hideout) {
+    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
+    auto w = world_of("Scene1");
+    EXPECT(w.has_value());
+    if (!w || !w->grid()) return;
+    const int hg = human_gang(*w);
+    const auto& gd = w->gangs()[static_cast<std::size_t>(hg)];
+    EXPECT(!w->movement().walkable(gd.hq_col, gd.hq_row));   // the hideout is indoors
+    const Grab g = stage_grab(*w, /*home_is_hq=*/true);
+    EXPECT(g.ok);
+    if (!g.ok) return;
+    const auto& all = w->entities().all();
+    const int grab_d = cheb(all[g.captor].fine_col, all[g.captor].fine_row, gd.hq_col, gd.hq_row);
+    EXPECT(grab_d >= 6);
+    w->debug_run_ticks(4);
+    const goc::core::Abduction* ab = abduction_of(*w, g.civ);
+    EXPECT(ab != nullptr && !ab->held);   // not at the grab
+    int t = 0;
+    while (t < 30000 && order_of_kind(*w, g.captor, OrderKind::Kidnap)) {
+        w->debug_run_ticks(1);
+        ++t;
+    }
+    ab = abduction_of(*w, g.civ);
+    const int home_d = cheb(all[g.captor].fine_col, all[g.captor].fine_row, gd.hq_col, gd.hq_row);
+    std::printf("  grab %d cells out; order over after %d ticks, captor %d cells from the hideout\n",
+                grab_d, t, home_d);
+    EXPECT(ab != nullptr && ab->held);
+    EXPECT(home_d <= 2);
+}
+
+// ---- D10: Adjust Protection works over the order's area ---------------------
+// Retail's self-command 0x4C9820 (04C/004C9820.txt) walks every city block and
+// acts on the ones set in the order's blob A (0x401CC1): the block's per-gang
+// level byte (+121 + gang) takes the level, and its racketed keeper businesses
+// take the demand. The recode ignored the area and stamped the 3 x 3 blocks
+// round dest / 5, with no test for an unset destination. The job card issues
+// the order as retail does, with the destination unset and the picked blocks
+// in the area: 0xFFFF / 5 is block 13107, nothing was stamped and the order
+// reported completed.
+GOC_TEST(rev2_d10_adjust_protection_stamps_the_orders_area) {
+    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
+    auto w = world_of("Scene1");
+    EXPECT(w.has_value());
+    if (!w || !w->grid()) return;
+    const int hg = human_gang(*w);
+    const auto g = static_cast<std::size_t>(hg);
+    const auto& gd = w->gangs()[g];
+    const std::size_t lt = spawn(*w, hg, 28, gd.hq_col, gd.hq_row);
+    EXPECT(lt != SIZE_MAX);
+    if (lt == SIZE_MAX) return;
+    auto* grid = const_cast<goc::core::CityGrid*>(w->grid());
+    const int bw = static_cast<int>(grid->width()), bh = static_cast<int>(grid->height());
+    // A racketed keeper business in a block's interior, away from the edges.
+    Cell* biz = nullptr;
+    for (auto& c : grid->cells_mutable()) {
+        if (!c.is_business() || c.master_col != 0xFFFF || c.master_row != 0xFFFF) continue;
+        if (c.type != 3 && c.type != 9) continue;
+        const int bx = c.fine_col / 5, by = c.fine_row / 5;
+        if (bx < 3 || by < 3 || bx > bw - 4 || by > bh - 4) continue;
+        const int sc = c.fine_col % 5, sr = c.fine_row % 5;
+        if (sc < 1 || sc > 3 || sr < 1 || sr > 3) continue;
+        if (!c.occupied || c.runner_gang >= 0 || c.premises) continue;
+        biz = &c;
+        break;
+    }
+    EXPECT(biz != nullptr);
+    if (!biz) return;
+    biz->racket_gang = static_cast<std::int8_t>(hg);
+    biz->racket_level = 1;
+    biz->biz_prot_demand = 0;
+    const int bx = biz->fine_col / 5, by = biz->fine_row / 5;
+    const auto level_at = [&](int x, int y) {
+        const auto* t = grid->block_prot_levels(static_cast<std::uint32_t>(x),
+                                                static_cast<std::uint32_t>(y));
+        return t ? static_cast<int>((*t)[g]) : -1;
+    };
+    const auto set_level = [&](int x, int y, int v) {
+        if (auto* t = grid->block_prot_levels_mutable(static_cast<std::uint32_t>(x),
+                                                      static_cast<std::uint32_t>(y)))
+            (*t)[g] = static_cast<std::uint8_t>(v);
+    };
+    for (int y = by - 2; y <= by + 2; ++y)
+        for (int x = bx - 2; x <= bx + 2; ++x) set_level(x, y, 1);
+
+    // The job card's order: no destination, two picked blocks.
+    Order adj;
+    adj.kind = OrderKind::AdjustProtection;
+    adj.money = 4;
+    adj.area.resize(static_cast<std::uint16_t>(bw), static_cast<std::uint16_t>(bh));
+    adj.area.set(bx, by);
+    adj.area.set(bx + 2, by - 1);
+    w->orders().assign(lt, adj);
+    w->debug_run_ticks(2);
+    EXPECT_EQ(level_at(bx, by), 4);
+    EXPECT_EQ(level_at(bx + 2, by - 1), 4);
+    EXPECT_EQ(level_at(bx + 1, by), 1);      // between the two: not picked
+    EXPECT_EQ(level_at(bx - 1, by - 1), 1);
+    EXPECT_EQ(static_cast<int>(biz->racket_level), 4);
+    int protection = 20;
+    if (biz->biz_kind < w->econ_state()->records.size())
+        protection = w->econ_state()->records[biz->biz_kind].protection;
+    EXPECT_EQ(static_cast<int>(biz->biz_prot_demand), protection * 4 / 2);
+    const OrderQueue* q = w->orders().queue(lt);
+    EXPECT(q && !q->has_current());
+
+    // An order that names one cell and no area is that cell's block (the
+    // 0x5B8DC0 one-point record), not the 3 x 3 blocks round it.
+    Order one;
+    one.kind = OrderKind::AdjustProtection;
+    one.money = 3;
+    one.dest_col = biz->fine_col;
+    one.dest_row = biz->fine_row;
+    w->orders().assign(lt, one);
+    w->debug_run_ticks(2);
+    EXPECT_EQ(level_at(bx, by), 3);
+    EXPECT_EQ(level_at(bx + 1, by), 1);
+    EXPECT_EQ(level_at(bx - 1, by - 1), 1);
+    EXPECT_EQ(level_at(bx + 2, by - 1), 4);   // the other picked block keeps its 4
+}
+
+// ---- D11: an Export's load does not vanish with the order -------------------
+// Once the cases are loaded (execute_export phase 1) they exist only as three
+// counts in the executor's scratch (Slot::served_mask): the source stock is
+// already debited and the depot not yet credited. clear() zeroed the scratch,
+// so a Stop, or the weekly recall of an AI exporter caught on the road, made
+// the contraband vanish. The cases go back to the depot's fresh pool, as the
+// executor's own failure arm returns them ('s refund branch).
+GOC_TEST(rev2_d11_stopping_an_export_refunds_the_loaded_cases) {
+    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
+    auto w = world_of("Scene1");
+    EXPECT(w.has_value());
+    if (!w || !w->grid()) return;
+    const int hg = human_gang(*w);
+    auto& gd = const_cast<std::vector<goc::core::GangDef>&>(w->gangs())[static_cast<std::size_t>(hg)];
+    w->debug_run_ticks(1);   // the systems' anchors and the walk cache
+    const int home_c = gd.depot.col != 0xFFFF ? gd.depot.col : gd.hq_col;
+    const int home_r = gd.depot.col != 0xFFFF ? gd.depot.row : gd.hq_row;
+    // A gang-run business 6..14 cells from the depot, with pavement beside it.
+    auto* grid = const_cast<goc::core::CityGrid*>(w->grid());
+    Cell* src = nullptr;
+    int door_c = 0, door_r = 0;
+    for (auto& c : grid->cells_mutable()) {
+        if (!c.is_business() || c.master_col != 0xFFFF || c.master_row != 0xFFFF) continue;
+        if (c.premises || c.runner_gang >= 0) continue;
+        const int d = cheb(c.fine_col, c.fine_row, home_c, home_r);
+        if (d < 6 || d > 14) continue;
+        bool door = false;
+        for (int dy = -1; dy <= 1 && !door; ++dy)
+            for (int dx = -1; dx <= 1 && !door; ++dx)
+                if (w->movement().walkable(c.fine_col + dx, c.fine_row + dy)) {
+                    door = true;
+                    door_c = c.fine_col + dx;
+                    door_r = c.fine_row + dy;
+                }
+        if (!door) continue;
+        src = &c;
+        break;
+    }
+    EXPECT(src != nullptr);
+    if (!src) return;
+    src->runner_gang = static_cast<std::int8_t>(hg);
+    src->biz_stock_liquor = 350;   // three whole cases
+    src->biz_stock_stolen = 120;   // one
+    src->biz_stock_cfeit = 40;     // none
+    const std::size_t hood = spawn(*w, hg, 29, door_c, door_r);
+    EXPECT(hood != SIZE_MAX);
+    if (hood == SIZE_MAX) return;
+    Order o;
+    o.kind = OrderKind::ExportGoods;
+    o.dest_col = src->fine_col;
+    o.dest_row = src->fine_row;
+    w->orders().assign(hood, o);
+    int t = 0;
+    while (t < 3000 && src->biz_stock_liquor == 350 &&
+           order_of_kind(*w, hood, OrderKind::ExportGoods)) {
+        w->debug_run_ticks(1);
+        ++t;
+    }
+    std::printf("  loaded after %d ticks: source stock %u / %u / %u\n", t, src->biz_stock_liquor,
+                src->biz_stock_stolen, src->biz_stock_cfeit);
+    EXPECT_EQ(static_cast<int>(src->biz_stock_liquor), 50);
+    EXPECT_EQ(static_cast<int>(src->biz_stock_stolen), 20);
+    EXPECT(order_of_kind(*w, hood, OrderKind::ExportGoods) != nullptr);   // on the road
+    const auto fresh0 = gd.depot.fresh;
+    const auto sale0 = gd.depot.for_sale;
+    w->orders().clear(hood);   // the Stop
+    EXPECT_EQ(gd.depot.fresh[0], fresh0[0] + 300);
+    EXPECT_EQ(gd.depot.fresh[1], fresh0[1] + 100);
+    EXPECT_EQ(gd.depot.fresh[2], fresh0[2]);
+    EXPECT(gd.depot.for_sale == sale0);
+    w->orders().clear(hood);   // nothing is refunded twice
+    EXPECT_EQ(gd.depot.fresh[0], fresh0[0] + 300);
+    EXPECT_EQ(gd.depot.fresh[1], fresh0[1] + 100);
+}
+
+// ---- D12: a released man goes back to the state he had ----------------------
+// A seize (the arrest's cuffs, the kidnap's grab, the intimidation hold) puts
+// the victim under his holder's control, and every release path set him
+// uncontrolled. A civilian is the director's man (controlled, walking only
+// the errands it gives him): released uncontrolled he joined the ambient
+// wander for good, a random step and its dice on every idle expiry. The hold
+// now remembers what he was and the release gives it back.
+GOC_TEST(rev2_d12_a_released_civilian_is_the_directors_again) {
+    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
+    auto w = world_of("Scene1");
+    EXPECT(w.has_value());
+    if (!w || !w->grid()) return;
+    const Grab g = stage_grab(*w);
+    EXPECT(g.ok);
+    if (!g.ok) return;
+    EXPECT(g.directed);                                   // the director's man, before
+    EXPECT(w->movement().walk_probe(g.civ).controlled);   // held
+    // The save carries the hold's memory: the same release on a loaded world.
+    const std::string tmp = goctest::temp_fixture("goc_r5_d12_hold");
+    EXPECT(goc::core::save_world_state(*w, "Scene1", tmp));
+    auto w2 = world_of("Scene1");
+    EXPECT(w2.has_value());
+    if (!w2) return;
+    EXPECT(goc::core::load_world_state(*w2, "Scene1", tmp));
+    EXPECT_EQ(row_diffs(state_rows(*w2), state_rows(*w)), 0u);
+    for (goc::core::World* x : {&*w, &*w2}) {
+        x->debug_run_ticks(1);
+        x->orders().clear(g.captor);   // the Stop: the upkeep frees the captive
+        x->debug_run_ticks(2);
+        const auto& ents = x->entities().all();
+        EXPECT(!ents[g.civ].arrested);
+        EXPECT_EQ(ents[g.civ].escort_officer, 0u);
+        EXPECT(x->movement().walk_probe(g.civ).controlled);   // the director's man again
+    }
+    // A gang man was nobody's: cuffed and let go he is uncontrolled, as before.
+    const int hg = human_gang(*w);
+    const auto& gd = w->gangs()[static_cast<std::size_t>(hg)];
+    const std::size_t hood = spawn(*w, hg, 29, gd.hq_col, gd.hq_row);
+    EXPECT(hood != SIZE_MAX);
+    if (hood == SIZE_MAX) return;
+    EXPECT(!w->movement().walk_probe(hood).controlled);
+    w->movement().hold(hood);
+    EXPECT(w->movement().walk_probe(hood).controlled);
+    w->movement().hold(hood);   // a second holder (the cuffs over the grab)
+    w->movement().set_controlled(hood, false);
+    EXPECT(!w->movement().walk_probe(hood).controlled);
+    std::error_code ec;
+    fs::remove(tmp, ec);
+}
+
+// ---- A6 (the order half): an Audit never pays a negative amount -------------
+// The Audit order settles the accrued tax with min(due, cash). With the
+// treasury in debt that minimum is the (negative) cash: the "payment" emptied
+// the debt into tax_due, raised the treasury to 0 and booked a negative tax
+// paid. The payment is floored at 0. (World::politics_audit's twin is lane
+// R4's.)
+GOC_TEST(rev2_a6_audit_with_the_treasury_in_debt_pays_nothing) {
+    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
+    auto w = world_of("Scene1");
+    EXPECT(w.has_value());
+    if (!w || !w->grid()) return;
+    const int hg = human_gang(*w);
+    const auto g = static_cast<std::size_t>(hg);
+    const auto& gd = w->gangs()[g];
+    const std::size_t man = spawn(*w, hg, 29, gd.hq_col, gd.hq_row);
+    EXPECT(man != SIZE_MAX);
+    if (man == SIZE_MAX) return;
+    auto& pol = w->politics();
+    Order o;
+    o.kind = OrderKind::Audit;
+    // In debt: nothing moves, the tax stays due and the order says so.
+    w->debug_set_gang_cash(g, -500);
+    pol.tax_due[g] = 300;
+    const auto paid0 = pol.tax_paid[g];
+    w->orders().assign(man, o);
+    w->debug_run_ticks(2);
+    EXPECT_EQ(w->gangs()[g].cash, std::int64_t{-500});
+    EXPECT_EQ(static_cast<long long>(pol.tax_due[g]), 300LL);
+    EXPECT_EQ(static_cast<long long>(pol.tax_paid[g]), static_cast<long long>(paid0));
+    // Short of the bill: what there is.
+    w->debug_set_gang_cash(g, 120);
+    w->orders().assign(man, o);
+    w->debug_run_ticks(2);
+    EXPECT_EQ(w->gangs()[g].cash, std::int64_t{0});
+    EXPECT_EQ(static_cast<long long>(pol.tax_due[g]), 180LL);
+    // Flush: the bill.
+    w->debug_set_gang_cash(g, 1000);
+    w->orders().assign(man, o);
+    w->debug_run_ticks(2);
+    EXPECT_EQ(w->gangs()[g].cash, std::int64_t{820});
+    EXPECT_EQ(static_cast<long long>(pol.tax_due[g]), 0LL);
+    EXPECT_EQ(static_cast<long long>(pol.tax_paid[g]), static_cast<long long>(paid0) + 300LL);
+}
+
+namespace {
+
+// A built cell no walk comes within one cell of, with pavement two cells out:
+// a block-centre cell with all eight neighbours built.
+bool two_cells_in(goc::core::World& w, int& oc, int& orow) {
+    const auto& mv = w.movement();
+    for (const Cell& c : w.grid()->cells()) {
+        if (mv.walkable(c.fine_col, c.fine_row)) continue;
+        bool r1 = false, r2 = false;
+        for (int dy = -2; dy <= 2; ++dy)
+            for (int dx = -2; dx <= 2; ++dx) {
+                const int m = std::max(std::abs(dx), std::abs(dy));
+                if (m == 0 || !mv.walkable(c.fine_col + dx, c.fine_row + dy)) continue;
+                (m == 1 ? r1 : r2) = true;
+            }
+        if (r1 || !r2) continue;
+        oc = c.fine_col;
+        orow = c.fine_row;
+        return true;
+    }
+    return false;
+}
+
+// A walkable cell `lo`..`hi` cells from (c, r), which need not be walkable.
+bool pavement_near(goc::core::World& w, int c, int r, int lo, int hi, int& oc, int& orow) {
+    for (int rad = lo; rad <= hi; ++rad)
+        for (int dy = -rad; dy <= rad; ++dy)
+            for (int dx = -rad; dx <= rad; ++dx) {
+                if (std::max(std::abs(dx), std::abs(dy)) != rad) continue;
+                if (!w.movement().walkable(c + dx, r + dy)) continue;
+                oc = c + dx;
+                orow = r + dy;
+                return true;
+            }
+    return false;
+}
+
+}  // namespace
+
+// ---- D8: a target the pavement stops two cells short of --------------------
+// chase_target walks to the target's door cell (the nearest walkable cell of
+// its radius 1..2 ring) and its callers ask for a range of 1. With the door
+// two cells out the leg arrived, the range test failed and the same arrived
+// leg was ordered again on every tick: the order never ended (not the leg
+// that gives up, which ends). Retail's executors take the route goal's
+// end through one arrival test (0x609F40) and go on or fail on it. The door
+// cell is now the arrival.
+GOC_TEST(rev2_d8_a_man_two_cells_in_is_met_at_the_door) {
+    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
+    auto w = world_of("Scene1");
+    EXPECT(w.has_value());
+    if (!w || !w->grid()) return;
+    w->debug_run_ticks(1);
+    int sc = 0, sr = 0;
+    const bool found = two_cells_in(*w, sc, sr);
+    EXPECT(found);
+    if (!found) return;
+    int pc = 0, pr = 0;
+    EXPECT(pavement_near(*w, sc, sr, 4, 9, pc, pr));
+    const int hg = human_gang(*w);
+    // A rival's man stands on the cell, indoors; no hit tables in this world,
+    // so the grab's one roll lands.
+    const std::size_t vic = spawn(*w, rival_gang(*w), 29, pc, pr);
+    const std::size_t man = spawn(*w, hg, 29, pc, pr);
+    EXPECT(vic != SIZE_MAX && man != SIZE_MAX);
+    if (vic == SIZE_MAX || man == SIZE_MAX) return;
+    auto& all = store_of(*w).all_mutable();
+    all[vic].fine_col = static_cast<std::uint16_t>(sc);
+    all[vic].fine_row = static_cast<std::uint16_t>(sr);
+    Order o;
+    o.kind = OrderKind::Kidnap;
+    o.target_index1 = static_cast<std::uint32_t>(vic) + 1;
+    o.target_id = all[vic].id;
+    w->orders().assign(man, o);
+    int t = 0;
+    while (t < 6000 && !all[vic].arrested && order_of_kind(*w, man, OrderKind::Kidnap)) {
+        w->debug_run_ticks(1);
+        ++t;
+    }
+    std::printf("  target at (%d,%d), two cells in: grab after %d ticks\n", sc, sr, t);
+    EXPECT(all[vic].arrested);
+    EXPECT_EQ(all[vic].escort_officer, static_cast<std::uint32_t>(man) + 1);
+}
+
+// The plant arm of a Bomb walks in from the door: "within one cell" of a site
+// two cells in was never true, so the bomber stood at the door for ever. (No
+// business of Scene1 stands two cells in; the arm takes any cell, and what
+// the charge finds there is not this test's.)
+GOC_TEST(rev2_d8_a_bomb_is_planted_in_a_site_two_cells_in) {
+    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
+    auto w = world_of("Scene1");
+    EXPECT(w.has_value());
+    if (!w || !w->grid()) return;
+    w->debug_run_ticks(1);
+    int sc = 0, sr = 0;
+    const bool found = two_cells_in(*w, sc, sr);
+    EXPECT(found);
+    if (!found) return;
+    int pc = 0, pr = 0;
+    EXPECT(pavement_near(*w, sc, sr, 4, 9, pc, pr));
+    const int hg = human_gang(*w);
+    const std::size_t man = spawn(*w, hg, 29, pc, pr);
+    EXPECT(man != SIZE_MAX);
+    if (man == SIZE_MAX) return;
+    Order o;
+    o.kind = OrderKind::BombBusiness;
+    o.flags = goc::core::kOrderAreaSmall;   // the walk-in-and-plant arm
+    o.dest_col = static_cast<std::uint16_t>(sc);
+    o.dest_row = static_cast<std::uint16_t>(sr);
+    w->orders().assign(man, o);
+    int t = 0;
+    while (t < 6000 && order_of_kind(*w, man, OrderKind::BombBusiness)) {
+        w->debug_run_ticks(1);
+        ++t;
+    }
+    std::printf("  site (%d,%d), two cells in: the Bomb order ran %d ticks\n", sc, sr, t);
+    EXPECT(order_of_kind(*w, man, OrderKind::BombBusiness) == nullptr);
+}
+
+namespace {
+
+// How many cells of the radius 1..2 ring round (c, r) a walker can stand on.
+int ring_walkable(const goc::core::World& w, int c, int r) {
+    int n = 0;
+    for (int dy = -2; dy <= 2; ++dy)
+        for (int dx = -2; dx <= 2; ++dx)
+            if ((dx != 0 || dy != 0) && w.movement().walkable(c + dx, r + dy)) ++n;
+    return n;
+}
+
+// A pocket for a walk to (tc, tr): a walkable cell the walk cannot start from
+// (another component), with a cell of its radius 1..2 ring that can. The
+// nearest one, 12 cells out or more.
+bool pocket_cell(goc::core::World& w, int tc, int tr, int& oc, int& orow) {
+    const auto& mv = w.movement();
+    const int fw = static_cast<int>(w.grid()->fine_width());
+    const int fh = static_cast<int>(w.grid()->fine_height());
+    int best = 1 << 30;
+    for (int y = 2; y < fh - 2; ++y)
+        for (int x = 2; x < fw - 2; ++x) {
+            const int d = std::max(std::abs(x - tc), std::abs(y - tr));
+            if (d < 12 || d >= best) continue;
+            if (!mv.walkable(x, y) || mv.reachable(x, y, tc, tr)) continue;
+            bool hop = false;
+            for (int dy = -2; dy <= 2 && !hop; ++dy)
+                for (int dx = -2; dx <= 2 && !hop; ++dx) {
+                    const int m = std::max(std::abs(dx), std::abs(dy));
+                    if (m != 2) continue;   // a deep hop: no fence rule applies
+                    hop = mv.walkable(x + dx, y + dy) && mv.reachable(x + dx, y + dy, tc, tr);
+                }
+            if (!hop) continue;
+            best = d;
+            oc = x;
+            orow = y;
+        }
+    return best != (1 << 30);
+}
+
+// The street's own walkers out of the way: the civilians plan a few walks a
+// tick, off the same budget, and the counts below are exact without them.
+// S27 (set-up, on main's ruling): so are section 5's free L5 hoods on city+0x64.
+// The hood Update's tail (0x6F22D0 L4068-L4093) sends each on the person's errand
+// 0x5D25A0 whenever he holds no goal (e15e9382), and their ten plans came off the
+// tick's budget ahead of these walkers.
+void clear_the_street(goc::core::World& w) {
+    for (Entity& e : store_of(w).all_mutable())
+        if (e.kind == EntityKind::Person && e.raw_tag == 16) e.alive = false;
+    for (const std::uint32_t i1 : w.hood_list()) store_of(w).all_mutable()[i1 - 1].alive = false;
+}
+
+}  // namespace
+
+// ---- D7: the pocket hop's plan budget ----------------------------------------
+// When neither planner finds a route, pick_directed_step tries the radius 1..2
+// ring round the walker: a hop to a ring cell and a route from there. Each
+// walkable ring cell was charged one unit of the tick's plan budget (24)
+// before its route was looked for, including the cells the component map
+// rejects without a search. One walker with nowhere to go therefore spent the
+// whole tick's plans (1 + up to 24), every tick it was asked, and everybody
+// behind it in agent order waited. A ring cell that cannot reach the
+// destination now costs nothing.
+GOC_TEST(rev2_d7_an_unreachable_walk_does_not_spend_the_ticks_plans) {
+    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
+    auto w = world_of("Scene1");
+    EXPECT(w.has_value());
+    if (!w || !w->grid()) return;
+    const int hg = human_gang(*w);
+    const auto& gd = w->gangs()[static_cast<std::size_t>(hg)];
+    clear_the_street(*w);
+    w->debug_run_ticks(2);   // the walk cache; an even count keeps the heavy parity
+    // A street cell with (nearly) the whole ring to stand on.
+    int sc = -1, sr = -1;
+    for (int rad = 0; rad <= 12 && sc < 0; ++rad)
+        for (int dy = -rad; dy <= rad && sc < 0; ++dy)
+            for (int dx = -rad; dx <= rad && sc < 0; ++dx) {
+                if (std::max(std::abs(dx), std::abs(dy)) != rad) continue;
+                const int x = gd.hq_col + dx, y = gd.hq_row + dy;
+                if (w->movement().walkable(x, y) && ring_walkable(*w, x, y) >= 20) {
+                    sc = x;
+                    sr = y;
+                }
+            }
+    EXPECT(sc >= 0);
+    if (sc < 0) return;
+    int ic = 0, ir = 0;
+    const bool found = unreachable_cell(*w, sc, sr, ic, ir);
+    EXPECT(found);
+    if (!found) return;
+    int dc = 0, dr = 0;
+    EXPECT(street_cell_near(*w, sc, sr, 6, 10, dc, dr));
+    // The stuck man first (his agent precedes the others'), then thirty more.
+    const std::size_t stuck = spawn(*w, hg, 29, sc, sr);
+    std::vector<std::size_t> others;
+    for (int k = 0; k < 30; ++k) others.push_back(spawn(*w, hg, 29, sc, sr));
+    EXPECT(stuck != SIZE_MAX);
+    for (const std::size_t o : others) EXPECT(o != SIZE_MAX);
+    auto& mv = w->movement();
+    EXPECT(mv.order_goto(stuck, ic, ir));
+    for (const std::size_t o : others) EXPECT(mv.order_goto(o, dc, dr));
+    w->debug_run_ticks(2);   // one heavy movement tick
+    int planned = 0;
+    for (const std::size_t o : others)
+        if (mv.plan_source(o) != 0) ++planned;
+    std::printf("  ring cells %d; %d of 30 walkers behind the stuck man planned in the tick\n",
+                ring_walkable(*w, sc, sr), planned);
+    EXPECT(mv.goto_done(stuck) && !mv.goto_arrived(stuck));   // he gave up, as he must
+    EXPECT_EQ(planned, 23);   // 24 a tick: one was his own plan
+}
+
+// A ring scan cut short by the budget returned "try again next tick" with the
+// failed-plan counter already stepped: eight such ticks and the walker was
+// declared unreachable without one complete scan. A deferral is not a failed
+// plan.
+GOC_TEST(rev2_d7_a_deferred_ring_scan_is_not_a_failed_plan) {
+    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
+    auto w = world_of("Scene1");
+    EXPECT(w.has_value());
+    if (!w || !w->grid()) return;
+    const int hg = human_gang(*w);
+    const auto& gd = w->gangs()[static_cast<std::size_t>(hg)];
+    clear_the_street(*w);
+    w->debug_run_ticks(2);
+    int sc = -1, sr = -1;
+    for (int rad = 0; rad <= 8 && sc < 0; ++rad)
+        for (int dy = -rad; dy <= rad && sc < 0; ++dy)
+            for (int dx = -rad; dx <= rad && sc < 0; ++dx) {
+                if (std::max(std::abs(dx), std::abs(dy)) != rad) continue;
+                if (w->movement().walkable(gd.hq_col + dx, gd.hq_row + dy)) {
+                    sc = gd.hq_col + dx;
+                    sr = gd.hq_row + dy;
+                }
+            }
+    EXPECT(sc >= 0);
+    if (sc < 0) return;
+    int pc = 0, pr = 0;
+    const bool found = pocket_cell(*w, sc, sr, pc, pr);
+    EXPECT(found);
+    if (!found) return;
+    std::printf("  pocket (%d,%d) for a walk to (%d,%d)\n", pc, pr, sc, sr);
+    int dc = 0, dr = 0;
+    EXPECT(street_cell_near(*w, sc, sr, 6, 10, dc, dr));
+    // Sixteen ticks' worth of walkers, 23 a tick, each planning once; then the
+    // man in the pocket, last in agent order: he gets the tick's 24th unit for
+    // his own plan and his ring scan finds the budget spent.
+    constexpr int kWindows = 16, kBatch = 23;
+    std::vector<std::size_t> hogs;
+    for (int k = 0; k < kWindows * kBatch; ++k) hogs.push_back(spawn(*w, hg, 29, sc, sr));
+    const std::size_t man = spawn(*w, hg, 29, sc, sr);
+    EXPECT(man != SIZE_MAX);
+    if (man == SIZE_MAX) return;
+    auto& all = store_of(*w).all_mutable();
+    all[man].fine_col = static_cast<std::uint16_t>(pc);
+    all[man].fine_row = static_cast<std::uint16_t>(pr);
+    auto& mv = w->movement();
+    EXPECT(mv.order_goto(man, sc, sr));
+    int pressed = 0;
+    for (int win = 0; win < kWindows; ++win) {
+        for (int k = 0; k < kBatch; ++k)
+            mv.order_goto(hogs[static_cast<std::size_t>(win * kBatch + k)], dc, dr);
+        w->debug_run_ticks(2);   // one heavy movement tick
+        int planned = 0;
+        for (int k = 0; k < kBatch; ++k)
+            if (mv.plan_source(hogs[static_cast<std::size_t>(win * kBatch + k)]) != 0) ++planned;
+        if (planned == kBatch && mv.goto_active(man)) ++pressed;
+        EXPECT(!(mv.goto_done(man) && !mv.goto_arrived(man)));   // never "unreachable"
+    }
+    std::printf("  %d of %d ticks left the pocket man one plan unit\n", pressed, kWindows);
+    EXPECT(pressed >= 9);   // the eight deferrals that used to end the walk, and one more
+    // Left alone he hops out and walks.
+    int t = 0;
+    while (t < 30000 && !mv.goto_done(man)) {
+        w->debug_run_ticks(1);
+        ++t;
+    }
+    std::printf("  pocket man arrived %d after %d ticks\n", mv.goto_arrived(man) ? 1 : 0, t);
+    EXPECT(mv.goto_arrived(man));
 }

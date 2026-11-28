@@ -87,6 +87,10 @@ std::optional<goc::core::World> police_world(Tables& t) {
         }
     }
     w.set_anim_shapes(std::move(shapes));
+    // S19: the hit tables, as the app always wires them (game/session.cpp). Without them a
+    // Kill completed at once and was settled (OrderSystem::execute_kill's tables-less early
+    // complete): the claims arm moved the mayor's g1 / g2 bytes +2 a week.
+    wire_app_combat_tables(w);
     return w;
 }
 
@@ -307,11 +311,14 @@ GOC_TEST(sim6_no_police_officer_stuck_over_two_weeks) {
             if (d.role == kRolePost) {
                 ++posts;
                 runs.erase(i);
-                // A post holds its door point until the rollover.
+                // A post man never leaves his post cell within the week. Retail (capture
+                // C13, X3): after Begin each man walks 1-2 sub a tick to his
+                // spot inside the cell (0x606390 from the goal executor 0x5D2740 @0x5D31A5,
+                // under the squad's kind-0x1E tick 0x747290) and stops; none left the cell
+                // in 3000 ticks. So the cell is held; the sub position may change.
                 Run& pr = post_at[i];
                 if (pr.first != 0 && pr.first == w->week() + 1 &&
-                    (pr.x != e.fine_col || pr.y != e.fine_row || pr.sx != e.sub_x ||
-                     pr.sy != e.sub_y))
+                    (pr.x != e.fine_col || pr.y != e.fine_row))
                     ++post_moves;
                 pr = Run{e.fine_col, e.fine_row, e.sub_x, e.sub_y, w->week() + 1u, tick};
                 continue;
@@ -337,6 +344,256 @@ GOC_TEST(sim6_no_police_officer_stuck_over_two_weeks) {
     EXPECT_EQ(most_street_guards, 0);
     EXPECT_EQ(posts_seen, 14);
     EXPECT_EQ(post_moves, 0);
+}
+
+// The post set-down. The head's setPos 0x74A5B0 deals each
+// man of a post his own spot of the 0x60BE90 / 0x60BAB0 ring round the door point:
+// a street quadrant of a lane cell (shape <= 54, attr bit 0), the men of one post on
+// different spots (retail week 1: head (75,111,62,47), member (75,111,68,63)). Each
+// stands with no walk in hand, as retail's members join with no current goal. Before:
+// the men stood 16 sub bytes apart along the wall, and kept the step they held.
+GOC_TEST(x2_post_men_set_down_on_their_own_ring_spots) {
+    Tables t;
+    auto w = police_world(t);
+    if (!w) return;
+    w->advance(0.0);
+    w->debug_run_police_upkeep();
+    const auto& all = w->entities().all();
+    std::vector<std::size_t> posts;
+    for (std::size_t i = 0; i < all.size(); ++i)
+        if (all[i].kind == goc::core::EntityKind::Person && all[i].on_map() &&
+            w->police_duty_view(i).role == kRolePost)
+            posts.push_back(i);
+    EXPECT_EQ(posts.size(), std::size_t{14});
+    const auto& rows = w->movement().walk_quad_rows();
+    int bad_spot = 0, shared = 0, walking = 0;
+    for (const std::size_t i : posts) {
+        const auto& e = all[i];
+        // X6 (main's approval): retail's two checks from 0x60BAB0's tail
+        // (0x60BCE4-0x60BDB2): (1) the walk-quad bit at the UN-jittered ring
+        // point, (2) the jittered cell's lane bits (type 0, shape <= 0x36, attr
+        // bit 0). Retail never re-tests the jittered quadrant: the rand(0x27A) /
+        // rand(0x27B) % 8 - 4 jitter can cross a quadrant edge, and setPos's
+        // 0x5D1E50 -> 0x7125C0 stores the spot as given (535a4a1c's stream:
+        // (115,32) sub 50 -> 46 / 47 on shape 1).
+        const auto dv = w->police_duty_view(i);
+        const auto* rc = w->grid()->at(static_cast<std::uint32_t>(dv.ring_col),
+                                       static_cast<std::uint32_t>(dv.ring_row));
+        const int rq = 2 * (dv.ring_sx / 48) + dv.ring_sy / 48;
+        const auto* c = w->grid()->at(e.fine_col, e.fine_row);
+        if (dv.ring_col < 0 || !rc || rc->type != 0 || rc->shape >= rows.size() ||
+            ((rows[rc->shape] >> rq) & 1) == 0 ||
+            !c || c->type != 0 || c->shape > 54 || (c->attr & 1) == 0)
+            ++bad_spot;
+        for (const std::size_t j : posts)
+            if (j > i && all[j].fine_col == e.fine_col && all[j].fine_row == e.fine_row &&
+                all[j].sub_x == e.sub_x && all[j].sub_y == e.sub_y)
+                ++shared;
+        const auto wp = w->movement().walk_probe(i);
+        if (wp.walking || wp.directed) ++walking;
+    }
+    EXPECT_EQ(bad_spot, 0);
+    EXPECT_EQ(shared, 0);
+    EXPECT_EQ(walking, 0);
+}
+
+// (C13 s3): after Begin a post squad's kind-0x1E order walks
+// its men inside the post cell (0x747290 phase 0 -> 0x744A70 -> vt+0xC8), then
+// they stop: the head on the door point (the order's Pos6), each man on his own
+// spot 0, 8, 16 or 24 sub from it per axis (0x565F00 -> 0x562990), on a Stand
+// naming the head (kind 4 / Stop in C13), well inside 3000 ticks. Once in his
+// post cell (the door point's) no man leaves it. A squad set down with nobody on
+// that cell takes 0x747290's done-bit arm: Stop(0, 12000), no walk. Before:
+// every post man stood where he was set down on a plain Stand; nobody walked.
+GOC_TEST(x3_post_squad_walks_to_its_spots_and_stops) {
+    using goc::core::OrderKind;
+    Tables t;
+    auto w = police_world(t);
+    if (!w) return;
+    w->advance(0.0);
+    w->debug_run_police_upkeep();
+    const auto& all = w->entities().all();
+    struct Man {
+        std::size_t i = 0, head = 0;
+        int col = 0, row = 0, sx = 0, sy = 0;   // his post cell; his set-down bytes
+        bool inside = false;
+    };
+    std::vector<Man> men;
+    for (std::size_t i = 0; i < all.size(); ++i)
+        if (all[i].kind == goc::core::EntityKind::Person && all[i].on_map() &&
+            w->police_duty_view(i).role == kRolePost)
+            men.push_back(Man{i, 0, 0, 0, all[i].sub_x, all[i].sub_y, false});
+    EXPECT_EQ(men.size(), std::size_t{14});
+    const auto cur = [&](std::size_t i) {
+        const auto* q = w->orders().queue(i);
+        return q ? q->current() : nullptr;
+    };
+    int heads = 0;
+    for (Man& m : men) {
+        const auto* o = cur(m.i);
+        EXPECT(o != nullptr && o->target_index1 != 0);
+        if (!o || o->target_index1 == 0) return;
+        m.head = o->target_index1 - 1;
+        const auto* ho = cur(m.head);
+        EXPECT(ho != nullptr && ho->kind == OrderKind::GuardPosition);
+        if (!ho) return;
+        if (m.head == m.i) ++heads;
+        m.col = ho->dest_col;
+        m.row = ho->dest_row;
+        m.inside = all[m.i].fine_col == m.col && all[m.i].fine_row == m.row;
+    }
+    EXPECT_EQ(heads, 7);
+    // A squad walks when one of its men starts on its post cell (0x747290's v6).
+    std::map<std::size_t, bool> walks;
+    for (const Man& m : men) walks[m.head] = walks[m.head] || m.inside;
+    const std::uint64_t t0 = w->sim_ticks();
+    int left_cell = 0;
+    std::uint64_t last_move = 0;
+    std::vector<std::pair<int, int>> last(men.size());
+    for (std::size_t k = 0; k < men.size(); ++k) last[k] = {men[k].sx, men[k].sy};
+    int guard = 0;
+    while (w->sim_ticks() < t0 + 3000 && ++guard < 100000) {
+        w->advance(0.03);
+        for (std::size_t k = 0; k < men.size(); ++k) {
+            const auto& e = all[men[k].i];
+            const bool in = e.fine_col == men[k].col && e.fine_row == men[k].row;
+            if (men[k].inside && !in) ++left_cell;
+            men[k].inside = men[k].inside || in;
+            if (last[k] != std::pair<int, int>{e.sub_x, e.sub_y}) {
+                last[k] = {e.sub_x, e.sub_y};
+                last_move = w->sim_ticks() - t0;
+            }
+        }
+    }
+    int walked = 0, waited = 0, bad = 0;
+    for (const Man& m : men) {
+        const auto& e = all[m.i];
+        const auto* o = cur(m.i);
+        const auto* ho = cur(m.head);
+        const auto wp = w->movement().walk_probe(m.i);
+        if (!o || !ho || ho->kind != OrderKind::GuardPosition || wp.walking ||
+            (wp.directed && !wp.done)) {
+            ++bad;
+            continue;
+        }
+        if (!walks[m.head]) {
+            // Stop(0, 12000): the done bit stays, nobody moves.
+            if (!(ho->flags & goc::core::kOrderDone) || e.sub_x != m.sx || e.sub_y != m.sy) ++bad;
+            ++waited;
+            continue;
+        }
+        ++walked;
+        if (!m.inside) ++bad;
+        if (m.head == m.i) {
+            if (e.sub_x != ho->dest_sub_x || e.sub_y != ho->dest_sub_y) ++bad;
+            continue;
+        }
+        const int dx = std::abs(e.sub_x - ho->dest_sub_x), dy = std::abs(e.sub_y - ho->dest_sub_y);
+        if (o->kind != OrderKind::Stand || dx % 8 != 0 || dx > 24 || dy % 8 != 0 || dy > 24) ++bad;
+    }
+    std::printf("  walked %d waited %d; last post step at tick %llu\n", walked, waited,
+                static_cast<unsigned long long>(last_move));
+    EXPECT_EQ(left_cell, 0);
+    EXPECT_EQ(bad, 0);
+    EXPECT(walked >= 10);
+    EXPECT_EQ(walked + waited, 14);
+    EXPECT(last_move > 0 && last_move < 3000);
+}
+
+// (s3): over two Scene1 weeks at the golden_sim clock (as
+// sim6), no post man leaves his post cell within the week: retail's men walk
+// 1-2 sub a tick inside the cell and stop, and none left it in either
+// 3000-tick window. Sampled like sim6 (every 120 ticks), cells only.
+GOC_TEST(x3_post_men_keep_their_cell_over_two_weeks) {
+    Tables t;
+    auto w = police_world(t);
+    if (!w) return;
+    w->scheduler().set_speed_level(4);
+    struct At {
+        int x = -1, y = -1;
+        std::uint32_t week = 0;
+    };
+    std::map<std::size_t, At> at;
+    int cell_moves = 0, posts_seen = 0;
+    const std::uint32_t w0 = w->week();
+    std::uint64_t next = 0;
+    int guard = 0;
+    while (w->week() < w0 + 2 && ++guard < 4000000) {
+        w->advance(0.24);
+        const std::uint64_t tick = w->scheduler().tick_count();
+        if (tick < next) continue;
+        next = tick + kPeriod;
+        const auto& all = w->entities().all();
+        int posts = 0;
+        for (std::size_t i = 0; i < all.size(); ++i) {
+            const auto& e = all[i];
+            if (e.kind != goc::core::EntityKind::Person || !e.on_map() ||
+                w->police_duty_view(i).role != kRolePost)
+                continue;
+            ++posts;
+            At& a = at[i];
+            if (a.week == w->week() + 1 && (a.x != e.fine_col || a.y != e.fine_row)) ++cell_moves;
+            a = At{e.fine_col, e.fine_row, w->week() + 1};
+        }
+        posts_seen = std::max(posts_seen, posts);
+    }
+    std::printf("  post cell moves %d, posts %d\n", cell_moves, posts_seen);
+    EXPECT_EQ(posts_seen, 14);
+    EXPECT_EQ(cell_moves, 0);
+}
+
+// The post executor is gated to police whose kind-0x1E order names a
+// squad head. A done bit ends every other GuardPosition at its next step
+// (execute_guard, 0x4CBD00: the watch strip's Continue 0x4DC2E0, the Ambush
+// wait hold); a post head's done bit is 0x747290's first branch, which keeps
+// the order. Here: a gang man whose order carries a target, a constable whose
+// order names nobody, and a post head.
+GOC_TEST(x3_guard_position_gate_keeps_other_users) {
+    using goc::core::Order;
+    using goc::core::OrderKind;
+    Tables t;
+    auto w = police_world(t);
+    if (!w) return;
+    w->advance(0.0);
+    w->debug_run_police_upkeep();
+    const auto& all = w->entities().all();
+    std::size_t hood = SIZE_MAX, cop = SIZE_MAX, head = SIZE_MAX;
+    for (std::size_t i = 0; i < all.size(); ++i) {
+        const auto& e = all[i];
+        if (e.kind != goc::core::EntityKind::Person || !e.on_map() || !e.alive) continue;
+        const auto* q = w->orders().queue(i);
+        if (!q) continue;
+        const auto d = w->police_duty_view(i);
+        if (hood == SIZE_MAX && e.gang >= 0 && e.gang <= 3 &&
+            (e.raw_tag == 28 || e.raw_tag == 29 || e.raw_tag == 31))
+            hood = i;
+        if (cop == SIZE_MAX && e.raw_tag == 17 && d.role != kRolePost) cop = i;
+        if (head == SIZE_MAX && d.role == kRolePost && q->current() &&
+            q->current()->target_index1 == i + 1)
+            head = i;
+    }
+    EXPECT(hood != SIZE_MAX && cop != SIZE_MAX && head != SIZE_MAX);
+    if (hood == SIZE_MAX || cop == SIZE_MAX || head == SIZE_MAX) return;
+    const auto hold = [&](std::size_t i, std::uint32_t target1) {
+        Order o;
+        o.kind = OrderKind::GuardPosition;
+        o.flags = goc::core::kOrderAutoIssued | goc::core::kOrderDone;
+        o.dest_col = all[i].fine_col;
+        o.dest_row = all[i].fine_row;
+        o.target_index1 = target1;
+        w->orders().clear(i);
+        w->orders().assign(i, o);
+    };
+    hold(hood, static_cast<std::uint32_t>(cop) + 1);
+    hold(cop, 0);
+    w->debug_run_ticks(2);
+    const auto cur = [&](std::size_t i) {
+        const auto* q = w->orders().queue(i);
+        return q ? q->current() : nullptr;
+    };
+    EXPECT(cur(hood) == nullptr || cur(hood)->kind != OrderKind::GuardPosition);
+    EXPECT(cur(cop) == nullptr || cur(cop)->kind != OrderKind::GuardPosition);
+    EXPECT(cur(head) != nullptr && cur(head)->kind == OrderKind::GuardPosition);
 }
 
 // The pacing curve with the app's Economics table wired (the soak pins in

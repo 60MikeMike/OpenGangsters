@@ -103,10 +103,44 @@ BandSets derive_bands(const goc::core::CityGrid& g) {
     return b;
 }
 
-// Legal ENTRY directions for a cell; 0 = ambient cars must never enter
-// (medians 37/38/39, kerb bulbs 20, alleys 41, pavements, built cells).
-std::uint8_t entry_dirs(const goc::core::Cell* c, const BandSets& b) {
+// (0x5F6880: the cell test 005F6880.txt:277-283 admits 54 and the
+// medians, the merge rows :289-375): a street crosses an avenue band on its
+// lane rows. A vertical band's 54 / 38 cells on y%5 == 4 also take W and on
+// y%5 == 0 E (a row band's 54 / 37 on x%5 == 4 S, x%5 == 0 N), where the
+// street's lane meets the band's entry edge. Avenue x avenue cells excluded.
+std::uint8_t crossing_dirs(const goc::core::CityGrid& g, const goc::core::Cell* c,
+                           const BandSets& b) {
     if (!c || c->type != 0) return 0;
+    const int x = c->fine_col, y = c->fine_row;
+    const bool v = b.vcol[static_cast<std::size_t>(x / 5)] != 0;
+    const bool h = b.hrow[static_cast<std::size_t>(y / 5)] != 0;
+    if (v == h) return 0;
+    const auto road = [&](int cx, int cy) {
+        if (cx < 0 || cy < 0) return false;
+        const goc::core::Cell* e =
+            g.at(static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy));
+        return e && e->type == 0 && (e->shape <= 19 || e->shape == 54);
+    };
+    if (v && x % 5 >= 1 && x % 5 <= 3 && (c->shape == 54 || c->shape == 38)) {
+        const int x0 = x - x % 5;
+        if (y % 5 == 4 && road(x0 + 4, y)) return kW;
+        if (y % 5 == 0 && road(x0, y)) return kE;
+    }
+    if (h && y % 5 >= 1 && y % 5 <= 3 && (c->shape == 54 || c->shape == 37)) {
+        const int y0 = y - y % 5;
+        if (x % 5 == 4 && road(x, y0)) return kS;
+        if (x % 5 == 0 && road(x, y0 + 4)) return kN;
+    }
+    return 0;
+}
+
+// Legal ENTRY directions for a cell; 0 = ambient cars must never enter
+// (medians 37/38/39 off the street crossings, kerb bulbs 20, alleys 41,
+// pavements, built cells).
+std::uint8_t entry_dirs(const goc::core::CityGrid& g, const goc::core::Cell* c,
+                        const BandSets& b) {
+    if (!c || c->type != 0) return 0;
+    const std::uint8_t cross = crossing_dirs(g, c, b);
     switch (c->shape) {
         case 0: case 8: return kS;
         case 1: case 9: return kN;
@@ -120,8 +154,9 @@ std::uint8_t entry_dirs(const goc::core::Cell* c, const BandSets& b) {
             std::uint8_t f = 0;
             if (b.vcol[c->fine_col / 5]) f |= (c->fine_col % 5 < 2) ? kS : kN;
             if (b.hrow[c->fine_row / 5]) f |= (c->fine_row % 5 < 2) ? kW : kE;
-            return f;
+            return static_cast<std::uint8_t>(f | cross);
         }
+        case 37: case 38: return cross;
         default: return 0;
     }
 }
@@ -166,7 +201,7 @@ std::size_t count_deadend_feeders(const goc::core::CityGrid& g,
             const goc::core::Cell* t =
                 g.at(static_cast<std::uint32_t>(c.fine_col + k[0]),
                      static_cast<std::uint32_t>(c.fine_row + k[1]));
-            if (t && (entry_dirs(t, bands) & dir_bit_of(k[0], k[1]))) {
+            if (t && (entry_dirs(g, t, bands) & dir_bit_of(k[0], k[1]))) {
                 exit_ok = true;
                 break;
             }
@@ -303,13 +338,15 @@ GOC_TEST(traffic_car_drives_the_lane_net) {
     if (car == static_cast<std::size_t>(-1)) return;
 
     // Drive for a while, sampling every 50 ticks.
+    const BandSets bands = derive_bands(*w->grid());
     std::size_t distinct = 0, off_road = 0, bad_facing = 0;
     std::vector<std::uint32_t> visited;
     for (int t = 0; t < 4000; t += 50) {
         w->debug_run_ticks(50);
         const auto& e = w->entities().all()[car];
         const goc::core::Cell* c = w->grid()->at(e.fine_col, e.fine_row);
-        if (!goc::core::TrafficSystem::drivable(c)) ++off_road;
+        if (!goc::core::TrafficSystem::drivable(c) && crossing_dirs(*w->grid(), c, bands) == 0)
+            ++off_road;
         if (!lane_legal_facing(e.facing)) ++bad_facing;
         const std::uint32_t key =
             (static_cast<std::uint32_t>(e.fine_row) << 16) | e.fine_col;
@@ -337,6 +374,7 @@ GOC_TEST(traffic_ambient_cars_stay_on_lanes) {
     // Phase 1 — placement invariants across 2000 ticks: every ambient car is
     // always on a ROADWAY cell (never sidewalks/medians/lots/buildings),
     // lane-legal facing, sane subs.
+    const BandSets bands = derive_bands(*w->grid());
     std::size_t samples = 0, off_road = 0, bad_facing = 0, bad_sub = 0;
     std::size_t moved = 0;
     std::vector<std::uint32_t> start;
@@ -353,7 +391,7 @@ GOC_TEST(traffic_ambient_cars_stay_on_lanes) {
             if (!lane_stock(e)) continue;
             ++samples;
             const goc::core::Cell* c = w->grid()->at(e.fine_col, e.fine_row);
-            if (!roadway_cell(c)) ++off_road;
+            if (!roadway_cell(c) && crossing_dirs(*w->grid(), c, bands) == 0) ++off_road;
             if (!lane_legal_facing(e.facing)) ++bad_facing;
             if (e.sub_x < 0 || e.sub_x > 95 || e.sub_y < 0 || e.sub_y > 95)
                 ++bad_sub;
@@ -559,7 +597,7 @@ GOC_TEST(traffic_wide_roads_hold_lanes_and_medians) {
             if (e.gang >= 0) continue;   // garage cars: the driving system's
             const goc::core::Cell* c = grid->at(e.fine_col, e.fine_row);
             const bool ambient = lane_stock(e);
-            if (!roadway_cell(c)) {
+            if (!roadway_cell(c) && crossing_dirs(*grid, c, bands) == 0) {
                 if (is_median(c)) ++on_median;
                 if (ambient || was_driving[i]) ++escaped;
                 continue;
@@ -568,7 +606,7 @@ GOC_TEST(traffic_wide_roads_hold_lanes_and_medians) {
             ++samples;
             if (c->shape == 54) {
                 ++on_54;
-                const std::uint8_t f = entry_dirs(c, bands);
+                const std::uint8_t f = entry_dirs(*grid, c, bands);
                 std::uint8_t expect_facing = 0xFF;
                 if (f == kS) expect_facing = 8;
                 else if (f == kN) expect_facing = 0;
@@ -657,7 +695,7 @@ GOC_TEST(traffic_cell_entries_lane_legal) {
             if (std::abs(dc) + std::abs(dr) != 1) continue;   // respawn jump
             ++steps;
             const goc::core::Cell* c = grid->at(e.fine_col, e.fine_row);
-            const std::uint8_t legal = entry_dirs(c, bands);
+            const std::uint8_t legal = entry_dirs(*grid, c, bands);
             const std::uint8_t bit = dc > 0   ? kE
                                      : dc < 0 ? kW
                                      : dr > 0 ? kS
@@ -927,15 +965,16 @@ GOC_TEST(traffic_soak_tutorial_map_workload_flat) {
 
     // 9 week-length windows of 2400 master ticks (24000 scaled units),
     // snapshotting + resetting the counters per window.
+    // (the user's ruling of 2026-11-26): the windows run past a latched outcome.
+    // Tutorial1's game end moves with the AI economy (week 9 -> 7 at S32, -> 6 at wave 43:
+    // + O3 together), and this test measures traffic.
     std::vector<long long> tests, px;
     std::vector<double> ms;
-    while (tests.size() < 9 &&
-           w.outcome() == goc::core::Outcome::None) {
+    while (tests.size() < 9) {
         const auto t0 = std::chrono::steady_clock::now();
         long long base = w.traffic().perf_counters().ticks;
         int guard = 0;
-        while (w.traffic().perf_counters().ticks - base < 2400 &&
-               ++guard < 30000 && w.outcome() == goc::core::Outcome::None)
+        while (w.traffic().perf_counters().ticks - base < 2400 && ++guard < 30000)
             w.advance(0.25);
         if (guard >= 30000) break;
         const auto& tc = w.traffic().perf_counters();
@@ -953,7 +992,9 @@ GOC_TEST(traffic_soak_tutorial_map_workload_flat) {
         w.traffic().reset_perf_counters();
     }
     goc::core::TrafficSystem::force_perf(false);
-    EXPECT(tests.size() >= 8u);   // bankrupt fuse lands ~wk 9-10 at 10X
+    // S32 / P9: all nine windows, whatever week the game ends (WinEliminate at week 6 at
+    // 3d288b31); the pip tests per tick stay flat over every window.
+    EXPECT_EQ(tests.size(), 9u);
     if (tests.empty()) return;
     for (std::size_t i = 0; i < tests.size(); ++i) {
         // Absolute: the neighbourhood cost class (pre-fix: ~20M/tick).

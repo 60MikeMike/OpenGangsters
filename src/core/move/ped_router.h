@@ -6,6 +6,8 @@
 //   0x563DB0  path_BuildCrossingLeg (thunk 0x4073F6) — the river band
 //   0x564850  path_BuildPavementLeg (thunk 0x407D1F) — the crawler
 //   0x565120  path_PushLeg          (thunk 0x4041E7) — the L dogleg
+//   0x608140  the end snap          (thunk 0x4083F0) — M4: with 0x608090 /
+//             0x608B00 / 0x609060, and the short hop's box test 0x60C3C0
 //   0x606700  Pos6_isOnPavementOrRoad (thunk 0x402E23) — the step test
 //   0x606540  walk_StreetSideOf / 0x606670 (river side, RiverCourse)
 // The router emits Walk goals (dir +8/+9, Pos +0xA) onto a LIFO goal
@@ -33,6 +35,8 @@ struct PedGoal {
     int x = 0, y = 0;     // +0xA / +0xC fine cell the leg ends on
     int dx = 0, dy = 0;   // +8 / +9 unit walk direction
     int sx = 48, sy = 48; // +0xE / +0xF sub bytes the leg ends on
+    bool flag = false;    // +4 bit 0: 0x565120's a5 (M4: 1 on 0x564060's connector legs and
+                          // 0x5642C0's same-cell leg; 0x562990 does not roll such a goal)
 };
 
 // A Pos6: fine cell + sub bytes.
@@ -65,7 +69,9 @@ public:
     // cells crossable too; 1 = pavement only — order flag bit 3 via
     // 0x568870). The goals in push order (the last pushed walks first).
     bool route(int fx, int fy, int tx, int ty, int a6);
-    // The same with the real Pos6 ends (a walker's sub bytes, a door point).
+    // The same with the real Pos6 ends (a walker's sub bytes, a door point). M4: an end off
+    // its walkable quadrant is snapped by 0x608140 towards the other end, a near pair with a
+    // clear box takes one leg (0x60C3C0), else the flag-1 connector legs and 0x5642C0.
     bool route(const PedPos& from, const PedPos& to, int a6);
     const std::vector<PedGoal>& goals() const { return goals_; }
     // The goals in WALK order, expanded to the visited cells (from after
@@ -93,11 +99,22 @@ public:
     void quad_align(PedPos& p);
     // 0x606450 on the Pos6.
     bool quad_walkable(const PedPos& p) const;
+    // M4: 0x565120 from f to t, its goals in push order with +4 = flag, the axis
+    // from the building / mixed-quadrant / block-kind rules.
+    std::vector<PedGoal> leg(const PedPos& f, const PedPos& t, bool flag) const;
+    // 0x608140 (thunk 0x4083F0): the end snap of p towards the other end o.
+    void snap(PedPos& p, const PedPos& o);
+    bool building(int x, int y) const;    // 0x6064C0: GetType 1..11
+    bool lane_cell(int x, int y) const;   // 0x609060
+    int block_kind(int x, int y) const;   // the block's +0x64 kind (CityGrid::block_zone)
+    bool box_clear(const PedPos& a, const PedPos& b) const;   // 0x60C3C0
     bool find_bridge(int fx, int tx, int fy, int& mx, int& my) const;   // 0x5643A0
 
 private:
     void push(const PedGoal& g) { goals_.push_back(g); }
-    void push_leg(const PedPos& f, const PedPos& t);            // 0x565120
+    void push_leg(const PedPos& f, const PedPos& t, bool flag);   // 0x565120
+    void snap_walk(PedPos& p, int dx, int dy);   // 0x608090 / 0x608140's lane walks
+    void snap_ring(PedPos& p);                   // 0x608B00
     bool crossing_leg(const PedPos& f, const PedPos& t, int a6);  // 0x563DB0
     bool segment(const PedPos& f, const PedPos& t, int a6, int depth);   // 0x5642C0
     int roll2();    // the rand % 2 stand-in

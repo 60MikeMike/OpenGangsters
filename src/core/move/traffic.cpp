@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include "core/move/car_planner.h"
 #include "core/move/template_exits.h"
 
 namespace goc::core {
@@ -195,7 +196,9 @@ bool TrafficSystem::drivable(const Cell* c) {
     // boulevard through lane 54. Stricter than the raw BFS cell test
     // (0x5F6880 admits medians 37/38 and stray shape 39 too): ambient cars
     // must never sit on the grassed/lamp-lined median strips or any
-    // pavement-family cell, so those are fenced out of the drive set.
+    // pavement-family cell, so those are fenced out of the drive set. The
+    // median cells a street crosses on its lane rows join the ambient net in
+    // rebuild_index.
     if (!c || c->type != 0 || c->shape == 0xFF) return false;
     return c->shape <= 19 || c->shape == 54;
 }
@@ -638,7 +641,7 @@ bool TrafficSystem::pick_destination(const int* from_col, const int* from_row,
         const Cell* m = c;
         if (c->master_col != 0xFFFF || c->master_row != 0xFFFF)
             if (const Cell* mm = grid_->at(c->master_col, c->master_row)) m = mm;
-        if (m->works_state != 0 || m->pending_disposal == 1) continue;
+        if (m->works_state != 0 || m->pending_disposal() == 1) continue;
         // 0x60C0D0: from a random side, the first side with a door whose
         // neighbour is on the road net. Sides 0 west, 1 south, 2 north, 3 east.
         const TemplateExits doors = stock_template_exits(c->word_0c);
@@ -674,89 +677,97 @@ bool TrafficSystem::pick_destination(const int* from_col, const int* from_row,
     return accepted;
 }
 
+void TrafficSystem::trip_target_claims(std::vector<std::uint32_t>& out) const {
+    for (const Car& car : cars_)
+        if (!car.route.empty()) out.push_back(pack_cell(car.dest_col, car.dest_row));
+}
+
 bool TrafficSystem::plan_trip(Car& car, int c, int r, int dx, int dy, IRng& rng) {
-    int dc = 0, dr = 0;
-    bool got = false;
+    if (!grid_) return false;
     const int fc = car.col, fr = car.row;
-    // 0x6121F0: redraw while the door shares the car's column or row.
-    for (int k = 0; k < 8 && !got; ++k) {
-        if (!pick_destination(&fc, &fr, rng, dc, dr)) return false;
-        got = dc != fc && dr != fr;
-    }
-    if (!got) return false;
-    const std::size_t total = flow_.size();
-    if (bfs_seen_.size() != total) {
-        bfs_seen_.assign(total, 0);
-        bfs_parent_.assign(total, 0);
-        bfs_epoch_ = 0;
-    }
-    if (++bfs_epoch_ == 0) {
-        std::fill(bfs_seen_.begin(), bfs_seen_.end(), 0u);
-        bfs_epoch_ = 1;
-    }
-    const auto idx = [&](int cc, int cr) {
-        return static_cast<std::size_t>(cr) * road_w_ + cc;
+    // +0x2C 0x80 / 0x40 / 0x20: a vehicle on the cell, the driven cars'
+    // targets and the other ambient cars' trip targets.
+    std::vector<std::uint32_t> claims;
+    if (tick_entities_)
+        for (const Entity& e : tick_entities_->all())
+            if (e.kind == EntityKind::Vehicle) claims.push_back(pack_cell(e.fine_col, e.fine_row));
+    if (hold_probe_) hold_probe_->target_claims(claims);
+    for (const Car& o : cars_)
+        if (&o != &car && !o.route.empty()) claims.push_back(pack_cell(o.dest_col, o.dest_row));
+    const auto claimed = [&](int x, int y) {
+        const std::uint32_t key = pack_cell(x, y);
+        return std::find(claims.begin(), claims.end(), key) != claims.end();
     };
-    const std::uint32_t start = pack_cell(c, r);
-    // The recode's flow net splits into closed loops that retail's node model
-    // does not have, so a door may be out of reach: the trip then ends at the
-    // lane nearest it (DrivingSystem::plan_route's park-spot rule).
-    std::uint32_t goal = start;
-    int best = std::max(std::abs(c - dc), std::abs(r - dr));
-    bfs_queue_.clear();
-    bfs_queue_.push_back(start);
-    bfs_seen_[idx(c, r)] = bfs_epoch_;
-    bfs_parent_[idx(c, r)] = start;
-    static constexpr int kDx[4] = {1, -1, 0, 0};
-    static constexpr int kDy[4] = {0, 0, 1, -1};
-    bool reached = false;
-    for (std::size_t head = 0; head < bfs_queue_.size() && !reached; ++head) {
-        const std::uint32_t cur = bfs_queue_[head];
-        const int cc = static_cast<int>(cur & 0xFFFF);
-        const int cr = static_cast<int>(cur >> 16);
-        for (int k = 0; k < 4; ++k) {
-            if (cur == start && kDx[k] == -dx && kDy[k] == -dy) continue;
-            const int nc = cc + kDx[k], nr = cr + kDy[k];
-            if (!(flow_at(nc, nr) & dir_bit(kDx[k], kDy[k]))) continue;
-            if (bfs_seen_[idx(nc, nr)] == bfs_epoch_) continue;
-            bfs_seen_[idx(nc, nr)] = bfs_epoch_;
-            bfs_parent_[idx(nc, nr)] = cur;
-            bfs_queue_.push_back(pack_cell(nc, nr));
-            // The lane nearest the door (0x6161E0 resolves the door point to a
-            // lane; the same 2-cell tolerance as DrivingSystem::plan_route).
-            const int d = std::max(std::abs(nc - dc), std::abs(nr - dr));
-            if (d < best) {
-                best = d;
-                goal = pack_cell(nc, nr);
-            }
-            if (d <= 2) {
-                reached = true;
-                break;
+    const Cell* car_cell = grid_->at(static_cast<std::uint32_t>(fc), static_cast<std::uint32_t>(fr));
+    const std::uint8_t facing = heading_of(dx, dy);
+    // 0x6121F0's resolve loop: the door (0x606AF0 + 0x60C0D0), its
+    // lane point (0x607B10), the parking spiral from it (0x6161E0, a5 = 1, the
+    // car's route empty: LABEL_109), until the cell differs from the car's in
+    // both column and row and carries no claim.
+    CarPos target;
+    bool got = false;
+    for (int k = 0; k < 8 && !got; ++k) {
+        int dc = 0, dr = 0;
+        if (!pick_destination(&fc, &fr, rng, dc, dr)) return false;
+        CarPos door;
+        door.x = dc;
+        door.y = dr;
+        lane_point_607b10(*grid_, door, rng);
+        int sdx = 0, sdy = 0;
+        spiral_first_step(facing, car_cell, rng, sdx, sdy);
+        int oc = door.x, orow = door.y, lc = door.x, lr = door.y;
+        const bool found =
+            parking_spiral(*grid_, door.x, door.y, sdx, sdy, claimed, oc, orow, lc, lr);
+        target = CarPos{};
+        target.x = found ? oc : lc;
+        target.y = found ? orow : lr;
+        if (found) {   // 0x6161E0's tail: the subs by the found code
+            const Cell* t = grid_->at(static_cast<std::uint32_t>(oc), static_cast<std::uint32_t>(orow));
+            switch (t ? t->shape : 0xFF) {
+                case 0: case 8: target.sub_x = 72; target.sub_y = 24; break;
+                case 1: case 9: target.sub_x = 24; target.sub_y = 72; break;
+                case 2: case 0xA: target.sub_x = 72; target.sub_y = 72; break;
+                case 3: case 0xB: target.sub_x = 24; target.sub_y = 24; break;
+                default: break;
             }
         }
+        got = target.x != fc && target.y != fr && !claimed(target.x, target.y);
     }
-    if (goal == start) return false;   // nowhere nearer
+    if (!got) return false;
+    // 0x618360 -> 0x5F2F60 from (c, r): the start heading by the cell's code,
+    // else the facing; a4 = 0.
+    CarPos from;
+    from.x = c;
+    from.y = r;
+    if (c == fc && r == fr && tick_entities_ && car.entity_index < tick_entities_->size()) {
+        const Entity& e = tick_entities_->all()[car.entity_index];
+        from.sub_x = static_cast<std::uint8_t>(e.sub_x);
+        from.sub_y = static_cast<std::uint8_t>(e.sub_y);
+    }
+    int hdx = 0, hdy = 0;
+    route_start_heading(grid_->at(static_cast<std::uint32_t>(c), static_cast<std::uint32_t>(r)),
+                        facing, from, hdx, hdy);
+    CarPlanner planner(*grid_, river_);
+    std::vector<CarRouteNode> nodes;
+    (void)planner.plan_segment(from, target, 0, hdx, hdy, nodes);
+    if (nodes.empty()) return false;
+    std::vector<std::pair<int, int>> cells;
+    CarPlanner::expand_cells(c, r, nodes, cells);
     car.route.clear();
-    car.dest_col = static_cast<std::uint16_t>(dc);
-    car.dest_row = static_cast<std::uint16_t>(dr);
-    std::uint32_t next = goal;
-    std::size_t guard = 0;
-    while (next != start && guard++ < total) {
-        const int nc = static_cast<int>(next & 0xFFFF);
-        const int nr = static_cast<int>(next >> 16);
-        const std::uint32_t cur = bfs_parent_[idx(nc, nr)];
-        const int cc = static_cast<int>(cur & 0xFFFF);
-        const int cr = static_cast<int>(cur >> 16);
-        const int ex = nc - cc, ey = nr - cr;
+    car.dest_col = static_cast<std::uint16_t>(target.x);
+    car.dest_row = static_cast<std::uint16_t>(target.y);
+    // The cells where the path leaves the lane's own flow, next one last.
+    for (std::size_t i = cells.size(); i-- > 1;) {
+        const int cc = cells[i - 1].first, cr = cells[i - 1].second;
+        const int ex = cells[i].first - cc, ey = cells[i].second - cr;
         int fx = 0, fy = 0;
         if (!flow_dir(flow_at(cc, cr), fx, fy) || fx != ex || fy != ey) {
             Car::Waypoint w;
-            w.cell = cur;
+            w.cell = pack_cell(cc, cr);
             w.dx = static_cast<std::int8_t>(ex);
             w.dy = static_cast<std::int8_t>(ey);
-            car.route.push_back(w);   // walked from the goal: next one last
+            car.route.push_back(w);
         }
-        next = cur;
     }
     ++plans_made_;
     return true;
@@ -864,6 +875,81 @@ void TrafficSystem::rebuild_index() {
                              (c.fine_row == 0 && dy > 0) ||
                              (static_cast<int>(c.fine_row) == road_h_ - 1 && dy < 0);
         if (inbound) respawn_.push_back(pack_cell(c.fine_col, c.fine_row));
+    }
+    // The street crossings of the avenue bands. The car router's ray
+    // flood 0x5F6880 refuses only a building cell and shapes 20, 41 and
+    // >= 0x38 (005F6880.txt:277-283), so a ray runs straight over 54 and the
+    // median 37 / 38; it turns only at the merge rows (:289-375: a vertical
+    // ray outside the row bands turns west at y%5 == 4 and east at
+    // y%5 == 0, a horizontal ray inside a column band turns south on x%5
+    // 0..1 and north on 3..4, never on the median). So an east-west street
+    // crosses a north-south band on its two lane rows, westbound on
+    // y%5 == 4 and eastbound on y%5 == 0 (and a north-south street a row
+    // band, southbound on x%5 == 4, northbound on x%5 == 0). Retail's moving
+    // cars: 2.0% of samples on the median shapes, all of them across
+    // (vehicles_retail_scene1.txt). The recode's net had the median fenced out
+    // and 54 one-way along its band only, so every street ended at a band:
+    // 37% of trip plans found no lane nearer their door and 52% stopped short
+    // of it, and moving cars spent 66-76% of their samples on the bands
+    // (retail 23-24%), which held the band kerbs (0x5DC8C0) for thousands of
+    // ticks. A crossing starts where the street's lane meets
+    // the band's entry edge; the band's own flow is kept, so its cells become
+    // two-flow junction cells and the trip planner and choose_exit run there.
+    // Reduction: the flood's first-cell gate (a ray's first cell turns right
+    // only: `v52`, :198 / :377) is not modelled; the recode's planner is a
+    // cell BFS.
+    {
+        const auto cross = [&](int x, int y, int ex, int ey, int dx, int dy,
+                               std::uint8_t median) {
+            // (ex, ey): the street's cell on the band's entry edge.
+            if (!in_bounds(ex, ey) ||
+                road_[static_cast<std::size_t>(ey) * road_w_ + ex] == 0)
+                return;
+            for (int k = 0; k < 3; ++k, x += dx, y += dy) {
+                const Cell* c = grid_->at(static_cast<std::uint32_t>(x),
+                                          static_cast<std::uint32_t>(y));
+                // A median takes the crossing on its refuge cells (attr bit 0,
+                // the 0x0B rows), the cells DrivingSystem pairs a driver on.
+                if (!c || c->type != 0 ||
+                    (c->shape != 54 && !(c->shape == median && (c->attr & 1u) != 0)))
+                    return;
+                const std::size_t i = static_cast<std::size_t>(y) * road_w_ + x;
+                if (road_[i] == 0)
+                    road_[i] = static_cast<std::uint8_t>(0x80u | c->shape);
+                flow_[i] |= dir_bit(dx, dy);
+            }
+        };
+        for (std::size_t b = 0; b < vband.size(); ++b) {
+            if (!vband[b]) continue;
+            const int x0 = static_cast<int>(b) * 5;
+            if (x0 + 4 >= road_w_) continue;
+            for (int y = 0; y < road_h_; ++y) {
+                if (hband[static_cast<std::size_t>(y / 5)]) continue;
+                if (y % 5 == 4) cross(x0 + 3, y, x0 + 4, y, -1, 0, 38);
+                else if (y % 5 == 0) cross(x0 + 1, y, x0, y, 1, 0, 38);
+            }
+        }
+        for (std::size_t b = 0; b < hband.size(); ++b) {
+            if (!hband[b]) continue;
+            const int y0 = static_cast<int>(b) * 5;
+            if (y0 + 4 >= road_h_) continue;
+            for (int x = 0; x < road_w_; ++x) {
+                if (vband[static_cast<std::size_t>(x / 5)]) continue;
+                if (x % 5 == 4) cross(x, y0 + 1, x, y0, 0, 1, 37);
+                else if (x % 5 == 0) cross(x, y0 + 3, x, y0 + 4, 0, -1, 37);
+            }
+        }
+        // A border cell that gained a crossing flow is no single-flow
+        // respawn lane any more.
+        respawn_.erase(std::remove_if(respawn_.begin(), respawn_.end(),
+                                      [&](std::uint32_t cell) {
+                                          int dx = 0, dy = 0;
+                                          return !flow_dir(
+                                              flow_at(static_cast<int>(cell & 0xFFFF),
+                                                      static_cast<int>(cell >> 16)),
+                                              dx, dy);
+                                      }),
+                       respawn_.end());
     }
     // Re-mark occupancy from the bound agents (grid re-anchor keeps cars_).
     occ_.assign(road_.size(), 0);
@@ -1012,6 +1098,12 @@ void TrafficSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
     if (!grid_) return;
     if (index_dirty_) rebuild_index();
     if (road_.empty()) return;
+    // plan_trip's vehicle claims read this tick's store.
+    struct TickStore {
+        const EntityStore*& slot;
+        ~TickStore() { slot = nullptr; }
+    } tick_store{tick_entities_};
+    tick_entities_ = &entities;
     // Car-side last-metre hold: index the persons standing on roadway cells
     // once, then no car advances a pixel that would sweep its footprint box
     // over one of them (recode extension — see set_ped_yield; the kerb-wait

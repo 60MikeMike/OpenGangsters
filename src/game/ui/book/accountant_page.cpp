@@ -1,4 +1,5 @@
 #include "game/ui/book/clipboard_panel.h"
+#include "core/sim/person_identity.h"
 #include "game/ui/book/accountant_page.h"
 
 #include <algorithm>
@@ -413,15 +414,10 @@ void AccountantPage::draw(const BookPaint& p, float mx, float my) const {
         const int demand = e.wage_demand;
         const Rgba nink = wage + 20 < demand ? ink(3) : ink(101);
         if (a.names_dat) {
-            const std::uint32_t nseed = e.id * 2654435761u + 12345u;
-            const std::string full = a.names_dat->pick_full_name(nseed, false);
-            const std::string nick = a.names_dat->pick_nickname(nseed);
-            std::string fore = full, sur;
-            const std::size_t sp = full.find(' ');
-            if (sp != std::string::npos) {
-                fore = full.substr(0, sp);
-                sur = full.substr(sp + 1);
-            }
+            core::PersonName pn;   // T1: retail's getters (person_identity.h)
+            (void)core::person_name_parts(&*a.names_dat, e, pn);
+            const std::string nick = pn.nick;
+            const std::string fore = pn.first, sur = pn.sur;
             p.textB(ui::kBCardName[0], fore, nink);
             if (!nick.empty())
                 p.textB(ui::kBCardName[1], "`" + nick + "'", nink);

@@ -231,6 +231,7 @@ bool Window::pump(InputFrame& in) {
             if (e.key.key == SDLK_PAGEDOWN) in.keys.push_back(Key::PageDown);
             if (e.key.key == SDLK_UP)   in.keys.push_back(Key::Up);
             if (e.key.key == SDLK_DOWN) in.keys.push_back(Key::Down);
+            if (e.key.key == SDLK_DELETE) in.keys.push_back(Key::Delete);
             // Armed-order arm keys + the glide abort.
             if (e.key.key == SDLK_F1)   in.keys.push_back(Key::F1);
             if (e.key.key == SDLK_F2)   in.keys.push_back(Key::F2);

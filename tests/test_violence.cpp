@@ -214,7 +214,7 @@ GOC_TEST(violence_sabotage_damage_models) {
 // leaves and waits out the fuse; THROW (bit2 CLEAR) pushes the Throw goal
 // from the stand-off point - a FLYING kind-3 bomb (0x721AC0 targeted) - and
 // completes at the release. Stock is
-// consumed from the gang armory slot 4; an empty rack refuses with -6.
+// consumed from the gang's +0x340 slot (kArmoryBomb, S28); an empty rack refuses with -6.
 GOC_TEST(violence_bomb_phase_machines) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto ctx = scene1();
@@ -260,7 +260,9 @@ GOC_TEST(violence_bomb_phase_machines) {
     // No bombs in the rack: the exec refuses with NotEnoughBombs (-6).
     // (Zero the slot first — the authored sections 6-9 budget dwords now
     // stock the load-time armories, so gangs may START with bombs.)
-    const_cast<std::int32_t*>(w.armory(static_cast<std::size_t>(g)))[4] = 0;
+    // S28 (main's approval): the bomb stock is the +0x340 word, kArmoryBomb (0x4D2950 @0x4D2CE1;
+    // the -6 bump 0x6D4690 L669-L670); slot 4 was the recode's, which no retail word fills.
+    const_cast<std::int32_t*>(w.armory(static_cast<std::size_t>(g)))[goc::core::World::kArmoryBomb] = 0;
     goc::core::Order o;
     o.kind = goc::core::OrderKind::BombBusiness;
     o.dest_col = target->fine_col;
@@ -281,7 +283,9 @@ GOC_TEST(violence_bomb_phase_machines) {
     // Stock a bomb and PLANT: the projectile appears with the 166-tick
     // fuse; the planter walks clear and waits it out; the blast leaves the
     // business blazing (state 3).
-    const_cast<std::int32_t*>(w.armory(static_cast<std::size_t>(g)))[4] = 2;
+    // S28 (main's approval): the bomb stock is the +0x340 word, kArmoryBomb (0x4D2950 @0x4D2CE1;
+    // the -6 bump 0x6D4690 L669-L670); slot 4 was the recode's, which no retail word fills.
+    const_cast<std::int32_t*>(w.armory(static_cast<std::size_t>(g)))[goc::core::World::kArmoryBomb] = 2;
     o.flags = goc::core::kOrderAreaSmall;   // bit2 SET = plant
     w.orders().clear(thug);
     w.orders().assign(thug, o);
@@ -296,7 +300,9 @@ GOC_TEST(violence_bomb_phase_machines) {
     }
     EXPECT(!w.orders().queue(thug)->has_current());
     EXPECT(saw_fuse);
-    EXPECT_EQ(w.armory(static_cast<std::size_t>(g))[4], 1);   // stock consumed
+    // S28 (main's approval): the bomb stock is the +0x340 word, kArmoryBomb (0x4D2950 @0x4D2CE1;
+    // the -6 bump 0x6D4690 L669-L670); slot 4 was the recode's, which no retail word fills.
+    EXPECT_EQ(w.armory(static_cast<std::size_t>(g))[goc::core::World::kArmoryBomb], 1);   // stock consumed
     for (int k = 0; k < 200 && target->works_state == 0; ++k)
         w.debug_run_ticks(1);
     EXPECT_EQ(static_cast<int>(target->works_state), 3);      // blazing
@@ -344,16 +350,36 @@ GOC_TEST(violence_bomb_phase_machines) {
     w.orders().clear(thug);
     w.orders().assign(thug, o2);
     int t3 = 0;
+    int released = -1;   // the tick the Throw goal let the bomb fly
     bool saw_flight = false;
-    for (; t3 < 600 && w.orders().queue(thug)->has_current(); ++t3)
+    for (; t3 < 600 && w.orders().queue(thug)->has_current(); ++t3) {
         w.debug_run_ticks(1);
+        if (released < 0)
+            for (const auto& p : w.fire().projectiles())
+                if (p.kind == 3 && p.armed && (p.vel_x != 0 || p.vel_y != 0)) released = t3;
+    }
     for (const auto& p : w.fire().projectiles())   // released this tick
         if (p.kind == 3 && p.armed && (p.vel_x != 0 || p.vel_y != 0))
             saw_flight = true;
     EXPECT(!w.orders().queue(thug)->has_current());
-    EXPECT(t3 < 200);   // the thrower does NOT wait out the fuse
+    // DOOR-ANCHOR-B (main's approval 2026-11-19): the throw arm walks before it
+    // throws. 0x4D2950 L352-L354 converts the dest with 0x402333 = 0x60B5C0, which leaves this
+    // interior dest as it is, so 0x4C5810 walks to the building and 0x564060's arm ends the walk
+    // at its door point (69,7); phase 1 then faces and throws. The thrower does NOT wait out
+    // the fuse: the order ends within a few ticks of the release (it used to be timed from the
+    // order, t3 < 200, sized for the old stand-off throw).
+    std::printf("  throw: released at %d, order ended at %d, thrower (%u,%u) site (%u,%u)\n",
+                released, t3, all[thug].fine_col, all[thug].fine_row, t2->fine_col,
+                t2->fine_row);
+    EXPECT(released >= 0);
+    EXPECT(t3 - released <= 4);
+    EXPECT(mv.walkable(all[thug].fine_col, all[thug].fine_row));   // at the door point
+    EXPECT_EQ(static_cast<int>(all[thug].fine_col), 69);
+    EXPECT_EQ(static_cast<int>(all[thug].fine_row), 7);
     EXPECT(saw_flight);   // The Throw goal flies the bomb
-    EXPECT_EQ(w.armory(static_cast<std::size_t>(g))[4], 0);
+    // S28 (main's approval): the bomb stock is the +0x340 word, kArmoryBomb (0x4D2950 @0x4D2CE1;
+    // the -6 bump 0x6D4690 L669-L670); slot 4 was the recode's, which no retail word fills.
+    EXPECT_EQ(w.armory(static_cast<std::size_t>(g))[goc::core::World::kArmoryBomb], 0);
     for (int k = 0; k < 250 && t2->works_state == 0; ++k) w.debug_run_ticks(1);
     EXPECT_EQ(static_cast<int>(t2->works_state), 3);
 }
@@ -626,7 +652,15 @@ GOC_TEST(violence_intimidate_and_guard) {
     const std::size_t foe = find_gangster(w, thug);
     EXPECT(foe != SIZE_MAX);
     if (foe == SIZE_MAX) return;
-    if (all[foe].gang == all[thug].gang) all[foe].gang = (all[thug].gang + 1) % 4;
+    // (fixture fix, main's approval): since S24-S27 put Scene1's free men on
+    // the street, find_gangster can return a free tag-29 hood (gang -1). The stance
+    // writes below then indexed gangs[tg].stance[SIZE_MAX] and gangs[SIZE_MAX] - a
+    // heap write before the gangs vector on every run, which segfaulted only when the
+    // heap layout made it (S28's intermittent crash; the Debug CRT asserts on it
+    // every run). The foe is a man of another gang, as this block reads.
+    if (all[foe].gang < 0 || all[foe].gang > 3 || all[foe].gang == all[thug].gang)
+        all[foe].gang = (all[thug].gang + 1) % 4;
+    EXPECT(all[foe].gang >= 0 && all[foe].gang < 4 && all[foe].gang != all[thug].gang);
     all[foe].fine_col = all[thug].fine_col;
     all[foe].fine_row =
         static_cast<std::uint16_t>(all[thug].fine_row + 2);
@@ -719,7 +753,9 @@ GOC_TEST(violence_assault_never_kills_ord3) {
         w.orders().clear(thug);
         w.orders().assign(thug, o);
         int t = 0;
-        for (; t < 2000 && w.orders().queue(thug)->has_current(); ++t)
+        // S32: 6,000 ticks (Person_Tick 0x4C3DD0 runs on the heavy tick only; a victim who
+        // wanders off took 4,100).
+        for (; t < 6000 && w.orders().queue(thug)->has_current(); ++t)
             w.debug_run_ticks(1);
         // The order completes only on a landed beating (or a lost target);
         // the victim stayed on the map, so completion == landed.
@@ -734,10 +770,17 @@ GOC_TEST(violence_assault_never_kills_ord3) {
 
 // A kill order on a target holed up INSIDE a building resolves
 // through the enter-building ambush machine (0x665A90)
-// instead of silently completing at the door — the recode gap (7.20)
-// that fizzled every AI Attack-GL boss kill. Someone dies: either
+// instead of silently completing at the door — the recode gap (7.20) that
+// fizzled every AI Attack-GL boss kill. Someone dies: either
 // the intruder falls to a defender roll, or the strike lands on the
 // target. Either way the order COMPLETES and the kill telemetry moves.
+// The test now reads "a hunter who may walk in resolves
+// through the machine". Retail's pursuit goal 0x5DE990 (L121-L216) takes a
+// hunter straight to an indoor gang man's cell only in the cases of
+// the victim here is put in case (v), seen by the killer's gang
+// (person +0x5C + gang non-zero, L121-L149). The unseen case, where the order
+// ends at the door with the failed message and nobody dies, is pinned by
+// s11_kill_needs_a_lead_for_an_unseen_gang_man_indoors (test_lane_s10.cpp).
 GOC_TEST(violence_indoor_kill_enter_building_resolves) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto ctx = scene1();
@@ -810,14 +853,17 @@ GOC_TEST(violence_indoor_kill_enter_building_resolves) {
     EXPECT(placed);
 
     const long long kills0 = w.telemetry().kills;
-    // W19-3: the HoF kill counters (gang+1232) — both combatants are gang
-    // members here, so whichever way the fight goes SOME gang gets the
-    // attribution beside count_kill.
+    // KILL-CREDIT (the user's ruling 2026-11-27.1): the
+    // HoF kill counters (gang+1232) hold the authored base - retail's +0x4D0
+    // has no in-play writer, so the kill credits no gang.
     long long hof0 = 0;
     for (std::size_t g = 0; g < 4; ++g) hof0 += w.hof_kills(g);
     // Re-pin: the killer carries a pistol (+0xC4 = 9) — an unarmed
     // Kill becomes an Assault (0x4D6E40 ph0).
     all[killer].weapon = 9;
+    // One of the killer's gang has just seen the victim.
+    if (kg >= 0 && kg < 4)
+        all[vict].seen_cooldown[static_cast<std::size_t>(kg)] = 166;
     goc::core::Order o;
     o.kind = goc::core::OrderKind::KillPerson;
     o.target_index1 = static_cast<std::uint32_t>(vict) + 1;
@@ -838,7 +884,7 @@ GOC_TEST(violence_indoor_kill_enter_building_resolves) {
     EXPECT(!w.orders().queue(killer)->has_current());   // no door stall
     EXPECT(victim_dead || killer_dead);                 // blood either way
     EXPECT(w.telemetry().kills > kills0);
-    EXPECT(hof1 > hof0);   // W19-3: the kill credited a gang's HoF counter
+    EXPECT_EQ(hof1, hof0);   // KILL-CREDIT: no gang is credited (.1)
 }
 
 // The 0x665A90 entry-fight roll, re-read against the disassembly —
@@ -957,6 +1003,12 @@ GOC_TEST(violence_enter_building_ambush_roll_ord5) {
         all[killer].firearms = static_cast<std::uint8_t>(leg.atk_firearms);
         all[killer].stealth = static_cast<std::uint8_t>(leg.atk_stealth);
         all[killer].weapon = 9;   // Re-pin: armed (0x4D6E40 ph0)
+        // One of the killer's gang has just seen the victim
+        // (person +0x5C + gang), so the Kill walks in (case
+        // (v)). Unseen, a gang's man indoors is not found and the order ends at
+        // the door; this test is about the roll once the hunter is in.
+        if (kg >= 0 && kg < 4)
+            all[vict].seen_cooldown[static_cast<std::size_t>(kg)] = 166;
 
         goc::core::Order o;
         o.kind = goc::core::OrderKind::KillPerson;
@@ -1048,7 +1100,9 @@ GOC_TEST(violence_ai8_direct_hostility_per_incident) {
     B.runner_entity = static_cast<std::uint32_t>(front) + 1;
     C.occupied = 1;
     C.racket_gang = static_cast<std::int8_t>(vg);   // racketed, not gang-run
-    const_cast<std::int32_t*>(w.armory(P))[4] = 4;  // bombs for the throws
+    // S28 (main's approval): the bomb stock is the +0x340 word, kArmoryBomb (0x4D2950 @0x4D2CE1;
+    // the -6 bump 0x6D4690 L669-L670); slot 4 was the recode's, which no retail word fills.
+    const_cast<std::int32_t*>(w.armory(P))[goc::core::World::kArmoryBomb] = 4;  // bombs for the throws
 
     const auto park_near = [&](const goc::core::Cell& t, int rmin) {
         for (int r = rmin; r <= rmin + 3; ++r)
@@ -1569,6 +1623,9 @@ GOC_TEST(violence_intimidate_roll_and_outcomes_ord6) {
         EXPECT_EQ(static_cast<int>(k1.racket_level), tier);
     }
     // Our own racket: the attitude swing lands again, the racket stays.
+    // W4 (main's approval): 0x4D8EA0 case 0x13 skips a shop flagged 4 / 2 / 0x10, and the
+    // first roll flagged it 0x10.
+    k1.order_flags = 0;
     EXPECT(!run(site_order(k1, 100, 40)));
     EXPECT_EQ(static_cast<int>(k1.occ_hostility[G]), 68);
     EXPECT_EQ(static_cast<int>(k1.racket_gang), g);
@@ -1586,6 +1643,8 @@ GOC_TEST(violence_intimidate_roll_and_outcomes_ord6) {
     EXPECT_EQ(static_cast<int>(k3.occ_hostility[G]), 184);
     EXPECT_EQ(static_cast<int>(k3.racket_gang), -1);
     EXPECT_EQ(count_intimidate_crimes(), 0);
+    // W4 (main's approval): the resist above flagged it 4, which 0x4D8EA0 case 0x13 skips.
+    k3.order_flags = 0;
     EXPECT(!run(site_order(k3, 182, 0)));
     EXPECT_EQ(static_cast<int>(k3.occ_hostility[G]), 150);
     EXPECT_EQ(static_cast<int>(k3.racket_gang), g);

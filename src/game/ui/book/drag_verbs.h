@@ -44,7 +44,8 @@ public:
     void drag_hire_to_pool(int row) const;
 
 private:
-    // A World::hire refusal plays the hire-button failure pair.
+    // A refused hire (SimCommands hire_as_lieutenant / hire_as_member /
+    // hire_to_pool -> World::hire_listed) plays the hire-button failure pair.
     void drag_hire_refused(const CmdResult& r) const;
 
     const BookContext& bx_;

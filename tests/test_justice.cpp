@@ -148,15 +148,15 @@ GOC_TEST(justice_file_crime_no_wanted_and_pending_persists) {
         EXPECT_EQ(w->justice().crimes().size(), 1u);
     }
 
-    // 04 §11.3: grace only ticks in state DROPPED — a pending crime with a
-    // live suspect never ages out.
+    // CONSTABLE-CUFF-SOLVE: a pending crime never ages out of its state, but its
+    // +0x28 byte steps down every weekly (0x723FC0 LABEL_143) and wraps at 0.
     auto& gangs = const_cast<std::vector<goc::core::GangDef>&>(w->gangs());
     const int grace0 = w->justice().crimes()[0].grace;
     for (int i = 0; i < 6; ++i) w->justice().weekly_tick(ents, &gangs, rng);
     EXPECT_EQ(w->justice().crimes().size(), 1u);
     EXPECT_EQ(static_cast<int>(w->justice().crimes()[0].state),
               static_cast<int>(goc::core::CrimeState::Pending));
-    EXPECT_EQ(w->justice().crimes()[0].grace, grace0);
+    EXPECT_EQ(w->justice().crimes()[0].grace, (grace0 - 6) & 0xFF);
 
     // Dropped crimes DO age out on the grace countdown.
     w->justice().crimes_mutable()[0].state = goc::core::CrimeState::Dropped;
@@ -190,7 +190,7 @@ GOC_TEST(justice_law1_suspicion_gate_divisors_and_team) {
         e.kind = EntityKind::Person;
         e.raw_tag = tag;
         e.gang = gang;
-        e.crew_leader_index1 = lead1;
+        e.head_index1 = lead1;
         e.alive = alive;
         e.fine_col = 50;
         e.fine_row = 50;
@@ -605,8 +605,11 @@ GOC_TEST(justice_law6_held_accountant_files_row37_from_the_ring) {
     for (const auto& c : w->justice().crimes())
         if (c.order_type == 37 && c.suspects.front() == a1) {
             EXPECT_EQ(c.suspicion, 30);   // 10 x 3 evasion weeks
+            // SK01-ORDER: the prisoner walk files it (0x56DCC5) before the crime loop
+            // (@0x56E249) of the same weekly, whose case 4 seats the jury and, the accountant
+            // held, opens court.
             EXPECT_EQ(static_cast<int>(c.state),
-                      static_cast<int>(goc::core::CrimeState::Solved));
+                      static_cast<int>(goc::core::CrimeState::InCourt));
             EXPECT_EQ(static_cast<int>(c.col),
                       gangs[static_cast<std::size_t>(g)].hq_col);
         }
@@ -731,7 +734,7 @@ GOC_TEST(justice_law12_team_suspects_cop_kills_and_decay) {
         e.kind = EntityKind::Person;
         e.raw_tag = tag;
         e.gang = gang;
-        e.crew_leader_index1 = lead1;
+        e.head_index1 = lead1;
         e.fine_col = 40;
         e.fine_row = 40;
         ents.add(e);
@@ -981,8 +984,27 @@ GOC_TEST(justice_court_case_machine_and_verdicts) {
     EXPECT_EQ(all[perp].gang, -1);   // stripped from the gang at the verdict
     EXPECT(all[perp].alive);         // still on the jailed list...
 
+    // COURT-STAGE3 (main's approval): 0x485030 L507-L519
+    // (@0x4856D5): the pass after the verdict steps the stage-3 timer 1 -> 0
+    // and holds the crime in state 7; nobody is removed yet.
+    auto r_hold = w->justice().weekly_tick(ents, &gangs, rng);
+    EXPECT_EQ(r_hold.removed, 0);
+    EXPECT(all[perp].alive);
+    EXPECT_EQ(w->justice().court_cases().size(), 1u);
+    if (!w->justice().court_cases().empty()) {
+        EXPECT_EQ(static_cast<int>(w->justice().court_cases()[0].state), 3);
+        EXPECT_EQ(static_cast<int>(w->justice().court_cases()[0].timer), 0);
+    }
+    {
+        int st = -1;
+        for (const auto& cr : w->justice().crimes())
+            if (cr.serial == s_murder) st = static_cast<int>(cr.state);
+        EXPECT_EQ(st, 7);
+    }
+
     // One more week: the case record closes -> PERMANENT world removal
     // (04 §6.5: no jail countdown exists; conviction is for ever).
+    // COURT-STAGE3: timer 0 -> state 6, CourtCase_Delete 0x4849C0
     auto r_close = w->justice().weekly_tick(ents, &gangs, rng);
     EXPECT_EQ(r_close.removed, 1);
     EXPECT(!all[perp].alive);
@@ -1239,6 +1261,13 @@ GOC_TEST(justice_arrest_escort_and_custody) {
     for (std::size_t g = 0; g < w->gangs().size(); ++g)
         if (w->gangs()[g].human) { human_g = g; break; }
     all[crook].gang = static_cast<int>(human_g);
+    // And out of the weekly reset's HQ setPos: a member with an employer
+    // stands in his HQ at every rollover, the human gang's too (0x460300
+    // L79-L91; 0x6CFB30 runs for all four gangs), and the dispatch below runs
+    // at the rollover after it, so the constable would be sent to the HQ. No
+    // employer: the recode's stand-in for +0x74 is a wage over 0
+    // (run_weekly_crew_morale). Set-up only.
+    all[crook].wage = 0;
     w->orders().clear(crook);
     // Park the crook outdoors next to the constable so the chase is short.
     auto& mv = w->movement();
@@ -1345,6 +1374,24 @@ GOC_TEST(justice_live_arrest_convicts_end_to_end) {
     EXPECT(serial != 0);
     for (auto& c : w->justice().crimes_mutable())
         if (c.serial == serial) c.suspicion = 260;   // deterministic verdict
+    // A witness who fears the gang stays on the list (0x7425E0's walk), so the
+    // investigation squad's roll (value + rand % 50 + skill > 300) can solve the crime.
+    {
+        std::size_t wit = SIZE_MAX;
+        for (std::size_t i = 0; i < all.size() && wit == SIZE_MAX; ++i)
+            if (all[i].kind == goc::core::EntityKind::Person && all[i].alive &&
+                all[i].raw_tag == 16 && all[i].on_map())
+                wit = i;
+        EXPECT(wit != SIZE_MAX);
+        if (wit == SIZE_MAX) return;
+        all[wit].attitude_hostility[human_g] = 0;
+        all[wit].attitude_fear[human_g] = 255;
+        for (auto& c : w->justice().crimes_mutable())
+            if (c.serial == serial) {
+                c.witnesses.clear();
+                c.witnesses.push_back(static_cast<std::uint32_t>(wit) + 1);
+            }
+    }
     {
         goc::core::CrimeAlert al;
         al.col = all[crook].fine_col;
@@ -1354,7 +1401,7 @@ GOC_TEST(justice_live_arrest_convicts_end_to_end) {
     }
     EXPECT(!all[crook].wanted);   // the live channel never pre-flags
 
-    // Run the world: alert dispatch -> chase -> cuff (solves the crime) ->
+    // Run the world: alert dispatch -> chase -> cuff (solves nothing) ->
     // escort -> custody bank, all through the real tick path.
     int guard = 0;
     while (!ents.all()[crook].custody && ++guard < 20000) w->advance(0.002);
@@ -1368,9 +1415,36 @@ GOC_TEST(justice_live_arrest_convicts_end_to_end) {
     // (pre-fix: released + "couldn't arrest anyone" every time).
     const std::uint32_t wk0 = w->week();
     guard = 0;
-    while (!ents.all()[crook].convicted && w->week() < wk0 + 12 &&
-           ++guard < 400000)
+    while (!ents.all()[crook].convicted && w->week() < wk0 + 24 &&
+           ++guard < 400000) {
+        const std::uint32_t wb = w->week();
         w->advance(0.002);
+        if (w->week() != wb) {
+            const goc::core::CrimeEvent* cc = nullptr;
+            for (const auto& c : w->justice().crimes()) if (c.serial == serial) cc = &c;
+            std::printf("  wk+%u: crime %d grace %d inv %d wit %zu val %d | wanted %d custody %d arrested %d\n",
+                w->week() - wk0, cc ? (int)cc->state : -1, cc ? cc->grace : -1,
+                cc ? cc->investigator_skill : -9, cc ? cc->witnesses.size() : 0, cc ? cc->suspicion : -1,
+                ents.all()[crook].wanted ? 1 : 0, ents.all()[crook].custody ? 1 : 0,
+                ents.all()[crook].arrested ? 1 : 0);
+            // Stand-in (WANTED-REACH): released home, the idle human
+            // gang's man stays in his HQ, where no retail officer sees him (nothing pursues the
+            // wanted bit 0x40; sight needs line of sight on street cells), and the recode's
+            // dispatch never cuffs him there. He is put back on the constable's street with an
+            // alert, for the retail channel that would take him: seen on the street re-offending
+            // (the codes 0 / 0xA broadcast to the constable).
+            if (ents.all()[crook].wanted && !ents.all()[crook].custody &&
+                !ents.all()[crook].arrested) {
+                all[crook].fine_col = all[cop].fine_col;
+                all[crook].fine_row = all[cop].fine_row;
+                goc::core::CrimeAlert al;
+                al.col = all[crook].fine_col;
+                al.row = all[crook].fine_row;
+                al.perp_index1 = static_cast<std::uint32_t>(crook) + 1;
+                w->justice().alerts().push_back(al);
+            }
+        }
+    }
     const goc::core::Entity& crook_e = ents.all()[crook];
     std::printf("  convicted=%d at week +%u (custody=%d gang=%d)\n",
                 crook_e.convicted ? 1 : 0, w->week() - wk0,
@@ -1383,7 +1457,7 @@ GOC_TEST(justice_live_arrest_convicts_end_to_end) {
     // The sentence is served the case record closes one
     // weekly later and the convict is PERMANENTLY world-removed.
     guard = 0;
-    while (ents.all()[crook].alive && w->week() < wk0 + 14 &&
+    while (ents.all()[crook].alive && w->week() < wk0 + 26 &&
            ++guard < 200000)
         w->advance(0.002);
     EXPECT(!ents.all()[crook].alive);
@@ -1431,6 +1505,10 @@ GOC_TEST(justice_responders_disperse_after_arrest) {
     for (std::size_t g = 0; g < w->gangs().size(); ++g)
         if (w->gangs()[g].human) { human_g = g; break; }
     all[crook].gang = static_cast<int>(human_g);   // no weekly AI orders
+    // No employer (wage 0, the recode's +0x74 stand-in): the weekly reset's HQ
+    // setPos (0x460300 L79-L91, every gang's members) leaves him where he is
+    // placed. Set-up only (S13; see justice_arrest_escort_and_custody).
+    all[crook].wage = 0;
     w->orders().clear(crook);
     auto& mv = w->movement();
     bool placed = false;

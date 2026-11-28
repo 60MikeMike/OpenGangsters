@@ -26,53 +26,61 @@ inline bool is_gang_member(const Entity& e, std::size_t g) {
 
 void weekly_works_pass(CityGrid& grid, std::vector<GangDef>& gangs,
                        std::vector<long>* gang_net) {
-    for (Cell& c : grid.cells_mutable()) {
-        if (c.works_weeks == 0) continue;
-        if (c.type == 6) continue;   // warehouses run their own weekly slot
-                                     // (0x52D330 — weekly_warehouse_pass)
-        if (c.master_col != 0xFFFF || c.master_row != 0xFFFF)
-            continue;   // parts forward works state to their master
-        GangDef* owner = (c.runner_gang >= 0 &&
-                          static_cast<std::size_t>(c.runner_gang) < gangs.size())
-                             ? &gangs[static_cast<std::size_t>(c.runner_gang)]
-                             : nullptr;
-        // First-week mark: flush the cell's goods stocks into the owning
-        // gang's depot inbox (0x6272B0 @0x6273B2 — works return the stock).
-        if (!c.works_marked && owner) {
-            GangDepot& d = owner->depot;
-            d.inbox[0] += c.biz_stock_liquor;
-            d.inbox[1] += c.biz_stock_stolen;
-            d.inbox[2] += c.biz_stock_cfeit;
-            c.biz_stock_liquor = 0;
-            c.biz_stock_stolen = 0;
-            c.biz_stock_cfeit = 0;
+    for (Cell& c : grid.cells_mutable()) works_tick_cell(c, gangs, gang_net);
+}
+
+void works_tick_cell(Cell& c, std::vector<GangDef>& gangs, std::vector<long>* gang_net) {
+    if (c.works_weeks == 0) return;
+    if (c.type == 6) return;     // warehouses run their own weekly slot
+                                 // (0x52D330 — weekly_warehouse_pass)
+    if (c.master_col != 0xFFFF || c.master_row != 0xFFFF)
+        return;     // parts forward works state to their master
+    GangDef* owner = (c.runner_gang >= 0 &&
+                      static_cast<std::size_t>(c.runner_gang) < gangs.size())
+                         ? &gangs[static_cast<std::size_t>(c.runner_gang)]
+                         : nullptr;
+    // First-week mark: flush the cell's goods stocks into the owning
+    // gang's depot inbox (0x6272B0 @0x6273B2 — works return the stock).
+    if (!c.works_marked && owner) {
+        GangDepot& d = owner->depot;
+        d.inbox[0] += c.biz_stock_liquor;
+        d.inbox[1] += c.biz_stock_stolen;
+        d.inbox[2] += c.biz_stock_cfeit;
+        c.biz_stock_liquor = 0;
+        c.biz_stock_stolen = 0;
+        c.biz_stock_cfeit = 0;
+    }
+    c.works_marked = true;
+    // Funded works drain pool/weeksLeft from the treasury into the
+    // state-keyed ledger (state 4 new build -> +0x508, else repair
+    // -> +0x504) — money flows OUT of the gang (17_lot_dev headline fix).
+    if (c.works_funded && owner) {
+        const std::uint32_t pay = c.works_pool / c.works_weeks;
+        if (pay > 0) {
+            owner->cash -= pay;
+            track(gang_net, static_cast<std::size_t>(c.runner_gang),
+                  -static_cast<long long>(pay));
+            if (c.works_state == 4)
+                owner->ledger.setup_paid += pay;
+            else
+                owner->ledger.protection_paid += pay;
+            c.works_pool -= pay;
         }
-        c.works_marked = true;
-        // Funded works drain pool/weeksLeft from the treasury into the
-        // state-keyed ledger (state 4 new build -> +0x508, else repair
-        // -> +0x504) — money flows OUT of the gang (17_lot_dev headline fix).
-        if (c.works_funded && owner) {
-            const std::uint32_t pay = c.works_pool / c.works_weeks;
-            if (pay > 0) {
-                owner->cash -= pay;
-                track(gang_net, static_cast<std::size_t>(c.runner_gang),
-                      -static_cast<long long>(pay));
-                if (c.works_state == 4)
-                    owner->ledger.setup_paid += pay;
-                else
-                    owner->ledger.protection_paid += pay;
-                c.works_pool -= pay;
-            }
-        }
-        if (--c.works_weeks == 0) {
-            // Completion (0x558EC0 reveal): state clears; the state-3
-            // appearance re-roll (0x726670) follows in
-            // FireSystem::weekly_post_works (fire_system.cpp).
-            c.works_state = 0;
-            c.works_funded = false;
-            c.works_marked = false;
-            c.works_pool = 0;
-        }
+    }
+    if (--c.works_weeks == 0) {
+        // FLAG-100: 0x6272B0's gang branch sets the operational bit at count 0
+        // (`BYTE1(flags) |= 1`); the base weekly 0x527640 (a civilian occupier) does not.
+        // A Lot / type-10 cell runs 0x527640 whatever its occupier (vt+0x18 of
+        // vtables 0x77F710 / 0x7801B0).
+        if (owner && c.type != 1 && c.type != 10)
+            c.order_flags = static_cast<std::uint16_t>(c.order_flags | 0x100);
+        // Completion (0x558EC0 reveal): state clears; the state-3
+        // appearance re-roll (0x726670) follows in
+        // FireSystem::weekly_post_works (fire_system.cpp).
+        c.works_state = 0;
+        c.works_funded = false;
+        c.works_marked = false;
+        c.works_pool = 0;
     }
 }
 
@@ -85,118 +93,135 @@ void weekly_works_pass(CityGrid& grid, std::vector<GangDef>& gangs,
 void weekly_warehouse_pass(CityGrid& grid, std::vector<GangDef>& gangs,
                            EntityStore& entities, const Economy* economy,
                            std::vector<long>* gang_net) {
+    for (Cell& c : grid.cells_mutable())
+        warehouse_tick_cell(c, gangs, entities, economy, gang_net);
+}
+
+void warehouse_tick_cell(Cell& c, std::vector<GangDef>& gangs, EntityStore& entities,
+                         const Economy* economy, std::vector<long>* gang_net) {
     auto& ents = entities.all_mutable();
-    for (Cell& c : grid.cells_mutable()) {
-        if (c.type != 6) continue;
-        // Occupier gate (0x52D330 head): tag 30/28 hosts only — civilian
-        // warehouses fall to the 0x527640 base weekly (standing-decay
-        // family; tracked gap 6.16). A dead runner clears the station.
-        if (c.runner_gang < 0 ||
-            static_cast<std::size_t>(c.runner_gang) >= gangs.size())
-            continue;
-        const auto g = static_cast<std::size_t>(c.runner_gang);
-        GangDef& gang = gangs[g];
-        Entity* runner = nullptr;
-        if (c.runner_entity > 0 && c.runner_entity <= ents.size()) {
-            runner = &ents[c.runner_entity - 1];
-            if (!runner->alive) {
-                runner = nullptr;
-                c.runner_entity = 0;   // vt+0xAC clear (fate-bit head check)
-            }
-        }
-
-        // 1. INCOME — the anchor subcell books the kind-152 legal result
-        // (i16 vt+0x108; "warehouses only go through the model if owned by
-        // a gang leader" — Economics.xtx grp4 note). A stationed tag-28
-        // runner trades with his skill pct and fences the stored
-        // stolen/counterfeit ($2/$10 conversion — the fence-kind lane);
-        // tag-30 hosts hit the 0x627A20 early-out: income 0, stocks
-        // untouched, the gang eats -runningCost.
-        if (c.master_col == 0xFFFF && c.master_row == 0xFFFF && economy &&
-            !economy->state().records.empty()) {
-            const int wkind =
-                static_cast<int>(economy->state().group_starts[4]);
-            if (economy->valid_kind(wkind)) {
-                BusinessContext ctx;
-                ctx.kind = wkind;
-                ctx.land_value = c.land_value;
-                ctx.scale = c.biz_size;
-                ctx.economy_strength = economy->state().strength_pct;
-                // The 0x627C50 Market Share factor of the host
-                // (the stationed tag-28 runner's gang, else the tag-30 gang).
-                ctx.owner_slot = (runner && runner->gang >= 0 && runner->gang < 4)
-                                     ? runner->gang
-                                     : static_cast<int>(g);
-                int profit = 0;
-                if (runner) {
-                    ctx.manager_pct =   // Organisation + Business
-                        80 + 20 * (static_cast<int>(runner->organisation) +
-                                   runner->business) / 126;
-                    ctx.stolen_stock = c.biz_stock_stolen;
-                    ctx.cfeit_stock = c.biz_stock_cfeit;
-                    const BusinessResult res = economy->evaluate(ctx);
-                    c.biz_stock_stolen =
-                        static_cast<std::uint16_t>(res.stolen_left);
-                    c.biz_stock_cfeit =
-                        static_cast<std::uint16_t>(res.cfeit_left);
-                    profit = res.profit;
-                } else {
-                    // Early-out form: gross 0, running cost only.
-                    profit = -economy->weekly_cost(ctx);
-                }
-                const auto p16 = static_cast<std::int16_t>(profit);
-                gang.cash += p16;
-                gang.ledger.legal_income += p16;   // +0x4F0 lane
-                track(gang_net, g, p16);
-            }
-        }
-
-        // 2. COUNTING (vt+0xC0 != 0): stock flush + the crate installment.
+    if (c.type != 6) return;
+    // Occupier gate (0x52D330 head): tag 30/28 hosts only — civilian
+    // warehouses fall to the 0x527640 base weekly (standing-decay
+    // family; tracked gap 6.16). A dead runner clears the station.
+    if (c.runner_gang < 0 ||
+        static_cast<std::size_t>(c.runner_gang) >= gangs.size()) {
+        // W2 (item 1e): the base weekly 0x527640's works countdown (its +0x35 stanza): the
+        // first week marks the footprint (+0x40 bit 0), the count steps down, and at 0 the
+        // reveal 0x4045E3 runs, the bit clears and the state goes to 0 (vt+0xCC(0)). The
+        // recode's civilian warehouse never ran down a works count.
         if (c.works_weeks != 0) {
-            // Stock words flush ONCE into the gang depot inbox
-            // (city+0x84F0/F4/F8 pools; works_marked = the shown latch).
-            if (!c.works_marked) {
-                GangDepot& d = gang.depot;
-                d.inbox[0] += c.biz_stock_liquor;
-                d.inbox[1] += c.biz_stock_stolen;
-                d.inbox[2] += c.biz_stock_cfeit;
-                c.biz_stock_liquor = 0;
-                c.biz_stock_stolen = 0;
-                c.biz_stock_cfeit = 0;
-                c.works_marked = true;
-            }
-            // Crate installment: inst = pool/count, ledger lane by the CRATE
-            // CONTENT (W20-3; -Q2 SETTLED-STATIC): the content
-            // byte (Economics.xtx +0x3C: 0 none / 1 cars / 2 goods /
-            // 3 trucks / 4 GUNS) rides the warehouse cell's own +0x38&7
-            // state field — the ONLY persisted 0..4 slot in the type-6
-            // stream (12-byte pack + stocks + pool), the field 0x545A40's
-            // citygen crate seeding writes, and vt+0xC8 IS the state getter
-            // across the cell family so 0x52D330's
-            // "vt+0xC8(pool % count)" arg is decompiler noise (Q2's own
-            // suspicion) and the lane rule is EXACTLY the works-payment
-            // routing above: content/state 4 (guns) -> the +0x508 setup
-            // ledger, anything else -> +0x504 (lanes: "+0x508
-            // = business-setup installments + GUN crate installments").
-            // The crate-pool PRODUCER (the retail import surface
-            // 0x74DF90/0x74E2C0) stays an unbuilt UI — register note.
-            const std::uint32_t inst = c.works_pool / c.works_weeks;
-            if (inst > 0) {
-                gang.cash -= inst;
-                if (c.works_state == 4)
-                    gang.ledger.setup_paid += inst;      // gun crates
-                else
-                    gang.ledger.protection_paid += inst;  // the rest
-                track(gang_net, g, -static_cast<long long>(inst));
-                c.works_pool -= inst;
-            }
+            c.works_marked = true;
             if (--c.works_weeks == 0) {
-                // count 0 -> unmark, status 0, flags |= 0x100 (operational).
-                c.works_state = 0;
-                c.works_funded = false;
                 c.works_marked = false;
-                c.works_pool = 0;
+                c.works_state = 0;
             }
+        }
+        return;
+    }
+    const auto g = static_cast<std::size_t>(c.runner_gang);
+    GangDef& gang = gangs[g];
+    Entity* runner = nullptr;
+    if (c.runner_entity > 0 && c.runner_entity <= ents.size()) {
+        runner = &ents[c.runner_entity - 1];
+        if (!runner->alive) {
+            runner = nullptr;
+            c.runner_entity = 0;   // vt+0xAC clear (fate-bit head check)
+        }
+    }
+
+    // 1. INCOME — the anchor subcell books the kind-152 legal result
+    // (i16 vt+0x108; "warehouses only go through the model if owned by
+    // a gang leader" — Economics.xtx grp4 note). A stationed tag-28
+    // runner trades with his skill pct and fences the stored
+    // stolen/counterfeit ($2/$10 conversion — the fence-kind lane);
+    // tag-30 hosts hit the 0x627A20 early-out: income 0, stocks
+    // untouched, the gang eats -runningCost.
+    if (c.master_col == 0xFFFF && c.master_row == 0xFFFF && economy &&
+        !economy->state().records.empty()) {
+        const int wkind =
+            static_cast<int>(economy->state().group_starts[4]);
+        if (economy->valid_kind(wkind)) {
+            BusinessContext ctx;
+            ctx.kind = wkind;
+            ctx.land_value = c.land_value;
+            ctx.scale = c.biz_size;
+            ctx.economy_strength = economy->state().strength_pct;
+            // The 0x627C50 Market Share factor of the host
+            // (the stationed tag-28 runner's gang, else the tag-30 gang).
+            ctx.owner_slot = (runner && runner->gang >= 0 && runner->gang < 4)
+                                 ? runner->gang
+                                 : static_cast<int>(g);
+            int profit = 0;
+            if (runner) {
+                ctx.manager_pct =   // Organisation + Business
+                    80 + 20 * (static_cast<int>(runner->organisation) +
+                               runner->business) / 126;
+                ctx.stolen_stock = c.biz_stock_stolen;
+                ctx.cfeit_stock = c.biz_stock_cfeit;
+                const BusinessResult res = economy->evaluate(ctx);
+                c.biz_stock_stolen =
+                    static_cast<std::uint16_t>(res.stolen_left);
+                c.biz_stock_cfeit =
+                    static_cast<std::uint16_t>(res.cfeit_left);
+                profit = res.profit;
+            } else {
+                // Early-out form: gross 0, running cost only.
+                profit = -economy->weekly_cost(ctx);
+            }
+            const auto p16 = static_cast<std::int16_t>(profit);
+            gang.cash += p16;
+            gang.ledger.legal_income += p16;   // +0x4F0 lane
+            track(gang_net, g, p16);
+        }
+    }
+
+    // 2. COUNTING (vt+0xC0 != 0): stock flush + the crate installment.
+    if (c.works_weeks != 0) {
+        // Stock words flush ONCE into the gang depot inbox
+        // (city+0x84F0/F4/F8 pools; works_marked = the shown latch).
+        if (!c.works_marked) {
+            GangDepot& d = gang.depot;
+            d.inbox[0] += c.biz_stock_liquor;
+            d.inbox[1] += c.biz_stock_stolen;
+            d.inbox[2] += c.biz_stock_cfeit;
+            c.biz_stock_liquor = 0;
+            c.biz_stock_stolen = 0;
+            c.biz_stock_cfeit = 0;
+            c.works_marked = true;
+        }
+        // Crate installment: inst = pool/count, ledger lane by the CRATE
+        // CONTENT (W20-3; -Q2 SETTLED-STATIC): the content
+        // byte (Economics.xtx +0x3C: 0 none / 1 cars / 2 goods /
+        // 3 trucks / 4 GUNS) rides the warehouse cell's own +0x38&7
+        // state field — the ONLY persisted 0..4 slot in the type-6
+        // stream (12-byte pack + stocks + pool), the field 0x545A40's
+        // citygen crate seeding writes, and vt+0xC8 IS the state getter
+        // across the cell family so 0x52D330's
+        // "vt+0xC8(pool % count)" arg is decompiler noise (Q2's own
+        // suspicion) and the lane rule is EXACTLY the works-payment
+        // routing above: content/state 4 (guns) -> the +0x508 setup
+        // ledger, anything else -> +0x504 (lanes: "+0x508
+        // = business-setup installments + GUN crate installments").
+        // The crate-pool PRODUCER (the retail import surface
+        // 0x74DF90/0x74E2C0) stays an unbuilt UI — register note.
+        const std::uint32_t inst = c.works_pool / c.works_weeks;
+        if (inst > 0) {
+            gang.cash -= inst;
+            if (c.works_state == 4)
+                gang.ledger.setup_paid += inst;      // gun crates
+            else
+                gang.ledger.protection_paid += inst;  // the rest
+            track(gang_net, g, -static_cast<long long>(inst));
+            c.works_pool -= inst;
+        }
+        if (--c.works_weeks == 0) {
+            // count 0 -> unmark, status 0, flags |= 0x100 (operational).
+            c.order_flags = static_cast<std::uint16_t>(c.order_flags | 0x100);   // FLAG-100
+            c.works_state = 0;
+            c.works_funded = false;
+            c.works_marked = false;
+            c.works_pool = 0;
         }
     }
 }
@@ -368,8 +393,16 @@ void weekly_finance_pass(std::vector<GangDef>& gangs, EntityStore& entities,
                 track(gang_net, g, -paid);
             }
             if (loyalty_hit > 0) {
+                // 0x6D3E70 (hostility) and 0x6D40A0 (loyalty) walk what the
+                // bill 0x6D3B20 walks: the two specialists (+0x488 / +0x48C),
+                // both lieutenant lists (+0xFC / +0x11C) with each
+                // lieutenant's three lists and their crews, and the lists at
+                // +0x13C, +0x15C and +0x1BC. The command's own person and a
+                // unit of the city's mobile list stand on none of them. The
+                // bill above takes a wage over 0 for "on the lists"; the hits
+                // take the same people.
                 for (Entity& e : ents) {
-                    if (!is_gang_member(e, g) || !e.alive) continue;
+                    if (!is_gang_member(e, g) || !e.alive || e.wage == 0) continue;
                     person_add_hostility(e, static_cast<int>(g), hostility_hit);
                     e.loyalty = static_cast<std::uint8_t>(
                         e.loyalty > loyalty_hit ? e.loyalty - loyalty_hit : 0);
@@ -781,8 +814,10 @@ void weekly_depot_pass(std::vector<GangDef>& gangs, CityGrid* grid,
                 if (c.master_col != 0xFFFF || c.master_row != 0xFFFF) continue;
                 if (!c.premises || c.premises->ill_type > 14) continue;
                 CellPremises& pr = *c.premises;
+                // FLAG-100: 0x41E260's test is the operational bit, state 0
+                // and a tag-28 host (was: count 0 for the bit).
                 if (pr.owner_gang != static_cast<int>(g) || pr.status != 0 ||
-                    pr.count != 0 || !premises_hosted(c))
+                    (c.order_flags & 0x100) == 0 || !premises_hosted(c))
                     continue;
                 if (pr.ill_type == 12) {
                     const std::int32_t cap =
@@ -798,8 +833,10 @@ void weekly_depot_pass(std::vector<GangDef>& gangs, CityGrid* grid,
                 if (c.master_col != 0xFFFF || c.master_row != 0xFFFF) continue;
                 if (!c.is_business() || c.runner_gang != static_cast<int>(g))
                     continue;
-                if (c.runner_entity == 0 || c.works_weeks != 0 ||
-                    c.closed_weeks != 0)
+                // FLAG-100: the operational bit and state 0 (0x41E260),
+                // not the works / closure timers.
+                if (c.runner_entity == 0 || (c.order_flags & 0x100) == 0 ||
+                    c.works_state != 0)
                     continue;
                 const std::int32_t scap = legal_stolen_capacity(c, *econ);
                 if (scap > 0) stolen_tg.push_back({scap, &c.biz_stock_stolen});
@@ -810,6 +847,11 @@ void weekly_depot_pass(std::vector<GangDef>& gangs, CityGrid* grid,
             // the gang runs; leftovers greedily fill them after the fronts.
             for (Cell& c : grid->cells_mutable()) {
                 if (c.type != 6 || c.runner_gang != static_cast<int>(g))
+                    continue;
+                // W2 (item 1d): 0x41E260's spill test on the +0x23C list: flags & 0x100,
+                // works state 0, an occupier that is not class 30 (the stationed runner;
+                // the buy 0x4CC8F0 case 6 installs the buyer on the bought cell only).
+                if ((c.order_flags & 0x100) == 0 || c.works_state != 0 || !premises_hosted(c))
                     continue;
                 const std::int32_t lc = warehouse_capacity(c, 0, *econ);
                 if (lc > 0) wh_liquor.push_back({lc, &c.biz_stock_liquor});

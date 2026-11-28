@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstdlib>
 
+#include "core/entity/person_class.h"
 #include "core/fire/fire_system.h"
 #include "core/orders/order_system.h"
 
@@ -20,14 +21,20 @@ using namespace bout_word;
 
 // The recode's life-state read of the 0x38000000 mask at 0x5D2740 L2716: dead,
 // burning, in custody and off the map all end the fight on the survivor's side.
+// RAID-RECLASS stage 3: the mask carries no +0x84 bit 0x80, so a command the
+// raid holds standing (arrested, no escort) still fights; the escorted man is frozen.
 bool fighter_valid(const std::vector<Entity>& all, std::uint32_t index1) {
     if (index1 == 0 || index1 > all.size()) return false;
     const Entity& e = all[index1 - 1];
-    return e.kind == EntityKind::Person && e.on_map() && !e.arrested && !e.burning;
+    return e.kind == EntityKind::Person && e.on_map() && (!e.arrested || e.held_standing) &&
+           !e.burning;
 }
 
-bool hood_class(const Entity& e) {
-    return e.raw_tag == 28 || e.raw_tag == 29 || e.raw_tag == 31;
+// CLASS30-READERS: the classes whose vtables carry the gang-person slots (vt+0x80
+// 0x6F65C0, vt+0xA8 0x4E0620, the 0x6F22D0 goal-13 arm). The command object (class
+// 30, vtable off_781428) has the base person's: vt+0xA8 0x5DE3B0, vt+0x80 0x5D7110.
+bool hood_class(const Entity& e, std::uint32_t index1, const GangCommands* cmd) {
+    return field_class(person_class(e, index1, cmd));
 }
 
 // Retail has no cap, and two fighters whose hit chance rounds to 0 would trade
@@ -110,11 +117,14 @@ void OrderSystem::bout_refresh(std::size_t i, MovementSystem& movement, IRng& rn
     if (!r || i >= all.size()) return;
     Entity& e = all[i];
     (void)rng.next_u32();   // 0x296
-    if (hood_class(e) && e.weapon == e.anim_set) e.anim_set = 0;   // 0x6F65C0
+    const int cls = person_class(e, static_cast<std::uint32_t>(i) + 1, world_.gang_command);
+    if (field_class(cls) && e.weapon == e.anim_set) e.anim_set = 0;   // 0x6F65C0
     e.frame = 0;
     if (r->phase == 7 && r->opp1 != 0) {
         e.action = 1;
-        switch (e.raw_tag) {
+        // 0x5D7110 L315 switches on the class byte: the command (30) takes the
+        // default arm, set 0 (CLASS30-READERS).
+        switch (cls) {
             case 17: case 18: case 19: case 20:
                 e.anim_set = e.police_stats[3];
                 break;
@@ -168,6 +178,18 @@ void OrderSystem::bout_erase(std::size_t i, MovementSystem& movement) {
     if (i < all.size()) all[i].anim_set = r->prior_anim_set;
     movement.set_pinned(i, false);
     bouts_.erase(bouts_.begin() + (r - bouts_.data()));
+}
+
+bool OrderSystem::end_bout_at_reset(std::size_t i, MovementSystem& movement) {
+    if (!bout_of(i)) return false;
+    bout_erase(i, movement);
+    auto& all = world_.store->all_mutable();
+    if (i >= all.size()) return true;
+    Entity& e = all[i];
+    e.action = 2;
+    e.frame = 0;
+    if (movement.actions()) e.anim_id = movement.actions()->anim_for(e.anim_set, 2);
+    return true;
 }
 
 // A person whose goal pops with no notify 19 (re-target failed, the opponent gone,
@@ -465,7 +487,7 @@ int OrderSystem::bout_target_reacts(std::size_t target, std::size_t attacker,
     Entity& t = all[target];
     const Entity& a = all[attacker];
     const std::uint32_t a1 = static_cast<std::uint32_t>(attacker) + 1;
-    if (!hood_class(t)) {
+    if (!hood_class(t, static_cast<std::uint32_t>(target) + 1, world_.gang_command)) {
         if (!in_close_combat(target)) bout_push(target, a1, t.facing, movement, rng);
         return 1;
     }
@@ -577,7 +599,7 @@ void OrderSystem::bout_update(std::size_t i, MovementSystem& movement, IRng& rng
     }
 
     // The hood arm: the event frame (+0xC5), and phase 7 with nobody re-targets.
-    const bool hood = hood_class(e);
+    const bool hood = hood_class(e, static_cast<std::uint32_t>(i) + 1, world_.gang_command);
     const std::uint16_t cue_key = static_cast<std::uint16_t>((e.action << 8) | e.frame);
     if (bout_event_frame(e.anim_set, e.action, e.frame) && rp->cued != cue_key) {
         rp->cued = cue_key;
@@ -659,7 +681,10 @@ void OrderSystem::bout_update(std::size_t i, MovementSystem& movement, IRng& rng
         case 0: {
             rp->phase = 1;
             // The early branch ends in the attacker's vt+0x80 (@0x465473).
-            if (!bout_pick(t, e, all[oi], *rp, *op, rng)) bout_refresh(i, movement, rng);
+            if (!bout_pick(t, e, all[oi], *rp, *op, rng,
+                           is_gang_command(all[oi], static_cast<std::uint32_t>(oi) + 1,
+                                           world_.gang_command)))
+                bout_refresh(i, movement, rng);
             bout_notify13(oi, i);
             e.frame = 0;
             return;

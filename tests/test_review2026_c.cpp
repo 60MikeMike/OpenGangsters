@@ -20,6 +20,7 @@
 #include "core/sim/save_state.h"
 #include "core/sim/world.h"
 #include "data/codec/dat_codec.h"
+#include "hire_helper.h"
 #include "test_framework.h"
 
 namespace fs = std::filesystem;
@@ -331,13 +332,22 @@ GOC_TEST(econ6_weekly_ratchet_to_quote) {
     e.attitude_hostility[0] = 40;
     e.wage = 100;
     e.wage_demand = 100;
-    w->debug_run_weekly_person_upkeep();
+    // (main's approval): the ratchet runs once, in the reset 0x460300 L131-L135
+    // (run_weekly_crew_morale). Three underpaid resets each take 16 off his loyalty there
+    // (0x460300 L158 ratio 100 * wage / demand, 27..51 -> L171 -16, written L188), so he
+    // must not walk out.
+    e.loyalty = 255;
+    w->debug_run_weekly_crew_morale();
     EXPECT_EQ(static_cast<int>(e.wage_demand), 227);   // 100 + 20 < 227
+    // The loss week's +4 (0x460300 L196-L198): the first reset paid him 100 of 227.
+    EXPECT_EQ(static_cast<int>(e.attitude_hostility[0]), 44);
     e.wage_demand = 207;                               // exactly 20 behind
-    w->debug_run_weekly_person_upkeep();
+    e.attitude_hostility[0] = 40;   // Set-up: undo the first reset's loss-week +4 (0x460300 L196-L198), which the figure reads
+    w->debug_run_weekly_crew_morale();   // The reset 0x460300
     EXPECT_EQ(static_cast<int>(e.wage_demand), 207);   // not > 20: kept
     e.wage_demand = 206;
-    w->debug_run_weekly_person_upkeep();
+    e.attitude_hostility[0] = 40;   // Set-up: undo the second reset's loss-week +4 (0x460300 L196-L198)
+    w->debug_run_weekly_crew_morale();   // The reset 0x460300
     EXPECT_EQ(static_cast<int>(e.wage_demand), 227);
 }
 
@@ -347,12 +357,9 @@ GOC_TEST(econ6_hire_pays_the_quote) {
     auto w = world_of("Scene1");
     EXPECT(w.has_value());
     if (!w) return;
-    w->debug_refresh_hire_pool();
-    EXPECT(!w->hire_pool().empty());
-    if (w->hire_pool().empty()) return;
     auto& gangs = const_cast<std::vector<goc::core::GangDef>&>(w->gangs());
     gangs[human_gang(*w)].cash = 1000000;
-    EXPECT(w->hire(0));
+    EXPECT(goctest::hire_test_man(*w, 29) != SIZE_MAX);   // Through the register
     const Entity& h = w->entities().all().back();
     EXPECT_EQ(static_cast<int>(h.wage_demand), goc::core::wage_quote(h));
     EXPECT_EQ(static_cast<int>(h.wage), static_cast<int>(h.wage_demand));

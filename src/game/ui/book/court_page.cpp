@@ -1,4 +1,5 @@
 #include "game/ui/book/court_page.h"
+#include "core/sim/person_identity.h"
 
 #include <algorithm>
 #include <string>
@@ -56,15 +57,11 @@ void CourtPage::draw(const BookPaint& p) const {
                 sur = boss.substr(sp + 1);
             }
         } else if (names) {
-            const std::uint32_t nseed = e.id * 2654435761u + 12345u;
-            const std::string full = names->pick_full_name(nseed, false);
-            nick = names->pick_nickname(nseed);
-            fore = full;
-            const std::size_t sp = full.find(' ');
-            if (sp != std::string::npos) {
-                fore = full.substr(0, sp);
-                sur = full.substr(sp + 1);
-            }
+            core::PersonName pn;   // T1: retail's getters (person_identity.h)
+            (void)core::person_name_parts(&*names, e, pn);
+            nick = pn.nick;
+            fore = pn.first;
+            sur = pn.sur;
         }
         if (!fore.empty()) p.text(460, 58 + dy, fore, ink);
         if (!nick.empty()) p.text(460, 73 + dy, "`" + nick + "'", ink);

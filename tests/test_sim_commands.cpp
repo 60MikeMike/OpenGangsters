@@ -15,6 +15,7 @@
 #include <type_traits>
 #include <vector>
 
+#include "core/sim/command_tabs.h"
 #include "core/sim/world.h"
 #include "data/codec/dat_codec.h"
 #include "game/sim_commands.h"
@@ -85,7 +86,7 @@ GOC_TEST(sim_commands_retail_ids) {
     EXPECT(cmd_channel(CmdId::HireAllToPool) == CmdChannel::Hud);
     EXPECT_EQ(retail_number(CmdId::Dismiss), 13);
     EXPECT_EQ(retail_number(CmdId::PromotePoolHood), 9);
-    EXPECT_EQ(retail_number(CmdId::DropProtection), 36);
+    EXPECT_EQ(retail_number(CmdId::SetTrading), 36);
     // Entity sub-commands: speed 17, the armed unit orders 10-13, stop 18.
     EXPECT(cmd_channel(CmdId::SetSpeed) == CmdChannel::Entity);
     EXPECT_EQ(retail_number(CmdId::SetSpeed), 17);
@@ -107,7 +108,7 @@ GOC_TEST(sim_commands_retail_ids) {
         CmdId::PayHood, CmdId::Dismiss, CmdId::KillMember,
         CmdId::HireAsMember, CmdId::HireAsLieutenant, CmdId::IssueOrder,
         CmdId::HireToPool, CmdId::BuyWeapon, CmdId::BuyVehicle,
-        CmdId::SetManagerWage, CmdId::DropProtection, CmdId::BookShutdown,
+        CmdId::SetManagerWage, CmdId::SetTrading, CmdId::BookShutdown,
         CmdId::BookSale, CmdId::SackManager, CmdId::SetStance,
         CmdId::HireAllToPool, CmdId::ArmedMove, CmdId::ArmedKill, CmdId::ArmedAssault,
         CmdId::ArmedTail, CmdId::SetSpeed, CmdId::StopUnit,
@@ -207,14 +208,17 @@ GOC_TEST(sim_commands_roster_surgery) {
     };
     // A pool hood promotes under cmd 9: retag 29 -> 28, wage = the quote.
     const bool pool = ent().crew_leader_index1 == 0;
+    // (main's approval): 0x67DC90 L37-L48 stores wage := 0x460870(31), demand :=
+    // wage, not the confirm's figure.
+    const int q31 = goc::core::wage_quote_for_class(ent(), 31);
     EXPECT(sc.promote({u, 77}).ok);
     EXPECT(log.ids.back() ==
            (pool ? CmdId::PromotePoolHood : CmdId::PromoteMember));
     EXPECT_EQ(static_cast<int>(ent().raw_tag), 28);
-    EXPECT_EQ(static_cast<int>(ent().wage), 77);
+    EXPECT_EQ(static_cast<int>(ent().wage), q31);   // 0x460870(31)
     // A second promote refuses (only plain hoods promote) and changes nothing.
     EXPECT(!sc.promote({u, 99}).ok);
-    EXPECT_EQ(static_cast<int>(ent().wage), 77);
+    EXPECT_EQ(static_cast<int>(ent().wage), q31);   // 0x460870(31)
     // Give the new lieutenant a team member, then demote him: the team
     // disperses and the $50 lieutenant premium is shed.
     const std::size_t other = [&] {
@@ -255,12 +259,16 @@ GOC_TEST(sim_commands_roster_surgery) {
     EXPECT(sc.demote_lieutenant({u}).ok);
     EXPECT(log.ids.back() == CmdId::DemoteLieutenant);
     EXPECT_EQ(static_cast<int>(ent().raw_tag), 29);
-    EXPECT_EQ(static_cast<int>(ent().wage), 27);
+    // The promoted wage is 0x460870(31) (0x67DC90 L37-L48). (main's approval):
+    // the demotion keeps it (0x67D3D0 -> 0x6F8C60 -> 0x4614C0 L30-L40 copies +0x7E / +0x9A).
+    EXPECT_EQ(static_cast<int>(ent().wage), q31);
     EXPECT_EQ(w->entities().all()[other].crew_leader_index1,
               static_cast<std::uint32_t>(0));
     // Demote-member: a team row back to the pool.
+    // W5 (main's approval): the leader is a page tab, not the boss (0x5FF5E0
+    // @0x5FF644-@0x5FF66F).
     EXPECT(sc.assign_team({o32, static_cast<std::uint32_t>(
-                                    first_member(*w, h, 31))})
+                                    goc::core::command_tabs(*w, h).front())})
                .ok);
     EXPECT(w->entities().all()[other].crew_leader_index1 != 0);
     EXPECT(sc.demote_member({o32}).ok);
@@ -281,51 +289,41 @@ GOC_TEST(sim_commands_hire_returns_new_index) {
     }
     const int h = goc::game::human_gang_idx(*w);
     if (h < 0) return;
-    if (w->hire_pool().empty()) w->debug_refresh_hire_pool();
-    EXPECT(!w->hire_pool().empty());
-    if (w->hire_pool().empty()) return;
-    w->debug_set_gang_cash(static_cast<std::size_t>(h), 1000000);
+    // (re-pinned on main's approval): the PERSONNEL row is a man on the
+    // human's +0x27C list (0x602230); the command registers him (0x6D8D10).
+    goc::core::Entity fm;
+    fm.id = 0xFB170001u;
+    fm.kind = goc::core::EntityKind::Person;
+    fm.raw_tag = 29;
+    fm.gang = -1;
+    fm.fine_col = 10;
+    fm.fine_row = 10;
+    w->entities_mutable().add(fm);
+    const std::size_t ei = w->entities().size() - 1;
+    w->debug_list_recruit(static_cast<std::size_t>(h), static_cast<std::uint32_t>(ei + 1));
     SimCommands sc(*w);
-    // Pick a plain hood row (the tag the drag verbs hire).
-    int row = -1;
-    for (std::size_t i = 0; i < w->hire_pool().size(); ++i)
-        if (w->hire_pool()[i].tag == 29) {
-            row = static_cast<int>(i);
-            break;
-        }
-    EXPECT(row >= 0);
-    if (row < 0) return;
+    const int row = static_cast<int>(ei);
     const std::size_t before = w->entities().size();
-    const int wage0 = w->hire_pool()[static_cast<std::size_t>(row)].wage;
     const CmdResult r = sc.hire_as_lieutenant({row});
     EXPECT(r.ok);
-    EXPECT_EQ(r.entity, before);
-    EXPECT_EQ(w->entities().size(), before + 1);
+    EXPECT_EQ(r.entity, ei);                       // the listed man himself
+    EXPECT_EQ(w->entities().size(), before);       // no new person
     const goc::core::Entity& e = w->entities().all()[r.entity];
     EXPECT_EQ(e.gang, h);
-    EXPECT_EQ(static_cast<int>(e.raw_tag), 28);       // hire + promote
-    // The hire pays his 0x460A20 quote (+0x9A), not
-    // the pool's display wage; the promote adds the $50 premium on top.
-    (void)wage0;
-    EXPECT_EQ(static_cast<int>(e.wage), static_cast<int>(e.wage_demand) + 50);
-    EXPECT_EQ(r.amount, static_cast<std::int64_t>(e.wage_demand + 50));
-    // A stale drag row refuses SILENTLY (no voice); the hire-page path lets
-    // World::hire refuse with the not-enough-money voice.
-    const int stale = static_cast<int>(w->hire_pool().size()) + 3;
-    const CmdResult s = sc.hire_as_lieutenant({stale});
+    EXPECT_EQ(static_cast<int>(e.raw_tag), 28);    // cmd 16: a 0x284 class-31 record
+    // 0x6D8D10 L32-L34: wage := demand := the 0x460A20 quote, base 100 for the
+    // class-31 record (the "$50 extra" of 0x5EDC40).
+    EXPECT_EQ(static_cast<int>(e.wage), goc::core::wage_quote(e));
+    EXPECT_EQ(e.wage, e.wage_demand);
+    EXPECT_EQ(r.amount, static_cast<std::int64_t>(e.wage));
+    // A row no longer listed refuses SILENTLY on every hire verb (no cash gate:
+    // 0x6808C0 / 0x680DC0 / 0x6813A0 and their applies write no treasury).
+    const CmdResult s = sc.hire_as_lieutenant({row});
     EXPECT(!s.ok);
     EXPECT_EQ(s.refusal, static_cast<int>(goc::core::kRefusalNone));
-    const CmdResult p = sc.hire_to_pool({stale});
+    const CmdResult p = sc.hire_to_pool({row});
     EXPECT(!p.ok);
-    EXPECT_EQ(p.refusal, static_cast<int>(goc::core::kRefusalNotEnoughMoney));
-    // Cash short: the voiced refusal on every hire verb.
-    w->debug_set_gang_cash(static_cast<std::size_t>(h), 0);
-    if (!w->hire_pool().empty()) {
-        const CmdResult c = sc.hire_to_pool({0});
-        EXPECT(!c.ok);
-        EXPECT_EQ(c.refusal,
-                  static_cast<int>(goc::core::kRefusalNotEnoughMoney));
-    }
+    EXPECT_EQ(p.refusal, static_cast<int>(goc::core::kRefusalNone));
 }
 
 // ---- the card verbs + the building panel ----------------------------------------------
@@ -377,7 +375,7 @@ GOC_TEST(sim_commands_card_and_panel_verbs) {
     if (other != SIZE_MAX)
         EXPECT_EQ(w->entities().all()[other].crew_leader_index1,
                   static_cast<std::uint32_t>(0));
-    // Drop protection: the racket binding clears on the master cell.
+    // Commence / Cease Trading (0x686300): the flag word on the master cell.
     const goc::core::CityGrid* grid = w->grid();
     if (grid) {
         const goc::core::Cell* biz = nullptr;
@@ -390,15 +388,12 @@ GOC_TEST(sim_commands_card_and_panel_verbs) {
         if (biz) {
             const auto fc = biz->fine_col, fr = biz->fine_row;
             auto* mut = const_cast<goc::core::CityGrid*>(grid)->at_mutable(fc, fr);
-            mut->racket_gang = static_cast<std::int8_t>(h);
-            mut->racket_level = 3;
-            mut->biz_prot_demand = 40;
-            EXPECT(sc.drop_protection({fc, fr}).ok);
-            EXPECT(log.ids.back() == CmdId::DropProtection);
-            EXPECT_EQ(static_cast<int>(grid->at(fc, fr)->racket_gang), -1);
-            EXPECT_EQ(static_cast<int>(grid->at(fc, fr)->racket_level), 0);
-            EXPECT_EQ(grid->at(fc, fr)->biz_prot_demand,
-                      static_cast<std::uint32_t>(0));
+            mut->order_flags = 0x100;
+            EXPECT(sc.set_trading({fc, fr, false}).ok);          // Cease: & ~0x100 | 0x40
+            EXPECT(log.ids.back() == CmdId::SetTrading);
+            EXPECT_EQ(static_cast<int>(grid->at(fc, fr)->order_flags), 0x40);
+            EXPECT(sc.set_trading({fc, fr, true}).ok);           // Commence: | 0x100
+            EXPECT_EQ(static_cast<int>(grid->at(fc, fr)->order_flags), 0x140);
         }
     }
     // The Resources commands 27-34 on a lieutenant.

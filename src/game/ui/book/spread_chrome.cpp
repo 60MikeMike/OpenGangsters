@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "core/sim/person_identity.h"
 #include "core/sim/world.h"
 #include "game/pixel_font.h"
 #include "game/spr_font.h"
@@ -652,17 +653,74 @@ void SpreadChrome::draw_curl_hint(const BookPaint& p, float mx,
     [[maybe_unused]] const AppAssets& a = bx_.app.assets;
     [[maybe_unused]] present::Framebuffer& out = p.out;
     [[maybe_unused]] const PageSpace& ps = p.ps;
-    const ui::PageProbe mouse_on{ps, mx, my};
+    (void)mx;
+    (void)my;
     const auto& ui_font = a.ui_font; const auto& tip_font = a.tip_font;
-    const auto& tooltips = a.tooltips;
-    // Hover hint on the curls. While PLANNING the bottom curl
-    // is the retail "Hit the streets!" button (record +350, widget
-    // 400, tooltip 109 — Tooltips.dat row 108), else the curls are the
-    // recode's context return / close.
-    if (mouse_on(ui::kCurlTopHit) || mouse_on(ui::kCurlBotHit)) {
-        // Small-overlay hint: the tooltip bank (spec §3.3 contexts).
+    const auto& pal = a.pal;
+    // Hover hint on the curls (posted by post_tips). U15: the hint is the
+    // book's Tooltip (1000 ms, ui/tip_clock.h); the clock runs here once for
+    // the frame unless the verb strip ran it (tip_step), then the curl's
+    // text shows at the recode's bottom-centre berth (its record anchor was
+    // not read).
+    BookState& st = bx_.st;
+    const int shown = tip_step(st, 0, 0, 0);
+    // U17 (TIP-CHIPS): on the Tooltip's own surface (0x42B0B0) at the anchor
+    // the curl's button record gave when it showed (post_tips).
+    if (shown != 0 && shown == st.tip_shown.id &&
+        st.tip_shown.style == BookState::kTipCurl && pal) {
         const SprFont* hf = tip_font ? &*tip_font
                                      : (ui_font ? &*ui_font : nullptr);
+        if (hf)
+            draw_tip_surface(out, *hf, *pal, st.verb_tip.ax, st.verb_tip.ay,
+                             st.tip_shown.text, ps.ts);
+    }
+}
+
+std::string roster_tab_tip(const BookContext& bx, std::size_t ent) {
+    const auto& all = bx.app.world.entities().all();
+    if (ent >= all.size()) return {};
+    const core::Entity& e = all[ent];
+    const AppAssets& a = bx.app.assets;
+    core::PersonName n;
+    if (!core::person_name_parts(a.names_dat ? &*a.names_dat : nullptr, e, n)) {
+        n.first = bx.wq.person_name(e);
+        n.nick.clear();
+        n.sur.clear();
+    }
+    return n.first + " \"" + n.nick + "\" " + n.sur + '\n' + e.team_name;
+}
+
+void roster_tab_anchor(const AppAssets& a, const PageSpace& ps, int i, int& x, int& y) {
+    static constexpr short kYOff6[8] = {6, 58, 110, 162, 214, 266, 318, 370};
+    static constexpr short kYOff8[8] = {4, 68, 134, 199, 264, 329, 394, 459};
+    const int k = std::clamp(i, 0, 7);
+    // Frame 63 of the rung's LieutenantsLeftScreen bank (0x6A08C0 / 0x6A08D0:
+    // the frame's width / height words).
+    int fw = 33, fh = 52;
+    const auto& bank = book_bank(a, ps.hi, a.mg_ll);
+    if (bank && 63 < bank->size() && (*bank)[63].w > 0) {
+        fw = (*bank)[63].w;
+        fh = (*bank)[63].h;
+    }
+    const int rx = 11, ry = ps.hi ? 48 : 41;
+    const int ux = rx + fw + 10;
+    const int uy = ry + (fh >> 1) + (ps.hi ? kYOff8[k] : kYOff6[k]);
+    // Rung pixels -> screen: the 640 rung's design map, the 800 set raw * s.
+    x = ps.hi ? ps.ox + static_cast<int>(static_cast<float>(ux) * ps.s) : ps.X(ux);
+    y = ps.hi ? ps.oy + static_cast<int>(static_cast<float>(uy) * ps.s) : ps.Y(uy);
+}
+
+void SpreadChrome::post_tips(const BookPaint& p, float mx, float my) const {
+    BookState& clip = bx_.st;
+    const core::World& world = bx_.app.world;
+    const AppAssets& a = bx_.app.assets;
+    const PageSpace& ps = p.ps;
+    const ui::PageProbe mouse_on{ps, mx, my};
+    const auto& tooltips = a.tooltips;
+    // The curls (while PLANNING the bottom curl is the retail "Hit the
+    // streets!" button, record +350, widget 400, tooltip 109 - Tooltips.dat
+    // row 108; else the curls are the recode's context return / close).
+    if (mouse_on(ui::kCurlTopHit) || mouse_on(ui::kCurlBotHit)) {
         std::string curl_hint = "RETURN TO CITY";
         if (world.planning() && mouse_on(ui::kCurlBotHit)) {
             const std::size_t ht =
@@ -671,10 +729,32 @@ void SpreadChrome::draw_curl_hint(const BookPaint& p, float mx,
                             ? tooltips[ht]
                             : std::string("HIT THE STREETS!");
         }
-        if (hf)
-            hf->draw_centred(out, out.w / 2,
-                             out.h - ps.W(14) - hf->line_height(2),
-                             curl_hint, kGrey, 2);
+        // U17 (TIP-CHIPS): the curls are button records of the right-page
+        // common table: +350 the bottom (640 (599,427), 800 (747,555); id 400's
+        // record, tooltip 109) and +364 the top (640 (598,0), 800 (748,0);
+        // tooltip 108). 0x62A6C0 anchors the tip at (x + 5, y - 10); the
+        // surface then clamps to the screen (0x42B600's tail). The texts other
+        // than "Hit the streets!" stay the recode's (its curl return / close).
+        const bool bot = mouse_on(ui::kCurlBotHit);
+        const ui::B rec = bot ? ui::B{599, 427, 747, 555} : ui::B{598, 0, 748, 0};
+        const ui::B at{static_cast<short>(rec.x6 + 5), static_cast<short>(rec.y6 - 10),
+                       static_cast<short>(rec.x8 + 5), static_cast<short>(rec.y8 - 10)};
+        tip_post(clip, bot ? kTipCurlBotId : kTipCurlTopId, ps.BX(at), ps.BY(at),
+                 std::move(curl_hint), BookState::kTipCurl);
+    }
+    // UX8-05: the roster tab's identity tip (0x58EFD0 gives a hovered roster
+    // tab a text tip through 0x4081D9). U17 (TIP-CHIPS): its text and anchor
+    // are retail's (roster_tab_tip, roster_tab_anchor).
+    const BizHover& spine_hover = sh_.spine_hover;
+    if (spine_hover.id > 0 && !clip.news && !clip.saveload &&
+        clip.left_mode == BookLeft::Gang && !sh_.drag.active()) {
+        const std::size_t ti = static_cast<std::size_t>(spine_hover.id - 1);
+        if (ti < clip.roster.size()) {
+            int ax = 0, ay = 0;
+            roster_tab_anchor(a, ps, static_cast<int>(ti), ax, ay);
+            tip_post(clip, kTipSpineId0 + static_cast<int>(ti), ax, ay,
+                     roster_tab_tip(bx_, clip.roster[ti]), BookState::kTipPlate);
+        }
     }
 }
 
@@ -691,9 +771,7 @@ void SpreadChrome::draw_overlays(const BookPaint& p, float mx,
     const Rgba kInkRed = bx_.inks.red;
     const bool help_mode = sh_.help_mode;
     const std::string& help_popup = sh_.help_popup;
-    const BizHover& spine_hover = sh_.spine_hover;
     const DragPayload& drag = sh_.drag;
-    const WorldQueries& wq = bx_.wq;
     const auto cached_portrait = [this](std::uint32_t seed) {
         return hooks_.portrait ? hooks_.portrait(seed) : nullptr;
     };
@@ -751,35 +829,22 @@ void SpreadChrome::draw_overlays(const BookPaint& p, float mx,
             hy += lh + 2;
         }
     }
-    // UX8-05: spine-tab identity tooltip (400 ms arm, the popup
-    // caption plate style) — names the hovered roster tab's member in
-    // the telegram form so the tabs read as PEOPLE without clicking.
-    if (spine_hover.id > 0 && spine_hover.t >= 0.4 && !clip.news &&
-        !clip.saveload && clip.left_mode == BookLeft::Gang &&
-        !drag.active()) {
-        const std::size_t ti =
-            static_cast<std::size_t>(spine_hover.id - 1);
-        if (ti < clip.roster.size()) {
-            std::string cap = wq.person_rank_name(clip.roster[ti]);
-            if (cap.empty())
-                cap = wq.member_label(clip.roster[ti], clip.roster);
-            const SprFont* cf =
-                tip_font ? &*tip_font : (ui_font ? &*ui_font : nullptr);
-            const int tw = cf ? cf->text_width(cap, 1)
-                              : static_cast<int>(cap.size()) * 6;
-            const int th = cf ? cf->line_height(1) : 10;
-            const int w = tw + 12, h = th + 8;
-            int ax = ps.X(16 + 33 + 3);
-            int ay = ps.Y(47 + 52 * static_cast<int>(ti)) +
-                     (ps.W(52) - h) / 2;
-            ax = std::clamp(ax, 0, std::max(0, out.w - w));
-            ay = std::clamp(ay, 0, std::max(0, out.h - h));
-            const Rgba bg = (*pal)[253], rule = (*pal)[213],
-                       tink = (*pal)[134];
-            fill_rect_alpha(out, ax, ay, w, h, bg, 245);
-            outline_rect(out, ax, ay, w, h, 1, rule);
-            hud_text(out, cf, ax + 6, ay + 4, 2, tink, cap);
-        }
+    // UX8-05: the spine-tab identity tooltip (the popup caption plate style)
+    // names the hovered roster tab's member in the telegram form so the tabs
+    // read as PEOPLE without clicking.
+    // U15: and the gang page's hover hints - the book's Tooltip (posted by
+    // post_tips / GangPage::draw, shown by the clock tip_step ran this
+    // frame) on the recode's plate at the anchor taken when it showed.
+    if (clip.verb_tip.shown != 0 && clip.verb_tip.shown == clip.tip_shown.id &&
+        clip.tip_shown.style == BookState::kTipPlate && !clip.news && !clip.saveload &&
+        !drag.active() && pal) {
+        // U17 (TIP-CHIPS): the Tooltip's own surface (0x42B0B0) in place of
+        // the recode's caption plate.
+        const SprFont* cf =
+            tip_font ? &*tip_font : (ui_font ? &*ui_font : nullptr);
+        if (cf)
+            draw_tip_surface(out, *cf, *pal, clip.verb_tip.ax, clip.verb_tip.ay,
+                             clip.tip_shown.text, ps.ts);
     }
     // ---- the drag ghost (0x62F470 @0x62F693) — each
     // present draws the ghost at the mouse point, the cursor rides on

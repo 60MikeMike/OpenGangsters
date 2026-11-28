@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "core/sim/person_identity.h"
 #include "core/sim/world.h"
 #include "data/codec/dat_codec.h"
 #include "data/names/names_dat.h"
@@ -77,13 +78,27 @@ GOC_TEST(world_queries_gang_roster) {
     }
     const int h = goc::game::human_gang_idx(*w);
     const auto& all = w->entities().all();
-    // Brute force: every live human-gang Person of tag 28/29/31, in order.
+    // Brute force: every live human-gang Person of tag 28, in order, less the
+    // section-15 team / owner records (T1 re-pin, main's approval: 0x450F80 cases 28 / 31
+    // put them on the city's mobile list, not on a gang list; C13's team list).
+    // U13 re-pin (main's approval): the roster 0x5FF5E0 (L174-L178) walks gang +0xFC
+    // alone - GangCommand_Load 0x4474A0 banks the first 0x284 list there, the 0x160
+    // owners on +0x1BC and the hoods on +0x13C / +0x15C - so the boss, the hoods and the
+    // authored owners are no rows.
+    std::vector<std::uint32_t> owners;
+    if (w->scenario_extras().gang_detail.ok && h >= 0 && h < 4)
+        for (const auto& m :
+             w->scenario_extras().gang_detail.gangs[static_cast<std::size_t>(h)].owners)
+            owners.push_back(m.id);
+    const auto owner = [&](const goc::core::Entity& e) {
+        return e.source_section == 6 + h &&
+               std::find(owners.begin(), owners.end(), e.id) != owners.end();
+    };
     std::vector<std::size_t> want;
     for (std::size_t i = 0; i < all.size(); ++i) {
         const goc::core::Entity& e = all[i];
         if (e.kind == goc::core::EntityKind::Person && e.alive &&
-            e.gang == h &&
-            (e.raw_tag == 28 || e.raw_tag == 29 || e.raw_tag == 31))
+            e.gang == h && e.raw_tag == 28 && e.source_section != 15 && !owner(e))
             want.push_back(i);
     }
     EXPECT(!want.empty());
@@ -162,9 +177,10 @@ GOC_TEST(world_queries_person_identity) {
     for (std::size_t pos = 0; pos < roster.size(); ++pos) {
         const std::size_t idx = roster[pos];
         const goc::core::Entity& e = all[idx];
-        // The roll is deterministic per entity id (owner display seed).
-        EXPECT(q.person_name(e) ==
-               names->pick_full_name(e.id * 2654435761u + 12345u, false));
+        // The name is the person's own identity bytes (T1 re-pin, main's approval: retail's
+        // getters 0x461A90 / 0x461AC0 over +0x3C / +0x3D / ethnic; test_lane_t1 pins the
+        // literal Scene1 names).
+        EXPECT(q.person_name(e) == goc::core::person_full_name(&*names, e));
         EXPECT(bare.person_name(e).empty());
         std::string nick, sur;
         EXPECT(q.person_ident(e, nick, sur));

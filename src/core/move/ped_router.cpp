@@ -73,6 +73,170 @@ void PedRouter::quad_align(PedPos& p) {
     p.sy = roll12() + 42;
 }
 
+// 0x6064C0 (thunk 0x4080C6): the cell's vt+0x20 GetType is 1..11 (a building).
+bool PedRouter::building(int x, int y) const {
+    if (x < 0 || y < 0) return false;
+    const Cell* c = g_.at(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
+    return c && c->type >= 1 && c->type <= 11;
+}
+
+// 0x609060 (thunk 0x4058A3): a street cell (vt+0x20 == 0) with +0x28 bit 0, shape != 54 and
+// any of the four bytes city+4640 + 4 * shape set (a walkable quadrant in the plane).
+bool PedRouter::lane_cell(int x, int y) const {
+    if (x < 0 || y < 0) return false;
+    const Cell* c = g_.at(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
+    return c && c->type == 0 && (c->attr & 1u) != 0 && c->shape != 54 &&
+           stock_quad_walkable(c->shape);
+}
+
+// The block record's +0x64 kind (CityGrid::block_zone) of the block holding fine cell (x, y):
+// the block grid word at x / 5 + (y / 5) * the block width (0x404CEB), as 0x608140 @0x6088F1
+// and 0x565120 @0x5651BF index it. Off the grid: 58 (no arm takes it).
+int PedRouter::block_kind(int x, int y) const {
+    if (x < 0 || y < 0) return 58;
+    const std::size_t blk = static_cast<std::size_t>(y / 5) * g_.width() +
+                            static_cast<std::size_t>(x / 5);
+    return static_cast<int>(g_.block_zone(blk));
+}
+
+// 0x60C3C0 (thunk 0x406A32): every cell of the box between the two cells (both included) is a
+// street cell (vt+0x20 == 0) of shape <= 0x36; a missing cell fails.
+bool PedRouter::box_clear(const PedPos& a, const PedPos& b) const {
+    for (int x = std::min(a.x, b.x); x <= std::max(a.x, b.x); ++x)
+        for (int y = std::min(a.y, b.y); y <= std::max(a.y, b.y); ++y) {
+            if (x < 0 || y < 0) return false;
+            const Cell* c = g_.at(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
+            if (!c || c->type != 0 || c->shape > 0x36u) return false;
+        }
+    return true;
+}
+
+// 0x608B00 (thunk 0x40681B): a square spiral of growing radius v round the copy. Per ring the
+// axis points (x, y + v), (x, y - v), (x + v, y), (x - v, y); for t = 1 .. v - 1 the sides'
+// eight points (x + t, y + v), (x + t, y - v), (x - t, y + v), (x - t, y - v), (x + v, y + t),
+// (x + v, y - t), (x - v, y + t), (x - v, y - t); then the corners (x + v, y + v),
+// (x + v, y - v), (x - v, y + v), (x - v, y - v). The first 0x609060 cell is taken with sub
+// (48, 48) (0x3030 @0x608B03) and 0x607E80 snaps it; the copy is left as it is once the ring
+// lies wholly off the 200 x 160 map.
+void PedRouter::snap_ring(PedPos& p) {
+    const int x = p.x, y = p.y;
+    const auto hit = [&](int c, int r) {
+        if (!lane_cell(c, r)) return false;
+        PedPos q{c, r, 48, 48};
+        quad_align(q);
+        p = q;
+        return true;
+    };
+    for (int v = 0;; ++v) {
+        if (x - v < 0 && x + v >= 200 && y + v >= 160 && y - v < 0) return;
+        if (hit(x, y + v) || hit(x, y - v) || hit(x + v, y) || hit(x - v, y)) return;
+        for (int t = 1; t < v; ++t)
+            if (hit(x + t, y + v) || hit(x + t, y - v) || hit(x - t, y + v) ||
+                hit(x - t, y - v) || hit(x + v, y + t) || hit(x + v, y - t) ||
+                hit(x - v, y + t) || hit(x - v, y - t))
+                return;
+        if (hit(x + v, y + v) || hit(x + v, y - v) || hit(x - v, y + v) || hit(x - v, y - v))
+            return;
+    }
+}
+
+// 0x608090 (thunk 0x40907A) and 0x608140's own lane walks: from the copy's next cell along
+// (dx, dy), a cell at a time while it is on the 200 x 160 map, to the first 0x609060 cell;
+// 0x607E80 snaps that copy (its sub bytes the end's own) and it replaces the end. Leaving the
+// map -> 0x608B00 on the end.
+void PedRouter::snap_walk(PedPos& p, int dx, int dy) {
+    PedPos q = p;
+    q.x += dx;
+    q.y += dy;
+    while (q.x >= 0 && q.x < 200 && q.y >= 0 && q.y < 160) {
+        if (lane_cell(q.x, q.y)) {
+            quad_align(q);
+            p = q;
+            return;
+        }
+        q.x += dx;
+        q.y += dy;
+    }
+    snap_ring(p);
+}
+
+// 0x608140 (060/00608140.txt, 2,285 bytes): the signs of the two deltas in px to the other end
+// (v3 on x, v11 on y), then, on a street cell (vt+0x20 == 0), a switch on its shape +0x29.
+void PedRouter::snap(PedPos& p, const PedPos& o) {
+    const int v3 = sgn(96 * (o.x - p.x) - p.sx + o.sx);
+    const int v11 = sgn(96 * (o.y - p.y) - p.sy + o.sy);
+    const Cell* c = (p.x >= 0 && p.y >= 0)
+                        ? g_.at(static_cast<std::uint32_t>(p.x), static_cast<std::uint32_t>(p.y))
+                        : nullptr;
+    if (!c || c->type != 0) {   // @0x608A1C / @0x608A0B
+        snap_ring(p);
+        return;
+    }
+    switch (c->shape) {
+        case 0x00: case 0x08: case 0x24:   // the lane x+
+            if (v3 == 1) snap_walk(p, 1, 0);
+            else quad_align(p);
+            return;
+        case 0x01: case 0x09: case 0x21:   // x-
+            if (v3 == -1) snap_walk(p, -1, 0);
+            else quad_align(p);
+            return;
+        case 0x02: case 0x0A: case 0x22:   // y+
+            if (v11 == 1) snap_walk(p, 0, 1);
+            else quad_align(p);
+            return;
+        case 0x03: case 0x0B: case 0x23:   // y-
+            if (v11 == -1) snap_walk(p, 0, -1);
+            else quad_align(p);
+            return;
+        case 0x04: case 0x0C:   // two-way corners: the first axis the signs allow
+            if (v3 == 1) snap_walk(p, 1, 0);
+            else if (v11 == -1) snap_walk(p, 0, -1);
+            else quad_align(p);
+            return;
+        case 0x05: case 0x0D:
+            if (v3 == -1) snap_walk(p, -1, 0);
+            else if (v11 == -1) snap_walk(p, 0, -1);
+            else quad_align(p);
+            return;
+        case 0x06: case 0x0E:
+            if (v3 == -1) snap_walk(p, -1, 0);
+            else if (v11 == 1) snap_walk(p, 0, 1);
+            else quad_align(p);
+            return;
+        case 0x07: case 0x0F:   // x+, else 0x608090(0, 1) when y+
+            if (v3 == 1) snap_walk(p, 1, 0);
+            else if (v11 == 1) snap_walk(p, 0, 1);
+            else quad_align(p);
+            return;
+        case 0x10: case 0x11: case 0x12: case 0x13: case 0x14:
+            quad_align(p);
+            return;
+        case 0x25: case 0x26: case 0x27: case 0x2A: case 0x2B: case 0x2C: case 0x2D:
+        case 0x2E: case 0x2F: case 0x30: case 0x31: case 0x32: case 0x33: case 0x34:
+        case 0x35: case 0x36:
+            // The block's kind (block +100, @0x608934): '"' / ')' -> 0x608090(0, v11 or 1);
+            // '#' / '%' -> (v3 or 1, 0); '$' -> (v3 or 1, v11 or 1); else 0x608B00.
+            switch (block_kind(p.x, p.y)) {
+                case '"': case ')':
+                    snap_walk(p, 0, v11 ? v11 : 1);
+                    return;
+                case '#': case '%':
+                    snap_walk(p, v3 ? v3 : 1, 0);
+                    return;
+                case '$':
+                    snap_walk(p, v3 ? v3 : 1, v11 ? v11 : 1);
+                    return;
+                default:
+                    snap_ring(p);
+                    return;
+            }
+        default:   // 0x15..0x20, 0x28, 0x29, 0x37 and above
+            snap_ring(p);
+            return;
+    }
+}
+
 bool PedRouter::pavement(int x, int y) const {
     if (x < 0 || y < 0) return false;
     const Cell* c = g_.at(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
@@ -88,25 +252,44 @@ bool PedRouter::crossable(int x, int y, int a6) const {
     return (c->attr & 1u) != 0 || (a6 == 0 && (c->attr & 2u) != 0);
 }
 
-// 0x565120 PushLeg(a2 = from, a3 = to): the axis order v6 — on endpoints
-// the recode routes (walkable type-0 cells) the LABEL_13 rule, in world px
-// with the sub bytes: |dy| <= |dx| → v6. v6: push (dx, 0) ending at `to`, then
-// (0, dy) ending at (from.x, to.y) with (from.sx, to.sy) — the y leg walks
-// first; !v6: push (0, dy) ending at `to`, then (dx, 0) ending at (to.x,
-// from.y) with (to.sx, from.sy) — x first. The building-endpoint and
-// mixed-quadrant content rules (34/41 vs 35/37) are not reached by cell
-// endpoints.
-void PedRouter::push_leg(const PedPos& f, const PedPos& t) {
+// 0x565120 PushLeg(a2 = from, a3 = to, a4 = speed, a5 = flag) (056/00565120.txt): the axis
+// order v6 in world px with the sub bytes (@0x565182-@0x5652AF):
+//   to in a building (0x6064C0) -> v6 = |dy| > |dx|;
+//   to on a walkable quadrant and from not (0x606450) -> from's block kind (block +100):
+//     '"' / ')' -> v6 = 1, '#' / '%' -> v6 = 0, else the default;
+//   from on one and to not -> '"' / ')' -> 0, '#' / '%' -> 1, else the default;
+//   the default |dy| <= |dx|.
+// v6: push (dx, 0) ending at `to`, then (0, dy) ending at (from.x, to.y) with (from.sx,
+// to.sy) - the y leg walks first; !v6: push (0, dy) ending at `to`, then (dx, 0) ending at
+// (to.x, from.y) with (to.sx, from.sy) - x first. An axis with no distance pushes nothing.
+// Each goal's +4 is a5.
+std::vector<PedGoal> PedRouter::leg(const PedPos& f, const PedPos& t, bool flag) const {
+    std::vector<PedGoal> out;
     const int ddx = 96 * (t.x - f.x) + t.sx - f.sx;
     const int ddy = 96 * (t.y - f.y) + t.sy - f.sy;
-    const bool v6 = std::abs(ddy) <= std::abs(ddx);
-    if (v6) {
-        if (ddx) push({t.x, t.y, sgn(ddx), 0, t.sx, t.sy});
-        if (ddy) push({f.x, t.y, 0, sgn(ddy), f.sx, t.sy});
+    bool v6 = std::abs(ddy) <= std::abs(ddx);
+    if (building(t.x, t.y)) {
+        v6 = std::abs(ddy) > std::abs(ddx);
     } else {
-        if (ddy) push({t.x, t.y, 0, sgn(ddy), t.sx, t.sy});
-        if (ddx) push({t.x, f.y, sgn(ddx), 0, t.sx, f.sy});
+        const bool wt = quad_walkable(t), wf = quad_walkable(f);
+        if (wt != wf) {
+            const int k = block_kind(f.x, f.y);
+            if (k == '"' || k == ')') v6 = wt;
+            else if (k == '#' || k == '%') v6 = !wt;
+        }
     }
+    if (v6) {
+        if (ddx) out.push_back({t.x, t.y, sgn(ddx), 0, t.sx, t.sy, flag});
+        if (ddy) out.push_back({f.x, t.y, 0, sgn(ddy), f.sx, t.sy, flag});
+    } else {
+        if (ddy) out.push_back({t.x, t.y, 0, sgn(ddy), t.sx, t.sy, flag});
+        if (ddx) out.push_back({t.x, f.y, sgn(ddx), 0, t.sx, f.sy, flag});
+    }
+    return out;
+}
+
+void PedRouter::push_leg(const PedPos& f, const PedPos& t, bool flag) {
+    for (const PedGoal& g : leg(f, t, flag)) push(g);
 }
 
 // 0x564850 (056/00564850.txt L1-L400; disasm 0x564850-0x5650C4) from F =
@@ -257,7 +440,7 @@ bool PedRouter::pavement_leg(const PedPos& from, const PedPos& to, int a6) {
     }
     // LABEL_116: the last goal, then the L connector from F to its corner.
     push(cur);
-    push_leg(from, PedPos{cur.x, cur.y, cur.sx, cur.sy});
+    push_leg(from, PedPos{cur.x, cur.y, cur.sx, cur.sy}, false);   // 0x565120(a2, goal, speed, 0)
     return true;
 }
 
@@ -353,7 +536,7 @@ bool PedRouter::crossing_leg(const PedPos& f, const PedPos& t, int a6) {
 // pushed first. No search beyond that: two banks joined by bridges.
 bool PedRouter::segment(const PedPos& f, const PedPos& t, int a6, int depth) {
     if (f.x == t.x && f.y == t.y) {
-        push_leg(f, t);
+        push_leg(f, t, true);   // 0x5642C0: 0x565120(a1, a2, a3, 1)
         return true;
     }
     if (!rc_.opposite_banks(f.x, f.y, t.x, t.y)) return crossing_leg(f, t, a6);
@@ -366,10 +549,18 @@ bool PedRouter::segment(const PedPos& f, const PedPos& t, int a6, int depth) {
     return segment(f, mid, a6, depth + 1);
 }
 
-// 0x564060 on two type-0 cells: neither end is a building cell
-// (0x6064C0) and both are walkable quadrants, so neither anchor moves and
-// the route is the street route alone (the connector legs 0x609130 skips
-// for equal positions).
+// 0x564060 (056/00564060.txt) between two cells. The same cell -> one 0x565120 (flag 0).
+// Otherwise each end is copied, and a copy neither in a building (0x6064C0) nor on a walkable
+// quadrant (0x606450) is snapped by 0x4083F0 = 0x608140 towards the OTHER end's original Pos6
+// (`push ebp` @0x56414F: the start copy towards the destination; `push esi` @0x5641D4: the
+// destination copy towards the start), the start first. With neither end in a building, one
+// end snapped, both deltas (0x60AC90 / 0x60ACC0, in px) under 480 and 0x60C3C0 holding over
+// the two ends, the route is one 0x565120 across (flag 0, @0x564232). Else 0x565120(dest copy
+// -> dest, flag 1) when the copy moved (0x609130: any of the four words), 0x5642C0(start copy,
+// dest copy), then 0x565120(start -> start copy, flag 1) when it moved; each pushes at the
+// head, so the walk runs start leg, route, dest leg. REDUCTION: an end in a building keeps
+// its cell (retail's door scan 0x6071E0 / 0x5C4610 on the copy is the callers': the movement
+// system sets a walker down at the door point and routes from there, MovementSystem::tick).
 bool PedRouter::route(int fx, int fy, int tx, int ty, int a6) {
     return route(PedPos{fx, fy, 48, 48}, PedPos{tx, ty, 48, 48}, a6);
 }
@@ -379,20 +570,34 @@ bool PedRouter::route(const PedPos& from, const PedPos& to, int a6) {
     rolls_ = 0;
     lane_rolls_ = 0;
     if (from.x == to.x && from.y == to.y) {
-        push_leg(from, to);
+        push_leg(from, to, false);
         return true;
     }
-    // An end off its cell's walkable quadrant walks through an anchor
-    // (0x564060: 0x606450 fails -> 0x608140 on the copy; 0x609130 true -> the
-    // connector 0x565120). REDUCTION: the anchor is 0x608140's 0x607E80 arm
-    // (a snap inside the cell), not its search along the lane; the "near and
-    // line clear" direct leg (0x60C3C0) is not ported.
     PedPos f = from, t = to;
-    quad_align(f);
-    quad_align(t);
-    if (t.sx != to.sx || t.sy != to.sy) push_leg(t, to);
+    const bool bf = building(from.x, from.y), bt = building(to.x, to.y);
+    bool sf = false, st = false;
+    if (!bf && !quad_walkable(f)) {
+        sf = true;
+        snap(f, to);
+    }
+    if (!bt && !quad_walkable(t)) {
+        st = true;
+        snap(t, from);
+    }
+    if (!bf && !bt && (sf || st)) {
+        const int ddx = 96 * (to.x - from.x) - from.sx + to.sx;
+        const int ddy = 96 * (to.y - from.y) - from.sy + to.sy;
+        if (std::abs(ddx) < 480 && std::abs(ddy) < 480 && box_clear(from, to)) {
+            push_leg(from, to, false);
+            return true;
+        }
+    }
+    const auto moved = [](const PedPos& a, const PedPos& b) {
+        return a.x != b.x || a.y != b.y || a.sx != b.sx || a.sy != b.sy;
+    };
+    if (moved(t, to)) push_leg(t, to, true);
     if (!segment(f, t, a6, 0)) return false;
-    if (f.sx != from.sx || f.sy != from.sy) push_leg(from, f);
+    if (moved(f, from)) push_leg(from, f, true);
     return true;
 }
 

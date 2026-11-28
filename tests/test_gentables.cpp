@@ -1,10 +1,11 @@
 // W19-2 generation/combat tables (§9): Cart.xtx / Character
 // Generation.xtx / Hoods.xtx parse byte-exactly from the retail files and
-// reach their chartered consumers — CharGen archetypes drive hire-candidate
-// skill rolls, unused Hoods surface on the weekly rolodex (s4 hood_used
-// seeds the 10 pre-consumed ones; hires mark + GOCS v26 round-trips). The
+// reach their chartered consumers — s4 hood_used seeds the 10 pre-consumed
+// Hoods and GOCS v26 round-trips the flags (the rolled hire
+// pool that offered and consumed them is retired). The
 // Cart reaction rows' recode consumer (the assault wound accumulation) was
 // retired retail's row consumer 0x465C20 lowers STAMINA only.
+#include <array>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -151,35 +152,18 @@ GOC_TEST(gentables_s4_flags_seed_and_named_hood_offer) {
     for (const std::uint8_t f : w.hoods_used()) used += f ? 1 : 0;
     EXPECT_EQ(used, 10);
 
-    // The weekly rolodex offers ONE unused named hood (0x661160): find it,
-    // verify it is not a pre-consumed one and its skills come from the
-    // record's file columns.
-    int named_idx = -1;
-    for (std::size_t i = 0; i < w.hire_pool().size(); ++i)
-        if (w.hire_pool()[i].hood_index >= 0) {
-            named_idx = static_cast<int>(i);
-            break;
-        }
-    EXPECT(named_idx >= 0);
-    if (named_idx < 0) return;
-    const auto& c = w.hire_pool()[static_cast<std::size_t>(named_idx)];
-    EXPECT(!w.hoods_used()[static_cast<std::size_t>(c.hood_index)]);
-    const auto& hr = hoods->record(static_cast<std::size_t>(c.hood_index));
-    EXPECT_EQ(c.stealth, hr.skills[goc::data::HoodsTable::kStealth]);
-    EXPECT_EQ(c.intimidation,
-              hr.skills[goc::data::HoodsTable::kIntimidation]);
-    EXPECT_EQ(c.firearms, hr.skills[goc::data::HoodsTable::kFirearms]);
-    std::printf("  named hood on offer: #%d \"%s\"\n", c.hood_index,
-                c.name.c_str());
-
-    // Hiring marks the used flag; the GOCS v26 tail round-trips it.
-    const int hood_idx = c.hood_index;
+    // The GOCS v26 tail round-trips a used flag. the rolled pool's
+    // named offer and its hire, which set the flag, are retired; the first unused record's
+    // flag is set by hand.
+    int hood_idx = -1;
     {
-        auto& gangs = const_cast<std::vector<goc::core::GangDef>&>(w.gangs());
-        for (auto& g : gangs)
-            if (g.human) g.cash = 100000;
+        auto& uf = const_cast<std::array<std::uint8_t, 40>&>(w.hoods_used());
+        for (std::size_t i = 0; i < uf.size() && hood_idx < 0; ++i)
+            if (!uf[i]) hood_idx = static_cast<int>(i);
+        EXPECT(hood_idx >= 0);
+        if (hood_idx < 0) return;
+        uf[static_cast<std::size_t>(hood_idx)] = 1;
     }
-    EXPECT(w.hire(static_cast<std::size_t>(named_idx)));
     EXPECT(w.hoods_used()[static_cast<std::size_t>(hood_idx)] != 0);
 
     // W19-3: the career stamp rides the same v26 tail (cmd+2084 semantics
@@ -201,43 +185,3 @@ GOC_TEST(gentables_s4_flags_seed_and_named_hood_offer) {
     fs::remove(save_path, ec);
 }
 
-GOC_TEST(gentables_chargen_bounds_candidate_skills) {
-    if (!install_present()) { std::printf("  [skip] no install\n"); return; }
-    auto secs = scene_sections("Scene1");
-    EXPECT(secs.has_value());
-    if (!secs) return;
-    auto cg = goc::data::CharGenTable::load(
-        data_path("Character Generation.xtx"));
-    EXPECT(cg.has_value());
-    if (!cg) return;
-
-    // Envelope over all archetypes for each modeled channel.
-    int max_st = 0, max_in = 0, max_fa = 0;
-    for (std::size_t i = 0; i < cg->size(); ++i) {
-        const auto& r = cg->record(i);
-        const auto env = [&](int idx) {
-            return r.skill_min[static_cast<std::size_t>(idx)] +
-                   std::max(0, r.skill_range[static_cast<std::size_t>(idx)] -
-                                   1);
-        };
-        max_st = std::max(max_st, env(goc::data::CharGenTable::kStealth));
-        max_in = std::max(max_in, env(goc::data::CharGenTable::kIntimidation));
-        max_fa = std::max(max_fa, env(goc::data::CharGenTable::kFirearms));
-    }
-    goc::core::World w;
-    w.set_chargen_table(&*cg);
-    EXPECT(w.load(*secs));
-    int checked = 0;
-    for (const auto& c : w.hire_pool()) {
-        if (c.hood_index >= 0) continue;   // named hoods carry authored skills
-        if (c.tag != 29) continue;   // specialists overwrite the skill slot
-        EXPECT(static_cast<int>(c.stealth) <= max_st);
-        EXPECT(static_cast<int>(c.intimidation) <= max_in);
-        EXPECT(static_cast<int>(c.firearms) <= max_fa);
-        ++checked;
-    }
-    EXPECT(checked > 0);
-    std::printf("  %d candidates within the archetype envelope "
-                "(st<=%d in<=%d fa<=%d)\n",
-                checked, max_st, max_in, max_fa);
-}

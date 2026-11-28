@@ -127,14 +127,19 @@ bool legal_park_pose(const goc::core::World& w, const goc::core::Entity& e) {
     return e.sub_x == want_sx && e.sub_y == want_sy && e.facing == want_face;
 }
 
-// Census of ILLEGALLY parked cars: every driverless tag-13 is a parked car
-// (moving cars always carry a driver); each must hold the legal park pose.
+// Census of ILLEGALLY parked cars: every driverless tag-13 that is not the
+// ambient traffic is a parked car; each must hold the legal park pose.
+// AMBIENT-DRIVERS (GOCS v96): retail's traffic spawn 0x53B0A0 makes each car
+// with no person and the car moves itself (0x615E80 -> 0x7125C0), so a
+// driverless ambient car is moving traffic, not a parked one.
 std::size_t misparked(const goc::core::World& w, bool print = false) {
     std::size_t bad = 0;
     for (const auto& e : w.entities().all()) {
         if (e.kind != goc::core::EntityKind::Vehicle || e.raw_tag != 13)
             continue;
         if (e.driver_index1 != 0) continue;   // driven / reserved
+        if (goc::core::DrivingSystem::ambient_traffic(e, *w.grid()))
+            continue;   // the ambient traffic drives itself (0x53B0A0)
         if (legal_park_pose(w, e)) continue;
         ++bad;
         if (print) {
@@ -156,52 +161,44 @@ GOC_TEST(driving_ambient_cars_carry_drivers) {
     EXPECT(w.has_value());
     if (!w) return;
 
-    // Every neutral tag-13 car on a drivable roadway cell (= a traffic
-    // agent) must carry a hidden driver from load; the driver is aboard,
-    // off-map (not drawn), and position-synced to the car.
-    std::size_t driving_cars = 0, with_driver = 0, synced = 0, hidden = 0;
+    // AMBIENT-DRIVERS (GOCS v96): retail's traffic spawn 0x53B0A0 makes each
+    // car with no person (the 0x168 / 0x164 constructors allocate nothing; no
+    // stock scene holds a tag 11 / 12 / 8 / 9 person) and the car moves itself
+    // (vt+4 0x615E80 -> 0x7125C0). No neutral tag-13 car on a drivable roadway
+    // cell carries a driver, from load or while traffic flows.
+    std::size_t driving_cars = 0, with_driver = 0;
     const auto& all = w->entities().all();
-    for (std::size_t i = 0; i < all.size(); ++i) {
-        const auto& e = all[i];
-        if (e.kind != goc::core::EntityKind::Vehicle || e.raw_tag != 13)
-            continue;
-        if (e.gang >= 0) continue;
-        if (e.source_section == goc::core::TrafficSystem::kPoliceSource)
-            continue;   // raid-squad fleet: squad-driven, no ambient driver
-        if (!goc::core::TrafficSystem::drivable(
-                w->grid()->at(e.fine_col, e.fine_row)))
-            continue;
-        ++driving_cars;
-        if (e.driver_index1 == 0 || e.driver_index1 > all.size()) continue;
-        ++with_driver;
-        const auto& d = all[e.driver_index1 - 1];
-        if (d.aboard && !d.on_map()) ++hidden;
-        if (d.fine_col == e.fine_col && d.fine_row == e.fine_row) ++synced;
-    }
-    std::printf("  driving cars=%zu with_driver=%zu hidden=%zu synced=%zu"
-                " (system pairs=%zu)\n",
-                driving_cars, with_driver, hidden, synced,
-                w->driving().ambient_driver_count());
+    const auto census = [&]() {
+        driving_cars = with_driver = 0;
+        for (std::size_t i = 0; i < all.size(); ++i) {
+            const auto& e = all[i];
+            if (e.kind != goc::core::EntityKind::Vehicle || e.raw_tag != 13)
+                continue;
+            if (e.gang >= 0) continue;
+            if (e.source_section == goc::core::TrafficSystem::kPoliceSource)
+                continue;   // raid-squad fleet: squad-driven
+            if (!goc::core::TrafficSystem::drivable(
+                    w->grid()->at(e.fine_col, e.fine_row)))
+                continue;
+            ++driving_cars;
+            if (e.driver_index1 != 0) ++with_driver;
+        }
+    };
+    census();
+    std::printf("  driving cars=%zu with_driver=%zu (system pairs=%zu)\n",
+                driving_cars, with_driver, w->driving().ambient_driver_count());
     EXPECT(driving_cars > 20u);
-    EXPECT_EQ(with_driver, driving_cars);
-    EXPECT_EQ(hidden, driving_cars);
-    EXPECT_EQ(synced, driving_cars);
+    EXPECT_EQ(with_driver, 0u);
+    EXPECT_EQ(w->driving().ambient_driver_count(), 0u);
     EXPECT_EQ(binding_violations(w->entities()), 0u);
 
-    // The riders keep tracking their cars while traffic flows.
+    // The traffic flows with no one at the wheel, and stays driverless.
     w->debug_run_ticks(500);
-    std::size_t tracked = 0, total = 0;
-    for (std::size_t i = 0; i < all.size(); ++i) {
-        const auto& e = all[i];
-        if (e.kind != goc::core::EntityKind::Vehicle || e.driver_index1 == 0)
-            continue;
-        ++total;
-        const auto& d = all[e.driver_index1 - 1];
-        if (d.fine_col == e.fine_col && d.fine_row == e.fine_row) ++tracked;
-    }
-    std::printf("  after 500 ticks: %zu/%zu riders on their car\n", tracked,
-                total);
-    EXPECT_EQ(tracked, total);
+    census();
+    std::printf("  after 500 ticks: driving cars=%zu with_driver=%zu\n",
+                driving_cars, with_driver);
+    EXPECT(driving_cars > 20u);
+    EXPECT_EQ(with_driver, 0u);
     EXPECT_EQ(binding_violations(w->entities()), 0u);
 }
 
@@ -277,6 +274,7 @@ GOC_TEST(driving_board_alight_round_trip) {
     std::uint32_t seen_car1 = 0;
     int aboard_ticks = 0;
     std::uint32_t start_pos = 0, moved_px = 0;
+    int board_col = -1, board_row = -1;
     for (int t = 0; t < 12000; ++t) {
         w->debug_run_ticks(1);
         const auto& p = all[person];
@@ -286,11 +284,16 @@ GOC_TEST(driving_board_alight_round_trip) {
             if (p.vehicle_index1 != 0) {
                 seen_car1 = p.vehicle_index1;
                 const auto& car = all[seen_car1 - 1];
-                // Rider tracks the wheel exactly while hidden.
-                EXPECT_EQ(static_cast<int>(p.fine_col),
-                          static_cast<int>(car.fine_col));
-                EXPECT_EQ(static_cast<int>(p.fine_row),
-                          static_cast<int>(car.fine_row));
+                // KILL-RIDER-CELL (main's approval 2026-11-19): the hidden
+                // rider keeps the cell he boarded at. Goal 10's phase 2 (0x460AE0)
+                // writes no Pos, and the car's setPos 0x615E80 -> 0x7125C0 moves the
+                // car alone; phase 3 sets him at the car (checked below).
+                if (board_col < 0) {
+                    board_col = p.fine_col;
+                    board_row = p.fine_row;
+                }
+                EXPECT(static_cast<int>(p.fine_col) == board_col);
+                EXPECT(static_cast<int>(p.fine_row) == board_row);
                 const std::uint32_t pos =
                     (static_cast<std::uint32_t>(car.fine_col) << 16) |
                     car.fine_row;

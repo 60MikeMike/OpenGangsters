@@ -160,9 +160,9 @@ extern const std::size_t kEntitySoundTableSize;
 // dormant class-0xC/0xD rows are wired to the observable sim states - see
 // the loop/one-shot sections in the .cpp).
 inline constexpr int kSampleTramBell = 1;        // class 8, the second voice
-inline constexpr int kSampleVehicleDrive = 2;    // class 0xD, moving
-inline constexpr int kSampleVehicleIdle = 3;     // class 0xC, engine idle
-inline constexpr int kSampleEngineStart = 5;     // class 0xC, owner+79 == 1
+inline constexpr int kSampleVehicleDrive = 2;    // class 0xD (car), owner+79 != 0
+inline constexpr int kSampleVehicleIdle = 3;     // class 0xC (van), owner+79 held (4 / 6)
+inline constexpr int kSampleEngineStart = 5;     // class 0xC (van), owner+79 == 1 (moving)
 inline constexpr int kSampleSiren = 14;          // class 0xD, siren condition
 inline constexpr int kSampleHorn = 21;           // class 0xD, +88 == 6/7
 inline constexpr int kSampleSirenPrecinct = 69;  // class 0xD, precinct scan

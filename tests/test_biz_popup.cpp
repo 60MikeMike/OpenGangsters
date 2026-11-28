@@ -2,7 +2,7 @@
 // into game/ui/biz_popup (a Screen for the window stack). The chrome routing
 // (cursor slots, the close-box teardown, the 4-px title drag), the caption
 // arm and the spinner release run on a bare world; the strip routing (the
-// protection toggle through SimCommands::drop_protection, the collect deny,
+// Commence / Cease Trading toggle through SimCommands::set_trading, the collect deny,
 // the cursor's live / dead slots) on Scene1 with a pinned human racket — the
 // --dump-frame --popup-racket recipe. Pixels: the golden popup frames.
 #include <cstdio>
@@ -175,8 +175,8 @@ GOC_TEST(biz_popup_caption_arm_and_spinner_release) {
 }
 
 // Scene1 + a business whose racket the human gang holds (the --popup-racket
-// pin): the full strip lays out; slot 'd' (protection) shows the arrow and
-// drops the racket through SimCommands; slot 'e' (collect) then denies with
+// pin): the full strip lays out; slot 'd' (Commence / Cease Trading, 0x686300) shows the
+// arrow and clears 0x100 / sets 0x40, a second click sets 0x100 back; slot 'e' (collect) then denies with
 // its reason; a click off the four slots stays in the dead strip (deny 9).
 GOC_TEST(biz_popup_strip_on_a_human_racket) {
     PopRig r(true);
@@ -238,8 +238,11 @@ GOC_TEST(biz_popup_strip_on_a_human_racket) {
     EXPECT_EQ(pop.widget_at(r.sel, cx0 + 12.0f, cy0 + 10.0f, 1), 100);
     EXPECT(pop.click(fc, cx0 + 12.0f, cy0 + 10.0f));
     EXPECT(pop.state.status.empty());   // Retail prints nothing
-    EXPECT(r.wq->biz_cell(fc0, fr0)->racket_gang < 0);
+    EXPECT_EQ(static_cast<int>(r.wq->biz_cell(fc0, fr0)->order_flags & 0x140), 0x40);  // Cease
+    EXPECT_EQ(static_cast<int>(r.wq->biz_cell(fc0, fr0)->racket_gang), human);          // racket kept
     EXPECT(r.cues.rows.back().first == UiCue::Click);
-    // The racket is gone: the strip goes with it (not ours any more).
-    EXPECT(!pop.layout_for(r.sel, r.wq->biz_cell(fc0, fr0)).strip);
+    EXPECT(pop.layout_for(r.sel, r.wq->biz_cell(fc0, fr0)).strip);
+    EXPECT_EQ(pop.hit(fc, cx0 + 12.0f, cy0 + 10.0f), 8);   // state 0: still live
+    EXPECT(pop.click(fc, cx0 + 12.0f, cy0 + 10.0f));        // Commence
+    EXPECT((r.wq->biz_cell(fc0, fr0)->order_flags & 0x100) != 0);
 }

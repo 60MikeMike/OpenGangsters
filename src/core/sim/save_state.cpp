@@ -510,7 +510,184 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 //       The loader applies the two knobs and restores the victory block's
 //       copies of the other three. Pre-v62: no block; a load keeps the
 //       knobs its caller set, as it did.
-constexpr std::uint32_t kVersion = 62;
+//       D12: bits 4-5 of the v13 movement-state flags byte carry the hold
+//       record (MovementSystem::State::hold_restore: 0 none, 1 he was
+//       uncontrolled, 2 controlled). Earlier writers left the bits clear,
+//       which reads as no hold: a man held across such a load is released
+//       uncontrolled, as those binaries released him.
+// v63, the police chief (city+0x29C + 0x48). Tail:
+//       {u8 A[4], u8 B[4], u8 C[4], u8 bribed}: his per-gang bytes +0x18 / +0x1C /
+//       +0x20 and +0x24 bits 16-19, which the mayor's weekly pull and the lawyers'
+//       bribes move in play. Pre-v63: the scene rebuild's (the scenario's bytes, or a
+//       generated city's roll), as if nothing had moved them.
+// v64: gang +0x27C, the people up for recruitment. Tail:
+//       4 x {u32 n, n x u32 entity index + 1}, in list order: the men an AI gang's
+//       Recruit orders talked round since its last turn, which the weekly hire 0x6D7080
+//       culls and hires from. Pre-v64: empty lists (a pre-v64 binary joined them at once).
+// v65: no new field. A scenario load now builds section 5's free men (L6, the
+//       city+0x124 reserve, and L5's hoods, city+0x64; C11) as persons
+//       (source World::kFreeMenSource). A pre-v65 store has none: the load withdraws them
+//       when the saved count falls short (the cohort arms below).
+// v66: the city's reserve city+0x124 (World::reserve_list).
+//       Tail: {u32 n, n x u32 entity index + 1}, in list order: the free men the site
+//       supply 0x661160 may move (section 5's L6 and the men it mints, less those a Recruit
+//       sweep took, plus those 0x6D7080's cull and 0x6D6070's turn gave back). Pre-v66
+//       (CHOICE): the scene's L6 men and every supply-minted free man (source 0xFE, tags
+//       26 / 27 / 29), alive, free and on no gang's +0x27C, in store order. Then
+//       {u32 n, n x u32 index + 1}: the persons the J9 decay 0x660E60 destroyed
+//       (World::destroy_person's tombstones; pre-v66 none).
+// v67: two person +0x84 bits. Tail: {u32 n, n x
+//       u32 entity index}, the settled persons (0x200000: has had a reset with his
+//       employer, Entity::settled); {u32 n, n x u32 entity index}, the leaving ones
+//       (0x100000: an accepted Recruit offer, Entity::leaving). Pre-v67 (CHOICE): a save
+//       at week 0 keeps the scene rebuild's bits (the authored +0x84); a later one reads
+//       every employed person (a wage over 0 in a gang) as settled, since each has had
+//       a reset, and nobody as leaving (an offer accepted that week is lost).
+// v68, a person's class byte +0x0A. Tail: {u32 n, n x
+//       {u32 entity index, u16 type_index}} over the persons whose type_index is not 0:
+//       the recode ranks a class-31 lieutenant 28 and keeps 31 on type_index, which the
+//       promotion (0x67DC90), the meeting seat (0x5226D0, 28) and the generated city
+//       write in play. Pre-v68: the scene rebuild's (a man promoted in play reads his
+//       class from the rebuild, as before).
+// v69: +0x9D, a person's weeks of service, kept live. No new
+//       bytes: the v59 tail's {entity index, u8 age_base} list now carries the live byte,
+//       which the reset 0x460300 L97-L99 steps (not for a posted man or the command), the
+//       hire register sets to 100 and a minted man starts at 0. Pre-v69: the field held
+//       the authored / hire byte and the week was added on read; the load turns it into
+//       the live byte with that derivation (Entity::legacy_age at the saved week).
+// v70: UI-TEAMNAME, a team record's name +352 (.4). Tail: {u32 n, n x
+//       {u32 entity index, u8 len, len bytes}} over the persons whose team_name is not
+//       empty (at most 50 bytes, the card's commit 0x687030). Pre-v70 (CHOICE): the scene
+//       rebuild's authored names stay, and a tag-28 lieutenant without one takes the
+//       promotion default (0x499F80, World::default_team_name).
+// v75 (v71-v74 are the): the nickname index +0x70, the byte
+//       retail's 0x461AF0 reads (nicks[+0x70]). Tail: {u32 n, n x {u32 entity index, u8
+//       nick}} over the persons with a nickname (Entity::kNoNick = none), then {u32 n = the
+//       hire pool's size, n x u8 nick}. Pre-v75: the scene rebuild's authored bytes stay
+//       (the AO2 persons of the scenario); everyone else has none (kNoNick), and the name
+//       surfaces show no nickname for a person with identity bytes, the id-keyed lane for
+//       one without.
+// v76: a class-24 record's +0x70/+0x72 cell (Entity::anchor_col / anchor_row;
+//       retail's class-24 save 0x468C30 writes it, 0x6062F0's twin), the centre of the
+//       weekly 0x4692D0 opinion spread. Tail: {u32 n, n x {u32 entity index, i16 col, i16
+//       row}} over the entities whose anchor is not -1 / -1. Pre-v76: the scenario load's
+//       cells stay (Scene1's four section-5 L1 priests; -1 / -1, the 0x606340 Pos6 ctor
+//       default, everywhere else).
+// v77 (v76 is the): UI-SETUP-B (2), an order's front +70 / +72
+//       (Order::front_col / front_row; 0x6937D0, 0x69DAB0 -> 0x4CD2E0 case 2). Tail: the
+//       orders with a front set, sparse in three parts (week plans, the order book,
+//       the meetings' captured orders), each {u32, u32, u16 col, u16 row}. Pre-v77:
+//       no front (0xFFFF).
+// v78 (v76 / v77 are the), the hood list city+0x64's
+//       minted members (World::hood_mints_). Tail: {u32 n, n x u32 entity index} in mint
+//       order; each is a runtime person (source 0xFE) the store already carries. The load
+//       rebuilds the list from the L5 records, then these. Pre-v78: none (the top-up was
+//       not ported, so no save holds a minted hood).
+// v79 (v78 is another lane's): the tip marks, person / tag-15 occupier
+//       +0x24 bits 20..23 (0x5A4720 / 0x5A4780; Entity::tip_marks, Cell::occ_tip_marks).
+//       Tail: {u32 n, n x {u32 entity index, u8 marks}} over the marked persons, then
+//       {u32 n, n x {u32 cell index, u8 marks}} over the marked cells. Pre-v79: none.
+// v80: ROSTER-B3, no new field. The city generator builds a generated gang's
+//       roster as 0x654C50 / 0x6CC190 do: the 0x844 command is the boss
+//       (tag 31, class 30), the 0x284 v74 the tag-28 / class-31 lieutenant and the 0xCC v73
+//       a hood under him, one person more per gang. A "New City #<seed>" save replays
+//       generation positionally, so a pre-v80 one regenerates the merged roster
+//       (regen_merged_roster -> CityGenParams::merged_roster_pre_v80) and loads as before.
+// v81 (v80 is another lane's): WATCH-SCATTER, person +0x84 bit 0x800000
+//       (Entity::watch_scatter; SetTarget 0x4A91C0 sets it, 0x4A8C90 / 0x460300 clear it).
+//       Tail: {u32 n, n x u32 entity index} over the persons holding it. Pre-v81: none.
+// v82: LANE-CHAIN, a walker's in-cell goals (MovementSystem::State::lane,
+//       lane_at, lane_stop_x / lane_stop_y; a post man's 0x565F00 copy, his head's
+//       0x565120 route). Tail: {u32 n, n x {u32 agent, u8 lane_at, i8 stop_x, i8 stop_y,
+//       u8 count, count x {i8 sx, i8 sy, i8 gx, i8 gy, u8 cut}}}. Pre-v82: none.
+// v83: DOOR-ANCHOR-B, a GoTo's
+//       0x607530 door point (Order::door_col / door_row / door_sx / door_sy). Tail: the
+//       order book's orders with door_col != 0xFFFF, {u32 entity, u32 slot (0 current,
+//       k+1 pending k), u16 col, u16 row, i8 sx, i8 sy}. Pre-v83: none (0xFFFF).
+// v84 (v80-v83 are other wave-36 lanes', chained by main at the merge): -B,
+//       the gang +0x15C list's members (Entity::parked: a lieutenant held at his weekly
+//       0x48E140, re-made as a hood and parked until freed). Tail: {u32 n, n x u32 entity
+//       index}. Pre-v84: none (the list had no recode state).
+// v86 (FLAG-100; v80..v85 are other lanes'): the cell order flag word is
+//       retail's 11 bits (Cell::order_flags, u16). The v40 tail keeps the low byte; this
+//       tail carries the high bits (0x100 operational / 0x200 / 0x400): {u32 n, n x {u32
+//       cell index, u8 flags >> 8}} over the cells that have any. Pre-v86: 0x100 from the
+//       recode's old fold (a premises at status 0; any other type 1..10 cell at works
+//       state 0, or a business under its state-4 build, which 0x6268D0 marks).
+// v87: no new tail. The v82 lane goal's last byte packs the goal's cell facts
+//       (MovementSystem::LaneGoal, a post man's walk across cells): bit 0 cut, bit 1 pass,
+//       bits 2-3 dc and bits 4-5 dr (2-bit two's complement: 0, 1, 3 = -1), so an in-cell
+//       goal writes the v82 byte (0 / 1). Pre-v87: bit 0 is the cut flag (dc, dr, pass 0).
+// v88 (B; v87 is another lane's): W5.4, the generator's command and garage model.
+//       The generator now gives each command 0x460640's per-gang draws, each roster man the
+//       known bits 0x4615A0, the human command the New Game blob's identity and each gang
+//       0x6CC190's starting cars (Constants[6]) instead of the staged garage, so a pre-v88
+//       "New City #<seed>" save regenerates the old model (regen_pre_v88 ->
+//       CityGenParams::generator_pre_v88). Tail: {u32 n, n x {u32 entity index, u8 len,
+//       forename, u8 len, nickname, u8 len, surname}} over the persons with name strings
+//       (Entity::name_first / name_nick / name_last, a command's +2036 / +2064 / +2050).
+//       Pre-v88: none.
+// v89 (SHOP-VACATE; v87 / v88 are other lanes'): the vacant flag, retail's cell
+//       +0x28 bit 4 (Cell::vacant; vt+0xD8 0x5274F0 / vt+0xDC 0x527520). Tail: {u32 n, n x
+//       u32 cell index} over the cells that carry it. Pre-v89: every type-1 Lot (the flag is
+//       forced on a Lot) and every type 2..10 master with no occupier at all (0x525710's
+//       null arm) take it; the rest keep the scenario's bit (the money tick's negative-till
+//       mark on a keeper's shop is not recoverable).
+// v91 (GEN-ROSTER-B; v90 is another lane's): no new tail. The generator now gives
+//       each roster man (v74, v73, the crew) his own 0x460640 draws and their +0x20 byte
+//       (vt+0x78: 0x49B4A0 / 0x6F9720), and the human command the New Game blob's face word
+//       (+0x24 bits 0..14), so a pre-v91 "New City #<seed>" save regenerates the old model
+//       (regen_pre_v91 -> CityGenParams::generator_pre_v91). The face word rides the v38
+//       tail (d) like any other.
+// v92 (NIBBLES-40): the per-gang +0x40 nibbles (Cell::gang_nibbles; vt+0xA4 0x527980
+//       / vt+0xA0 0x527920). Tail: {u32 n, n x {u32 cell index, u16 nibbles}} over the cells
+//       with any non-zero nibble. Pre-v92: the scenario's pack bytes 3..4 (the cells keep what
+//       the scene load gave them; the writers' marks since are not recoverable).
+// v93 (GEN-ROSTER-B (3); v92 is another lane's): no new tail. The generator now
+//       parks each starting car as 0x6CC190 does (vt+0x3C with the command's +0x2D0, the HQ
+//       position: 0x614E10 -> 0x6161E0's spiral; the junction patches' vertex gate from
+//       0x5382B0 pass 3), not on the recode's lane berth, so a pre-v93 "New City #<seed>"
+//       save regenerates the old placement (regen_pre_v93 ->
+//       CityGenParams::generator_pre_v93).
+// v95 (AI-BUY-SETTLE; v94 is another lane's): the AI Buy's +0x258 book (the done
+//       vacant-site records the rollover's 0x49B700 case 6 settles; OrderSystem::buy_book).
+//       Tail: {u32 n, n x {u32 settler index1, u32 buyer index1, order}}. Pre-v95: empty (an
+//       AI vacant-site Buy settled on arrival). An AI buyer posted at an occupied shop rides
+//       the order book's own record (phase 4 and the done bit).
+// v96 (AMBIENT-DRIVERS): no new tail. Retail's traffic spawn 0x53B0A0 makes each
+//       ambient car with no person, and the recode no longer seeds its synthetic tag-12
+//       driver per ambient car (DrivingSystem's old seed_ambient_drivers, a block of store
+//       slots right after the garage cars). A pre-v96 store holds that block: the loader
+//       rebuilds it in place for the positional read (World::legacy_driver_slot_ / the cars
+//       DrivingSystem::legacy_driver_cars walks) and drops the drivers at the end of the
+//       load as tombstones (World::destroy_person, carried by the v66 tail). A v96 file of
+//       such a session holds exactly the block over the live store and takes the same arm.
+// v97 (ROSTER-LINKS; v96 is another lane's): the person's +0xBC crew head
+//       (Entity::head_index1) apart from his +0xC0 team (crew_leader_index1, which kept both
+//       writes before). Tail: {u32 n, n x {u32 entity index, u32 head index1}} over the
+//       persons with a head. Pre-v97: derived from crew_leader_index1 when that names a
+//       class-28 head record (raw 28, type 28: never a +0xC0 team), else 0 (the team join and
+//       the class-28 copy write +0xBC := 0); the team behind such a man is not in the save.
+// v98 (RAID-RECLASS stage 2): the run-time +0x11C mark (Entity::second_list): a raided
+//       pool hood re-made a class-31 lieutenant by 0x6F8F90 is appended to his gang's second
+//       list (0x68BE60 @0x6F9239), not the +0xFC page tabs. Tail: {u32 n, n x u32 entity index}
+//       over the marked persons. Pre-v98: none marked (the re-class did not exist).
+// v100 (RAID-RECLASS stage 3; v99 is another lane's): the raid's held commands and
+//       the F.B.I.'s custody list. Tail: {u32 n, n x {u32 entity index, u8 held standing,
+//       u32 holder index1}} over the persons with a holder (Entity::held_by1, +0xA4) or the
+//       held-standing mark, then {u32 m, m x u32 entity index1} = JusticeSystem::fbi_custody
+//       (+0xB0) in list order. Pre-v100: nobody held so, the list empty (the arm did not exist).
+// v102 (ESCORT-CAPTIVE-FBI-LIST; v101 is another lane's): each live raid squad's
+//       case, the detail's +0xBC (RaidSquad::case_serial, the F.B.I. docket crime its raid
+//       answers). Tail: {u32 n = the registry's squad count, n x u32 crime serial} in registry
+//       order. Pre-v102: 0 (no case: 0x580360's no-case arm). The escort order's F.B.I. mark
+//       and case ride the order book's existing flags / money words.
+// v103 (NEW-HQ): each gang's HQ +0x2D0 / +0x2D2 and hideaway +0x2D6 / +0x2D8, which
+//       task 41's 0x4B5DA0 now moves at run time (0x6DBC70 / 0x6DBC40; a successor's
+//       0x6D1410 wrote both before and its HQ was not carried). Tail: {u32 n = gangs, n x
+//       {i32 hq col, i32 hq row, i32 hideaway col, i32 hideaway row}}. Pre-v103: what the
+//       scene load gave (the scenario's records; a generated city's HQ point for both).
+constexpr std::uint32_t kVersion = 103;
 
 // FNV-1a-32 over the save body (everything after the header's
 // checksum field). Cheap (one pass over ~1 MB), byte-order independent,
@@ -729,6 +906,29 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
         o.put<std::int32_t>(static_cast<std::int32_t>(w.victory_.starting_cash));
         o.put<std::uint8_t>(byte_of(w.victory_.starting_hoods));
     }
+    // v88 (B): the human command's New Game blob identity (W5.4 (a)), header-resident
+    // for the regeneration: {u8 len, forename, u8 len, nickname, u8 len, surname, u8 female,
+    // u8 ethnic} off the human's designated boss (empty strings: an unnamed blob).
+    {
+        const Entity* hc = nullptr;
+        for (std::size_t g = 0; g < w.gangs_.size() && g < 4; ++g)
+            if (w.gangs_[g].human) {
+                const std::uint32_t b1 = w.gang_boss_index1_[g];
+                if (b1 > 0 && b1 <= w.entities_.all().size()) hc = &w.entities_.all()[b1 - 1];
+                break;
+            }
+        const bool named = hc && (!hc->name_first.empty() || !hc->name_last.empty());
+        const auto put_s = [&o](const std::string& v) {
+            const std::uint8_t n = static_cast<std::uint8_t>(std::min<std::size_t>(v.size(), 255));
+            o.put<std::uint8_t>(n);
+            o.raw(v.data(), n);
+        };
+        put_s(named ? hc->name_first : std::string());
+        put_s(named ? hc->name_nick : std::string());
+        put_s(named ? hc->name_last : std::string());
+        o.put<std::uint8_t>(named && hc->gender == 2 ? 1 : 0);
+        o.put<std::uint8_t>(named ? hc->ethnic : 0);
+    }
 
     mk("hdr_meta");
     o.put<std::uint32_t>(static_cast<std::uint32_t>(w.gangs_.size()));
@@ -850,18 +1050,20 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
 
     mk("econ");
     // ---- v2 tail: hire pool, history, relations, armories ------------------
-    o.put<std::uint32_t>(static_cast<std::uint32_t>(w.hire_pool_.size()));
-    for (const HireCandidate& c : w.hire_pool_) {
-        o.put<std::uint8_t>(static_cast<std::uint8_t>(c.name.size()));
-        o.raw(c.name.data(), c.name.size());
-        o.put<std::uint8_t>(static_cast<std::uint8_t>(c.rank));
-        o.put<std::uint16_t>(static_cast<std::uint16_t>(c.wage));
-        o.put<std::uint16_t>(static_cast<std::uint16_t>(c.price));
-        o.put<std::uint8_t>(c.stealth);
-        o.put<std::uint8_t>(c.intimidation);
-        o.put<std::uint8_t>(c.firearms);
-        // (the specialist tag rides the v22 TAIL — interior blocks
-        // must stay byte-stable for the restamp-legacy load contract)
+    // The rolled hire pool is retired. Its fields stay in the format (no
+    // bump): every site writes World::legacy_hire_pool_n_ placeholder records, 0 in play (a
+    // test sets it to write a pre- image), and the loader reads and drops them.
+    o.put<std::uint32_t>(w.legacy_hire_pool_n_);
+    for (std::uint32_t k = 0; k < w.legacy_hire_pool_n_; ++k) {
+        static constexpr char kName[] = "Legacy";
+        o.put<std::uint8_t>(static_cast<std::uint8_t>(sizeof(kName) - 1));
+        o.raw(kName, sizeof(kName) - 1);
+        o.put<std::uint8_t>(0);    // rank
+        o.put<std::uint16_t>(0);   // wage
+        o.put<std::uint16_t>(0);   // price
+        o.put<std::uint8_t>(0);    // stealth
+        o.put<std::uint8_t>(0);    // intimidation
+        o.put<std::uint8_t>(0);    // firearms
     }
     o.put<std::uint32_t>(static_cast<std::uint32_t>(w.history_.size()));
     for (const WeekStat& s : w.history_) {
@@ -1377,7 +1579,7 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
         o.put<std::int32_t>(s.frame_accum);
         o.put<std::uint8_t>(static_cast<std::uint8_t>(
             (s.directed ? 1 : 0) | (s.done ? 2 : 0) | (s.arrived ? 4 : 0) |
-            (s.controlled ? 8 : 0)));
+            (s.controlled ? 8 : 0) | ((s.hold_restore & 3) << 4)));
         o.put<std::uint16_t>(s.dest_col);
         o.put<std::uint16_t>(s.dest_row);
         o.put<std::uint8_t>(s.repath);
@@ -1622,8 +1824,8 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
             w.politics_.employed_police[static_cast<std::size_t>(g)]);
     // Specialist market tags — a parallel array over the v2 hire
     // pool (interior blocks stay byte-stable for restamped-legacy loads).
-    o.put<std::uint32_t>(static_cast<std::uint32_t>(w.hire_pool_.size()));
-    for (const HireCandidate& c : w.hire_pool_) o.put<std::uint8_t>(c.tag);
+    o.put<std::uint32_t>(w.legacy_hire_pool_n_);   // The retired pool's tags
+    for (std::uint32_t k = 0; k < w.legacy_hire_pool_n_; ++k) o.put<std::uint8_t>(29);
     // Prisoner choices — parallel over the v13 abduction list.
     o.put<std::uint32_t>(
         static_cast<std::uint32_t>(w.orders_.abductions_.size()));
@@ -1691,7 +1893,7 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
                 const bool in_biz = c.is_business() &&
                                     c.master_col == 0xFFFF &&
                                     c.master_row == 0xFFFF;
-                if (c.pending_disposal != 0 ||
+                if (c.pending_disposal() != 0 ||
                     (!in_biz && (c.runner_gang >= 0 || c.runner_entity != 0)))
                     dx.push_back(static_cast<std::uint32_t>(i));
             }
@@ -1702,7 +1904,7 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
             for (const std::uint32_t i : dx) {
                 const Cell& c = cells[i];
                 o.put<std::uint32_t>(i);
-                o.put<std::uint8_t>(c.pending_disposal);
+                o.put<std::uint8_t>(c.pending_disposal());   // FLAG-100: the bits
                 o.put<std::int8_t>(c.runner_gang);
                 o.put<std::uint32_t>(c.runner_entity);
             }
@@ -1735,14 +1937,15 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
     // per gang two retired i64 words (they carried "lifetime" +1264/+1268
     // sums: retail resets those lanes weekly, so the crime
     // composite now reads the live ledger; written as the dead fields'
-    // zeros, ignored on load) + the attributed kill counter (+1232's
-    // session delta; the authored baselines re-derive from s15 at load) —
-    // and the career stamp (retail cmd+2084 GetTickCount id, serialized
+    // zeros, ignored on load) + the old attributed kill counter (+1232's
+    // session delta; KILL-CREDIT: retail never credits a kill, so it
+    // is written as a zero and ignored on load; the authored baselines
+    // re-derive from s15 at load) — and the career stamp (retail cmd+2084 GetTickCount id, serialized
     // verbatim row 34; 0 in core-only boots).
     for (std::size_t g = 0; g < 4; ++g) {
         o.put<std::int64_t>(w.hof_lifetime_legal_[g]);
         o.put<std::int64_t>(w.hof_lifetime_illegal_[g]);
-        o.put<std::int32_t>(w.hof_kills_[g]);
+        o.put<std::int32_t>(0);   // the retired kill credit (KILL-CREDIT)
     }
     o.put<std::uint32_t>(w.career_stamp_);
     mk("v26");
@@ -1897,10 +2100,10 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
             o.put<std::uint8_t>(e->business);
             o.put<std::uint8_t>(e->organisation);
         }
-        o.put<std::uint32_t>(static_cast<std::uint32_t>(w.hire_pool_.size()));
-        for (const HireCandidate& c : w.hire_pool_) {
-            o.put<std::uint8_t>(c.business);
-            o.put<std::uint8_t>(c.organisation);
+        o.put<std::uint32_t>(w.legacy_hire_pool_n_);   // The retired pool's pair
+        for (std::uint32_t k = 0; k < w.legacy_hire_pool_n_; ++k) {
+            o.put<std::uint8_t>(0);
+            o.put<std::uint8_t>(0);
         }
     }
     // (b) every legal record's per-gang owned words (+0x70, u16[4] —
@@ -1955,11 +2158,8 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
     o.put<std::uint8_t>(w.justice_.fbi().payroll_crackdown ? 1 : 0);
     mk("v34");
     // ---- v35 tail: the hire candidates' attitude pairs ----
-    o.put<std::uint32_t>(static_cast<std::uint32_t>(w.hire_pool_.size()));
-    for (const HireCandidate& c : w.hire_pool_) {
-        for (const std::uint8_t v : c.hostility) o.put<std::uint8_t>(v);
-        for (const std::uint8_t v : c.fear) o.put<std::uint8_t>(v);
-    }
+    o.put<std::uint32_t>(w.legacy_hire_pool_n_);   // The retired pool's attitudes
+    for (std::uint32_t k = 0; k < 8 * w.legacy_hire_pool_n_; ++k) o.put<std::uint8_t>(128);
     {   // the +0x20 channel, sparse {u32 index, 4 x u8} over nonzero persons
         const auto& pall = w.entities_.all();
         std::vector<std::uint32_t> cr;
@@ -2026,13 +2226,8 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
             o.put<std::uint8_t>(e.has_home ? 1 : 0);
             o.put<std::uint32_t>(e.joined_week);
         }
-        o.put<std::uint32_t>(static_cast<std::uint32_t>(w.hire_pool_.size()));
-        for (const HireCandidate& c : w.hire_pool_) {
-            o.put<std::uint8_t>(c.intelligence);
-            o.put<std::uint8_t>(c.ethnic);
-            o.put<std::uint8_t>(c.first_name);
-            o.put<std::uint8_t>(c.second_name);
-        }
+        o.put<std::uint32_t>(w.legacy_hire_pool_n_);   // The retired pool's identity
+        for (std::uint32_t k = 0; k < 4 * w.legacy_hire_pool_n_; ++k) o.put<std::uint8_t>(0);
         // (c) the city power share (city+0x2598.., 4 x i32) — last
         // week's step-38 percentages this week's AI reads.
         for (const std::int32_t v : w.power_share_) o.put<std::int32_t>(v);
@@ -2069,9 +2264,8 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
             for (const std::uint8_t v : pall[i].skills_aux) o.put<std::uint8_t>(v);
         }
         // (c) the hire candidates' five (u32 n + n x 5 x u8).
-        o.put<std::uint32_t>(static_cast<std::uint32_t>(w.hire_pool_.size()));
-        for (const HireCandidate& c : w.hire_pool_)
-            for (const std::uint8_t v : c.skills_aux) o.put<std::uint8_t>(v);
+        o.put<std::uint32_t>(w.legacy_hire_pool_n_);   // The retired pool's five skills
+        for (std::uint32_t k = 0; k < 5 * w.legacy_hire_pool_n_; ++k) o.put<std::uint8_t>(0);
         // (d) the rolled face words + gender, sparse {u32 index,
         // u32 face_bits, u8 gender} over the persons with face_bits != 0.
         std::vector<std::uint32_t> fb;
@@ -2171,12 +2365,12 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
         if (w.grid_) {
             const auto& cells = w.grid_->cells();
             for (std::size_t i = 0; i < cells.size(); ++i)
-                if (cells[i].order_flags != 0) fc.push_back(static_cast<std::uint32_t>(i));
+                if ((cells[i].order_flags & 0xFF) != 0) fc.push_back(static_cast<std::uint32_t>(i));
         }
         o.put<std::uint32_t>(static_cast<std::uint32_t>(fc.size()));
         for (const std::uint32_t i : fc) {
             o.put<std::uint32_t>(i);
-            o.put<std::uint8_t>(w.grid_->cells()[i].order_flags);
+            o.put<std::uint8_t>(static_cast<std::uint8_t>(w.grid_->cells()[i].order_flags & 0xFF));
         }
     }
     mk("v40");
@@ -2791,10 +2985,8 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
     {
         // C3: the hire candidates' Hoods.xtx index (-1 = a generated man),
         // parallel over the pool.
-        o.put<std::uint32_t>(static_cast<std::uint32_t>(w.hire_pool_.size()));
-        for (const HireCandidate& c : w.hire_pool_)
-            o.put<std::int8_t>(static_cast<std::int8_t>(
-                c.hood_index >= 0 && c.hood_index <= 127 ? c.hood_index : -1));
+        o.put<std::uint32_t>(w.legacy_hire_pool_n_);   // The retired pool's indices
+        for (std::uint32_t k = 0; k < w.legacy_hire_pool_n_; ++k) o.put<std::int8_t>(-1);
         // C4: the flees a shot queued on this tick, which the next tick's
         // choreography pass starts (victim, shooter: entity indices).
         o.put<std::uint32_t>(static_cast<std::uint32_t>(w.orders_.flee_requests_.size()));
@@ -2822,6 +3014,388 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
         for (std::uint32_t b = 0; b < nblk; ++b) o.put<std::uint8_t>(w.grid_->block_last_biz(b));
     }
     mk("v62");
+    // ---- v63 tail, the police chief's bytes.
+    {
+        const PoliceChief& c = w.chief_;
+        for (const std::uint8_t v : c.a) o.put<std::uint8_t>(v);
+        for (const std::uint8_t v : c.b) o.put<std::uint8_t>(v);
+        for (const std::uint8_t v : c.c) o.put<std::uint8_t>(v);
+        o.put<std::uint8_t>(c.bribed);
+    }
+    mk("v63");
+    // ---- v64 tail: gang +0x27C, the people up for recruitment.
+    for (const auto& l : w.recruit_lists_) {
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(l.size()));
+        for (const std::uint32_t v : l) o.put<std::uint32_t>(v);
+    }
+    mk("v64");
+    // ---- v66 tail: the city's reserve city+0x124.
+    o.put<std::uint32_t>(static_cast<std::uint32_t>(w.reserve_list_.size()));
+    for (const std::uint32_t v : w.reserve_list_) o.put<std::uint32_t>(v);
+    // S26: the tombstones World::destroy_person left, {u32 n, n x u32 index + 1}.
+    o.put<std::uint32_t>(static_cast<std::uint32_t>(w.destroyed_.size()));
+    for (const std::uint32_t v : w.destroyed_) o.put<std::uint32_t>(v);
+    mk("v66");
+    // ---- v67 tail: the +0x84 bits 0x200000 / 0x100000.
+    {
+        const auto& pe = w.entities_.all();
+        for (int bit = 0; bit < 2; ++bit) {
+            std::vector<std::uint32_t> on;
+            for (std::size_t i = 0; i < pe.size(); ++i)
+                if (bit == 0 ? pe[i].settled : pe[i].leaving)
+                    on.push_back(static_cast<std::uint32_t>(i));
+            o.put<std::uint32_t>(static_cast<std::uint32_t>(on.size()));
+            for (const std::uint32_t i : on) o.put<std::uint32_t>(i);
+        }
+    }
+    mk("v67");
+    // ---- v68 tail, the persons' class byte (type_index).
+    {
+        const auto& pe = w.entities_.all();
+        std::vector<std::uint32_t> cls;
+        for (std::size_t i = 0; i < pe.size(); ++i)
+            if (pe[i].kind == EntityKind::Person && pe[i].type_index != 0)
+                cls.push_back(static_cast<std::uint32_t>(i));
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(cls.size()));
+        for (const std::uint32_t i : cls) {
+            o.put<std::uint32_t>(i);
+            o.put<std::uint16_t>(pe[i].type_index);
+        }
+    }
+    mk("v68");
+    // ---- v70 tail: UI-TEAMNAME, the team records' names.
+    {
+        const auto& pe = w.entities_.all();
+        std::vector<std::uint32_t> named;
+        for (std::size_t i = 0; i < pe.size(); ++i)
+            if (pe[i].kind == EntityKind::Person && !pe[i].team_name.empty())
+                named.push_back(static_cast<std::uint32_t>(i));
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(named.size()));
+        for (const std::uint32_t i : named) {
+            const std::string& nm = pe[i].team_name;
+            const std::size_t len = std::min<std::size_t>(nm.size(), World::kTeamNameMax);
+            o.put<std::uint32_t>(i);
+            o.put<std::uint8_t>(static_cast<std::uint8_t>(len));
+            o.raw(nm.data(), len);
+        }
+    }
+    mk("v70");
+    // ---- v75 tail: the nickname index +0x70.
+    {
+        const auto& pe = w.entities_.all();
+        std::vector<std::uint32_t> nicked;
+        for (std::size_t i = 0; i < pe.size(); ++i)
+            if (pe[i].kind == EntityKind::Person && pe[i].nick_name != Entity::kNoNick)
+                nicked.push_back(static_cast<std::uint32_t>(i));
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(nicked.size()));
+        for (const std::uint32_t i : nicked) {
+            o.put<std::uint32_t>(i);
+            o.put<std::uint8_t>(pe[i].nick_name);
+        }
+        o.put<std::uint32_t>(w.legacy_hire_pool_n_);   // The retired pool's nicknames
+        for (std::uint32_t k = 0; k < w.legacy_hire_pool_n_; ++k) o.put<std::uint8_t>(0xFF);
+    }
+    mk("v75");
+    // ---- v76 tail: the class-24 +0x70/+0x72 cells.
+    {
+        const auto& pe = w.entities_.all();
+        std::vector<std::uint32_t> anchored;
+        for (std::size_t i = 0; i < pe.size(); ++i)
+            if (pe[i].anchor_col != -1 || pe[i].anchor_row != -1)
+                anchored.push_back(static_cast<std::uint32_t>(i));
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(anchored.size()));
+        for (const std::uint32_t i : anchored) {
+            o.put<std::uint32_t>(i);
+            o.put<std::int16_t>(pe[i].anchor_col);
+            o.put<std::int16_t>(pe[i].anchor_row);
+        }
+    }
+    mk("v76");
+    // ---- v77 tail: UI-SETUP-B (2), the orders' fronts (+70 / +72).
+    // Sparse over the orders whose front is set, in three parts like the v40 (b)
+    // areas: {u32 gang, u32 entry} of the week plans, {u32 entity, u32 slot (0
+    // current, k+1 pending k)} of the order book, {u32 meeting, u32 entry} of the
+    // meetings' captured orders; each followed by u16 col, u16 row.
+    {
+        const auto put_front = [&](const Order& od) {
+            o.put<std::uint16_t>(od.front_col);
+            o.put<std::uint16_t>(od.front_row);
+        };
+        const auto has_front = [](const Order& od) {
+            return od.front_col != 0xFFFF || od.front_row != 0xFFFF;
+        };
+        std::vector<std::pair<std::uint32_t, std::uint32_t>> pk;
+        for (std::size_t g = 0; g < w.week_plans_.size(); ++g)
+            for (std::size_t k = 0; k < w.week_plans_[g].entries.size(); ++k)
+                if (has_front(w.week_plans_[g].entries[k].order))
+                    pk.emplace_back(static_cast<std::uint32_t>(g), static_cast<std::uint32_t>(k));
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(pk.size()));
+        for (const auto& [g, k] : pk) {
+            o.put<std::uint32_t>(g);
+            o.put<std::uint32_t>(k);
+            put_front(w.week_plans_[g].entries[k].order);
+        }
+        std::vector<std::tuple<std::uint32_t, std::uint32_t, const Order*>> sk;
+        for (const auto& sl : w.orders_.slots_) {
+            if (const Order* cur = sl.q.current(); cur && has_front(*cur))
+                sk.emplace_back(sl.entity_index, 0u, cur);
+            std::uint32_t k = 1;
+            for (const Order& od : sl.q.pending()) {
+                if (has_front(od)) sk.emplace_back(sl.entity_index, k, &od);
+                ++k;
+            }
+        }
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(sk.size()));
+        for (const auto& [ei, k, od] : sk) {
+            o.put<std::uint32_t>(ei);
+            o.put<std::uint32_t>(k);
+            put_front(*od);
+        }
+        std::vector<std::pair<std::uint32_t, std::uint32_t>> mkp;
+        for (std::size_t mi = 0; mi < w.meetings_.meetings_.size(); ++mi)
+            for (std::size_t k = 0; k < w.meetings_.meetings_[mi].captured.size(); ++k)
+                if (has_front(w.meetings_.meetings_[mi].captured[k].order))
+                    mkp.emplace_back(static_cast<std::uint32_t>(mi), static_cast<std::uint32_t>(k));
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(mkp.size()));
+        for (const auto& [mi, k] : mkp) {
+            o.put<std::uint32_t>(mi);
+            o.put<std::uint32_t>(k);
+            put_front(w.meetings_.meetings_[mi].captured[k].order);
+        }
+    }
+    mk("v77");
+    // ---- v78 tail, the hood list's minted members.
+    o.put<std::uint32_t>(static_cast<std::uint32_t>(w.hood_mints_.size()));
+    for (const std::uint32_t i1 : w.hood_mints_) o.put<std::uint32_t>(i1 - 1);
+    mk("v78");
+    // ---- v79 tail: the tip marks (person +0x24 bits 20..23 and the
+    // tag-15 keeper's, kept on its cell), sparse.
+    {
+        const auto& pall = w.entities_.all();
+        std::vector<std::uint32_t> pm;
+        for (std::size_t i = 0; i < pall.size(); ++i)
+            if (pall[i].tip_marks != 0) pm.push_back(static_cast<std::uint32_t>(i));
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(pm.size()));
+        for (const std::uint32_t i : pm) {
+            o.put<std::uint32_t>(i);
+            o.put<std::uint8_t>(pall[i].tip_marks);
+        }
+        const CityGrid* g = w.grid_ ? &*w.grid_ : nullptr;
+        std::vector<std::uint32_t> cm;
+        if (g)
+            for (std::size_t i = 0; i < g->cells().size(); ++i)
+                if (g->cells()[i].occ_tip_marks != 0) cm.push_back(static_cast<std::uint32_t>(i));
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(cm.size()));
+        for (const std::uint32_t i : cm) {
+            o.put<std::uint32_t>(i);
+            o.put<std::uint8_t>(g->cells()[i].occ_tip_marks);
+        }
+    }
+    mk("v79");
+    // ---- v81 tail: WATCH-SCATTER, the watched persons' +0x84 0x800000, sparse.
+    {
+        const auto& pall = w.entities_.all();
+        std::vector<std::uint32_t> ws;
+        for (std::size_t i = 0; i < pall.size(); ++i)
+            if (pall[i].watch_scatter) ws.push_back(static_cast<std::uint32_t>(i));
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(ws.size()));
+        for (const std::uint32_t i : ws) o.put<std::uint32_t>(i);
+    }
+    mk("v81");
+    // ---- v82 tail: LANE-CHAIN, the walkers' in-cell goals, sparse.
+    {
+        std::vector<std::uint32_t> lk;
+        const auto& ms = w.movement_.states_;
+        for (std::size_t k = 0; k < ms.size(); ++k)
+            if (!ms[k].lane.empty() || ms[k].lane_stop_x >= 0 || ms[k].lane_stop_y >= 0)
+                lk.push_back(static_cast<std::uint32_t>(k));
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(lk.size()));
+        for (const std::uint32_t k : lk) {
+            o.put<std::uint32_t>(k);
+            o.put<std::uint8_t>(ms[k].lane_at);
+            o.put<std::int8_t>(ms[k].lane_stop_x);
+            o.put<std::int8_t>(ms[k].lane_stop_y);
+            o.put<std::uint8_t>(static_cast<std::uint8_t>(std::min<std::size_t>(ms[k].lane.size(), 255)));
+            for (std::size_t g = 0; g < ms[k].lane.size() && g < 255; ++g) {
+                o.put<std::int8_t>(ms[k].lane[g].sx);
+                o.put<std::int8_t>(ms[k].lane[g].sy);
+                o.put<std::int8_t>(ms[k].lane[g].gx);
+                o.put<std::int8_t>(ms[k].lane[g].gy);
+                // v87: the cell facts ride the cut byte (W4).
+                const auto& lg = ms[k].lane[g];
+                o.put<std::uint8_t>(static_cast<std::uint8_t>(
+                    (lg.cut ? 1 : 0) | (lg.pass ? 2 : 0) | ((lg.dc & 3) << 2) |
+                    ((lg.dr & 3) << 4)));
+            }
+        }
+    }
+    mk("v82");
+    // ---- v83 tail: DOOR-ANCHOR-B, the GoTos' converted door points, sparse.
+    {
+        std::vector<std::tuple<std::uint32_t, std::uint32_t, const Order*>> dk;
+        for (const auto& sl : w.orders_.slots_) {
+            if (const Order* cur = sl.q.current(); cur && cur->door_col != 0xFFFF)
+                dk.emplace_back(sl.entity_index, 0u, cur);
+            std::uint32_t k = 1;
+            for (const Order& od : sl.q.pending()) {
+                if (od.door_col != 0xFFFF) dk.emplace_back(sl.entity_index, k, &od);
+                ++k;
+            }
+        }
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(dk.size()));
+        for (const auto& [ei, k, od] : dk) {
+            o.put<std::uint32_t>(ei);
+            o.put<std::uint32_t>(k);
+            o.put<std::uint16_t>(od->door_col);
+            o.put<std::uint16_t>(od->door_row);
+            o.put<std::int8_t>(od->door_sx);
+            o.put<std::int8_t>(od->door_sy);
+        }
+    }
+    mk("v83");
+    // ---- v84 tail: -B, the +0x15C members, sparse.
+    {
+        const auto& pall = w.entities_.all();
+        std::vector<std::uint32_t> pk;
+        for (std::size_t i = 0; i < pall.size(); ++i)
+            if (pall[i].parked) pk.push_back(static_cast<std::uint32_t>(i));
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(pk.size()));
+        for (const std::uint32_t i : pk) o.put<std::uint32_t>(i);
+    }
+    mk("v84");
+    // ---- v86 tail: FLAG-100, the order flag word's high bits, sparse.
+    {
+        const CityGrid* g = w.grid_ ? &*w.grid_ : nullptr;
+        std::vector<std::uint32_t> hc;
+        if (g)
+            for (std::size_t i = 0; i < g->cells().size(); ++i)
+                if ((g->cells()[i].order_flags >> 8) != 0) hc.push_back(static_cast<std::uint32_t>(i));
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(hc.size()));
+        for (const std::uint32_t i : hc) {
+            o.put<std::uint32_t>(i);
+            o.put<std::uint8_t>(static_cast<std::uint8_t>(g->cells()[i].order_flags >> 8));
+        }
+    }
+    mk("v86");
+    // ---- v88 tail (B): W5.4 (a), the commands' name strings, sparse.
+    {
+        const auto& pall = w.entities_.all();
+        std::vector<std::uint32_t> nm;
+        for (std::size_t i = 0; i < pall.size(); ++i)
+            if (!pall[i].name_first.empty() || !pall[i].name_nick.empty() ||
+                !pall[i].name_last.empty())
+                nm.push_back(static_cast<std::uint32_t>(i));
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(nm.size()));
+        const auto put_str = [&o](const std::string& v) {
+            const std::uint8_t n = static_cast<std::uint8_t>(std::min<std::size_t>(v.size(), 255));
+            o.put<std::uint8_t>(n);
+            o.raw(v.data(), n);
+        };
+        for (const std::uint32_t i : nm) {
+            o.put<std::uint32_t>(i);
+            put_str(pall[i].name_first);
+            put_str(pall[i].name_nick);
+            put_str(pall[i].name_last);
+        }
+    }
+    mk("v88");
+    // ---- v89 tail: the vacant flag (+0x28 bit 4), sparse.
+    {
+        const CityGrid* g = w.grid_ ? &*w.grid_ : nullptr;
+        std::vector<std::uint32_t> vc;
+        if (g)
+            for (std::size_t i = 0; i < g->cells().size(); ++i)
+                if (g->cells()[i].vacant) vc.push_back(static_cast<std::uint32_t>(i));
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(vc.size()));
+        for (const std::uint32_t i : vc) o.put<std::uint32_t>(i);
+    }
+    mk("v89");
+    // ---- v92 tail: the +0x40 nibbles, sparse.
+    {
+        const CityGrid* g = w.grid_ ? &*w.grid_ : nullptr;
+        std::vector<std::uint32_t> nc;
+        if (g)
+            for (std::size_t i = 0; i < g->cells().size(); ++i)
+                if (g->cells()[i].gang_nibbles != 0) nc.push_back(static_cast<std::uint32_t>(i));
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(nc.size()));
+        for (const std::uint32_t i : nc) {
+            o.put<std::uint32_t>(i);
+            o.put<std::uint16_t>(g->cells()[i].gang_nibbles);
+        }
+    }
+    mk("v92");
+    // ---- v95 tail: the AI Buy's +0x258 book.
+    {
+        const auto& bb = w.orders_.buy_book_;
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(bb.size()));
+        for (const OrderSystem::BuyBookEntry& b : bb) {
+            o.put<std::uint32_t>(b.settler_index1);
+            o.put<std::uint32_t>(b.buyer_index1);
+            put_order(o, b.order);
+        }
+    }
+    mk("v95");
+    // ---- v97 tail: the +0xBC crew head, sparse.
+    {
+        const auto& all = w.entities_.all();
+        std::uint32_t n = 0;
+        for (const Entity& e : all)
+            if (e.head_index1 != 0) ++n;
+        o.put<std::uint32_t>(n);
+        for (std::size_t i = 0; i < all.size(); ++i)
+            if (all[i].head_index1 != 0) {
+                o.put<std::uint32_t>(static_cast<std::uint32_t>(i));
+                o.put<std::uint32_t>(all[i].head_index1);
+            }
+    }
+    mk("v97");
+    // ---- v98 tail: the run-time +0x11C mark, sparse.
+    {
+        const auto& all = w.entities_.all();
+        std::uint32_t n = 0;
+        for (const Entity& e : all)
+            if (e.second_list) ++n;
+        o.put<std::uint32_t>(n);
+        for (std::size_t i = 0; i < all.size(); ++i)
+            if (all[i].second_list) o.put<std::uint32_t>(static_cast<std::uint32_t>(i));
+    }
+    mk("v98");
+    // ---- v100 tail: the held commands and the F.B.I.'s custody list.
+    {
+        const auto& all = w.entities_.all();
+        std::uint32_t n = 0;
+        for (const Entity& e : all)
+            if (e.held_by1 != 0 || e.held_standing) ++n;
+        o.put<std::uint32_t>(n);
+        for (std::size_t i = 0; i < all.size(); ++i)
+            if (all[i].held_by1 != 0 || all[i].held_standing) {
+                o.put<std::uint32_t>(static_cast<std::uint32_t>(i));
+                o.put<std::uint8_t>(all[i].held_standing ? 1 : 0);
+                o.put<std::uint32_t>(all[i].held_by1);
+            }
+        const std::vector<std::uint32_t>& list = w.justice_.fbi_custody();
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(list.size()));
+        for (const std::uint32_t i1 : list) o.put<std::uint32_t>(i1);
+    }
+    mk("v100");
+    // ---- v102 tail: each live raid squad's case (the detail's +0xBC).
+    {
+        const std::vector<RaidSquad>& sqs = w.raid_squads_.squads();
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(sqs.size()));
+        for (const RaidSquad& sq : sqs) o.put<std::uint32_t>(sq.case_serial);
+    }
+    mk("v102");
+    // ---- v103 tail: each gang's HQ and hideaway (gang +0x2D0 / +0x2D6).
+    {
+        o.put<std::uint32_t>(static_cast<std::uint32_t>(w.gangs_.size()));
+        for (const GangDef& gd : w.gangs_) {
+            o.put<std::int32_t>(gd.hq_col);
+            o.put<std::int32_t>(gd.hq_row);
+            o.put<std::int32_t>(gd.hideaway_col);
+            o.put<std::int32_t>(gd.hideaway_row);
+        }
+    }
+    mk("v103");
     // Hash mode (debug_save_section_hashes): the marks are recorded off the
     // finished image; hand the bytes out and skip checksum + file IO.
     if (g_hash_mode) {
@@ -2920,6 +3494,13 @@ std::string entity_count_refusal_message(const std::string& scene,
 bool load_world_state(World& w, const std::string& scene, const std::string& path,
                       SaveView* view_out) {
     if (view_out) *view_out = SaveView{};
+    // The dropped pool's count serves the parallel tails of this load
+    // only; it is 0 again however the load ends.
+    w.legacy_hire_pool_n_ = 0;
+    struct PoolCountReset {
+        std::uint32_t& n;
+        ~PoolCountReset() { n = 0; }
+    } pool_count_reset{w.legacy_hire_pool_n_};
     BufReader in;
     if (!in.open(path)) return false;
     char magic[4];
@@ -2988,6 +3569,17 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         v62_hoods = in.get<std::uint8_t>();
         if (!in.ok || v62_opponents > 3) return false;
     }
+    // v88 (B): the blob identity; read by peek_generation_identity, walked here.
+    if (version >= 88) {
+        for (int k = 0; k < 3; ++k) {
+            const std::uint8_t n = in.get<std::uint8_t>();
+            std::string skip(n, '\0');
+            in.raw(skip.data(), n);
+        }
+        (void)in.get<std::uint8_t>();
+        (void)in.get<std::uint8_t>();
+        if (!in.ok) return false;
+    }
 
     const std::uint32_t gang_n = in.get<std::uint32_t>();
     if (!in.ok || gang_n != w.gangs_.size()) return false;
@@ -3018,8 +3610,12 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
     // overwrite them from their own tail). The roster sits after every other
     // scenario cohort in store order, so nothing BEFORE it shifts; the
     // ambient car/driver cohorts behind it are re-bound at the loader tail.
+    // S26: a generated city's roster carries sources 6..9 too (city_gen, the gang lists
+    // 0x6CC190 builds), but it was always in the store: the generator (fcc2930c, GOCS v8)
+    // predates v11, and its v8..v10 files hold the roster. A "New City #" load erases nothing.
     bool rosters_erased = false;
-    if (version < 11) {
+    std::size_t rosters_erased_n = 0;   // AMBIENT-DRIVERS: they sat before the driver slot
+    if (version < 11 && scene.rfind("New City #", 0) != 0) {
         const std::size_t before = ents_vec.size();
         ents_vec.erase(std::remove_if(ents_vec.begin(), ents_vec.end(),
                                       [](const Entity& e) {
@@ -3028,6 +3624,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
                                       }),
                        ents_vec.end());
         rosters_erased = ents_vec.size() != before;
+        rosters_erased_n = before - ents_vec.size();
         if (rosters_erased) {
             w.rebind_boss_latches();
             for (GangDef& g : w.gangs_) {
@@ -3072,6 +3669,33 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
     }
 
     const std::uint32_t ent_n = in.get<std::uint32_t>();
+    // AMBIENT-DRIVERS (GOCS v96): a pre-v96 writer seeded one
+    // synthetic tag-12 driver per ambient car (retail's 0x53B0A0 makes none), a block of
+    // store slots right after the garage cars. Its records are positional, so the block is
+    // rebuilt in place for the read and the drivers are dropped at the end of the load
+    // (tombstones, World::destroy_person: the store is positional and only grows, so every
+    // saved index keeps its meaning). The test is exact: the saved count is the live store
+    // plus the block (any other surplus, e.g. a generated city of another generator model,
+    // is refused below as before). A v96 session that loaded such a file keeps the
+    // tombstones, and its own saves come back through the same arm. A pre-v96 image
+    // written without the block (a restamped fixture) loads as it is.
+    std::size_t drv_at = 0, drv_n = 0;
+    const auto insert_driver_block = [&]() {
+        if (w.legacy_driver_slot_ < rosters_erased_n) return;
+        drv_at = w.legacy_driver_slot_ - rosters_erased_n;
+        drv_n = w.insert_legacy_driver_block(drv_at);
+    };
+    if (ent_n == w.entities_.size() + w.legacy_driver_cars_.size()) insert_driver_block();
+    // S24 (v65): a pre-v65 store has no section-5 free men; withdraw them first, so the
+    // arms below see the store they know (a restamped fixture written WITH them keeps them).
+    if (version < 65 && ent_n != w.entities_.size()) {
+        auto& ev = w.entities_.all_mutable();
+        ev.erase(std::remove_if(ev.begin(), ev.end(),
+                                [](const Entity& e) {
+                                    return e.source_section == World::kFreeMenSource;
+                                }),
+                 ev.end());
+    }
     // A pre-v59 store has no press walkers. Withdraw them first, so the arms
     // below see the store they know. (A restamped legacy fixture written WITH the cohort
     // holds exactly the live count, and keeps it.)
@@ -3232,6 +3856,11 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
                     fleet_n);
         }
     }
+    // AMBIENT-DRIVERS: a pre-v96 file the free-men / press arms above (count inequality
+    // tests) trimmed the live store for holds the block too.
+    if (drv_n == 0 && version < 96 &&
+        ent_n == w.entities_.size() + w.legacy_driver_cars_.size())
+        insert_driver_block();
     if (!in.ok || ent_n != w.entities_.all().size()) {
         // Diagnostic (found the snitch-roll stream drift live): a
         // positional-store refusal names the counts under GOC_SIM_DEBUG.
@@ -3329,22 +3958,21 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
 
     // ---- v2 tail ------------------------------------------------------------
     if (version >= 2) {
+        // A pre-S35 save's hire pool records are read and dropped; the
+        // count stays on legacy_hire_pool_n_ for the parallel tails below (cleared at the end).
         const std::uint32_t pool_n = in.get<std::uint32_t>();
         if (!in.ok || pool_n > 1000) return false;
-        w.hire_pool_.clear();
-        w.hire_pool_.reserve(pool_n);
+        w.legacy_hire_pool_n_ = pool_n;
         for (std::uint32_t i = 0; i < pool_n; ++i) {
-            HireCandidate c;
             const std::uint8_t nl = in.get<std::uint8_t>();
-            c.name.assign(nl, '\0');
-            in.raw(c.name.data(), nl);
-            c.rank = in.get<std::uint8_t>();
-            c.wage = in.get<std::uint16_t>();
-            c.price = in.get<std::uint16_t>();
-            c.stealth = in.get<std::uint8_t>();
-            c.intimidation = in.get<std::uint8_t>();
-            c.firearms = in.get<std::uint8_t>();
-            w.hire_pool_.push_back(std::move(c));
+            std::string name(nl, '\0');
+            in.raw(name.data(), nl);
+            (void)in.get<std::uint8_t>();    // rank
+            (void)in.get<std::uint16_t>();   // wage
+            (void)in.get<std::uint16_t>();   // price
+            (void)in.get<std::uint8_t>();    // stealth
+            (void)in.get<std::uint8_t>();    // intimidation
+            (void)in.get<std::uint8_t>();    // firearms
         }
         const std::uint32_t hist_n = in.get<std::uint32_t>();
         if (!in.ok || hist_n > 100000) return false;
@@ -4027,6 +4655,8 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
                 s.done = (fl & 2) != 0;
                 s.arrived = (fl & 4) != 0;
                 s.controlled = (fl & 8) != 0;
+                s.hold_restore = static_cast<std::uint8_t>((fl >> 4) & 3);
+                if (s.hold_restore == 3) return false;
                 s.dest_col = in.get<std::uint16_t>();
                 s.dest_row = in.get<std::uint16_t>();
                 s.repath = in.get<std::uint8_t>();
@@ -4384,11 +5014,10 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         // Specialist tags (parallel over the v2 hire pool).
         {
             const std::uint32_t n = in.get<std::uint32_t>();
-            if (!in.ok || n != w.hire_pool_.size()) return false;
+            if (!in.ok || n != w.legacy_hire_pool_n_) return false;
             for (std::uint32_t i = 0; i < n; ++i) {
                 const std::uint8_t tag = in.get<std::uint8_t>();
                 if (tag != 26 && tag != 27 && tag != 29) return false;
-                w.hire_pool_[i].tag = tag;
             }
         }
         // Prisoner choices — parallel over the STAGED v13 abduction
@@ -4497,6 +5126,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
     // Pre-v25 defaults: no booked disposals (the surface did not exist) and
     // the type-6/7 / gang-lot runner bindings stay lost exactly as those
     // sessions' own binaries lost them (documented legacy default).
+    std::vector<std::pair<std::uint32_t, std::uint8_t>> disposal_books;
     if (version >= 25) {
         const std::uint32_t nd = in.get<std::uint32_t>();
         if (!in.ok || !w.grid_ || nd > w.grid_->cells().size())
@@ -4509,7 +5139,9 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
             const std::uint32_t re = in.get<std::uint32_t>();
             if (!in.ok || idx >= cells25.size()) return false;
             if (pend > 2 || rg > 3) return false;   // corrupt-field refusal
-            cells25[idx].pending_disposal = pend;
+            // FLAG-100: the booking is the flag word's bits now; the word's
+            // tails load later, so the booking's write is replayed after them.
+            if (pend != 0) disposal_books.emplace_back(idx, pend);
             cells25[idx].runner_gang = rg;
             cells25[idx].runner_entity = re;
         }
@@ -4569,9 +5201,10 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         for (std::size_t g = 0; g < 4; ++g) {
             (void)in.get<std::int64_t>();
             (void)in.get<std::int64_t>();
+            // KILL-CREDIT: the old session kill credit is read and
+            // dropped - retail's +0x4D0 holds the authored base all game.
             const std::int32_t k = in.get<std::int32_t>();
             if (!in.ok || k < 0) return false;   // writer never emits <0
-            w.hof_kills_[g] = k;
         }
         w.career_stamp_ = in.get<std::uint32_t>();
         if (!in.ok) return false;
@@ -4802,10 +5435,10 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
     }
 
     // ---- v34 tail: payroll / police / economy leftovers ----------
-    // (a) the runtime persons' / hire candidates' Business and
-    // Organisation bytes. Pre-v34: the scene rebuild's authored bytes for
-    // the scene's persons; runtime hires and candidates keep the Entity /
-    // HireCandidate default 128 (no earlier binary rolled them).
+    // (a) the runtime persons' Business and Organisation bytes (and the
+    // retired hire pool's, dropped). Pre-v34: the scene rebuild's authored
+    // bytes for the scene's persons; runtime hires keep the Entity default 128 (no
+    // earlier binary rolled them).
     if (version >= 34) {
         auto& all = w.entities_.all_mutable();
         std::vector<Entity*> rt;
@@ -4818,11 +5451,8 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
             e->organisation = in.get<std::uint8_t>();
         }
         const std::uint32_t nhp = in.get<std::uint32_t>();
-        if (!in.ok || nhp != w.hire_pool_.size()) return false;
-        for (HireCandidate& c : w.hire_pool_) {
-            c.business = in.get<std::uint8_t>();
-            c.organisation = in.get<std::uint8_t>();
-        }
+        if (!in.ok || nhp != w.legacy_hire_pool_n_) return false;
+        for (std::uint32_t k = 0; k < 2 * nhp; ++k) (void)in.get<std::uint8_t>();
         if (!in.ok) return false;
         // (b) the legal records' owned words. Pre-v34: the scene's
         // authored section-1 words (no earlier binary recounted them).
@@ -4877,15 +5507,12 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         w.justice_.fbi().payroll_crackdown = latch != 0;
     }
 
-    // ---- v35 tail: the hire candidates' attitude pairs.
-    // Pre-v35: the HireCandidate neutral 128s (exact — none were rolled).
+    // ---- v35 tail: the hire candidates' attitude pairs (dropped:
+    // The pool is retired) and the persons' +0x20 crime channel.
     if (version >= 35) {
         const std::uint32_t nhp = in.get<std::uint32_t>();
-        if (!in.ok || nhp != w.hire_pool_.size()) return false;
-        for (HireCandidate& c : w.hire_pool_) {
-            for (std::uint8_t& v : c.hostility) v = in.get<std::uint8_t>();
-            for (std::uint8_t& v : c.fear) v = in.get<std::uint8_t>();
-        }
+        if (!in.ok || nhp != w.legacy_hire_pool_n_) return false;
+        for (std::uint32_t k = 0; k < 8 * nhp; ++k) (void)in.get<std::uint8_t>();
         if (!in.ok) return false;
         auto& all = w.entities_.all_mutable();
         for (Entity& e : all) e.attitude_crime.fill(0);
@@ -4969,13 +5596,8 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
             e.joined_week = in.get<std::uint32_t>();
         }
         const std::uint32_t nhp = in.get<std::uint32_t>();
-        if (!in.ok || nhp != w.hire_pool_.size()) return false;
-        for (HireCandidate& c : w.hire_pool_) {
-            c.intelligence = in.get<std::uint8_t>();
-            c.ethnic = in.get<std::uint8_t>();
-            c.first_name = in.get<std::uint8_t>();
-            c.second_name = in.get<std::uint8_t>();
-        }
+        if (!in.ok || nhp != w.legacy_hire_pool_n_) return false;
+        for (std::uint32_t k = 0; k < 4 * nhp; ++k) (void)in.get<std::uint8_t>();
         for (std::int32_t& v : w.power_share_) v = in.get<std::int32_t>();
         const std::uint32_t norg = in.get<std::uint32_t>();
         if (!in.ok || norg != w.newspaper_orgs_.size()) return false;
@@ -5010,9 +5632,8 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
                 for (std::uint8_t& v : all[i].skills_aux) v = in.get<std::uint8_t>();
             }
             const std::uint32_t nhp = in.get<std::uint32_t>();
-            if (!in.ok || nhp != w.hire_pool_.size()) return false;
-            for (HireCandidate& c : w.hire_pool_)
-                for (std::uint8_t& v : c.skills_aux) v = in.get<std::uint8_t>();
+            if (!in.ok || nhp != w.legacy_hire_pool_n_) return false;
+            for (std::uint32_t k = 0; k < 5 * nhp; ++k) (void)in.get<std::uint8_t>();
             // (d) face words (+ the rolled gender).
             for (Entity& e : all) e.face_bits = 0;
             const std::uint32_t nf = in.get<std::uint32_t>();
@@ -5261,8 +5882,8 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         }
     }
     // ---- v47 tail: witness machinery. Pre-v47: empty
-    // keepers, no latches (the first heavy tick re-fires every gangster's
-    // entry broadcast — the pre- transient latch), zero counters.
+    // keepers, no latches (since eeda8e83 the first tick seeds each man with
+    // his own cell, so nobody broadcasts on it), zero counters.
     {
         WitnessSystem& ws = w.witnesses_;
         ws.clear();
@@ -5289,11 +5910,22 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
             const std::size_t ne = w.entities_.size();
             const std::uint32_t nl = in.get<std::uint32_t>();
             if (!in.ok || nl > ne) return false;
-            ws.prev_cell().assign(ne, 0xFFFFFFFFu);
+            // S26: the latch is as long as the men it has seen, no longer. Since eeda8e83
+            // the first tick seeds a man past its end with his own cell (no broadcast); a
+            // man inside it at 0xFFFFFFFF ("none") broadcasts. The writer keeps only the
+            // seen entries, so the loaded latch ends at the last of them: a file written
+            // before any tick (a fresh "New City #" save) loads an empty latch, as the
+            // world that wrote it held, where assign(ne, none) made every gangster
+            // broadcast on the first tick (r4_a5_a_new_city_save_loads_into_a_world_that_
+            // played_something_else, "differ at the rollover: v47"). Reduction: a trailing
+            // entry the writer held at "none" (a man at 0xFFFF / 0xFFFF when seeded) is
+            // seeded again at his cell.
+            ws.prev_cell().clear();
             for (std::uint32_t k = 0; k < nl; ++k) {
                 const std::uint32_t i = in.get<std::uint32_t>();
                 const std::uint32_t key = in.get<std::uint32_t>();
                 if (!in.ok || i >= ne) return false;
+                if (ws.prev_cell().size() <= i) ws.prev_cell().resize(i + 1, 0xFFFFFFFFu);
                 ws.prev_cell()[i] = key;
             }
             const std::uint32_t np = in.get<std::uint32_t>();
@@ -5894,6 +6526,12 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         for (const CrimeEvent& c : w.justice_.crimes())
             if (c.serial >= w.reporters_.next_serial) w.reporters_.next_serial = c.serial + 1;
     }
+    // v69: before it, the +0x9D field was the authored / hire byte and the week
+    // was added on read (pre-v59 files carry none: 0 and the week).
+    if (version < 69)
+        for (Entity& e : w.entities_.all_mutable())
+            if (e.kind == EntityKind::Person)
+                e.age_base = static_cast<std::uint8_t>(e.legacy_age(w.week_));
     // ---- v60 tail: goal 13. Pre-v60: nobody fighting or beaten.
     w.orders_.bouts_.clear();
     for (Entity& e : w.entities_.all_mutable()) e.beaten = 0;
@@ -5954,20 +6592,17 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         }
     }
     NewsDigestFeed::Snapshot v62_news;   // tail (d), applied after the rebase
-    // ---- v62 tail. Pre-v62: every candidate a generated
-    // man (the pool is rebuilt from the file above: hood_index -1, as those
-    // binaries loaded him).
+    // ---- v62 tail.
     if (version >= 62) {
-        // C3: the named hoods on offer keep their Hoods.xtx index, so a
-        // loaded one is still consumed when hired (World::hire).
+        // C3: the hire candidates' Hoods.xtx index. the pool is retired;
+        // a pre-S35 save's indices are checked and dropped.
         const std::uint32_t nh = in.get<std::uint32_t>();
-        if (!in.ok || nh != w.hire_pool_.size()) return false;
-        for (HireCandidate& c : w.hire_pool_) {
+        if (!in.ok || nh != w.legacy_hire_pool_n_) return false;
+        for (std::uint32_t k = 0; k < nh; ++k) {
             const std::int8_t hi = in.get<std::int8_t>();
             if (!in.ok || hi < -1 ||
                 (hi >= 0 && static_cast<std::size_t>(hi) >= w.hoods_used_.size()))
                 return false;
-            c.hood_index = hi;
         }
         // C4: the queued flees (the bind above emptied the queue; pre-v62
         // files have none, and a flee queued on their save tick is lost as
@@ -6010,6 +6645,552 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
             w.grid_->set_block_last_biz(b, in.get<std::uint8_t>());
         if (!in.ok) return false;
     }
+    // ---- v63 tail: the police chief. Pre-v63: the rebuild's seed.
+    if (version >= 63) {
+        PoliceChief c;
+        for (std::uint8_t& v : c.a) v = in.get<std::uint8_t>();
+        for (std::uint8_t& v : c.b) v = in.get<std::uint8_t>();
+        for (std::uint8_t& v : c.c) v = in.get<std::uint8_t>();
+        c.bribed = in.get<std::uint8_t>();
+        if (!in.ok || c.bribed > 15) return false;
+        w.chief_ = c;
+    }
+    // ---- v64 tail: gang +0x27C. Pre-v64: empty lists.
+    for (auto& l : w.recruit_lists_) l.clear();
+    if (version >= 64) {
+        const std::size_t n_ent = w.entities_.all().size();
+        for (auto& l : w.recruit_lists_) {
+            const std::uint32_t n = in.get<std::uint32_t>();
+            if (!in.ok || n > n_ent) return false;
+            for (std::uint32_t k = 0; k < n; ++k) {
+                const std::uint32_t v = in.get<std::uint32_t>();
+                if (!in.ok || v == 0 || v > n_ent) return false;
+                l.push_back(v);
+            }
+        }
+    }
+    // ---- v66 tail: the city's reserve city+0x124. Pre-v66: derived (the
+    // CHOICE in the version note).
+    w.reserve_list_.clear();
+    w.destroyed_.clear();
+    if (version >= 66) {
+        const std::size_t n_ent = w.entities_.all().size();
+        const std::uint32_t n = in.get<std::uint32_t>();
+        if (!in.ok || n > n_ent) return false;
+        for (std::uint32_t k = 0; k < n; ++k) {
+            const std::uint32_t v = in.get<std::uint32_t>();
+            if (!in.ok || v == 0 || v > n_ent) return false;
+            w.reserve_list_.push_back(v);
+        }
+        // S26: the tombstones. The store's records rebuilt each as a person (the
+        // runtime cohort comes back as persons, a scenario man from the scene): each goes
+        // back to World::destroy_person's state.
+        const std::uint32_t nd = in.get<std::uint32_t>();
+        if (!in.ok || nd > n_ent) return false;
+        std::vector<std::uint32_t> dead;
+        for (std::uint32_t k = 0; k < nd; ++k) {
+            const std::uint32_t v = in.get<std::uint32_t>();
+            if (!in.ok || v == 0 || v > n_ent) return false;
+            dead.push_back(v);
+        }
+        w.destroyed_.clear();
+        for (const std::uint32_t v : dead) w.destroy_person(v - 1);
+    } else {
+        std::vector<std::uint32_t> l6;
+        for (const goc::data::MobileRecord& m : w.free_men_records_)
+            if (m.city_reserve) l6.push_back(m.id);
+        const auto& all = w.entities_.all();
+        for (std::size_t i = 0; i < all.size(); ++i) {
+            const Entity& e = all[i];
+            if (e.kind != EntityKind::Person || !e.alive || e.gang >= 0) continue;
+            const bool from_l6 = e.source_section == World::kFreeMenSource &&
+                                 std::find(l6.begin(), l6.end(), e.id) != l6.end();
+            const bool minted = e.source_section == 0xFE &&
+                                (e.raw_tag == 26 || e.raw_tag == 27 || e.raw_tag == 29);
+            if (!from_l6 && !minted) continue;
+            const auto i1 = static_cast<std::uint32_t>(i + 1);
+            bool listed = false;
+            for (const auto& l : w.recruit_lists_)
+                if (std::find(l.begin(), l.end(), i1) != l.end()) listed = true;
+            if (!listed) w.reserve_list_.push_back(i1);
+        }
+    }
+    // ---- v67 tail: . Pre-v67: the CHOICE in the version note.
+    {
+        auto& pe = w.entities_.all_mutable();
+        if (version >= 67) {
+            for (Entity& e : pe) e.settled = e.leaving = false;
+            for (int bit = 0; bit < 2; ++bit) {
+                const std::uint32_t n = in.get<std::uint32_t>();
+                if (!in.ok || n > pe.size()) return false;
+                for (std::uint32_t k = 0; k < n; ++k) {
+                    const std::uint32_t i = in.get<std::uint32_t>();
+                    if (!in.ok || i >= pe.size()) return false;
+                    (bit == 0 ? pe[i].settled : pe[i].leaving) = true;
+                }
+            }
+        } else if (w.week_ > 0) {
+            for (Entity& e : pe) {
+                e.settled = e.kind == EntityKind::Person && e.gang >= 0 && e.wage > 0;
+                e.leaving = false;
+            }
+        }
+    }
+    // ---- v68 tail, the persons' class byte. Pre-v68: the rebuild's.
+    if (version >= 68) {
+        auto& pe = w.entities_.all_mutable();
+        for (Entity& e : pe)
+            if (e.kind == EntityKind::Person) e.type_index = 0;
+        const std::uint32_t n = in.get<std::uint32_t>();
+        if (!in.ok || n > pe.size()) return false;
+        for (std::uint32_t k = 0; k < n; ++k) {
+            const std::uint32_t i = in.get<std::uint32_t>();
+            const std::uint16_t t = in.get<std::uint16_t>();
+            if (!in.ok || i >= pe.size() || pe[i].kind != EntityKind::Person) return false;
+            pe[i].type_index = t;
+        }
+    }
+    // ---- v70 tail: UI-TEAMNAME. Pre-v70 (CHOICE): the rebuild's names, and the
+    // promotion default on a tag-28 lieutenant without one.
+    if (version >= 70) {
+        auto& pe = w.entities_.all_mutable();
+        for (Entity& e : pe) e.team_name.clear();
+        const std::uint32_t n = in.get<std::uint32_t>();
+        if (!in.ok || n > pe.size()) return false;
+        for (std::uint32_t k = 0; k < n; ++k) {
+            const std::uint32_t i = in.get<std::uint32_t>();
+            const std::uint8_t len = in.get<std::uint8_t>();
+            if (!in.ok || i >= pe.size() || pe[i].kind != EntityKind::Person ||
+                len > World::kTeamNameMax)
+                return false;
+            std::string nm(len, '\0');
+            if (len) in.raw(nm.data(), len);
+            if (!in.ok) return false;
+            pe[i].team_name = std::move(nm);
+        }
+    } else {
+        for (Entity& e : w.entities_.all_mutable())
+            if (e.kind == EntityKind::Person && e.raw_tag == 28 && e.team_name.empty())
+                e.team_name = w.default_team_name(e);
+    }
+    // ---- v75 tail: the nickname index +0x70. Pre-v75: the scene rebuild's
+    // authored bytes stay; everyone else keeps kNoNick (the entity default).
+    if (version >= 75) {
+        auto& pe = w.entities_.all_mutable();
+        for (Entity& e : pe) e.nick_name = Entity::kNoNick;
+        const std::uint32_t n = in.get<std::uint32_t>();
+        if (!in.ok || n > pe.size()) return false;
+        for (std::uint32_t k = 0; k < n; ++k) {
+            const std::uint32_t i = in.get<std::uint32_t>();
+            const std::uint8_t nk = in.get<std::uint8_t>();
+            // Bounds only, as the v37 identity block: a store loaded into a session that
+            // ran on can hold a non-person at a saved person's index.
+            if (!in.ok || i >= pe.size()) return false;
+            pe[i].nick_name = nk;
+        }
+        const std::uint32_t nh = in.get<std::uint32_t>();   // The retired pool's
+        if (!in.ok || nh != w.legacy_hire_pool_n_) return false;
+        for (std::uint32_t k = 0; k < nh; ++k) (void)in.get<std::uint8_t>();
+        if (!in.ok) return false;
+    }
+    // ---- v76 tail: the class-24 +0x70/+0x72 cells, sparse and authoritative.
+    // Pre-v76: the scenario load's cells stay.
+    if (version >= 76) {
+        auto& pe = w.entities_.all_mutable();
+        for (Entity& e : pe) e.anchor_col = e.anchor_row = -1;
+        const std::uint32_t n = in.get<std::uint32_t>();
+        if (!in.ok || n > pe.size()) return false;
+        for (std::uint32_t k = 0; k < n; ++k) {
+            const std::uint32_t i = in.get<std::uint32_t>();
+            const auto col = in.get<std::int16_t>();
+            const auto row = in.get<std::int16_t>();
+            if (!in.ok || i >= pe.size()) return false;
+            pe[i].anchor_col = col;
+            pe[i].anchor_row = row;
+        }
+    }
+    // ---- v77 tail: UI-SETUP-B (2), the orders' fronts. Pre-v77: none
+    // (0xFFFF); a pre-v77 illegal set-up settles with no front tile.
+    if (version >= 77) {
+        const auto get_front = [&](std::uint16_t& c, std::uint16_t& r) {
+            c = in.get<std::uint16_t>();
+            r = in.get<std::uint16_t>();
+            return in.ok;
+        };
+        std::uint16_t fc = 0, fr = 0;
+        const std::uint32_t np = in.get<std::uint32_t>();
+        if (!in.ok) return false;
+        for (std::uint32_t k = 0; k < np; ++k) {
+            const std::uint32_t g = in.get<std::uint32_t>();
+            const std::uint32_t e = in.get<std::uint32_t>();
+            if (!get_front(fc, fr)) return false;
+            if (g < w.week_plans_.size() && e < w.week_plans_[g].entries.size()) {
+                w.week_plans_[g].entries[e].order.front_col = fc;
+                w.week_plans_[g].entries[e].order.front_row = fr;
+            }
+        }
+        const std::uint32_t ns = in.get<std::uint32_t>();
+        if (!in.ok) return false;
+        for (std::uint32_t k = 0; k < ns; ++k) {
+            const std::uint32_t ei = in.get<std::uint32_t>();
+            const std::uint32_t pos = in.get<std::uint32_t>();
+            if (!get_front(fc, fr)) return false;
+            // The order book is still staged (v13_slots), as for the v40 (b) areas.
+            for (OrderSystem::Slot& slot : v13_slots) {
+                if (slot.entity_index != ei) continue;
+                Order* od = nullptr;
+                if (pos == 0)
+                    od = slot.q.current_mutable();
+                else if (pos - 1 < slot.q.pending().size())
+                    od = &slot.q.pending_mutable()[pos - 1];
+                if (od) {
+                    od->front_col = fc;
+                    od->front_row = fr;
+                }
+                break;
+            }
+        }
+        const std::uint32_t nm = in.get<std::uint32_t>();
+        if (!in.ok) return false;
+        for (std::uint32_t k = 0; k < nm; ++k) {
+            const std::uint32_t mi = in.get<std::uint32_t>();
+            const std::uint32_t e = in.get<std::uint32_t>();
+            if (!get_front(fc, fr)) return false;
+            if (mi < v13_meetings.size() && e < v13_meetings[mi].captured.size()) {
+                v13_meetings[mi].captured[e].order.front_col = fc;
+                v13_meetings[mi].captured[e].order.front_row = fr;
+            }
+        }
+    }
+    // ---- v78 tail, the hood list's minted members (mint order).
+    w.hood_mints_.clear();
+    if (version < 78) {
+        // Pre-v78: the top-up was not ported, so no minted hood is on the list.
+    } else {
+        const std::uint32_t n = in.get<std::uint32_t>();
+        if (!in.ok || n > w.entities_.size()) return false;
+        for (std::uint32_t k = 0; k < n; ++k) {
+            const std::uint32_t i = in.get<std::uint32_t>();
+            if (!in.ok || i >= w.entities_.size()) return false;
+            w.hood_mints_.push_back(i + 1);
+        }
+    }
+    // ---- v79 tail: the tip marks. Pre-v79: none.
+    if (version < 79) {
+        for (Entity& e : w.entities_.all_mutable()) e.tip_marks = 0;
+        if (w.grid_)
+            for (Cell& c : w.grid_->cells_mutable()) c.occ_tip_marks = 0;
+    } else {
+        for (Entity& e : w.entities_.all_mutable()) e.tip_marks = 0;
+        if (w.grid_)
+            for (Cell& c : w.grid_->cells_mutable()) c.occ_tip_marks = 0;
+        auto& pall = w.entities_.all_mutable();
+        const std::uint32_t np = in.get<std::uint32_t>();
+        if (!in.ok || np > pall.size()) return false;
+        for (std::uint32_t k = 0; k < np; ++k) {
+            const std::uint32_t i = in.get<std::uint32_t>();
+            const std::uint8_t m = in.get<std::uint8_t>();
+            if (!in.ok || i >= pall.size() || m > 0xF) return false;
+            pall[i].tip_marks = m;
+        }
+        CityGrid* g = w.grid_ ? &*w.grid_ : nullptr;
+        const std::uint32_t nc = in.get<std::uint32_t>();
+        if (!in.ok || (nc > 0 && (!g || nc > g->cells().size()))) return false;
+        for (std::uint32_t k = 0; k < nc; ++k) {
+            const std::uint32_t i = in.get<std::uint32_t>();
+            const std::uint8_t m = in.get<std::uint8_t>();
+            if (!in.ok || i >= g->cells().size() || m > 0xF) return false;
+            g->cells_mutable()[i].occ_tip_marks = m;
+        }
+    }
+    // ---- v81 tail: WATCH-SCATTER. Pre-v81: nobody holds the bit.
+    for (Entity& e : w.entities_.all_mutable()) e.watch_scatter = false;
+    if (version >= 81) {
+        auto& pall = w.entities_.all_mutable();
+        const std::uint32_t n = in.get<std::uint32_t>();
+        if (!in.ok || n > pall.size()) return false;
+        for (std::uint32_t k = 0; k < n; ++k) {
+            const std::uint32_t i = in.get<std::uint32_t>();
+            if (!in.ok || i >= pall.size()) return false;
+            pall[i].watch_scatter = true;
+        }
+    }
+    // ---- v82 tail: LANE-CHAIN. Pre-v82: no walker holds in-cell goals (the
+    // movement states are still staged).
+    if (version >= 82) {
+        const std::uint32_t n = in.get<std::uint32_t>();
+        if (!in.ok || n > v13_mstates.size()) return false;
+        for (std::uint32_t q = 0; q < n; ++q) {
+            const std::uint32_t k = in.get<std::uint32_t>();
+            const std::uint8_t at = in.get<std::uint8_t>();
+            const std::int8_t stx = in.get<std::int8_t>();
+            const std::int8_t sty = in.get<std::int8_t>();
+            const std::uint8_t cnt = in.get<std::uint8_t>();
+            if (!in.ok || k >= v13_mstates.size()) return false;
+            std::vector<MovementSystem::LaneGoal> lane(cnt);
+            for (auto& g : lane) {
+                g.sx = in.get<std::int8_t>();
+                g.sy = in.get<std::int8_t>();
+                g.gx = in.get<std::int8_t>();
+                g.gy = in.get<std::int8_t>();
+                const std::uint8_t bits = in.get<std::uint8_t>();
+                if (version >= 87) {   // W4: the packed cell facts
+                    g.cut = (bits & 1) != 0;
+                    g.pass = (bits & 2) != 0;
+                    const int dc = (bits >> 2) & 3, dr = (bits >> 4) & 3;
+                    g.dc = static_cast<std::int8_t>(dc == 3 ? -1 : dc);
+                    g.dr = static_cast<std::int8_t>(dr == 3 ? -1 : dr);
+                } else {
+                    g.cut = (bits & 1) != 0;   // v82..v86 wrote 0 / 1
+                }
+            }
+            if (!in.ok || at > cnt) return false;
+            v13_mstates[k].lane = std::move(lane);
+            v13_mstates[k].lane_at = at;
+            v13_mstates[k].lane_stop_x = stx;
+            v13_mstates[k].lane_stop_y = sty;
+        }
+    }
+    // ---- v83 tail: DOOR-ANCHOR-B. Pre-v83: no GoTo holds a converted point
+    // (0xFFFF; the next dispatch converts it again). The order book is still staged.
+    if (version >= 83) {
+        const std::uint32_t n = in.get<std::uint32_t>();
+        if (!in.ok) return false;
+        for (std::uint32_t k = 0; k < n; ++k) {
+            const std::uint32_t ei = in.get<std::uint32_t>();
+            const std::uint32_t pos = in.get<std::uint32_t>();
+            const std::uint16_t dc = in.get<std::uint16_t>();
+            const std::uint16_t dr = in.get<std::uint16_t>();
+            const std::int8_t sx = in.get<std::int8_t>();
+            const std::int8_t sy = in.get<std::int8_t>();
+            if (!in.ok) return false;
+            for (OrderSystem::Slot& slot : v13_slots) {
+                if (slot.entity_index != ei) continue;
+                Order* od = nullptr;
+                if (pos == 0)
+                    od = slot.q.current_mutable();
+                else if (pos - 1 < slot.q.pending().size())
+                    od = &slot.q.pending_mutable()[pos - 1];
+                if (od) {
+                    od->door_col = dc;
+                    od->door_row = dr;
+                    od->door_sx = sx;
+                    od->door_sy = sy;
+                }
+                break;
+            }
+        }
+    }
+    // ---- v84 tail: -B, the +0x15C members. Pre-v84: none.
+    for (Entity& e : w.entities_.all_mutable()) e.parked = false;
+    if (version >= 84) {
+        auto& pall = w.entities_.all_mutable();
+        const std::uint32_t np = in.get<std::uint32_t>();
+        if (!in.ok || np > pall.size()) return false;
+        for (std::uint32_t k = 0; k < np; ++k) {
+            const std::uint32_t i = in.get<std::uint32_t>();
+            if (!in.ok || i >= pall.size()) return false;
+            pall[i].parked = true;
+        }
+    }
+    // ---- v86 tail: FLAG-100, the flag word's high bits. Pre-v86: the
+    // operational bit from the recode's old fold.
+    if (version < 86) {
+        if (w.grid_)
+            for (Cell& c : w.grid_->cells_mutable()) {
+                if (c.type < 1 || c.type > 10) continue;
+                const bool op = c.premises ? c.premises->status == 0
+                                           : (c.works_state == 0 ||
+                                              (c.is_business() && c.works_state == 4));
+                if (op) c.order_flags = static_cast<std::uint16_t>(c.order_flags | 0x100);
+            }
+    } else {
+        CityGrid* g = w.grid_ ? &*w.grid_ : nullptr;
+        const std::uint32_t nh = in.get<std::uint32_t>();
+        if (!in.ok || (nh > 0 && (!g || nh > g->cells().size()))) return false;
+        for (std::uint32_t k = 0; k < nh; ++k) {
+            const std::uint32_t i = in.get<std::uint32_t>();
+            const std::uint8_t hi = in.get<std::uint8_t>();
+            if (!in.ok || i >= g->cells().size() || hi > 0x7) return false;
+            Cell& c = g->cells_mutable()[i];
+            c.order_flags = static_cast<std::uint16_t>((c.order_flags & 0xFF) | (hi << 8));
+        }
+    }
+    // ---- v88 tail (B): W5.4 (a), the commands' name strings. Pre-v88: none.
+    for (Entity& e : w.entities_.all_mutable()) {
+        e.name_first.clear();
+        e.name_nick.clear();
+        e.name_last.clear();
+    }
+    if (version >= 88) {
+        auto& pall = w.entities_.all_mutable();
+        const std::uint32_t nn = in.get<std::uint32_t>();
+        if (!in.ok || nn > pall.size()) return false;
+        const auto get_str = [&in](std::string& v) {
+            const std::uint8_t n = in.get<std::uint8_t>();
+            v.assign(n, '\0');
+            in.raw(v.data(), n);
+        };
+        for (std::uint32_t k = 0; k < nn; ++k) {
+            const std::uint32_t i = in.get<std::uint32_t>();
+            if (!in.ok || i >= pall.size()) return false;
+            get_str(pall[i].name_first);
+            get_str(pall[i].name_nick);
+            get_str(pall[i].name_last);
+            if (!in.ok) return false;
+        }
+    }
+    // ---- v89 tail: the vacant flag. Pre-v89: Lots and occupier-less masters.
+    if (version < 89) {
+        if (w.grid_)
+            for (Cell& c : w.grid_->cells_mutable()) {
+                if (c.type < 1 || c.type > 10) continue;
+                if (c.master_col != 0xFFFF || c.master_row != 0xFFFF) continue;
+                const bool empty = !c.occupied && c.runner_gang < 0 && c.runner_entity == 0 &&
+                                   !(c.premises && c.premises->ill_type <= 14);
+                if (c.type == 1 || empty) c.vacant = true;
+            }
+    } else {
+        CityGrid* g = w.grid_ ? &*w.grid_ : nullptr;
+        if (g)
+            for (Cell& c : g->cells_mutable()) c.vacant = false;
+        const std::uint32_t nv = in.get<std::uint32_t>();
+        if (!in.ok || (nv > 0 && (!g || nv > g->cells().size()))) return false;
+        for (std::uint32_t k = 0; k < nv; ++k) {
+            const std::uint32_t i = in.get<std::uint32_t>();
+            if (!in.ok || i >= g->cells().size()) return false;
+            g->cells_mutable()[i].vacant = true;
+        }
+    }
+    // ---- v92 tail: the +0x40 nibbles. Pre-v92: the scene load's pack bytes.
+    if (version >= 92) {
+        CityGrid* g = w.grid_ ? &*w.grid_ : nullptr;
+        if (g)
+            for (Cell& c : g->cells_mutable()) c.gang_nibbles = 0;
+        const std::uint32_t nn = in.get<std::uint32_t>();
+        if (!in.ok || (nn > 0 && (!g || nn > g->cells().size()))) return false;
+        for (std::uint32_t k = 0; k < nn; ++k) {
+            const std::uint32_t i = in.get<std::uint32_t>();
+            const std::uint16_t v = in.get<std::uint16_t>();
+            if (!in.ok || i >= g->cells().size()) return false;
+            g->cells_mutable()[i].gang_nibbles = v;
+        }
+    }
+    // ---- v95 tail: the AI Buy's +0x258 book. Pre-v95: empty.
+    w.orders_.buy_book_.clear();
+    if (version >= 95) {
+        const std::uint32_t nb = in.get<std::uint32_t>();
+        if (!in.ok || nb > 1u << 16) return false;
+        for (std::uint32_t k = 0; k < nb; ++k) {
+            OrderSystem::BuyBookEntry b;
+            b.settler_index1 = in.get<std::uint32_t>();
+            b.buyer_index1 = in.get<std::uint32_t>();
+            b.order = get_order(in);
+            if (!in.ok) return false;
+            w.orders_.buy_book_.push_back(b);
+        }
+    }
+    // ---- v97 tail: the +0xBC crew head. Pre-v97: crew_leader_index1 carried
+    // both links; it is the head when it names a class-28 head record, else none.
+    {
+        auto& all = w.entities_.all_mutable();
+        for (Entity& e : all) e.head_index1 = 0;
+        if (version >= 97) {
+            const std::uint32_t nh = in.get<std::uint32_t>();
+            if (!in.ok || nh > all.size()) return false;
+            for (std::uint32_t k = 0; k < nh; ++k) {
+                const std::uint32_t i = in.get<std::uint32_t>();
+                const std::uint32_t h1 = in.get<std::uint32_t>();
+                if (!in.ok || i >= all.size() || h1 == 0 || h1 > all.size()) return false;
+                all[i].head_index1 = h1;
+            }
+        } else {
+            for (Entity& e : all) {
+                const std::uint32_t l1 = e.crew_leader_index1;
+                if (e.kind != EntityKind::Person || l1 == 0 || l1 > all.size()) continue;
+                const Entity& l = all[l1 - 1];
+                if (l.kind == EntityKind::Person && l.raw_tag == 28 && l.type_index == 28)
+                    e.head_index1 = l1;
+            }
+        }
+    }
+    // ---- v98 tail: the run-time +0x11C mark. Pre-v98: none.
+    {
+        auto& all = w.entities_.all_mutable();
+        for (Entity& e : all) e.second_list = false;
+        if (version >= 98) {
+            const std::uint32_t ns = in.get<std::uint32_t>();
+            if (!in.ok || ns > all.size()) return false;
+            for (std::uint32_t k = 0; k < ns; ++k) {
+                const std::uint32_t i = in.get<std::uint32_t>();
+                if (!in.ok || i >= all.size()) return false;
+                all[i].second_list = true;
+            }
+        }
+    }
+    // ---- v100 tail: the held commands and the F.B.I.'s list. Pre-v100: none.
+    {
+        auto& all = w.entities_.all_mutable();
+        for (Entity& e : all) {
+            e.held_standing = false;
+            e.held_by1 = 0;
+        }
+        std::vector<std::uint32_t>& list = w.justice_.fbi_custody();
+        list.clear();
+        if (version >= 100) {
+            const std::uint32_t nh = in.get<std::uint32_t>();
+            if (!in.ok || nh > all.size()) return false;
+            for (std::uint32_t k = 0; k < nh; ++k) {
+                const std::uint32_t i = in.get<std::uint32_t>();
+                const std::uint8_t hs = in.get<std::uint8_t>();
+                const std::uint32_t h1 = in.get<std::uint32_t>();
+                if (!in.ok || i >= all.size() || h1 > all.size()) return false;
+                all[i].held_standing = hs != 0;
+                all[i].held_by1 = h1;
+            }
+            const std::uint32_t nl = in.get<std::uint32_t>();
+            if (!in.ok || nl > all.size()) return false;
+            for (std::uint32_t k = 0; k < nl; ++k) {
+                const std::uint32_t i1 = in.get<std::uint32_t>();
+                if (!in.ok || i1 == 0 || i1 > all.size()) return false;
+                list.push_back(i1);
+            }
+        }
+    }
+    // ---- v102 tail: each live raid squad's case. Pre-v102: 0 (the squads' default).
+    if (version >= 102) {
+        std::vector<RaidSquad>& sqs = w.raid_squads_.squads_mutable();
+        const std::uint32_t n = in.get<std::uint32_t>();
+        if (!in.ok || n != sqs.size()) return false;
+        for (RaidSquad& sq : sqs) {
+            sq.case_serial = in.get<std::uint32_t>();
+            if (!in.ok) return false;
+        }
+    }
+    // ---- v103 tail: each gang's HQ and hideaway. Pre-v103: the scene load's.
+    if (version >= 103) {
+        const std::uint32_t n = in.get<std::uint32_t>();
+        if (!in.ok || n != w.gangs_.size()) return false;
+        for (GangDef& gd : w.gangs_) {
+            gd.hq_col = in.get<std::int32_t>();
+            gd.hq_row = in.get<std::int32_t>();
+            gd.hideaway_col = in.get<std::int32_t>();
+            gd.hideaway_row = in.get<std::int32_t>();
+            if (!in.ok) return false;
+        }
+    }
+    // FLAG-100: the v25 tail's booked disposals as the bookings' own writes (the
+    // Shut Down 0x686610 `& 0xFEFF | 0xC0`, the Sell 0x686740 `& 0xFCBF | 0x240`), on a
+    // word that does not carry the bit yet (a save written before W2); a W2 save's word
+    // already holds it and is kept as saved.
+    if (w.grid_)
+        for (const auto& [idx, pend] : disposal_books) {
+            Cell& c = w.grid_->cells_mutable()[idx];
+            if ((c.order_flags & (pend == 1 ? 0x80u : 0x200u)) != 0) continue;
+            c.order_flags = pend == 1
+                                ? static_cast<std::uint16_t>((c.order_flags & ~0x100u) | 0xC0u)
+                                : static_cast<std::uint16_t>((c.order_flags & 0xFCBFu) | 0x240u);
+        }
     w.entities_.set_press_cohort(
         w.reporters_.walkers().empty() ? 0 : w.reporters_.walkers().front().entity_index,
         w.reporters_.walkers().size());
@@ -6017,6 +7198,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
     w.orders_.result_log_ = std::move(v45_results);   // (v45)
     w.orders_.seen_rival_log_ = std::move(v58_seen);  // B24 (v58)
     if (w.grid_) w.civilians_.bind(w.entities_, *w.grid_, w.movement_);
+    w.rebuild_hood_list();   // S27: city+0x64, derived from the L5 records and the store
     // Re-pair the hidden drivers with their cars at the restored positions
     // (v13 overlays the saved bindings on top below).
     if (w.grid_) w.driving_.bind(w.entities_, *w.grid_);
@@ -6028,6 +7210,9 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
     // roster erase shifted indices; positions moved either way), then apply
     // the v26 mid-route state on top of the fresh derivation.
     if (w.grid_) w.rebind_rail();
+    // CLASS30-READERS: the class-30 readers' copies of the restored boss latches.
+    w.justice_.set_gang_commands(w.gang_boss_index1_);
+    w.meetings_.set_gang_commands(w.gang_boss_index1_);
     if (!v30_present) w.rail_.legacy_reset_trams();
     if (v26_present) {
         for (std::size_t k = 0; k < v26_trams.size(); ++k) {
@@ -6182,6 +7367,24 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         // parked, so the kerb self-heal is safe right after the binds.
         w.driving_.heal_parked_gang_cars(w.entities_);
     }
+    // AMBIENT-DRIVERS (GOCS v96): drop a pre-v96 writer's synthetic drivers. No
+    // car keeps one; each becomes a tombstone (no person, not alive, off the map, on no
+    // list; the v66 tail carries it for this session's own saves).
+    if (drv_n > 0) {
+        auto& all = w.entities_.all_mutable();
+        for (Entity& v : all)
+            if (v.kind == EntityKind::Vehicle && v.driver_index1 > drv_at &&
+                v.driver_index1 <= drv_at + drv_n)
+                v.driver_index1 = 0;
+        for (std::size_t k = drv_at; k < drv_at + drv_n && k < all.size(); ++k) {
+            all[k].aboard = false;
+            all[k].vehicle_index1 = 0;
+            const auto k1 = static_cast<std::uint32_t>(k + 1);
+            if (std::find(w.destroyed_.begin(), w.destroyed_.end(), k1) == w.destroyed_.end())
+                w.destroy_person(k);
+        }
+        sim_log("load: %zu synthetic ambient driver(s) of a pre-v96 writer dropped", drv_n);
+    }
     w.rebase_news_digest();   // The world-side week digest
     // The rebase reads the world as it stands; the save's snapshot
     // is the last rollover's, and what changed since is next week's news.
@@ -6251,6 +7454,24 @@ bool peek_save_state(const std::string& path, std::string* scene_out,
     return true;
 }
 
+bool regen_merged_roster(const SaveGenIdentity& gi) {
+    return gi.version != 0 && gi.version < 80;
+}
+
+bool regen_pre_v88(const SaveGenIdentity& gi) {
+    return gi.version != 0 && gi.version < 88;
+}
+
+bool regen_pre_v91(const SaveGenIdentity& gi) {
+    return gi.version != 0 && gi.version < 91;
+}
+
+bool regen_pre_v93(const SaveGenIdentity& gi) {
+    return gi.version != 0 && gi.version < 93;
+}
+
+std::uint32_t current_save_version() { return kVersion; }
+
 bool peek_generation_identity(const std::string& path, SaveGenIdentity* out) {
     if (out) *out = SaveGenIdentity{};
     Reader in;
@@ -6261,6 +7482,7 @@ bool peek_generation_identity(const std::string& path, SaveGenIdentity* out) {
     if (!in.ok || std::memcmp(magic, kMagic, 4) != 0) return false;
     const std::uint32_t version = in.get<std::uint32_t>();
     if (version < 1 || version > kVersion) return false;
+    if (out) out->version = version;   // G2: the generator the file was written by
     if (version < 24) return true;   // valid pre-v24 file: no identity
     in.get<std::uint32_t>();         // body checksum (unverified, like peek)
     const std::uint8_t slen = in.get<std::uint8_t>();
@@ -6295,6 +7517,24 @@ bool peek_generation_identity(const std::string& path, SaveGenIdentity* out) {
             out->gen_economy = gen;
             out->starting_cash = cash;
             out->starting_hoods = hoods;
+        }
+    }
+    if (version >= 88) {   // G2B: the human command's blob identity
+        std::string str[3];
+        for (auto& v : str) {
+            const std::uint8_t n = in.get<std::uint8_t>();
+            v.assign(n, '\0');
+            in.raw(v.data(), n);
+        }
+        const std::uint8_t female = in.get<std::uint8_t>();
+        const std::uint8_t ethnic = in.get<std::uint8_t>();
+        if (!in.ok) return false;
+        if (out) {
+            out->leader_first = str[0];
+            out->leader_nick = str[1];
+            out->leader_last = str[2];
+            out->leader_female = female != 0;
+            out->leader_ethnic = ethnic;
         }
     }
     return true;

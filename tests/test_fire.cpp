@@ -658,8 +658,9 @@ GOC_TEST(fire_works_dressing_census) {
 
 // The STRUCK cell's occupants face the same defence test as the
 // rest of 0x524820's sweep - classes 17-20 the +0x70 melee byte, 28/29/31
-// Stealth, everyone else 32, against skill 32 + power (bomb 40 / molotov
-// 10). The tough survive; with a field-rank perp (28/29/31) a surviving
+// Stealth, everyone else 32, against the perp's skill byte + power (bomb +0xB1 + 40 /
+// molotov +0xAC + 10; a perp outside 28/29/31 rolls 32).
+// The tough survive; with a field-rank perp (28/29/31) a surviving
 // sergeant 18 / FBI senior 20, or a field rank 28/31 of ANOTHER gang,
 // answers with the tag-26 KillPerson (the ToughReaction record); the rest
 // die. The old port killed every occupant of the struck cell outright.
@@ -753,7 +754,7 @@ GOC_TEST(fire_struck_cell_tough_occupants_survive_ord12) {
     EXPECT(!h41.alive);
     for (const auto& ev : dressing)
         EXPECT(ev.kind != goc::core::WorksDressingEvent::Kind::ToughReaction);
-    std::printf("  bomb (bar 72): civilian / weak hood / melee-40 cop / "
+    std::printf("  bomb (bar 168, +0xB1 128 + 40): civilian / weak hood / melee-40 cop / "
                 "accountant die; tough hood + constable + own-gang front "
                 "live; rival front + sergeant answer; molotov bar 42\n");
 }
@@ -1149,7 +1150,12 @@ GOC_TEST(fire_econ2b_repair_window_is_the_works_state) {
                 biz->works_pool);
     EXPECT_EQ(static_cast<int>(biz->works_state), 2);
     EXPECT(biz->works_weeks > 0);
-    EXPECT_EQ(static_cast<int>(biz->closed_weeks), 0);
+    // S41 re-pin (SHOP-VACATE, main's approval): the damage hook 0x627F90 still writes
+    // only the works state, but the molotov (no perp: skill 32, 32 + 10 > 32) kills the free
+    // shop's class-15 keeper (0x524820 step 5); his vt+8 = 0x5A3830 teardown detaches him
+    // through cell vt+0xAC(0) -> 0x626F90 -> 0x525710's null arm, whose vt+0xBC(4) sets
+    // +0x34 := 4. Was 0 (the keeper's removal wrote no closure).
+    EXPECT_EQ(static_cast<int>(biz->closed_weeks), 4);
     // The cell still bills: the value probe / money context sees the works
     // gate (income 0) and the RC-only cost.
     goc::core::BusinessContext bc;

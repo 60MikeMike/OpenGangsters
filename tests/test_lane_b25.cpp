@@ -172,19 +172,21 @@ GOC_TEST(b25_prisoner_told_lists_follow_his_age) {
     EXPECT_EQ(known, 3);
 }
 
-// Age counts the rollovers served (0x4A4380's weekly ++), from the hire at 0.
+// R10 (main's approval): +0x9D is the live byte; the week no longer adds to it (0x460300
+// L97-L99 steps it at the reset; the old derivation is Entity::legacy_age, pinned in
+// r10_legacy_age_derivation).
 GOC_TEST(b25_age_counts_weeks_served) {
     goc::core::Entity e;
     e.age_base = 10;
     EXPECT_EQ(e.age_weeks(0), 10);
-    EXPECT_EQ(e.age_weeks(5), 15);
+    EXPECT_EQ(e.age_weeks(5), 10);
     e.age_base = 0;
     e.joined_week = 4;   // hired in week index 3
     EXPECT_EQ(e.age_weeks(3), 0);
-    EXPECT_EQ(e.age_weeks(9), 6);
+    EXPECT_EQ(e.age_weeks(9), 0);
     e.age_base = 250;
     e.joined_week = 0;
-    EXPECT_EQ(e.age_weeks(100), 255);
+    EXPECT_EQ(e.age_weeks(100), 250);
 }
 
 // Scene1's press walkers (section 5 L4): 8 per org, and a violent crime in an

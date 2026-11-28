@@ -22,6 +22,11 @@ void BookScreen::draw(FrameContext& fc) {
         ui::draw_desk_surround(o, ps, a.desk1024_bmp);
     };
     if (!mgmt_ok) return;
+    // U12: retail builds the Business strip's state with the
+    // planning HUD (0x5FC220 -> 0x5A9CE0); the book is up from the start of
+    // the planning phase, so the week's snapshot is taken then, whichever
+    // page shows.
+    if (bx_.app.world.planning()) bx_.st.strip_cover.refresh(bx_.app.world);
     if (clip.news) {
         // The paper module (game/ui/newspaper) over the sim-side
         // digest (the shell's hook).
@@ -64,6 +69,10 @@ void BookScreen::draw(FrameContext& fc) {
         draw_book_confirm();
         return;
     }
+    // U15: the curl / roster-tab hovers are posted to the book's one Tooltip
+    // clock before the pages run it (the verb strip's tip_step, else the curl
+    // hint's).
+    chrome.post_tips(paint, mx, my);
 
     if (clip.left_mode == BookLeft::Map ||
         clip.left_mode == BookLeft::Graphs) {

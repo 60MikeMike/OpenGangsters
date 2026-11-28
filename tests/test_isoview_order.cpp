@@ -670,6 +670,13 @@ GOC_TEST(isoview_ra201_scene1_ghost_car_repro) {
         return;
     }
     world.debug_run_ticks(712);   // the committed repro tick (deterministic)
+    // S27 (set-up, on main's ruling): the repro car alone, at its committed position, as
+    // the far_track rig builds its car. The live store at tick 712 follows the sim's draw
+    // stream, which moved with e15e9382 (the L5 hoods' errands, 0x6F22D0 L4068-L4093):
+    // the section-14 van 16579 then stands at (135,69) sub (72,72) on the street behind
+    // the hipped roof, correctly drawn above the roofline, inside this padded window.
+    goc::core::EntityStore repro_car;
+    repro_car.add(make_car(135, 70, 95, 24));
 
     constexpr int kFbW = 1280, kFbH = 720;
     const goc::assets::Rgba bg{10, 12, 18, 255};
@@ -677,7 +684,7 @@ GOC_TEST(isoview_ra201_scene1_ghost_car_repro) {
         goc::present::IsoView view(*world.grid(), *atlas, *tpl);
         view.set_furniture(&*bank);
         view.set_people(&*people);
-        if (ents) view.set_entities(&world.entities());
+        if (ents) view.set_entities(&repro_car);
         view.set_anim_time(712 + world.sim_ticks());
         goc::present::Camera cam;
         cam.set_zoom(zoom);

@@ -342,14 +342,27 @@ GOC_TEST(orders_recruit_executor_hires_no_combat) {
     // now exist only where the weekly supply (0x661160) stations them, so
     // the test stations three free hoods (gang code 15) on the spot itself
     // — what the supply pass does at a recruiting site.
-    int dest_c = -1, dest_r = -1;
-    for (int dc = 6; dc >= 3 && dest_c < 0; --dc)
-        for (int dr = -3; dr <= 3 && dest_c < 0; ++dr)
-            if (w->movement().walkable(all[rec].fine_col + dc,
-                                       all[rec].fine_row + dr)) {
-                dest_c = all[rec].fine_col + dc;
-                dest_r = all[rec].fine_row + dr;
-            }
+    // S25 set-up re-pin (main's approval): 0x4CF0A0 ph3 (L553-L861) sweeps the occupant chain
+    // of the type 1..10 building at the order's cell (a street cell finds nobody) and refuses a
+    // hood whose top skill passes (40 + Intelligence) / 4 (L600-L604). The spot is the nearest
+    // type-3 master with no free man on it, the three hoods on it with low skills.
+    int dest_c = -1, dest_r = -1, best = 1 << 30;
+    for (const auto& c : w->grid()->cells()) {
+        if (c.type != 3 || c.master_col != 0xFFFF || c.master_row != 0xFFFF) continue;
+        const int d = std::abs(c.fine_col - all[rec].fine_col) +
+                      std::abs(c.fine_row - all[rec].fine_row);
+        if (d < 3 || d >= best) continue;
+        bool held = false;
+        for (const auto& e : all)
+            if (e.kind == goc::core::EntityKind::Person && e.gang < 0 &&
+                (e.raw_tag == 26 || e.raw_tag == 27 || e.raw_tag == 29) &&
+                e.fine_col == c.fine_col && e.fine_row == c.fine_row)
+                held = true;
+        if (held) continue;
+        best = d;
+        dest_c = c.fine_col;
+        dest_r = c.fine_row;
+    }
     EXPECT(dest_c >= 0);
     if (dest_c < 0) return;
     for (int k = 0; k < 3; ++k) {
@@ -361,6 +374,9 @@ GOC_TEST(orders_recruit_executor_hires_no_combat) {
         fa.gang = -1;
         fa.fine_col = static_cast<std::uint16_t>(dest_c);
         fa.fine_row = static_cast<std::uint16_t>(dest_r);
+        fa.intelligence = 40;
+        fa.stealth = fa.intimidation = fa.firearms = fa.business = fa.organisation = 10;
+        fa.skills_aux = {6, 7, 8, 9, 10};
         ents.add(fa);
     }
 
@@ -387,9 +403,11 @@ GOC_TEST(orders_recruit_executor_hires_no_combat) {
         if (alive0[i] && !w->entities().all()[i].alive) ++deaths;
     std::printf("  recruit: %d ticks, roster %zu -> %zu, deaths %zu\n", t,
                 before, after, deaths);
-    EXPECT(after > before);          // recruits joined
+    // (re-pinned on main's approval): 0x4CF0A0 has no human arm - the men go
+    // on the human's +0x27C list (L730-L866) and wait for his hire screen.
+    EXPECT_EQ(after, before);
     EXPECT(after <= before + 5);     // retail's 5-per-visit cap
-    EXPECT_EQ(after, before + 3);    // exactly the stationed free agents
+    EXPECT_EQ(w->recruit_list(static_cast<std::size_t>(g)).size(), std::size_t{3});
     EXPECT_EQ(deaths, 0u);           // NO combat anywhere (the old sweep)
     // The wire names the right order (the round-8 filing showed "I'm about
     // to start the Combat at destination order" here).
@@ -411,7 +429,9 @@ GOC_TEST(orders_recruit_executor_hires_no_combat) {
     }
     EXPECT(!w->orders().queue(rec)->has_current());
     EXPECT_EQ(gang_headcount(*w, g), after);
-    EXPECT(failed);
+    // The human's order runs the S24 area form (a one-cell area); 0x4CF0A0
+    // ph0 with no cell left ends (0x1400 | 1) with no Msg_OrderFailed.
+    EXPECT(!failed);
 }
 
 // The weekly recruitment-site supply (0x661160) keeps each site's

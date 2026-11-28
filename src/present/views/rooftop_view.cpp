@@ -315,7 +315,7 @@ void RooftopView::render(Framebuffer& fb, int x0, int y0, int w, int h,
             const int col = col0 + j;
             const int sx = x0 + kCell * j - remx;
             if (col < 0 || row < 0 || col >= fw || row >= fh) {
-                const int bf = border_frame(col, row, fw, fh);
+                const int bf = f.borders ? border_frame(col, row, fw, fh) : -1;
                 if (bf >= 0 && art_.borders &&
                     static_cast<std::size_t>(bf) < art_.borders->size())
                     tile(fb, clip, (*art_.borders)[static_cast<std::size_t>(bf)],
@@ -441,9 +441,14 @@ void RooftopView::render(Framebuffer& fb, int x0, int y0, int w, int h,
         // Retail walks the visible cells row-major and each cell's chain:
         // bucket the entities in that order (store order within a cell).
         std::vector<const goc::core::Entity*> vis;
+        // A rider is not on a cell chain (boarding, 0x460AE0
+        // case 1 -> 0x712810, takes him off the cell's vt+0x34 list), so the
+        // pass never meets him: no dot. The jailed are off it by the recode's
+        // chain rule (security() above).
         for (const goc::core::Entity& e : *entities)
             if (e.fine_col >= col0 && e.fine_row >= row0 && e.fine_col < vc1 &&
-                e.fine_row < vr1)
+                e.fine_row < vr1 &&
+                !(e.kind == goc::core::EntityKind::Person && (e.aboard || e.custody)))
                 vis.push_back(&e);
         std::stable_sort(vis.begin(), vis.end(),
                          [](const goc::core::Entity* a, const goc::core::Entity* b) {
@@ -451,25 +456,24 @@ void RooftopView::render(Framebuffer& fb, int x0, int y0, int w, int h,
                                         ? a->fine_row < b->fine_row
                                         : a->fine_col < b->fine_col;
                          });
-        for (const goc::core::Entity* ep : vis) {
-            const goc::core::Entity& e = *ep;
+        // One chain entry's draw (returns early where retail jumps to
+        // LABEL_135 without a draw).
+        const auto draw_one = [&](const goc::core::Entity& e,
+                                  const goc::core::Cell& cell) {
             const int col = e.fine_col, row = e.fine_row;
-            const goc::core::Cell* c = grid_.at(static_cast<std::uint32_t>(col),
-                                                static_cast<std::uint32_t>(row));
-            if (c == nullptr) continue;
-            const bool street = c->type == 0;
+            const bool street = cell.type == 0;
             const int px = x0 + kCell * col - f.cam_x + kCell * e.sub_x / 96;
             const int py = y0 + kCell * row - f.cam_y + kCell * e.sub_y / 96;
             const int t = e.raw_tag;
             if (t == 8 || t == 0xC || t == 0xD) {
-                if (!art_.medmap) continue;
+                if (!art_.medmap) return;
                 sprite_centred(fb, clip, *art_.medmap,
                                poi::medmap_vehicle_frame(t, e.sprite_row,
                                                          e.facing),
                                px, py);
-                continue;
+                return;
             }
-            if (!art_.dots || !street) continue;
+            if (!art_.dots || !street) return;
             const bool alive = e.alive;
             const int crowd = poi::dots_crowd(e.id);
             int fr = -1;
@@ -512,6 +516,23 @@ void RooftopView::render(Framebuffer& fb, int x0, int y0, int w, int h,
                     break;
             }
             if (fr >= 0) sprite_centred(fb, clip, *art_.dots, fr, px, py);
+        };
+        for (const goc::core::Entity* ep : vis) {
+            const goc::core::Entity& e = *ep;
+            const goc::core::Cell* c = grid_.at(static_cast<std::uint32_t>(e.fine_col),
+                                                static_cast<std::uint32_t>(e.fine_row));
+            if (c == nullptr) continue;
+            draw_one(e, *c);
+            // 0x4A9F60 LABEL_135 (L606-613), after every chain
+            // entry whether it drew or not: the watched man's 2-px 8x8 rect.
+            // Only while he is on a cell chain: boarding (0x460AE0 case 1 ->
+            // 0x712810, cell vt+0x34) takes a rider off it; the jailed are
+            // off it by the recode's chain rule (security() above).
+            if (ep == f.marker && !e.aboard && !e.custody) {
+                const int mx = x0 + kCell * e.fine_col - f.cam_x + e.sub_x / 5 - 4;
+                const int my = y0 + kCell * e.fine_row - f.cam_y + e.sub_y / 5 - 4;
+                outline(fb, clip, mx, my, mx + 8, my + 8, 2, pal[f.marker_colour]);
+            }
         }
     }
 
@@ -587,10 +608,15 @@ void RooftopView::render(Framebuffer& fb, int x0, int y0, int w, int h,
     }
 
     // ---- 6. the tail (L1590-1707) ---------------------------------------
-    if (f.flash)
+    if (f.flash) {
         outline(fb, clip, x0 + f.fl_x0 - f.cam_x, y0 + f.fl_y0 - f.cam_y,
                 x0 + f.fl_x1 - f.cam_x, y0 + f.fl_y1 - f.cam_y, 2,
-                pal[kFlashColour]);
+                pal[f.flash_colour]);
+        if (f.flash_inner)   // L1613-1640
+            outline(fb, clip, x0 + f.fl_x0 + 20 - f.cam_x, y0 + f.fl_y0 + 20 - f.cam_y,
+                    x0 + f.fl_x1 - 20 - f.cam_x, y0 + f.fl_y1 - 20 - f.cam_y, 2,
+                    pal[f.flash_colour]);
+    }
     if ((f.layers & 0x690u) && art_.hq && art_.hq->size() > 8) {
         const goc::assets::Sprite& lg = (*art_.hq)[8];
         sprite(fb, clip, *art_.hq, 8, x0 + w - lg.w - 16, y0);

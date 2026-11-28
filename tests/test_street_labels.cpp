@@ -720,6 +720,7 @@ GOC_TEST(u1_armed_click_targets_the_man_under_the_press) {
     EXPECT(!r.book.cues.rows.empty() &&
            r.book.cues.rows[0] == rev3::UiCue::Click);   // issued
     // The old pick point is empty road: denied.
+    pick = goc::game::PickArmed{0};   // retail 0x70C6D0 -> 0x70DA90(0): the issue disarmed; re-arm
     in.click_x = sx - 48.0f;
     in.click_y = sy + 65.0f;
     r.book.cues.rows.clear();

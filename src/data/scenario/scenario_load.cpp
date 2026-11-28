@@ -76,6 +76,8 @@ bool parse_gangs(const std::vector<Section>& secs, bool save_dialect,
         g.cash = d.cash;                    // gang+0x514, exact
         g.hq_col = d.hq_col;
         g.hq_row = d.hq_row;
+        g.hideaway_col = d.hideaway_col;   // NEW-HQ: gang +0x2D6 / +0x2D8
+        g.hideaway_row = d.hideaway_row;
         g.colour_index = detail.colour[i];
         g.human = (i == detail.human);
         g.active = enable[i] != 0;
@@ -451,19 +453,23 @@ ScenarioContent parse_scenario_content(const std::vector<Section>& sections,
             e.anim_id = m.anim_id;
             e.kind = (m.tag == 24) ? goc::core::EntityKind::Building
                                    : goc::core::EntityKind::Person;
-            if (e.kind == goc::core::EntityKind::Person) {
-                // The stream's per-gang attitude pair.
-                for (std::size_t g = 0; g < 4; ++g) {
-                    e.attitude_hostility[g] = m.hostility[g];
-                    e.attitude_fear[g] = m.fear[g];
+            // The stream's per-gang attitude pair. S36: the class-24
+            // records (the priests) carry theirs too; 0x4692D0 reads their
+            // +0x18 (0x5A2AB0) every rollover, around their +0x70/+0x72 cell.
+            for (std::size_t g = 0; g < 4; ++g) {
+                e.attitude_hostility[g] = m.hostility[g];
+                e.attitude_fear[g] = m.fear[g];
                 e.attitude_crime[g] = m.crime[g];
-                }
             }
+            e.anchor_col = m.anchor_col;
+            e.anchor_row = m.anchor_row;
             out.buildings.push_back(e);
         }
         out.newspaper_orgs = s5.newspaper_orgs;   // L4 newspaper orgs
         out.newspaper_reporters = s5.reporters;   // their walkers
         out.spies = s5.spies;                     // L2 HQ-patrol spies
+        out.free_men = s5.reserve;                // L6, then L5
+        out.free_men.insert(out.free_men.end(), s5.dormant_hoods.begin(), s5.dormant_hoods.end());
         out.extras.mayor_org = s5.ok && s5.mayor.has_value();
         out.extras.mayor_counter = s5.mayor_counter;
         out.extras.mayor_person = s5.mayor;
@@ -507,7 +513,6 @@ ScenarioContent parse_scenario_content(const std::vector<Section>& sections,
             e.business = m.business;
             e.organisation = m.organisation;
             e.police_stats = m.police_stats;
-            goc::data::apply_person_bytes(e, m);
             // The stream's per-gang attitude pair (+0x18 / +0x1C).
             for (std::size_t g = 0; g < 4; ++g) {
                 e.attitude_hostility[g] = m.hostility[g];
@@ -572,6 +577,23 @@ ScenarioContent parse_scenario_content(const std::vector<Section>& sections,
                     // tag-24 building sites — EntityKind::Building stays reserved
                     // for the four section-5 anchors the P2 tests pin down).
                     e.kind = goc::core::EntityKind::Prop; break;
+            }
+            // The person bytes, on the persons of the list.
+            // (The site and marker classes walk an M base too - 29 tag-24
+            // sites in Scene1 carry name and face bytes - but they are props
+            // here and take none.)
+            if (e.kind == goc::core::EntityKind::Person) {
+                goc::data::apply_person_bytes(e, m);
+                // A unit on the city's mobile list stands on no gang list, so
+                // retail's wage bill 0x6D3B20 (the command, the two
+                // specialists and the gang's own lists) never reaches its
+                // +0x7E: Scene1's first bills 3138 / 2604 / 2931 / 3417 are
+                // the sections 6-9 rosters' alone, while its
+                // 44 section-15 units author 1333 / 1047 / 1502 / 1806 more
+                // (10 / 8 / 11 / 15 people). The authored word
+                // stays on baked_wage, which paid_wage(), the underpaid test
+                // and the book read; the live wage the bill sums is 0.
+                e.wage = 0;
             }
             out.mobiles.push_back(e);
         }

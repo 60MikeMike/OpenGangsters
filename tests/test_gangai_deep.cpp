@@ -14,6 +14,7 @@
 #include "core/sim/world.h"
 #include "data/codec/dat_codec.h"
 #include "test_framework.h"
+#include "world_tables.h"
 
 namespace fs = std::filesystem;
 using goc::data::Bytes;
@@ -430,6 +431,27 @@ GOC_TEST(gangai_recruit_difficulty_above_3_uncapped_ai16) {
     };
     int before = 0;
     for (std::size_t g = 1; g < 4; ++g) before += roster(g);
+    // Set-up re-pinned for S23 (main's approval): 0x6D7080 hires from the gang's +0x27C list,
+    // which only its Recruit orders fill (0x4CF0A0); each rival gets two free hoods listed by
+    // its HQ, as a week of Recruiting orders would leave them.
+    for (std::size_t gg = 1; gg < 4; ++gg)
+        for (int k = 0; k < 2; ++k) {
+            goc::core::Entity fa;
+            fa.id = 0xFA23F000u + static_cast<std::uint32_t>(10 * gg + k);
+            fa.kind = goc::core::EntityKind::Person;
+            fa.raw_tag = 29;
+            fa.source_section = 0xFE;
+            fa.gang = -1;
+            fa.fine_col = static_cast<std::uint16_t>(w->gangs()[gg].hq_col + 1);
+            fa.fine_row = static_cast<std::uint16_t>(w->gangs()[gg].hq_row + 1);
+            fa.intelligence = 50;
+            auto& store = const_cast<goc::core::EntityStore&>(w->entities());
+            store.add(fa);
+            w->debug_list_recruit(gg, static_cast<std::uint32_t>(store.all().size()));
+            // S24 set-up re-pin (main's approval): a failed Explore on +0x828 (C4: retail's
+            // opening plan drops 13-15 Explores a gang), which 0x6F9F60 reads for a free man.
+            w->debug_set_gang_failed_kinds(gg, 1u << 12);
+        }
     roll_weeks(*w, 1);
     int after = 0;
     for (std::size_t g = 1; g < 4; ++g) after += roster(g);
@@ -671,6 +693,9 @@ GOC_TEST(gangai_soak_scene1_25wk_war_and_solvency) {
     // the cross-map kill/entry chases the war telemetry counts.
     w->set_ticks_per_week(24000);
     w->scheduler().set_speed_level(4);
+    // The people bank's strides, as the app wires them: a Kill's pursuit
+    // runs at Run's stride, not Walk's.
+    wire_app_people_bank(*w);
     long long kills_at_w15 = -1;
     int war_weeks_late = 0;
     int broke_eliminations = 0;
@@ -1079,6 +1104,22 @@ GOC_TEST(gangai_morale_demand_ratchet_bands) {
     EXPECT(cheap != SIZE_MAX);
     EXPECT(fair != SIZE_MAX);
     if (cheap == SIZE_MAX || fair == SIZE_MAX) return;
+    // Re-pin (2026-11-12): set-up lines only, the assertions below are
+    // untouched. The pass now reads the hood's stored demand +0x9A and his
+    // full role figure (0x460300 L106-L137), where it took the bare rank base
+    // for both. Scene1's hoods author a demand of 67..177 with skills to
+    // match, so the two subjects are put on what this case is about: a demand
+    // equal to the wage and a figure equal to the $50 rank base (no
+    // Intelligence, no skill, no feeling for their own gang).
+    for (const std::size_t i : {cheap, fair}) {
+        auto& e = ents[i];
+        e.wage_demand = e.wage;
+        e.intelligence = 0;
+        e.stealth = e.intimidation = e.firearms = e.business = e.organisation = 0;
+        e.skills_aux = {0, 0, 0, 0, 0};
+        e.attitude_hostility[tg] = 0;
+        e.attitude_fear[tg] = 0;
+    }
     roll_weeks(*w, 1);
     // Scene1 opens at war — a subject killed/arrested mid-week just skips
     // its assert (the bands are deterministic for survivors).

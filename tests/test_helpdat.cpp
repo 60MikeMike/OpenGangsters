@@ -63,8 +63,8 @@ GOC_TEST(helpdat_caption_ids_reconcile) {
     // The recode popup carries the authored caption for each button's
     // LIVE action instead; these pins are what draw_biz_tooltip consumes.
     const std::pair<std::size_t, const char*> pins[] = {
-        {183u, "Extort"},              // strip 0: protection-toggle stages
-                                       // an Extort order
+        {183u, "Extort"},              // 183: Extort (no longer a strip caption;
+                                       // strip 0 now reads row 76, pinned below)
         {386u, "Collect Protection"},  // strip 1: collect
         {78u, "Shutdown"},             // strip 2
         {79u, "Sell Business"},        // strip 3

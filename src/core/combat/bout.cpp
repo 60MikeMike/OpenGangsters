@@ -176,7 +176,7 @@ void bout_face_point(Entity& e, BoutRecord& rec, int world_x, int world_y) {
 }
 
 bool bout_swing(const data::HitDamageTables& t, const Entity& attacker,
-                const Entity& defender, IRng& rng) {
+                const Entity& defender, IRng& rng, bool defender_command) {
     const auto sk = attacker.hood_skills();
     int atk = 1;
     switch (attacker.anim_set) {
@@ -185,7 +185,8 @@ bool bout_swing(const data::HitDamageTables& t, const Entity& attacker,
         default: break;
     }
     int def = 0;
-    switch (defender.raw_tag) {
+    // 0x465150's jumptable @0x4651D4: the command (class 30) is a default case.
+    switch (defender_command ? 30 : defender.raw_tag) {
         case 17: case 19: def = (defender.police_stats[0] >> 5) + 1; break;
         case 28: case 29: case 31: def = (defender.stealth >> 3) + 1; break;
         default: def = static_cast<int>(rng.next_u32() & 3u) + 1; break;   // 0x155
@@ -238,7 +239,7 @@ bool bout_event_frame(int anim_set, int action, int frame) {
 }
 
 bool bout_pick(const BoutTables& t, Entity& a, const Entity& opp, BoutRecord& rec,
-               BoutRecord& opp_rec, IRng& rng) {
+               BoutRecord& opp_rec, IRng& rng, bool opp_command) {
     rec.word = with_facing(rec.word, a.facing);
     const int own_facing = a.facing & 0x1F;
     const int opp_world_x = 96 * static_cast<int>(opp.fine_col) + opp.sub_x;
@@ -268,7 +269,7 @@ bool bout_pick(const BoutTables& t, Entity& a, const Entity& opp, BoutRecord& re
         rec.phase = 0;
         return false;
     }
-    const bool hit = t.hit ? bout_swing(*t.hit, a, opp, rng) : false;
+    const bool hit = t.hit ? bout_swing(*t.hit, a, opp, rng, opp_command) : false;
     rec.word = hit ? (rec.word | kHit) : (rec.word & ~kHit);
     // The opponent's word takes his live facing only while he is up.
     if ((opp_rec.word & kOutcomeMask) == 0) opp_rec.word = with_facing(opp_rec.word, opp.facing);

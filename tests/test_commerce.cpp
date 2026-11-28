@@ -90,6 +90,7 @@ GOC_TEST(commerce_premises_suspicion_cover_semantics) {
     // Office premises (type 10) behind ANY front take x1 (all-2 column:
     // "offices are perfect fronts for everything").
     goc::core::Cell fake;
+    fake.type = 3;   // a business master's type byte (0x6EC950 reads vt+0x20)
     fake.cls = goc::core::CellClass::Business;
     fake.biz_kind = 0;   // Accountants
     const int spk_base = (*crime)[57].suspicion;     // Speakeasy crime row

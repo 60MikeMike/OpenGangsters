@@ -118,10 +118,12 @@ bool person_die_drift(Entity& e, const CityGrid* grid, int walk_dx, int walk_dy,
     return true;
 }
 
-int tick_falling(std::vector<Entity>& all, int tick_scale) {
+int tick_falling(std::vector<Entity>& all, int tick_scale,
+                 std::vector<std::size_t>* ended_at) {
     const int ts = tick_scale > 0 ? tick_scale : 1;
     int ended = 0;
-    for (Entity& e : all) {
+    for (std::size_t i = 0; i < all.size(); ++i) {
+        Entity& e = all[i];
         if (!e.falling) continue;
         const int f = e.frame + ts;
         if (f >= kFallFrames) {
@@ -129,6 +131,7 @@ int tick_falling(std::vector<Entity>& all, int tick_scale) {
             e.frame = 0;
             e.action = 13;
             ++ended;
+            if (ended_at) ended_at->push_back(i);
         } else {
             e.frame = static_cast<std::uint8_t>(f);
         }
@@ -136,14 +139,17 @@ int tick_falling(std::vector<Entity>& all, int tick_scale) {
     return ended;
 }
 
-int tick_burning(std::vector<Entity>& all, const CityGrid* grid, int tick_scale) {
+int tick_burning(std::vector<Entity>& all, const CityGrid* grid, int tick_scale,
+                 std::vector<std::size_t>* died) {
     const int ts = tick_scale > 0 ? tick_scale : 1;
     int deaths = 0;
-    for (Entity& e : all) {
+    for (std::size_t i = 0; i < all.size(); ++i) {
+        Entity& e = all[i];
         if (!e.burning) continue;
         if (e.burn_timer >= 100) {
             burn_death(e);
             ++deaths;
+            if (died) died->push_back(i);
             continue;
         }
         e.burn_timer = static_cast<std::uint8_t>(
@@ -165,6 +171,7 @@ int tick_burning(std::vector<Entity>& all, const CityGrid* grid, int tick_scale)
             if (!next || next->type != 0) {
                 burn_death(e);
                 ++deaths;
+                if (died) died->push_back(i);
                 continue;
             }
             e.fine_col = static_cast<std::uint16_t>(col);

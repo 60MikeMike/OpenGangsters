@@ -725,6 +725,11 @@ GOC_TEST(savestate_v13_mid_combat_roundtrip) {
     w->set_combat_tables(combat_tables());
     w->set_ticks_per_week(100000);
     w->scheduler().set_speed_level(0);
+    // Set-up (S16, main's ruling): the opponents' opening plan is held off for the
+    // staged window, in both timelines. Since 89f15a35 (the pool quota) g1's week-0
+    // plan sends a Kill onto the shooter's own cell (87,37) at tick 1, and the gunfight
+    // ended the staged Kill at tick 2, before the save; the round trip stayed exact.
+    w->debug_skip_opening_plan();
 
     // Stage a fight: put a gang-0 shooter next to a gang-1 target outdoors.
     auto& all = const_cast<goc::core::EntityStore&>(w->entities()).all_mutable();
@@ -771,6 +776,7 @@ GOC_TEST(savestate_v13_mid_combat_roundtrip) {
     wb->set_combat_tables(combat_tables());
     wb->set_ticks_per_week(100000);
     wb->scheduler().set_speed_level(0);
+    wb->debug_skip_opening_plan();   // as the continuous timeline (not saved)
     EXPECT(goc::core::load_world_state(*wb, "Scene1", tmp));
     const auto* q = wb->orders().queue(shooter);
     EXPECT(q && q->has_current() &&
@@ -1906,6 +1912,10 @@ GOC_TEST(savestate_v21_file_defaults_wave12_state) {
                 }
     }
     EXPECT(w->employ_police(human));                   // books a precinct
+    // S28 (main's approval; the authored words, from 3b6923d3): Scene1's human starts with word
+    // 206's rifles on the rifle slot (+0x338, code 1: the loader 0x4474A0 @0x447633, the hire
+    // 0x6D8D10 L39-L56), so the buy adds one to that count, not to 0.
+    const std::int32_t rifles0 = w->armory(human)[6];
     EXPECT(w->buy_armory(human, 6));                   // an row (rifle)
     // Aggression: the player's own stance byte (every level writes only
     // that byte + its aggr mirror, 0x74EF40).
@@ -1932,7 +1942,7 @@ GOC_TEST(savestate_v21_file_defaults_wave12_state) {
         EXPECT(!w2->politics_audit(human));   // this week's stamp restored
         EXPECT(!w2->snitch_available(human));
         EXPECT_EQ(w2->politics().employed_police[human], 1);
-        EXPECT_EQ(w2->armory(human)[6], 1);
+        EXPECT_EQ(w2->armory(human)[6], rifles0 + 1);   // S28: the bought rifle, saved
         EXPECT_EQ(static_cast<int>(w2->gangs()[human].stance[rival]), 3);
         // The SERIALIZED lagged snapshot (2), not a stance re-seed (3).
         EXPECT_EQ(w2->rival_stance_lagged(human, rival), 2);
@@ -2187,6 +2197,15 @@ GOC_TEST(savestate_v25_disposal_ladder) {
     if (!shut || !sell) return;
     shut->runner_gang = static_cast<std::int8_t>(human);
     sell->runner_gang = static_cast<std::int8_t>(human);
+    // W2 (main's approval): Gang_SellCell 0x6D8E60 (L81-L85) sells only with a class-28
+    // occupier of the seller's gang: a live member is stationed as the runner.
+    for (std::size_t i = 0; i < w->entities().all().size(); ++i) {
+        const auto& p = w->entities().all()[i];
+        if (p.kind == goc::core::EntityKind::Person && p.alive && p.gang == human) {
+            sell->runner_entity = static_cast<std::uint32_t>(i) + 1;
+            break;
+        }
+    }
     EXPECT(w->book_shutdown(shut->fine_col, shut->fine_row, human) ==
            goc::core::World::DisposalRefusal::Ok);
     EXPECT(w->book_sale(sell->fine_col, sell->fine_row, human) ==
@@ -2215,8 +2234,8 @@ GOC_TEST(savestate_v25_disposal_ladder) {
         const auto* s2 = w2->grid()->at(shut->fine_col, shut->fine_row);
         const auto* l2 = w2->grid()->at(sell->fine_col, sell->fine_row);
         const auto* k2 = w2->grid()->at(kitchen->fine_col, kitchen->fine_row);
-        EXPECT(s2 && s2->pending_disposal == 1);
-        EXPECT(l2 && l2->pending_disposal == 2);
+        EXPECT(s2 && s2->pending_disposal() == 1);
+        EXPECT(l2 && l2->pending_disposal() == 2);
         EXPECT(k2 && k2->runner_gang == human);
         // ...and the loaded books SETTLE (the weekly consumer reads the
         // restored flags — a booked shut razes after the rollover).
@@ -2238,7 +2257,7 @@ GOC_TEST(savestate_v25_disposal_ladder) {
         EXPECT(goc::core::load_world_state(*w3, "Scene1", tmp));
         const auto* s2 = w3->grid()->at(shut->fine_col, shut->fine_row);
         const auto* k2 = w3->grid()->at(kitchen->fine_col, kitchen->fine_row);
-        EXPECT(s2 && s2->pending_disposal == 0);
+        EXPECT(s2 && s2->pending_disposal() == 0);
         EXPECT(k2 && k2->runner_gang == -1);
     }
     std::error_code ec;
@@ -2359,7 +2378,7 @@ GOC_TEST(savestate_v29_fbi_suspicion_ladder) {
         f.read(hdr, 8);
         std::uint32_t stamp = 0;
         std::memcpy(&stamp, hdr + 4, 4);
-        EXPECT_EQ(stamp, 62u);   // ... B13 v48, B14 v50, B17 v51, B18 v53, RT2 v54, B19 v55, B20 v56, B21 v57, B24 v58, B25 v59, S9 v60, S10 v61, R5 v62
+        EXPECT_EQ(stamp, 103u);   // ... B13 v48, B14 v50, B17 v51, B18 v53, RT2 v54, B19 v55, B20 v56, B21 v57, B24 v58, B25 v59, S9 v60, S10 v61, R5 v62, S16 v63 (chief), S23 v64 (+0x27C), S24 v65 (section-5 free men), S26 v66 (city+0x124 reserve), R10 v67 (12 +0x84 bits), R10 v68 (class byte), R10 v69 (+0x9D live), U8 v70 (UI-TEAMNAME +352), T1 v75 (+0x70 nickname; v71-v74), S36 v76 (class-24 anchors), S37 v77 (order fronts), S38 v78 (city+0x64 mints), S40 v79 (tip marks), G2 v80 (generated roster replay), M1 v81-v83 (watch scatter, lane chain, GoTo door), S42 v84 (+0x15C parked), S43 v86 (FLAG-100; v85 unused), W4 v87 (far lane goals), G2B v88 (New Game identity, cars), W6 v89 (vacant flag), V3 v91 (generated roster draws; v90 unused), Y3 v92 (+0x40 nibbles), Y4 v93 (starting car spiral), Z1 v95 (AI buy book; v94 unused), M2 v96 (driverless traffic), M5a v97 (crew head), N1 v98 (raid +0x11C mark), O4 v100 (raid held command + F.B.I. list; v99 unused), T3 v102 (raid squad case +0xBC; v101 unused), E1 v103 (HQ + hideaway; v104 unused)
         std::size_t img_n = 0, e28 = 0, e29 = 0, e30 = 0, e31 = 0, e32 = 0,
                     e33 = 0, e34 = 0, e35 = 0, e36 = 0, e37 = 0, e38 = 0,
                     e39 = 0, e40 = 0, e41 = 0, e42 = 0, e43 = 0, e44 = 0, e45 = 0,
@@ -2793,17 +2812,14 @@ GOC_TEST(sim5_scene_persons_carry_authored_attitude) {
     EXPECT_EQ(pcore_moved, 0);
 }
 
-// GOCS v35: the hire candidates' 0x5D1FB0 attitude pairs and
-// the persons' +0x20 crime channel round-trip; a v34 restamp stops before the
-// rung: candidates load the neutral 128s, persons the scene's authored bytes.
+// GOCS v35: the persons' +0x20 crime channel round-trips; a v34
+// restamp stops before the rung: persons load the scene's authored bytes. (lane
+// S35): the hire candidates' attitude pairs on the same rung went with the pool.
 GOC_TEST(savestate_v35_hire_attitude_ladder) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = load_world("Scene1");
     EXPECT(w.has_value());
     if (!w) return;
-    EXPECT(!w->hire_pool().empty());
-    if (w->hire_pool().empty()) return;
-    const auto want = w->hire_pool()[0];
     auto& all = const_cast<goc::core::EntityStore&>(w->entities()).all_mutable();
     std::size_t pi = SIZE_MAX;
     for (std::size_t i = 0; i < all.size() && pi == SIZE_MAX; ++i)
@@ -2819,11 +2835,6 @@ GOC_TEST(savestate_v35_hire_attitude_ladder) {
         EXPECT(w2.has_value());
         if (!w2) return;
         EXPECT(goc::core::load_world_state(*w2, "Scene1", tmp));
-        EXPECT(!w2->hire_pool().empty());
-        if (!w2->hire_pool().empty()) {
-            EXPECT(w2->hire_pool()[0].hostility == want.hostility);
-            EXPECT(w2->hire_pool()[0].fear == want.fear);
-        }
         const std::array<std::uint8_t, 4> cw{7, 201, 0, 255};
         EXPECT(w2->entities().all()[pi].attitude_crime == cw);
     }
@@ -2833,11 +2844,6 @@ GOC_TEST(savestate_v35_hire_attitude_ladder) {
         EXPECT(w3.has_value());
         if (!w3) return;
         EXPECT(goc::core::load_world_state(*w3, "Scene1", tmp));
-        for (const auto& c : w3->hire_pool())
-            for (std::size_t g = 0; g < 4; ++g) {
-                EXPECT_EQ(static_cast<int>(c.hostility[g]), 128);
-                EXPECT_EQ(static_cast<int>(c.fear[g]), 128);
-            }
         EXPECT(w3->entities().all()[pi].attitude_crime == authored);
     }
     std::error_code ec;

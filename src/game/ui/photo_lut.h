@@ -1,5 +1,5 @@
 // (R54 R-11): the PHOTO / mugshot desaturation remap
-// byte_7A4D78, re-read from the shipped exe (the old _tmpobj dump is gone).
+// byte_7A4D78, re-read from the shipped exe.
 // Retail: a u32[256] in .data (VA 0x7A4D78, file offset 0x3A2D78,
 // statically initialised; the corpus holds no writer), low byte
 // significant. Its only reader is the palette-remap blit 0x5D0C30

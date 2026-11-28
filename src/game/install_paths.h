@@ -1,13 +1,13 @@
-// Where the game's files are when OpenGOC runs from a setup install.
+// Where the game's files are when OpenGangsters runs from a setup install.
 //
-// The setup program writes `installed.ini` next to OpenGOC.exe with the
+// The setup program writes `installed.ini` next to OpenGangsters.exe with the
 // folder of the player's copy of Gangsters: Organised Crime:
 //
 //     GameRoot=C:\Program Files (x86)\GOG.com\Gangsters
 //
 // When that file is present the game runs in installed mode: the asset
 // root comes from it, and the working directory moves to the per-user
-// data folder (%APPDATA%\OpenGOC), so saves\, settings.ini and the Hall of
+// data folder (%APPDATA%\OpenGangsters), so saves\, settings.ini and the Hall of
 // Fame override are written there instead of under Program Files. Without
 // the file nothing changes: a build run from its tree keeps the working
 // directory it was started in.
@@ -53,7 +53,13 @@ std::optional<std::filesystem::path> read_installed_marker(
 // off Windows.
 std::vector<std::filesystem::path> registry_game_dirs();
 
-// %APPDATA%\OpenGOC (empty if the folder cannot be found).
+// %APPDATA%\OpenGangsters (empty if the folder cannot be found).
 std::filesystem::path user_data_dir();
+
+// The product was called OpenGOC before 2026-11-28, and its data folder was
+// %APPDATA%\OpenGOC. When `data` does not exist yet and that older sibling
+// folder does, the older folder is renamed to `data`, so saves, settings and
+// the Hall of Fame carry over. Does nothing if the rename fails.
+void adopt_legacy_data_dir(const std::filesystem::path& data);
 
 }  // namespace goc::game

@@ -189,6 +189,15 @@ GOC_TEST(s3_scene1_rivals_buy_their_way_to_a_site) {
             ++lots[c.runner_gang];
         if (c.premises && c.type != 2 && c.type != 4 && c.premises->owner_gang >= 0 && c.premises->owner_gang < 4)
             ++sites[c.premises->owner_gang];
+        // S37 (UI-SETUP-B (2), main's ruling): the settle replaces the held centre Lot with
+        // a type-2 premises cell (0x556110 @0x556238; the AI's class-4 order goes to the
+        // centre behind its host shop, 0x6937D0 L426-L435). Such a centre is both the
+        // gang's lot and its site; Office (kind 10) keeps the stock HQ offices out.
+        if (c.type == 2 && c.premises && c.premises->ill_type != 10 && c.fine_col % 5 == 2 &&
+            c.fine_row % 5 == 2 && c.premises->owner_gang >= 0 && c.premises->owner_gang < 4) {
+            ++lots[c.premises->owner_gang];
+            ++sites[c.premises->owner_gang];
+        }
     }
     std::printf("  week 8: centre lots %d %d %d, runtime sites %d %d %d\n", lots[1], lots[2], lots[3], sites[1], sites[2], sites[3]);
     EXPECT(lots[1] + lots[2] + lots[3] >= 3);

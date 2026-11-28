@@ -679,3 +679,72 @@ GOC_TEST(close_combat_recover_wait_fits_its_byte) {
                 longest_set, longest_action);
     EXPECT(longest <= 255);
 }
+
+// ---- the weekly reset ends a fight ----------------
+namespace {
+
+// A tag-29 member on his gang's payroll: the people the weekly reset sends home.
+std::size_t find_paid_hood(World& w, int gang) {
+    const auto& all = w.entities().all();
+    for (std::size_t i = 0; i < all.size(); ++i) {
+        const Entity& e = all[i];
+        if (e.kind == EntityKind::Person && e.alive && e.gang == gang && e.on_map() &&
+            e.raw_tag == 29 && e.wage > 0 && !e.arrested && !e.aboard)
+            return i;
+    }
+    return all.size();
+}
+
+}  // namespace
+
+// Goal 13 sits on the person's order (vt+0xB0 0x5DE500 reads the top goal of the
+// order's stack, order +0x54), and the weekly person reset 0x460300 deletes that
+// order (L63-L67, @0x46038E) before it sets him in his gang's HQ (L74-L82): the
+// fight ends with it. Before, the record outlived the reset: two rival hoods sent
+// home to HQs 40 rows apart kept walking at each other in phase 7 until the
+// recode's update cap (crew seed 22 of the soak, 2,044 updates).
+GOC_TEST(s20_weekly_reset_ends_a_fight) {
+    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
+    auto w = fight_world(true);
+    EXPECT(w.has_value());
+    if (!w) return;
+    w->set_ticks_per_week(2400);
+    one_tick(*w);
+    const std::size_t a = find_paid_hood(*w, 0), t = find_paid_hood(*w, 1);
+    EXPECT(a < w->entities().all().size());
+    EXPECT(t < w->entities().all().size());
+    if (a >= w->entities().all().size() || t >= w->entities().all().size()) return;
+    // Up to the last tick of week 0, then the pair in contact.
+    std::uint64_t step = 0;
+    for (int guard = 0; guard < 100000 && w->week() == 0; ++guard) {
+        const std::uint64_t before = w->week_progress_ticks();
+        if (step != 0 && before + 2 * step >= w->ticks_per_week()) break;
+        one_tick(*w);
+        if (w->week() == 0) step = std::max<std::uint64_t>(step, w->week_progress_ticks() - before);
+    }
+    EXPECT_EQ(static_cast<int>(w->week()), 0);
+    stage_adjacent(*w, a, t);
+    w->debug_stage_fight(a, t, goc::core::bout_word::kStaminaMask);
+    EXPECT(w->orders().in_close_combat(a));
+    EXPECT(w->orders().in_close_combat(t));
+    for (int guard = 0; guard < 200 && w->week() == 0; ++guard) one_tick(*w);
+    EXPECT_EQ(static_cast<int>(w->week()), 1);
+    const auto& all = w->entities().all();
+    const auto& g0 = w->gangs()[0];
+    const auto& g1 = w->gangs()[1];
+    std::printf("  after the reset: a in goal 13 %d at (%d,%d) [HQ (%d,%d)], t in goal 13 %d at "
+                "(%d,%d) [HQ (%d,%d)], records %zu\n",
+                w->orders().in_close_combat(a) ? 1 : 0, all[a].fine_col, all[a].fine_row,
+                g0.hq_col, g0.hq_row, w->orders().in_close_combat(t) ? 1 : 0, all[t].fine_col,
+                all[t].fine_row, g1.hq_col, g1.hq_row, w->orders().bouts().size());
+    EXPECT(!w->orders().in_close_combat(a));
+    EXPECT(!w->orders().in_close_combat(t));
+    EXPECT(std::none_of(w->orders().bouts().begin(), w->orders().bouts().end(),
+                        [&](const goc::core::BoutRecord& r) { return r.self == a; }));
+    EXPECT(std::none_of(w->orders().bouts().begin(), w->orders().bouts().end(),
+                        [&](const goc::core::BoutRecord& r) { return r.self == t; }));
+    // He stands at home: 0x460300 L75-L78 (action 2, its row, frame 0).
+    EXPECT_EQ(static_cast<int>(all[a].fine_col), g0.hq_col);
+    EXPECT_EQ(static_cast<int>(all[a].fine_row), g0.hq_row);
+    EXPECT_EQ(static_cast<int>(all[a].action), 2);
+}

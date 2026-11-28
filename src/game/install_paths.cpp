@@ -155,7 +155,7 @@ fs::path user_data_dir() {
     PWSTR raw = nullptr;
     fs::path out;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &raw)) && raw)
-        out = fs::path(raw) / L"OpenGOC";
+        out = fs::path(raw) / L"OpenGangsters";
     CoTaskMemFree(raw);
     return out;
 }
@@ -170,11 +170,20 @@ std::vector<fs::path> registry_game_dirs() { return {}; }
 
 fs::path user_data_dir() {
     if (const char* xdg = std::getenv("XDG_DATA_HOME"); xdg && *xdg)
-        return fs::path(xdg) / "OpenGOC";
+        return fs::path(xdg) / "OpenGangsters";
     if (const char* home = std::getenv("HOME"); home && *home)
-        return fs::path(home) / ".local" / "share" / "OpenGOC";
+        return fs::path(home) / ".local" / "share" / "OpenGangsters";
     return {};
 }
 #endif
+
+void adopt_legacy_data_dir(const fs::path& data) {
+    if (data.empty()) return;
+    std::error_code ec;
+    if (fs::exists(data, ec) || ec) return;
+    const fs::path legacy = data.parent_path() / "OpenGOC";
+    if (!fs::is_directory(legacy, ec) || ec) return;
+    fs::rename(legacy, data, ec);
+}
 
 }  // namespace goc::game

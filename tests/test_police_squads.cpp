@@ -295,10 +295,13 @@ GOC_TEST(police_raid_squad_lifecycle) {
         w->debug_run_ticks(100);
         auto got = drain(*w);
         collected.insert(collected.end(), got.begin(), got.end());
-        executed = !host->premises.has_value();
+        // X6 (main's approval): the work books window bit 0x80 (0x584940);
+        // the weekly 0x557A40 -> 0x557AF0 razes the cell.
+        executed = host->pending_disposal() == 1;
     }
     EXPECT(executed);
-    EXPECT_EQ(static_cast<int>(host->closed_weeks), 4);   // front closed
+    EXPECT(host->premises.has_value() && host->pending_disposal() == 1);
+    EXPECT_EQ(static_cast<int>(host->pending_disposal()), 1);   // raze booked
     // The occupant turned wanted (0x4F6ED0 site flags).
     EXPECT(ents.all()[occupant].wanted);
 
@@ -308,11 +311,13 @@ GOC_TEST(police_raid_squad_lifecycle) {
         w->debug_run_ticks(1);   // builder drain for the execute tick
         auto got = drain(*w);
         collected.insert(collected.end(), got.begin(), got.end());
-        EXPECT_EQ(count_msg(collected, "The police are raiding my site!"), 1);
-        EXPECT_EQ(count_msg(collected, "The F.B.I. are raiding my site!"), 0);
+        // X6 (main's approval): the raiding detail is tag 20, so 0x4C9A60
+        // case 22 files 0x480C60 Msg_FbiRaid (record type 5).
+        EXPECT_EQ(count_msg(collected, "The F.B.I. are raiding my site!"), 1);
+        EXPECT_EQ(count_msg(collected, "The police are raiding my site!"), 0);
         for (const Telegram& t : collected)
-            if (t.message == "The police are raiding my site!") {
-                EXPECT_EQ(static_cast<int>(t.type), 4);
+            if (t.message == "The F.B.I. are raiding my site!") {
+                EXPECT_EQ(static_cast<int>(t.type), 5);
                 EXPECT_EQ(t.cell_c, static_cast<int>(tc));
                 EXPECT_EQ(t.cell_r, static_cast<int>(tr));
             }
@@ -430,10 +435,13 @@ GOC_TEST(police_raid_squad_v20_mid_raid_resume) {
     bool executed = false;
     for (int burst = 0; burst < 120 && !executed; ++burst) {
         w2->debug_run_ticks(100);
-        executed = host2 && !host2->premises.has_value();
+        executed = host2 && host2->pending_disposal() == 1;   // X6 (main's approval)
     }
     EXPECT(executed);
-    if (host2) EXPECT_EQ(static_cast<int>(host2->closed_weeks), 4);
+    if (host2) {
+        EXPECT(host2->premises.has_value() && host2->pending_disposal() == 1);
+        EXPECT_EQ(static_cast<int>(host2->pending_disposal()), 1);
+    }
     // ... and the squad retires through its normal Return machinery.
     bool disbanded = false;
     for (int burst = 0; burst < 120 && !disbanded; ++burst) {
@@ -581,10 +589,11 @@ GOC_TEST(police_raid_squad_rides_police_car) {
     bool executed = false;
     for (int burst = 0; burst < 120 && !executed; ++burst) {
         w->debug_run_ticks(100);
-        executed = !host->premises.has_value();
+        executed = host->pending_disposal() == 1;   // X6 (main's approval)
     }
     EXPECT(executed);
-    EXPECT_EQ(static_cast<int>(host->closed_weeks), 4);
+    EXPECT(host->premises.has_value() && host->pending_disposal() == 1);
+    EXPECT_EQ(static_cast<int>(host->pending_disposal()), 1);
     std::printf("  executed=%d (squad assembled + raided the ridden site)\n",
                 executed ? 1 : 0);
 
@@ -660,7 +669,7 @@ GOC_TEST(police_raid_ride_midtravel_save_load_resumes) {
     bool executed = false, disbanded = false;
     for (int burst = 0; burst < 200 && !disbanded; ++burst) {
         wb->debug_run_ticks(100);
-        if (hb && !hb->premises.has_value()) executed = true;
+        if (hb && hb->pending_disposal() == 1) executed = true;   // X6 (main's approval)
         disbanded = wb->raid_squads().squads().empty();
     }
     EXPECT(executed);
@@ -705,8 +714,9 @@ GOC_TEST(police_raid_no_force_fallback) {
     // No squad — the round-2 abstract resolution fired instead: same-tick
     // teardown + the staged FBI channel telegram (0x480C60).
     EXPECT(w->raid_squads().squads().empty());
-    EXPECT(!host->premises.has_value());
-    EXPECT_EQ(static_cast<int>(host->closed_weeks), 4);
+    // X6 (main's approval): the same 0x584940 tail books the raze.
+    EXPECT(host->premises.has_value() && host->pending_disposal() == 1);
+    EXPECT_EQ(static_cast<int>(host->pending_disposal()), 1);
     w->debug_run_ticks(1);   // builder drain
     const auto got = drain(*w);
     EXPECT_EQ(count_msg(got, "The F.B.I. are raiding my site!"), 1);
@@ -812,12 +822,12 @@ GOC_TEST(police_raid_force_knob_multi_gang_staging) {
         w->debug_run_ticks(100);
         auto got = drain(*w);
         collected.insert(collected.end(), got.begin(), got.end());
-        both_executed =
-            !host_h->premises.has_value() && !host_a->premises.has_value();
+        // X6 (main's approval): the work books window bit 0x80 (0x584940).
+        both_executed = host_h->pending_disposal() == 1 && host_a->pending_disposal() == 1;
     }
     EXPECT(both_executed);
-    EXPECT_EQ(static_cast<int>(host_h->closed_weeks), 4);
-    EXPECT_EQ(static_cast<int>(host_a->closed_weeks), 4);
+    EXPECT_EQ(static_cast<int>(host_h->pending_disposal()), 1);
+    EXPECT_EQ(static_cast<int>(host_a->pending_disposal()), 1);
 
     // SG9-04: the staffed human-site occupant was flagged AND an arrest
     // was dispatched on him — an officer holds ArrestEscort on the
@@ -849,7 +859,8 @@ GOC_TEST(police_raid_force_knob_multi_gang_staging) {
         w->debug_run_ticks(1);   // builder drain
         auto got = drain(*w);
         collected.insert(collected.end(), got.begin(), got.end());
-        EXPECT_EQ(count_msg(collected, "The police are raiding my site!"), 1);
+        // X6 (main's approval): 0x480C60, the tag-20 detail's notify 22.
+        EXPECT_EQ(count_msg(collected, "The F.B.I. are raiding my site!"), 1);
     }
 
     // Both squads retire; officers re-roster.

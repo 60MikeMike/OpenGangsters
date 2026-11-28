@@ -454,7 +454,7 @@ LayoutLoadResult load_layout_file(const std::string& path) {
 std::string dump_layout_text() {
     (void)defaults();
     std::ostringstream o;
-    o << "# OpenGOC layout file (FND-20). Built-in = retail.\n";
+    o << "# OpenGangsters layout file (FND-20). Built-in = retail.\n";
     for (const Entry& e : registry()) {
         o << e.name << " =";
         const Tokens v = read_values(e);

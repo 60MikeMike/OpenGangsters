@@ -41,7 +41,11 @@ bool set_on_fire(Entity& e, const BurnEnv& env, IRng& rng);
 // else timer += tickSpeed and step along (burn_dx, burn_dy); a crossing
 // into a missing / built (type != 0) cell is death too. Death = burning
 // cleared, action 13 (the body). Returns the number of deaths this pass.
-int tick_burning(std::vector<Entity>& all, const CityGrid* grid, int tick_scale);
+// SQUAD-HEAD-FALL: each death is the person's vt+0x30 (@0x5D4D65 / @0x5D4DA8 /
+// @0x5D4DB4); `died` (optional) receives their indices in store order, so the
+// caller runs a head's team arm (OrderSystem::hand_over_team).
+int tick_burning(std::vector<Entity>& all, const CityGrid* grid, int tick_scale,
+                 std::vector<std::size_t>* died = nullptr);
 
 // 0x5DB940, vt+0x30 of the person classes (the gang persons' 0x4633F0
 // only zeroes +0xA4 first): Die from life state 0 or 4. The fall direction: the
@@ -58,7 +62,11 @@ bool person_die_drift(Entity& e, const CityGrid* grid, int walk_dx, int walk_dy,
 // One heavy tick of the fall: frame += tickSpeed; at the row's end the body.
 // The fall rows are 10 frames (Actions rows 38..46, anim atlas).
 inline constexpr int kFallFrames = 10;
-int tick_falling(std::vector<Entity>& all, int tick_scale);
+// BURN-DEATH-KILL: `ended` (optional) receives the indices of the falls that
+// end this pass, in store order - the fall's end (0x5D2740 case 4) is where retail books
+// the death (Msg_Dead L1712-L1713, the death-book record L1715-L1716).
+int tick_falling(std::vector<Entity>& all, int tick_scale,
+                 std::vector<std::size_t>* ended = nullptr);
 
 // The per-update stride of the burning run in sub-cell px (reduction: the
 // retail step is tickSpeed x the Actions anim step table entry of the

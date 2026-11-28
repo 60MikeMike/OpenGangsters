@@ -14,7 +14,7 @@
 
 namespace goc::game {
 
-std::string DisplayModes::window_title() { return "OpenGOC"; }
+std::string DisplayModes::window_title() { return "OpenGangsters"; }
 
 std::string DisplayModes::label(int w, int h) const {
     std::string t = std::to_string(w) + "x" + std::to_string(h);

@@ -17,9 +17,13 @@
 #include "core/map/city_gen.h"
 #include "core/sim/world.h"
 #include "data/codec/dat_codec.h"
+#include "hire_helper.h"
 #include "data/names/names_dat.h"
+#include "data/xtx/constants.h"
+#include "data/xtx/gen_tables.h"
 #include "data/xtx/xtx_tables.h"
 #include "test_framework.h"
+#include "world_tables.h"
 
 namespace {
 namespace fs = std::filesystem;
@@ -47,6 +51,10 @@ struct GenFixture {
     goc::core::AppearanceTables app;
     std::vector<std::string> ver_pool, hor_pool;
     std::optional<goc::data::NamesDat> names;
+    // G2B (main's approval): the generator's Constants and Character Generation tables,
+    // as Session::generate_scene passes them (assets_.game_constants / chargen_table).
+    std::optional<goc::data::GameConstants> constants;
+    std::optional<goc::data::CharGenTable> chargen;
 };
 
 GenFixture& fixture() {
@@ -72,6 +80,9 @@ GenFixture& fixture() {
                                      x.hor_pool);
         x.names = goc::data::NamesDat::load(
             (root / "Data" / "Names" / "Names.dat").string());
+        x.constants = goc::data::GameConstants::load_from_dir((root / "Data").string());
+        x.chargen = goc::data::CharGenTable::load(
+            (root / "Data" / "Character Generation.xtx").string());
         x.ok = true;
         return x;
     }();
@@ -97,7 +108,8 @@ std::optional<goc::core::CityGenResult> gen_only(std::uint32_t seed,
     return goc::core::generate_city(p, f.tables,
                                     f.app.ok() ? &f.app : nullptr,
                                     f.names ? &*f.names : nullptr, f.ver_pool,
-                                    f.hor_pool, nullptr);
+                                    f.hor_pool, f.constants ? &*f.constants : nullptr,
+                                    f.chargen ? &*f.chargen : nullptr);
 }
 
 // The app's --new-game defaults (settings.ini DEFAULT_MONEY 6000 /
@@ -110,6 +122,17 @@ std::optional<goc::core::World> boot_generated(std::uint32_t seed,
     auto r = gen_only(seed, difficulty, opponents_ai, cash, crew);
     if (!r) return std::nullopt;
     goc::core::World w;
+    // S26 (main's approval): the app injects its tables before the city build
+    // (game/session.cpp inject_tables, then load_generated), so the build's
+    // site supply 0x661160 rolls each minted hood's skills off Character
+    // Generation.xtx (0x6F1BE0 -> 0x4F2730). Without the table the hoods kept
+    // the no-table 128s and every Recruit sweep refused them (0x4CF0A0
+    // L600-L614). The soaks now measure the game the app runs.
+    wire_app_chargen_table(w);
+    // The app's tables (session.cpp inject_tables; user-approved): without them
+    // execute_kill completes every Kill at once with no strike.
+    wire_app_combat_tables(w);
+    wire_app_crime_table(w);
     if (!w.load_generated(std::move(r->grid), std::move(r->econ),
                           std::move(r->gangs), std::move(r->entities),
                           r->victory))
@@ -385,11 +408,9 @@ GOC_TEST(citygen_front_host_earns_and_hires_home_at_hq) {
             EXPECT_EQ(static_cast<int>(all[i].home_row), gd.hq_row);
         }
     }
-    // A hire takes the same home.
-    w->debug_refresh_hire_pool();
-    EXPECT(!w->hire_pool().empty());
-    if (!w->hire_pool().empty()) {
-        EXPECT(w->hire(0));
+    // A hire takes the same home (through the register).
+    {
+        EXPECT(goctest::hire_test_man(*w, 29) != SIZE_MAX);
         const auto& hired = w->entities().all().back();
         const auto& gd = w->gangs()[static_cast<std::size_t>(hired.gang)];
         EXPECT(hired.has_home);
@@ -424,7 +445,23 @@ GOC_TEST(gangai_generated_cold_seed_solvency_20wk_soak) {
         if (w->gangs()[g].human) { human = g; break; }
     int weeks_with_take = 0;
     long long last_take = 0;
-    while (w->week() < 20 && w->outcome() == goc::core::Outcome::None) {
+    // Merge 44 (the user's ruling of 2026-11-26, fix): the subject is the broke
+    // elimination (SG4-02's $0-income racket empires). A gang that leaves with cash in hand
+    // left by its boss line (on this seed at int/44: g2 kills g1's boss in his HQ at week 16,
+    // the heir falls at week 17, and the next succession fails 0x6D1410's territory gate,
+    // blocks >= the largest rival's / 5, @0x6D162E): it is reported, and the active / solvent
+    // checks count it as standing.
+    std::array<bool, 4> was_active{};
+    for (std::size_t g = 0; g < w->gangs().size() && g < 4; ++g)
+        was_active[g] = w->gangs()[g].active;
+    int broke_elims = 0;
+    int boss_line_exits = 0;
+    // G2V (main's approval): the vehicle runs to week 20 past a latched outcome. The idle
+    // human's game can end first (an AI Kill takes his boss, retail 0x4D6E40 -> 0x4E0220 ->
+    // vt+0x30 = 0x6D9C20, C20 / C21 at weeks 6-7; here an AI bomb, 0x524820's class-30 arm)
+    // and LoseKilled latches, but the World keeps simulating past it (advance() never checks
+    // the outcome; the latch only skips the planning halt), and the subject is the AI economy.
+    while (w->week() < 20) {
         // Observer float (SG4-05): the AI economy is the subject; the idle
         // human's own fuse latches DEFEAT-BANKRUPT at ~wk 19 on generated
         // defaults ($6,000 at -$330/wk) and would cut the horizon. Same
@@ -432,6 +469,14 @@ GOC_TEST(gangai_generated_cold_seed_solvency_20wk_soak) {
         if (w->gangs()[human].cash < 2000)
             w->debug_set_gang_cash(human, 6000);
         step_week(*w);
+        for (std::size_t g = 0; g < w->gangs().size() && g < 4; ++g)
+            if (was_active[g] && !w->gangs()[g].active) {
+                if (!w->gangs()[g].human) {
+                    if (w->gangs()[g].cash < 0) ++broke_elims;
+                    else ++boss_line_exits;
+                }
+                was_active[g] = false;
+            }
         // The remit-chain telemetry row: racket collections actually served
         // this week (the counters reset at the digest, so read pre-digest
         // via the lifetime lanes instead: collect take accumulates on the
@@ -464,9 +509,12 @@ GOC_TEST(gangai_generated_cold_seed_solvency_20wk_soak) {
                 "weeks-with-take %d (last $%lld)\n",
                 w->week(), static_cast<int>(w->outcome()), ai_active,
                 ai_solvent, rackets, weeks_with_take, last_take);
+    std::printf("  broke elims %d, left with cash (boss line) %d\n", broke_elims,
+                boss_line_exits);
     EXPECT(w->week() >= 20);
-    EXPECT_EQ(ai_active, 3);    // nobody died broke (r5: g1 wk 9, g2 wk 13)
-    EXPECT_EQ(ai_solvent, 3);   // ... and everyone holds positive cash
+    EXPECT_EQ(broke_elims, 0);                    // nobody died broke (r5: g1 wk 9, g2 wk 13)
+    EXPECT_EQ(ai_active + boss_line_exits, 3);    // every other AI gang still stands
+    EXPECT_EQ(ai_solvent + boss_line_exits, 3);   // ... and holds positive cash
     EXPECT(rackets > 30);       // the racket economy stood up
     EXPECT(weeks_with_take >= 14);   // remits landed week over week
 }
@@ -486,12 +534,30 @@ GOC_TEST(gangai_generated_fresh_seeds_solvency_12wk_soak) {
         std::array<bool, 4> was_active{};
         for (std::size_t g = 0; g < w->gangs().size() && g < 4; ++g)
             was_active[g] = w->gangs()[g].active;
+        // (the user's ruling of 2026-11-26): whether a live rival stood at War toward
+        // each gang at the last rollover it stood through. SG4-02's starvation was a broke gang
+        // with nobody at war on it ($0-income racket empires); a gang broken by a war is the
+        // loss this test calls legitimate (seed 20260715 g1 at 3d288b31: 19 blocks at week 4,
+        // 6 by week 11, g2 at War toward it from week 8, broke at week 12; with the outcome
+        // latch off the same g1 falls at week 11 on 213aeb29 to its boss's death in that war).
+        std::array<bool, 4> warred_on{};
         int broke_elims = 0;
+        int war_broke_elims = 0;
         while (w->week() < 12 && w->outcome() == goc::core::Outcome::None) {
+            for (std::size_t g = 0; g < w->gangs().size() && g < 4; ++g) {
+                warred_on[g] = false;
+                for (std::size_t r = 0; r < w->gangs().size() && r < 4; ++r)
+                    if (r != g && w->gangs()[r].active &&
+                        w->gangs()[r].stance[g] >= goc::core::kStanceWar)
+                        warred_on[g] = true;
+            }
             step_week(*w);
             for (std::size_t g = 0; g < w->gangs().size() && g < 4; ++g)
                 if (was_active[g] && !w->gangs()[g].active) {
-                    if (w->gangs()[g].cash < 0) ++broke_elims;
+                    if (w->gangs()[g].cash < 0) {
+                        if (warred_on[g]) ++war_broke_elims;
+                        else ++broke_elims;
+                    }
                     was_active[g] = false;
                 }
         }
@@ -502,9 +568,9 @@ GOC_TEST(gangai_generated_fresh_seeds_solvency_12wk_soak) {
             if (w->gangs()[g].active && w->gangs()[g].cash > 0) ++ai_solvent;
         }
         std::printf("  seed %u wk %u: outcome %d, AI active %d solvent %d, "
-                    "broke elims %d\n",
+                    "broke elims %d (and %d broke while a rival was at War on them)\n",
                     seed, w->week(), static_cast<int>(w->outcome()),
-                    ai_active, ai_solvent, broke_elims);
+                    ai_active, ai_solvent, broke_elims, war_broke_elims);
         EXPECT(w->week() >= 12 ||
                w->outcome() != goc::core::Outcome::None);
         // The SG4-02 signature is the MASS starvation (2-3 of 3 dying broke
@@ -513,6 +579,28 @@ GOC_TEST(gangai_generated_fresh_seeds_solvency_12wk_soak) {
         EXPECT_EQ(broke_elims, 0);
         EXPECT(ai_active >= 2);
     }
+}
+
+// S39 (a6f2467d): a leg whose walk ended at a built destination's door point has arrived, at
+// any distance from the order's cell (0x4CF0A0 case 1 tests the building at the order's
+// position, 0x40764E = 0x4DD1B0; the approaches 0x609F40). 06a21bfa moved built destinations to
+// the 0x6071E0 door point while the executors still required the walker within 1-2 cells of
+// the order's cell, so on seed 20260715 g1's Recruit sweeps stopped: 1 hire by week 6 against
+// 15 at 4d454f09 (the sim log's g1 hires; g1 then died broke at week 12). GOC_SOAK class.
+GOC_TEST(s39_recruit_sweeps_after_a_walk_to_the_sites_door) {
+    if (!soak_enabled()) {
+        std::printf("  (skipped: set GOC_SOAK=1 to run)\n");
+        return;
+    }
+    auto w = boot_generated(20260715u);
+    EXPECT(w.has_value());
+    if (!w) return;
+    while (w->week() < 6 && w->outcome() == goc::core::Outcome::None) step_week(*w);
+    int hired = 0;
+    for (const auto& e : w->entities().all())
+        if (e.kind == goc::core::EntityKind::Person && e.gang == 1 && e.joined_week >= 1) ++hired;
+    std::printf("  g1 men hired in weeks 1-6: %d\n", hired);
+    EXPECT(hired >= 8);
 }
 
 // ---- SG4-04 wiring pin (fast, always-on) ------------------------------------
@@ -638,8 +726,11 @@ GOC_TEST(gangai_difficulty_pressure_spread_12wk_soak) {
         }
         for (std::size_t g = 1; g < w->gangs().size() && g < 4; ++g) {
             if (!w->gangs()[g].active) continue;
+            // (main's approval): rows toward a live rival only. SG5-06 sets every row toward an
+            // eliminated gang to 106 (world.cpp elimination), so a death in the aggressive run read as cool
+            // books (722 over 4 rows = 180.5 on 6 of 9 streams at B6). Over 9 streams this holds on 9.
             for (std::size_t i = 0; i < 4; ++i)
-                if (i != g && i != 0) {
+                if (i != g && i != 0 && w->gangs()[i].active) {
                     rs.hostility += w->gangs()[g].hostility[i];
                     ++rs.rows;
                 }
@@ -799,8 +890,8 @@ GOC_TEST(politics_election_cycle_highclaims_scenario_soak) {
 // the task-50 entries, the two-candidate race, both war-reaction lanes,
 // the attacks on the campaigner, and the wk-26 election day.
 // CONTRACT REFRESH (C1TO1-1, post-wave-12): neither authored candidate
-// owns a Teamsters racket, so under the retail model (dispatch 0x4BD310: NPC
-// principals always drawn -> every gang-entered
+// owns a Teamsters racket, so under the retail model (dispatch 0x4BD310: NPC principals
+// always drawn -> every gang-entered
 // race is >=3-way -> Ward_DistributeSupport 0x4BC3F0 allocates by the
 // 0/1/3 Gang_ElectionCampaignWeight) BOTH campaigners poll zero and the
 // wk-26 day resolves "official holds City Hall" — the weight-0 cliff
@@ -813,15 +904,19 @@ GOC_TEST(politics_election_cycle_highclaims_scenario_soak) {
 // (so each candidate now takes its whole half instead of 97 blocks), the
 // race runs on the org counter (begin wk 18, day wk 24), and the day
 // seats the leading candidate — LoseElection for the idle human.
-GOC_TEST(politics_two_candidate_war_on_campaigner_live) {
-    if (!soak_enabled()) {
-        std::printf("  (skipped: set GOC_SOAK=1 to run)\n");
-        return;
-    }
-    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
+// One stream of the two-candidate race (the user's ruling of 2026-11-23: the vehicle plays
+// several RNG streams, as Q1's gates do, and each race check must hold on most of them with
+// its values unchanged). Stream k burns 11 * k draws after the set-up; stream 0 is the old
+// one-game vehicle. The set-up EXPECTs hold on every stream; the race checks are returned.
+struct PolRaceChecks {
+    bool ran = false;
+    std::array<bool, 13> ok{};
+};
+PolRaceChecks politics_race_stream(int burn) {
+    PolRaceChecks out;
     auto w = scene1();
     EXPECT(w.has_value());
-    if (!w || !w->grid()) return;
+    if (!w || !w->grid()) return out;
     w->set_ticks_per_week(24000);        // the app's live week length
     w->scheduler().set_speed_level(4);   // 10X — the soak-standard clock
     w->set_opponents_ai(1);              // Normal band
@@ -836,7 +931,7 @@ GOC_TEST(politics_two_candidate_war_on_campaigner_live) {
     for (std::size_t g = 0; g < w->gangs().size() && g < 4; ++g)
         if (g != human && w->gangs()[g].active) ai.push_back(g);
     EXPECT(ai.size() >= 3);
-    if (ai.size() < 3) return;
+    if (ai.size() < 3) return out;
     const std::size_t ca = ai[0], cb = ai[1], obs = ai[2];
 
     // Authored claim sets: A grows on the west half, B on the east half,
@@ -844,12 +939,21 @@ GOC_TEST(politics_two_candidate_war_on_campaigner_live) {
     // crossed LIVE): task 50's 4/5 entry poll keeps a ~100-block AI out of
     // a race the NPC principals lead (~15% vs ~40%), so each candidate now
     // takes its WHOLE half — both then out-poll the civic pool.
+    // P1B (main's ruling, B2): each candidate stops at kCandidateBlocks, so ~240
+    // blocks of the 40x32 city stay unclaimed. A boss lost to a rival blast
+    // (0x524820's chain sweep kills the class-30 command) then meets
+    // 0x6D1410's survive gates instead of the unclaimed < 100 elimination the
+    // whole-city grant made certain: unclaimed >= 100, and the observer's
+    // ~150 blocks clear max/5 of a ~500-block candidate. 500 still out-polls the
+    // civic pool at task 50's 4/5 entry (both enter at wk 18).
+    constexpr int kCandidateBlocks = 500;
     auto* grid = const_cast<goc::core::CityGrid*>(w->grid());
     const std::uint32_t half = grid->width() / 2;
     const auto grow = [&](std::size_t g, std::uint32_t c0, std::uint32_t c1) {
         int have = grid->claimed_blocks(static_cast<int>(g));
         for (std::uint32_t br = 0; br < grid->height(); ++br)
             for (std::uint32_t bc = c0; bc < c1; ++bc) {
+                if (have >= kCandidateBlocks) continue;
                 auto* cl = grid->block_claims_mutable(bc, br);
                 if (!cl) continue;
                 bool taken = false;
@@ -871,9 +975,31 @@ GOC_TEST(politics_two_candidate_war_on_campaigner_live) {
     // fuse is retail's week 14-18, not the week 55 this vehicle was written against,
     // and here rivals hold the whole city (week 12). The week-24 day needs him alive,
     // so he gets a float each week; nothing else is injected.
-    w->debug_set_gang_cash(ca, 300000);   // half-city upkeep ~$10k/wk
-    w->debug_set_gang_cash(cb, 300000);
-    w->debug_set_gang_cash(obs, 60000);
+    // P1B: the observer's chest clears 0x6D1410's cash gate (>= max/5 of the
+    // candidates' ~$300k) with headroom; it was $60k, exactly max/5.
+    // P6 (user-approved set-up): the candidates open at $120k, not $300k. At $300k both
+    // wealth ratings (0x6DD2A0) sat over 0x6D5D70's $200,000 line (@0x6D5FB3) from week 0,
+    // so the richer candidate drew the stop-the-winner +200 from both other AIs every week
+    // and was burned out before the race. At $120k a candidate rates ~$150k at week 0; the
+    // week-17 refill below is unchanged.
+    w->debug_set_gang_cash(ca, 120000);   // half-city upkeep ~$10k/wk
+    w->debug_set_gang_cash(cb, 120000);
+    w->debug_set_gang_cash(obs, 120000);
+    const auto unclaimed_blocks = [&]() {
+        int n = 0;
+        for (std::uint32_t br = 0; br < w->grid()->height(); ++br)
+            for (std::uint32_t bc = 0; bc < w->grid()->width(); ++bc) {
+                const auto* cl = w->grid()->block_claims(bc, br);
+                if (cl && !(*cl)[0] && !(*cl)[1] && !(*cl)[2] && !(*cl)[3]) ++n;
+            }
+        return n;
+    };
+    std::printf("  fixture: blocks g%zu %d / g%zu %d / observer g%zu %d, unclaimed %d\n",
+                ca, grid->claimed_blocks(static_cast<int>(ca)), cb,
+                grid->claimed_blocks(static_cast<int>(cb)), obs,
+                grid->claimed_blocks(static_cast<int>(obs)), unclaimed_blocks());
+    if (burn != 0) w->debug_burn_rng(burn);
+    std::printf("  stream burn %d\n", burn);
 
     std::array<std::uint32_t, 4> entry_week{};
     std::array<int, 4> entry_blocks{};
@@ -887,9 +1013,31 @@ GOC_TEST(politics_two_candidate_war_on_campaigner_live) {
     // write + the 0x6DDE60 commit) left a trailing candidate's / the
     // ineligible observer's live row EQUAL to its pending (authored) row.
     std::uint32_t cand_reset_weeks = 0, obs_reset_weeks = 0;
+    // B1 (main's ruling pending): the observer's arm is live only if the observer
+    // still stands when the race opens (the first week with race_phase != 0).
+    int obs_active_at_open = -1;   // -1 race never opened, 0 eliminated, 1 active
+    // (the user's ruling of 2026-11-26): the candidates' entry checks are live only
+    // if both candidates still stand going into the rollover that opens the race: the gang
+    // active, its designated boss alive and a live lawyer of its own (tag 27; task 50's
+    // entry routes through him). Retail lets the observer's molotov / bomb into a
+    // candidate's HQ kill the command on the HQ cell's chain before week 18 (B1: 0x524820
+    // -> 0x6D1410's gates) or the lawyer with him (the week-18 turn then recruits one,
+    // task 39 0x676D60, instead of entering). Which streams that hits moves with the stream.
+    const auto candidate_stands = [&](std::size_t g) {
+        if (!w->gangs()[g].active) return false;
+        const auto& all = w->entities().all();
+        const std::uint32_t b1 = w->designated_boss_index1(g);
+        if (b1 == 0 || b1 > all.size() || !all[b1 - 1].alive) return false;
+        for (const auto& e : all)
+            if (e.raw_tag == 27 && e.gang == static_cast<int>(g) && e.alive && !e.custody)
+                return true;
+        return false;
+    };
+    int cands_stand_at_open = -1;   // -1 race never opened, 0 one fell, 1 both stand
     int day_weight_ca = -1, day_weight_cb = -1;   // Weights at day
     long long kills_at_entry = -1, fires_at_entry = -1;
     while (w->week() < 27 && w->outcome() == goc::core::Outcome::None) {
+        const bool both_stand_now = candidate_stands(ca) && candidate_stands(cb);
         w->debug_set_gang_cash(human, 50000);   // See the fuse note above
         // Site buying spends the opening chest by week 15, and the
         // entry gate wants treasury > the week's contribution. Refill it for the race.
@@ -922,6 +1070,10 @@ GOC_TEST(politics_two_candidate_war_on_campaigner_live) {
         // The race-leader reaction resets rows to the pending row.
         // The leader is the race poll 0x4BCC50 (poll re-pin: was the
         // biggest campaign spend) — only a leading GANG slot reacts.
+        if (pol.race_phase != 0 && obs_active_at_open < 0)
+            obs_active_at_open = w->gangs()[obs].active ? 1 : 0;
+        if (pol.race_phase != 0 && cands_stand_at_open < 0)
+            cands_stand_at_open = both_stand_now ? 1 : 0;
         {
             std::size_t leader = SIZE_MAX;
             if (pol.race_phase != 0) {
@@ -962,6 +1114,7 @@ GOC_TEST(politics_two_candidate_war_on_campaigner_live) {
             }
         }
         if ((w->week() % 5) == 0 || w->week() >= 26) {
+            std::printf("    wk %u unclaimed %d\n", w->week(), unclaimed_blocks());
             for (std::size_t g : ai)
                 std::printf("    wk %u g%zu%s $%lld blocks %d stance "
                             "%u%u%u%u hostility %u/%u/%u/%u\n",
@@ -992,16 +1145,23 @@ GOC_TEST(politics_two_candidate_war_on_campaigner_live) {
                 kills_after, fires_after, day_weight_ca, day_weight_cb,
                 pol.mayor_gang, pol.mayor_person_index1,
                 static_cast<int>(w->outcome()), w->week());
-    // 1. Both candidates entered inside the race's phase window (re-pin:
-    // the race opens on the org counter at the wk-18
+    // 1. Both candidates entered inside the race's phase window (re-pin: the race
+    // opens on the org counter at the wk-18
     //    rollover and task 50 enters at phase <= 3 = wks 18..21; was wks
     //    1..20 of the old week%26 clock) at >= the 100-block gate.
-    EXPECT(entry_week[ca] >= 18 && entry_week[ca] <= 21);
-    EXPECT(entry_week[cb] >= 18 && entry_week[cb] <= 21);
-    EXPECT(entry_blocks[ca] >= 100);
-    EXPECT(entry_blocks[cb] >= 100);
+    //    P9 (user ruling): only where both candidates stood into the opening rollover
+    //    (see candidate_stands); a race that never opened fails them as before.
+    out.ran = true;
+    const bool cands_live = cands_stand_at_open != 0;
+    if (cands_stand_at_open == 0)
+        std::printf("  a candidate fell before the race opened (boss or lawyer lost); "
+                    "the entry and overlap checks do not apply to this stream\n");
+    out.ok[0] = !cands_live || (entry_week[ca] >= 18 && entry_week[ca] <= 21);
+    out.ok[1] = !cands_live || (entry_week[cb] >= 18 && entry_week[cb] <= 21);
+    out.ok[2] = !cands_live || entry_blocks[ca] >= 100;
+    out.ok[3] = !cands_live || entry_blocks[cb] >= 100;
     // 2. A real two-candidate RACE existed (simultaneous campaigns).
-    EXPECT(overlap_weeks >= 1);
+    out.ok[4] = !cands_live || overlap_weeks >= 1;
     // 3. RE-PINNED: the old pin required War-grade rows on
     //    both lanes — the observer's from a stop-them-winning +200 on the
     //    campaigner (retail 0x6D5D70: a mayoral run only marks a never-read
@@ -1013,8 +1173,23 @@ GOC_TEST(politics_two_candidate_war_on_campaigner_live) {
     //    0x01010101).
     std::printf("  AI-6 resets: candidate %u wks, observer %u wks\n",
                 cand_reset_weeks, obs_reset_weeks);
-    EXPECT(cand_reset_weeks != 0);
-    EXPECT(obs_reset_weeks != 0);
+    out.ok[5] = cand_reset_weeks != 0;
+    // B1: a vehicle whose observer is eliminated before the race opens cannot
+    // exercise the observer arm. Retail lets that happen here: a rival's
+    // molotov / bomb into the observer's HQ kills the class-30 command on the
+    // HQ cell's +0x20 chain (0x524820 @0x524C17 default 32, kill arm
+    // @0x524C47..@0x524C80 -> vt+0x90 0x6E1140 -> vt+0x30 0x6D9C20:
+    // the command is on that chain), and 0x6D1410's gates then fail with the
+    // city fully claimed (unclaimed < 100). The observer's reset itself stays
+    // pinned deterministically by gangai_election_reaction_resets_pending_row_ai6.
+    out.ok[6] = obs_active_at_open >= 0;   // the race opened
+    out.ok[7] = obs_active_at_open != 1 || obs_reset_weeks != 0;
+    if (obs_active_at_open != 1) {
+        std::printf("  observer g%zu eliminated wk %u before the race opened "
+                    "(boss lost to the 0x6D1410 gates); its AI-6 arm is "
+                    "gangai_election_reaction_resets_pending_row_ai6's\n",
+                    obs, static_cast<unsigned>(w->gangs()[obs].elim_week));
+    }
     // 4. RE-PINNED informational: the old pin demanded BLOOD during
     //    the campaign window off the knowledge-blind attack planner. Retail
     //    plants the leader hit only on a KNOWN rival HQ (0x740100) and the
@@ -1031,11 +1206,58 @@ GOC_TEST(politics_two_candidate_war_on_campaigner_live) {
     //    civic pool and the phase-6 day (wk 24) seats the poll leader — a
     //    rival GANG mayor, so the human (who never ran) latches
     //    LoseElection and the vehicle ends there.
-    EXPECT_EQ(day_weight_ca, 0);
-    EXPECT_EQ(day_weight_cb, 0);
-    EXPECT(pol.mayor_gang == static_cast<int>(ca) ||
-           pol.mayor_gang == static_cast<int>(cb));
-    EXPECT_EQ(static_cast<int>(w->outcome()),
-              static_cast<int>(goc::core::Outcome::LoseElection));
-    EXPECT_EQ(w->week(), 24u);
+    out.ok[8] = day_weight_ca == 0;
+    out.ok[9] = day_weight_cb == 0;
+    out.ok[10] = pol.mayor_gang == static_cast<int>(ca) ||
+                 pol.mayor_gang == static_cast<int>(cb);
+    out.ok[11] = static_cast<int>(w->outcome()) ==
+                 static_cast<int>(goc::core::Outcome::LoseElection);
+    out.ok[12] = w->week() == 24u;
+    return out;
+}
+
+// The vehicle: 9 streams by default (GOC_POL_STREAMS=<n> overrides). Each check holds on
+// most streams (count * 2 > streams run): both candidates enter in weeks 18..21 at >= 100
+// blocks, a real overlap, the trailing candidate's reset, the race opens (and the
+// observer resets when it stands), weight 0 on the day, a rival gang seated, LoseElection
+// at week 24. GOC_SOAK class.
+GOC_TEST(politics_two_candidate_war_on_campaigner_live) {
+    if (!soak_enabled()) {
+        std::printf("  (skipped: set GOC_SOAK=1 to run)\n");
+        return;
+    }
+    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
+    int n = 9;
+    {
+        char buf[16] = {};
+        std::size_t len = 0;
+#if defined(_MSC_VER)
+        if (getenv_s(&len, buf, sizeof(buf), "GOC_POL_STREAMS") == 0 && len != 0)
+            n = std::max(1, std::atoi(buf));
+#else
+        (void)len;
+        (void)buf;
+        if (const char* v = std::getenv("GOC_POL_STREAMS")) n = std::max(1, std::atoi(v));
+#endif
+    }
+    static const char* kNames[13] = {
+        "A enters wks 18..21", "B enters wks 18..21", "A enters at >= 100 blocks",
+        "B enters at >= 100 blocks", "overlap >= 1 wk", "candidate AI-6 reset",
+        "race opened", "observer AI-6 reset (when standing)", "A weight 0",
+        "B weight 0", "rival gang seated", "LoseElection", "ends week 24"};
+    std::array<int, 13> pass{};
+    int ran = 0;
+    for (int k = 0; k < n; ++k) {
+        const PolRaceChecks r = politics_race_stream(11 * k);
+        if (!r.ran) continue;
+        ++ran;
+        for (int i = 0; i < 13; ++i)
+            if (r.ok[static_cast<std::size_t>(i)]) ++pass[static_cast<std::size_t>(i)];
+    }
+    EXPECT(ran * 2 > n);
+    for (int i = 0; i < 13; ++i) {
+        std::printf("  check %-38s %d / %d streams\n", kNames[i],
+                    pass[static_cast<std::size_t>(i)], ran);
+        EXPECT(pass[static_cast<std::size_t>(i)] * 2 > ran);
+    }
 }

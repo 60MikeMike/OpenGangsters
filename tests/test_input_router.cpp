@@ -95,7 +95,13 @@ GOC_TEST(input_router_speed_sum) {
               -1);
     InputFrame modern;   // (v/V stay the book's Vehicles key, 0x593080)
     modern.text = "+-=vVfFtTnNmM";
-    for (const auto& e : ActionFrame::route(modern).events())
+    // The frame is held in a named object. A range-for over
+    // route(modern).events() bound the loop to a member of a temporary that is
+    // destroyed before the body runs (C++20 extends only the range expression's
+    // own temporary, not one a member call returns into; P2718 is C++23):
+    // stack-use-after-scope under /fsanitize=address.
+    const ActionFrame mf = ActionFrame::route(modern);
+    for (const auto& e : mf.events())
         EXPECT(!(e.ctx & kCtxStreet));
 }
 

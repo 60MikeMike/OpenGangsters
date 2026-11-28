@@ -34,6 +34,15 @@ const SprFont* font_ptr(const AppAssets& a) {
     return a.ui_font ? &*a.ui_font : nullptr;
 }
 
+// Widget 100 is retail's Commence / Cease Trading. The populate 0x6B10A0 sets its
+// state byte +288: 2 (disabled) under works (vt+0xC8 != 0), else `(flags & 0x100) != 0`
+// (vt+0x88: 1 = trading, the latched face).
+int trading_slot_state(const core::Cell* cell) {
+    if (!cell) return 2;
+    if (cell->works_state != 0) return 2;
+    return (cell->order_flags & 0x100) != 0 ? 1 : 0;
+}
+
 }  // namespace
 
 BizLayout BizPopupWindow::layout_for(const Selection& s,
@@ -117,13 +126,13 @@ void BizPopupWindow::draw(FrameContext& fc) {
     const Rgba ink{10, 10, 10, 255};
     if (L.strip) {
         // ---- icon strip style 7 (§2 step 9 / §8.7): WindowIcons fr 6
-        // (four 24px slots: protection 'd', collect 'e', shut 'f', sell
-        // 'g') + fr 8 filler tiles to the client width. Per-slot state
+        // (four 24px slots: Commence / Cease Trading 'd', collect 'e', shut 'f',
+        // sell 'g') + fr 8 filler tiles to the client width. Per-slot state
         // overlays (§8.3): 1 latched -> fr 64-67, 2 disabled -> fr 68-71
         // plates. Shut/sell went LIVE under the shared disposal
         // gate; their confirm mode latches the face.
         const int slot_states[4] = {
-            racket_ours ? 1 : 0,          // 100 protection toggle
+            trading_slot_state(cell),     // 100 Commence / Cease Trading (0x6B10A0)
             racket_ours ? 0 : 2,          // 101 collect the racket
             !ga.shut_ok        ? 2
             : state.mode == 2  ? 1
@@ -194,9 +203,11 @@ void BizPopupWindow::draw(FrameContext& fc) {
             static_cast<std::size_t>(cell->runner_entity - 1);
         if (ri < all_e.size()) {
             const core::Entity& re = all_e[ri];
-            if (re.kind == core::EntityKind::Person && re.alive &&
-                (re.raw_tag == 28 || re.raw_tag == 29 || re.raw_tag == 31) &&
-                re.identity_known_to(human))
+            // 0x6B4BC0 @0x6B4C2E / @0x6B4C33 tests the class byte 1Ah-1Fh: accountants
+            // and lawyers (26 / 27) and the command (30) show their face too
+            // (CLASS30-READERS group B).
+            if (re.kind == core::EntityKind::Person && re.alive && re.raw_tag >= 26 &&
+                re.raw_tag <= 31 && re.identity_known_to(human))
                 occupier = &re;
         }
     }
@@ -229,7 +240,12 @@ void BizPopupWindow::draw(FrameContext& fc) {
             const core::Entity& re = all_e[ri];
             // Star rating = the occupier's skills — identity intel, gated
             // with the portrait (the same step-3 branch).
-            if (re.kind == core::EntityKind::Person && re.alive &&
+            // CLASS30-READERS: 0x6B10A0 @0x6B15F0-@0x6B15FE rates classes 28-29 or 31;
+            // the gang's command (class 30, the recode's raw_tag-31 boss) gets none.
+            const bool command = re.gang >= 0 && re.gang < 4 &&
+                                 app_.world.designated_boss_index1(
+                                     static_cast<std::size_t>(re.gang)) == ri + 1;
+            if (re.kind == core::EntityKind::Person && re.alive && !command &&
                 (re.raw_tag == 28 || re.raw_tag == 29 || re.raw_tag == 31) &&
                 re.identity_known_to(human)) {
                 static const int kHalfStars[16] = {1, 2, 2, 3, 3, 4, 4, 5,
@@ -444,14 +460,13 @@ void BizPopupWindow::draw_caption(FrameContext& fc) const {
     // W19-5 caption reconciliation vs the AUTHORED table: the old
     // widget-23 law (0x6B10A0) indexes into message-filter
     // captions ("Repair Business"/"All") — the shipped popup strip family
-    // sits at rows 76-79 (Commence-Trading/Repair/Shutdown/Sell, widget-24)
-    // with retail slot semantics the recode popup deviates from (its slots
-    // are protection/collect/shut/sell). Each recode button therefore
-    // carries the authored caption for the ACTION it performs: Extort 183 /
-    // Collect Protection 386 / Shutdown 78 / Sell Business 79; the triplet
+    // sits at rows 76-79 (Commence-Trading/Repair/Shutdown/Sell, widget-24).
+    // Each recode button carries the authored caption for the ACTION it
+    // performs: Commence / Cease Trading 76 (widget 100 is retail's
+    // toggle) / Collect Protection 386 / Shutdown 78 / Sell Business 79; the triplet
     // = Sack Hood 419 / Raid 184 / Hood Pay 421 (test-pinned vs the file in
     // tests/test_helpdat.cpp).
-    static const std::size_t kStripTips[4] = {183, 386, 78, 79};
+    static const std::size_t kStripTips[4] = {76, 386, 78, 79};
     static const std::size_t kTripletTips[3] = {419, 184, 421};
     const std::size_t tip =
         hover.id >= 408
@@ -623,7 +638,7 @@ int BizPopupWindow::hit(const FrameContext& fc, float mx3, float my3) const {
             if (mx3 >= cx0 && mx3 < cx0 + 96 * S) {
                 const int slot = static_cast<int>(mx3 - cx0) / (24 * S);
                 const BizActionGates ga3 = wq_.biz_action_gates(sel.fc, sel.fr);
-                const int states[4] = {ours ? 1 : 0, ours ? 0 : 2,
+                const int states[4] = {trading_slot_state(cell), ours ? 0 : 2,
                                        ga3.shut_ok ? 0 : 2,
                                        ga3.sell_ok ? 0 : 2};
                 want = states[slot] == 2 ? 9 : 8;
@@ -771,15 +786,18 @@ bool BizPopupWindow::click(FrameContext& fc, float click_x, float click_y) {
             return in_btns && btn_mask_hit(bi, click_x, click_y, cx0, cyc, S);
         };
         if (slot == 0) {
-            // 'd' widget 100: protection toggle. ON stages an Extort order;
-            // OFF drops the racket (0x407112(x,y,0)).
-            if (racket_ours) {
-                app_.cmd.drop_protection({cell->fine_col, cell->fine_row});
+            // 'd' widget 100: Commence / Cease Trading (0x6B3DE0 case 'd'). State 1 (trading)
+            // -> 0x407112(x, y, 0); state 0 -> 0x407112(x, y, 1); state 2 (under works) is a
+            // dead slot (0x6B0CF0) and does nothing.
+            const int st = trading_slot_state(cell);
+            if (st != 2) {
+                app_.cmd.set_trading({cell->fine_col, cell->fine_row, st == 0});
                 state.mode = 1;
                 state.status.clear();   // Retail prints nothing
                 cues_.play(UiCue::Click);
             } else {
-                issue(0x12, sel, "Extortion");
+                state.status.clear();
+                cues_.play(UiCue::Invalid);
             }
         } else if (slot == 1) {
             // 'e' widget 101: collect the racket; disabled when the racket

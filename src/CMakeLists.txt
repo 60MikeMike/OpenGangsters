@@ -4,7 +4,7 @@
 #   goc_data      : codecs + tables (no deps)         -> data/
 #   goc_core      : simulation core (deps: goc_data)  -> core/
 #   goc_platform  : SDL backend + vfs (deps: SDL3)    -> platform/
-#   OpenGOC     : the app (deps: all of the above)  -> game/, present/, assets/
+#   OpenGangsters     : the app (deps: all of the above)  -> game/, present/, assets/
 #
 # The pure layers (goc_data, goc_core) have NO platform/SDL dependency so they
 # stay unit-testable and portable.
@@ -65,6 +65,7 @@ add_library(goc_core STATIC
     core/move/spy_patrol.cpp
     core/move/traffic.cpp
     core/move/driving.cpp
+    core/move/car_planner.cpp
     core/move/rail.cpp
     core/orders/order_system.cpp
     core/orders/order_bout.cpp
@@ -76,9 +77,11 @@ add_library(goc_core STATIC
     core/fire/fire_system.cpp
     core/fire/appearance_gen.cpp
     core/sim/meetings.cpp
+    core/sim/ai_teams.cpp
     core/sim/news_digest.cpp
     core/sim/news_sections.cpp
     core/sim/street_look.cpp
+    core/sim/keeper_attitudes.cpp
     core/sim/top_six.cpp
     core/sim/sim_log.cpp
     core/sim/world.cpp
@@ -154,6 +157,7 @@ add_library(goc_game STATIC
     game/sound_events.cpp
     game/soundtrack.cpp
     game/world_queries.cpp
+    game/setup_cover.cpp
     game/sim_commands.cpp
     game/command_log.cpp
     game/ui/biz_popup.cpp
@@ -167,6 +171,7 @@ add_library(goc_game STATIC
     game/ui/book/diplomacy_page.cpp
     game/ui/book/accountant_page.cpp
     game/ui/book/clipboard_panel.cpp
+    game/ui/book/setup_picker.cpp
     game/ui/book/gang_page.cpp
     game/ui/book/graphs_page.cpp
     game/ui/book/hire_page.cpp
@@ -186,6 +191,7 @@ add_library(goc_game STATIC
     game/ui/quit_dialog.cpp
     game/ui/newspaper.cpp
     game/ui/street_overlays.cpp
+    game/ui/order_box.cpp
     game/ui/street_screen.cpp
     game/ui/layout_file.cpp
     game/ui/focus_ring.cpp
@@ -197,17 +203,20 @@ add_library(goc_game STATIC
     game/ui/world_strip.cpp)
 target_include_directories(goc_game PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(goc_game PUBLIC goc_core goc_present goc_platform goc_util libsmacker)
+# The title page's version tag reads the project version (one source for the
+# game and the OpenGangsters setup).
+target_compile_definitions(goc_game PRIVATE GOC_VERSION_STRING="${PROJECT_VERSION}")
 # install_paths: SHGetKnownFolderPath (shell32) + CoTaskMemFree (ole32).
 if(WIN32)
     target_link_libraries(goc_game PRIVATE shell32 ole32)
 endif()
 
-# ---- OpenGOC : the executable -------------------------------------------
-add_executable(OpenGOC
+# ---- OpenGangsters : the executable -------------------------------------------
+add_executable(OpenGangsters
     game/main.cpp
     game/app.cpp)
-target_include_directories(OpenGOC PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(OpenGOC PRIVATE goc_core goc_present goc_platform goc_game goc_util)
+target_include_directories(OpenGangsters PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(OpenGangsters PRIVATE goc_core goc_present goc_platform goc_game goc_util)
 
 # ---- goc_render_scene : headless city->PNG render tool --------------------
 add_executable(goc_render_scene game/render_scene_main.cpp)
@@ -216,8 +225,8 @@ target_link_libraries(goc_render_scene PRIVATE goc_present goc_platform goc_util
 
 # Copy the SDL3 shared lib next to the exe on Windows so it runs from the tree.
 if(TARGET SDL3::SDL3 AND WIN32)
-    add_custom_command(TARGET OpenGOC POST_BUILD
+    add_custom_command(TARGET OpenGangsters POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            $<TARGET_FILE:SDL3::SDL3> $<TARGET_FILE_DIR:OpenGOC>
+            $<TARGET_FILE:SDL3::SDL3> $<TARGET_FILE_DIR:OpenGangsters>
         VERBATIM)
 endif()

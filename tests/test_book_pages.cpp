@@ -620,8 +620,23 @@ GOC_TEST(book_hire_page_rows_scroll_and_actions) {
     r.st.right_mode = goc::game::ui::BookRight::Personnel;
     r.st.pers_tab = 2;
     r.st.roster = goc::game::gang_roster(r.world);
+    // (re-pinned on main's approval): the rows are the men on the human's
+    // +0x27C list (0x602230); five free hoods listed.
+    for (int k = 0; k < 5; ++k) {
+        goc::core::Entity fm;
+        fm.id = 0xFB100000u + static_cast<std::uint32_t>(k);
+        fm.kind = goc::core::EntityKind::Person;
+        fm.raw_tag = 29;
+        fm.gang = -1;
+        fm.fine_col = 10;
+        fm.fine_row = 10;
+        r.world.entities_mutable().add(fm);
+        r.world.debug_list_recruit(goc::game::human_gang_slot(r.world),
+                                   static_cast<std::uint32_t>(r.world.entities().size()));
+    }
     const std::vector<std::size_t> prow = book::personnel_rows(r.world, 2);
-    for (std::size_t i : prow) EXPECT_EQ(r.world.hire_pool()[i].tag, 29);
+    EXPECT_EQ(prow.size(), std::size_t{5});
+    for (std::size_t i : prow) EXPECT_EQ(static_cast<int>(r.world.entities().all()[i].raw_tag), 29);
     {
         WidgetList wl;
         r.screen->hire.layout(ps, wl);
@@ -644,11 +659,13 @@ GOC_TEST(book_hire_page_rows_scroll_and_actions) {
         EXPECT(find(wl, book::kHpPayId) != nullptr);
         const auto* pool = find(wl, book::kHpSackId);
         EXPECT(pool && rect_is(*pool, ps, 568, 400, 24, 24));
+        // Cmd 26 (0x6813A0 / 0x681460) has no cash gate: a broke gang hires.
         r.world.debug_set_gang_cash(goc::game::human_gang_slot(r.world), 0);
         const std::size_t refusals = r.refusals.size();
         EXPECT(click(570, 402));
-        EXPECT(r.cues.rows.back().first == UiCue::Invalid);
-        EXPECT_EQ(r.refusals.size(), refusals + 1);
+        EXPECT(r.cues.rows.back().first == UiCue::Message);
+        EXPECT_EQ(r.refusals.size(), refusals);
+        EXPECT_EQ(r.world.entities().all()[prow[0]].gang, goc::game::human_gang_idx(r.world));
     }
     // HOODS: the pool sorted by Intelligence (key 0), descending.
     r.confirm = book::BookConfirm{};
@@ -709,22 +726,31 @@ GOC_TEST(book_hire_page_stars_and_keys_ui4) {
         EXPECT_EQ(book::hp_skill(e, k), k + 1);
 }
 
-// Net cmd 47 (0x681980) moves every hood of the recruitment pool
-// into the gang pool; the specialists stay on the market.
+// Net cmd 47 (0x681980 L146-L150) moves every listed man not a 26 / 27
+// into the gang pool; the specialists stay listed. (re-pinned on main's
+// approval): the list is the human's +0x27C, not the retired rolled pool.
 GOC_TEST(world_hire_all_to_pool_cmd47) {
     BookRig r;
     if (!r.assets_ok || !load_scene1(r.world)) {
         std::printf("  (skipped: install or Scene1 absent)\n");
         return;
     }
-    r.world.debug_set_gang_cash(goc::game::human_gang_slot(r.world), 1000000);
-    std::size_t hoods = 0, spec = 0;
-    for (const auto& c : r.world.hire_pool()) (c.tag == 29 ? hoods : spec)++;
+    const std::size_t hg = goc::game::human_gang_slot(r.world);
+    for (int k = 0; k < 4; ++k) {
+        goc::core::Entity fm;
+        fm.id = 0xFB110000u + static_cast<std::uint32_t>(k);
+        fm.kind = goc::core::EntityKind::Person;
+        fm.raw_tag = k == 1 ? 26 : 29;   // three hoods and an accountant
+        fm.gang = -1;
+        fm.fine_col = 10;
+        fm.fine_row = 10;
+        r.world.entities_mutable().add(fm);
+        r.world.debug_list_recruit(hg, static_cast<std::uint32_t>(r.world.entities().size()));
+    }
     const std::size_t pool0 = book::pool_hoods(r.world).size();
-    EXPECT_EQ(r.world.hire_all_to_pool(), static_cast<int>(hoods));
-    EXPECT_EQ(r.world.hire_pool().size(), spec);
-    for (const auto& c : r.world.hire_pool()) EXPECT(c.tag != 29);
-    EXPECT_EQ(book::pool_hoods(r.world).size(), pool0 + hoods);
+    EXPECT_EQ(r.world.hire_listed_all_to_pool(), 3);
+    EXPECT_EQ(r.world.recruit_list(hg).size(), std::size_t{1});   // the accountant
+    EXPECT_EQ(book::pool_hoods(r.world).size(), pool0 + 3);
 }
 
 // The (268,44) / (243,44) column toggles' authored captions â€” the
@@ -904,11 +930,18 @@ GOC_TEST(book_saveload_page_slots_and_plates) {
     // Slot 11 (the even-week autosave) is not selectable in the save list.
     EXPECT(book::BookScreen::page_click(v, ps, 150.0f, 90.0f + 22.0f * 10 + 4));
     EXPECT_EQ(r.st.slot_sel, -1);
-    // Accept on an empty slot saves at once (0x703F80 via 0x703F60).
+    // Accept on an empty slot saves at once (0x703F80 via 0x703F60). U13 re-pin
+    // (UI-SAVENAME, main's approval): the pick builds the name edit (0x703E70); an
+    // empty slot's leaves Accept dead (+16815 = 2) until a name is typed, and the
+    // save goes to <name>.0<slot> (0x703F80).
     EXPECT(book::BookScreen::page_click(v, ps, 150.0f, 164.0f));
-    if (!fs::exists(v.slot_path(3))) {
+    if (!v.slot_exists(3)) {
+        click_id(v, ps, book::kVaultAcceptId);
+        EXPECT(saved.empty() && r.st.slot_sel == 3);
+        book::save_name_type(r.st, "Mine");
         EXPECT(click_id(v, ps, book::kVaultAcceptId));
-        EXPECT(saved == v.slot_path(3) && r.st.slot_sel == -1);
+        EXPECT(saved == book::SaveLoadPage::named_slot_path("Mine", 3) &&
+               r.st.slot_sel == -1);
         EXPECT(!r.confirm.active);
         EXPECT(r.st.opt.panel == book::OptPanel::SlotList);
     }
@@ -1166,7 +1199,7 @@ GOC_TEST(book_gang_team_rows_click) {
     EXPECT_EQ(row->rect.x, ps.BX(goc::game::ui::kBTeamRow0));
     EXPECT_EQ(row->rect.y, ps.BY(goc::game::ui::kBTeamRow0));
     EXPECT(find(book::kHoodBtnId0) == nullptr);
-    EXPECT(find(book::kSheetBackId) == nullptr);
+    EXPECT(find(book::kSheetBackId) != nullptr);  // 0x58F810 L41-L43, the list shown (rec+62)
     find(book::kTeamRowId0)->on_click();
     EXPECT_EQ(r.st.team_sel, hood);
     for (int i = 0; i < 5; ++i) EXPECT(find(book::kHoodBtnId0 + i) != nullptr);
@@ -1184,7 +1217,7 @@ GOC_TEST(book_gang_team_rows_click) {
     back->on_click();
     EXPECT_EQ(r.st.team_sel, SIZE_MAX);
     EXPECT(find(book::kTeamRowId0) != nullptr);
-    EXPECT(find(book::kSheetBackId) == nullptr);
+    EXPECT(find(book::kSheetBackId) != nullptr);  // 0x58F810 L41-L43, the list shown (rec+62)
     r.st.book_open = true;
     r.st.order_pending = static_cast<int>(goc::core::OrderKind::Patrol);
     find(book::kTeamRowId0)->on_click();
@@ -1365,8 +1398,12 @@ GOC_TEST(book_gang_page_orders_book_list) {
     WidgetList wl;
     r.screen->gang.layout(ps, wl);
     const int nverbs = ui::kVerbCats[3].count;
+    // 107 with the team list shown (0x58F810 L41-L43), +1.
     EXPECT_EQ(wl.size(),
-              static_cast<std::size_t>(5 + 4 + nverbs + 4 + 2 + 2));
+              static_cast<std::size_t>(5 + 4 + nverbs + 4 + 2 + 2 + 1));
+    bool has107 = false;
+    for (const auto& w : wl.widgets()) has107 |= w.id == book::kSheetBackId;
+    EXPECT(has107);
     for (int cb = 0; cb < 5; ++cb) {
         const auto& w = wl.widgets()[static_cast<std::size_t>(cb)];
         EXPECT_EQ(w.id, book::kCardBtnId0 + cb);

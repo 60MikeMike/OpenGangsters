@@ -207,9 +207,9 @@ GOC_TEST(meetings_second_lieutenant_demoted_crew_handover) {
     pump_meetings(*w, 64);
 
     EXPECT_EQ(all[rival].raw_tag, 29u);   // demoted back to a hood
-    EXPECT_EQ(all[rival].crew_leader_index1,
+    EXPECT_EQ(all[rival].head_index1,
               static_cast<std::uint32_t>(host) + 1);
-    EXPECT_EQ(all[hood].crew_leader_index1,
+    EXPECT_EQ(all[hood].head_index1,
               static_cast<std::uint32_t>(host) + 1);   // crew handed over
     EXPECT(w->meetings().demotions >= 1);
     std::printf("  demotions=%d handovers=%d\n", w->meetings().demotions,

@@ -29,6 +29,9 @@ namespace goc::core {
 // `gang_net` (optional, 4 slots min) tracks treasury deltas for the report.
 void weekly_works_pass(CityGrid& grid, std::vector<GangDef>& gangs,
                        std::vector<long>* gang_net);
+// One cell's step of that pass: the settle's first tick (0x4CD2E0 case 3
+// vt+0x18 = 0x6272B0, case 7 0x55F270) runs it on the cell it built.
+void works_tick_cell(Cell& c, std::vector<GangDef>& gangs, std::vector<long>* gang_net);
 
 // Weekly warehouse update (Warehouse_WeeklyUpdate 0x52D330):
 // type-6 warehouse cells run their OWN weekly slot instead of the legal
@@ -56,6 +59,10 @@ void weekly_works_pass(CityGrid& grid, std::vector<GangDef>& gangs,
 void weekly_warehouse_pass(CityGrid& grid, std::vector<GangDef>& gangs,
                            EntityStore& entities, const Economy* economy,
                            std::vector<long>* gang_net);
+// One cell's step of that pass: the settle's first tick (0x4CD2E0 case 6,
+// vt+0x18 = 0x52D330) runs it on the handed-back cell.
+void warehouse_tick_cell(Cell& c, std::vector<GangDef>& gangs, EntityStore& entities,
+                         const Economy* economy, std::vector<long>* gang_net);
 
 // Weekly finance core per gang (0x6CFB30 money tail + payroll 0x6D3B20/
 // 0x6D3D20 + accountant skim 0x4BF180), in the original's order:

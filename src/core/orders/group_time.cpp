@@ -214,60 +214,6 @@ Pos order_location(const Order& o, const OrderTimeEnv& env) {
     }
 }
 
-std::uint32_t pick(IRng* rng, std::size_t n) {
-    return rng ? rng->below(static_cast<std::uint32_t>(n)) : 0u;
-}
-
-// 0x4A3BF0: the recursive arm of the list quicksort. cmp(pivot, e) > 0
-// puts e before the pivot's class. Partitions are built by prepending.
-template <class T, class Cmp>
-void list_sort_rec(std::vector<T>& v, const Cmp& cmp, IRng* rng) {
-    const std::size_t pi = pick(rng, v.size());   // rand(0x271) % n
-    const T p = v[pi];
-    std::vector<T> gt, eq, lt;   // built back to front (prepends)
-    for (std::size_t i = 0; i < v.size(); ++i) {
-        if (i == pi) continue;
-        const int c = cmp(p, v[i]);
-        (c > 0 ? gt : c < 0 ? lt : eq).push_back(v[i]);
-    }
-    std::reverse(gt.begin(), gt.end());
-    std::reverse(eq.begin(), eq.end());
-    std::reverse(lt.begin(), lt.end());
-    if (lt.size() <= gt.size())
-        lt.insert(lt.begin(), p);
-    else
-        gt.insert(gt.begin(), p);
-    if (gt.size() > 1) list_sort_rec(gt, cmp, rng);
-    if (lt.size() > 1) list_sort_rec(lt, cmp, rng);
-    v.clear();
-    v.insert(v.end(), gt.begin(), gt.end());
-    v.insert(v.end(), eq.begin(), eq.end());
-    v.insert(v.end(), lt.begin(), lt.end());
-}
-
-// 0x4A1FB0 (thunk 0x402B53): the top level — pivot rand(0x272) % n stays
-// in the list (it lands in its own equal class); the greater class sorts
-// through the 0x4A3BF0 arm, the equal class keeps its prepend order.
-template <class T, class Cmp>
-void list_sort(std::vector<T>& v, const Cmp& cmp, IRng* rng) {
-    if (v.size() < 2) return;
-    const T p = v[pick(rng, v.size())];
-    std::vector<T> gt, eq, lt;
-    for (const T& e : v) {
-        const int c = cmp(p, e);
-        (c > 0 ? gt : c < 0 ? lt : eq).push_back(e);
-    }
-    std::reverse(gt.begin(), gt.end());
-    std::reverse(eq.begin(), eq.end());
-    std::reverse(lt.begin(), lt.end());
-    if (gt.size() > 1) list_sort_rec(gt, cmp, rng);
-    if (lt.size() > 1) list_sort_rec(lt, cmp, rng);
-    v.clear();
-    v.insert(v.end(), gt.begin(), gt.end());
-    v.insert(v.end(), eq.begin(), eq.end());
-    v.insert(v.end(), lt.begin(), lt.end());
-}
-
 // One order as the packer sees it: the team record's +0x68 / +0x5C / +0x64.
 struct Binned {
     const Order* o = nullptr;
@@ -291,6 +237,7 @@ struct Packer {
     Pos team_pos;                                  // +0x250 (mutated)
     std::vector<std::vector<const Binned*>> cell;  // +0x248 rows x 24 slots
     std::vector<Pos> row_pos;                      // row record +0x0E
+    std::vector<GroupTimePlacement>* placement = nullptr;   // Where each order went
 
     // 0x499B80: the order's start position.
     Pos start_of(const Binned& b) const {
@@ -344,7 +291,7 @@ struct Packer {
 
     // 0x493230.
     int pack(std::vector<Binned*>& list) {
-        list_sort(list, cmp_seq, env.rng);
+        retail_list_sort(list, cmp_seq, env.rng);
         for (int s = 0; s < kGroupTimeSlots && !list.empty(); ++s) {
             for (int r = 0; r < free && !list.empty(); ++r) {
                 if (cell[static_cast<std::size_t>(r)][static_cast<std::size_t>(s)]) continue;
@@ -367,7 +314,7 @@ struct Packer {
                                                   team.car, env);
                     b->slots = t / kGroupTimeSlotMs + 1;
                 }
-                list_sort(list, [this](const Binned* p, const Binned* e) {
+                retail_list_sort(list, [this](const Binned* p, const Binned* e) {
                     return cmp_fit(p, e);
                 }, env.rng);
                 bool placed = false, skipped = false;
@@ -387,6 +334,9 @@ struct Packer {
                     for (const Binned* other : list)
                         if (other != b && !fits_anywhere(*other)) all = false;
                     if (all) {
+                        if (placement && b->seq >= 0 &&
+                            static_cast<std::size_t>(b->seq) < placement->size())
+                            (*placement)[static_cast<std::size_t>(b->seq)] = GroupTimePlacement{r, s};
                         list.erase(list.begin() + static_cast<std::ptrdiff_t>(i));
                         r += crew - 1;
                         placed = true;
@@ -514,6 +464,21 @@ void collect_tour_fill(Order& o, OrderArea& work, int from_col, int from_row,
 }
 
 int group_time_check(const GroupTimeTeam& team, const OrderTimeEnv& env) {
+    return group_time_check(team, env, nullptr);
+}
+
+int order_distance_from(const Order& o, int col, int row, const OrderTimeEnv& env) {
+    const Pos loc = order_location(o, env);
+    if (!loc.valid()) return 0;
+    Pos from;
+    from.col = col;
+    from.row = row;
+    return pos_dist(from, loc);
+}
+
+int group_time_check(const GroupTimeTeam& team, const OrderTimeEnv& env,
+                     std::vector<GroupTimePlacement>* placed) {
+    if (placed) placed->assign(team.orders.size(), GroupTimePlacement{});
     long long money = team.others_money;
     int bombs_used = 0;
     int whole_week_crew = 0;
@@ -526,7 +491,7 @@ int group_time_check(const GroupTimeTeam& team, const OrderTimeEnv& env) {
         recs[i].loc = order_location(*team.orders[i], env);
         sorted.push_back(&recs[i]);
     }
-    list_sort(sorted, cmp_seq, env.rng);
+    retail_list_sort(sorted, cmp_seq, env.rng);
     // The four bin lists (@0x491B41, packed in this order).
     std::vector<Binned*> bins[4];
     for (Binned* b : sorted) {
@@ -565,6 +530,7 @@ int group_time_check(const GroupTimeTeam& team, const OrderTimeEnv& env) {
     const int free = team.people - whole_week_crew + 1;
     if (free < 0) return kRefusalNotEnoughPeople;
     Packer pk{team, env};
+    pk.placement = placed;
     pk.free = free;
     pk.team_pos.col = team.from_col;
     pk.team_pos.row = team.from_row;

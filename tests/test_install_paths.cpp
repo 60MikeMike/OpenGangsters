@@ -39,7 +39,7 @@ GOC_TEST(install_paths_ini_reads_game_root) {
 
     // BOM, CRLF, comments, a section header, spaces, case and a trailing slash.
     p = parse_installed_ini(
-        "\xEF\xBB\xBF; written by setup\r\n[OpenGOC]\r\n  gameroot =  D:\\GOG\\Gangsters\\ \r\n");
+        "\xEF\xBB\xBF; written by setup\r\n[OpenGangsters]\r\n  gameroot =  D:\\GOG\\Gangsters\\ \r\n");
     EXPECT(p && *p == fs::path("D:\\GOG\\Gangsters"));
 
     // Quoted value; a drive root keeps its separator.

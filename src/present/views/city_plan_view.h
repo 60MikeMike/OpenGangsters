@@ -40,7 +40,8 @@
 //        2-px edges 1 top / 2 bottom / 4 left / 8 right and 2x2 inner
 //        corners 0x10 TL / 0x20 BL / 0x40 TR / 0x80 BR, each from the first
 //        plane carrying it in the +408 rotation, coloured by the gang LUT.
-//   2. the tail (L1085-1172): the flash rect (2 px, colour 177), the
+//   2. the tail (L1085-1172): the flash rect (2 px, colour this[55 +
+//      this[54]]: 177 / 182), the
 //      0x690 scale legend (Headquarters fr 8 at clipR-w-16, clipT), the
 //      block label (the window draws it — game/ui/city_plan_window), the
 //      footprint rect (1 px, colour 188).
@@ -82,9 +83,14 @@ struct CityPlanFrame {
     const std::vector<goc::core::Entity>* entities = nullptr;
     // The footprint rect this[75..78] (client px, x0 = -1 hidden).
     int fp_x0 = -1, fp_y0 = 0, fp_x1 = 0, fp_y1 = 0;
-    // The 2-s flash rect this[88..91] (map px) while `flash` (this[86]).
+    // The 2-s flash rect this[88..91] (map px) while `flash` (this[86]),
+    // in palette `flash_colour`: this[55 + this[54]] (0x4EE5B0 L1099-1122,
+    // +216 / +220). The plan's update 0x4EC770 runs the base update
+    // 0x7368C0 first (L38), so the rect cycles 177 / 182 every 400 ms as the
+    // Rooftop's does.
     bool flash = false;
     int fl_x0 = 0, fl_y0 = 0, fl_x1 = 0, fl_y1 = 0;
+    std::uint8_t flash_colour = 177;
 };
 
 class CityPlanView {
@@ -93,6 +99,7 @@ public:
     static constexpr std::uint32_t kLayerLandValue = 0x10;
     static constexpr std::uint32_t kLayerTerritory = 0x800;
     static constexpr std::uint8_t kFlashColour = 177;      // base ctor this[55]
+    static constexpr std::uint8_t kFlashColour1 = 182;     // base ctor this[56]
     static constexpr std::uint8_t kFootprintColour = 188;  // 0x4EE5B0 tail
 
     CityPlanView(const goc::core::CityGrid& grid, const CityPlanArt& art)

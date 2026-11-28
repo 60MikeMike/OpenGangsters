@@ -17,6 +17,7 @@
 #include "core/sim/save_state.h"
 #include "core/sim/world.h"
 #include "data/codec/dat_codec.h"
+#include "hire_helper.h"
 #include "data/scenario/section15.h"
 #include "data/xtx/combat_tables.h"
 #include "test_framework.h"
@@ -153,6 +154,11 @@ GOC_TEST(ord15_unarmed_kill_retypes_to_assault) {
     w->set_combat_tables(combat_tables());   // the kill exec runs for real
     for (const std::uint8_t code : {std::uint8_t{0}, std::uint8_t{9}}) {
         all[a].weapon = code;
+        // The target stands unseen in his gang's HQ, and a Kill
+        // on such a man now ends at the door (0x5DE990 L121-L216).
+        // One of gang 0 has just seen him (person +0x5C + gang), so the armed Kill
+        // still walks in and this test reads the weapon switch it is about.
+        all[b].seen_cooldown[0] = 166;
         w->orders().clear(a);
         goc::core::Order o;
         o.kind = OrderKind::KillPerson;
@@ -291,38 +297,32 @@ GOC_TEST(econ6_weekly_floor_raises_demand_to_wage) {
     if (a == SIZE_MAX) return;
     all[a].wage = 300;
     all[a].wage_demand = 120;
-    w->debug_run_weekly_person_upkeep();
+    // (main's approval): the floor and ratchet run once, in the reset 0x460300
+    // (run_weekly_crew_morale); the person upkeep no longer repeats them.
+    w->debug_run_weekly_crew_morale();
     EXPECT_EQ(static_cast<int>(all[a].wage_demand), 300);   // L131-133
     all[a].wage_demand = 400;
-    w->debug_run_weekly_person_upkeep();
+    w->debug_run_weekly_crew_morale();   // The reset 0x460300
     EXPECT_EQ(static_cast<int>(all[a].wage_demand), 400);   // only rises
 }
 
 // ---- the bribe / recruit reads use +0x80 Intelligence -------------
-// The hire factory copies Hoods.xtx rec+0x01 (Lucky = 255) and a generated
-// candidate rolls 0..255 (0x460640); a hire carries it onto the person.
+// The rolled pool and its 0x460640 Intelligence roll are retired; the
+// register 0x6D8D10 keeps the man's own +0x80 and stamps the rest.
 GOC_TEST(ord16_intelligence_rides_the_hire) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = world_of("Scene1");
     EXPECT(w.has_value());
     if (!w) return;
-    w->debug_refresh_hire_pool();
-    EXPECT(!w->hire_pool().empty());
-    bool varied = false;
-    for (const auto& c : w->hire_pool())
-        if (c.intelligence != w->hire_pool().front().intelligence) varied = true;
-    EXPECT(varied);   // the 0x460640 roll, not a constant
     std::size_t human = 0;
     for (std::size_t g = 0; g < w->gangs().size(); ++g)
         if (w->gangs()[g].human) human = g;
     auto& gangs = const_cast<std::vector<goc::core::GangDef>&>(w->gangs());
     gangs[human].cash = 1000000;
-    const std::uint8_t intel = w->hire_pool().front().intelligence;
     const std::size_t n0 = w->entities().size();
-    EXPECT(w->hire(0));
+    EXPECT(goctest::hire_test_man(*w, 29) != SIZE_MAX);
     EXPECT_EQ(w->entities().size(), n0 + 1);
     const Entity& h = w->entities().all().back();
-    EXPECT_EQ(static_cast<int>(h.intelligence), static_cast<int>(intel));
     EXPECT_EQ(static_cast<int>(h.wage_demand), static_cast<int>(h.wage));
     EXPECT_EQ(static_cast<int>(h.weapon), 0);
     EXPECT_EQ(h.joined_week, w->week() + 1);

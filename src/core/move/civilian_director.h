@@ -126,16 +126,51 @@ public:
     // side) always and one travel-axis sub draw on success.
     bool door_exit(int fc, int fr, const MovementSystem& movement, IRng& rng,
                    DoorPoint& out) const;
+    // / S17: 0x607530, the gang AI's door point (Consolidate's GoTos) for gang
+    // `gang` on (fc, fr): 0x6071E0's scan behind a block-centre arm that searches the
+    // block's ring for a cell the gang runs or protects (0x609CF0 draws on each).
+    bool gang_door(int fc, int fr, int gang, const MovementSystem& movement, IRng& rng,
+                   DoorPoint& out) const;
     // The same predicate without the draws (does ANY side work?).
     bool has_door(int fc, int fr, const MovementSystem& movement) const;
     // 0x609CF0, the weekly recruiting-site road-exit gate (one
-    // rand % 4 draw once the type gate passes; null rng = a no-draw probe).
+    // rand % 4 draw once the front gate passes; null rng = a no-draw probe). The front gate
+    // and an office's link cell: GetType 1..10, flags & 0x480 clear, works state 0
+    // (SITE-GATE-FLAG-WINDOW), a part answering with its master.
     bool site_gate(int fc, int fr, const MovementSystem& movement,
                    IRng* rng) const;
+    // VACANT-B (2): 0x60DB50 (thunk 0x4041AB), the cell's own door test: a type 1..10
+    // cell at (fc, fr) whose template opens a door onto a pavement cell, sides 0..3 in
+    // order (no draw, no block-centre arm, no flag window).
+    bool own_door(int fc, int fr, const MovementSystem& movement) const;
+    // RING-MASTER-FORWARD: vt+0x58(gang) || vt+0x60(gang), the "runs or protects" test of
+    // the 0x609F40 / 0x607530 rings and the AI planners; a part forwards both to its master
+    // (0x6B7AB0 / 0x6B7AD0), whose +0x07 must be 1..10 (0x61FBE0 / 0x61FCA0).
+    bool gang_holds(const Cell& c, int gang) const;
+    // RING-PART-TYPE-FORWARD: the cell that answers c's GetType (vt+0x20) and vacant flag
+    // (vt+0xDC). A part (class 0x781260) forwards both to its master (0x6B79A0 / 0x6B7990);
+    // every other cell answers for itself. Null for a part whose master is missing.
+    const Cell* type_cell(const Cell& c) const;
+    // VACANT-B (2): 0x609F40 (thunk 0x4046A6), the Buy exec's phase-1 site test
+    // (0x4CC470 phase 1) for gang `gang` on (fc, fr): 0x609CF0's front gate, then a vacant
+    // Lot without its own door takes the block's inner cell the gang runs or protects with
+    // one (0x60DB50), a block centre the office link or the ring (0x609CF0 on each held
+    // cell), and the door scan on the cell found (one rand(0x13) % 4).
+    bool buy_site_gate(int fc, int fr, int gang, const MovementSystem& movement,
+                       IRng& rng) const;
     // 0x606840 from the walker's position: the destination BUILDING cell.
     bool pick_destination(int cur_col, int cur_row,
                           const MovementSystem& movement, IRng& rng,
                           int& dest_col, int& dest_row) const;
+    // S27: 0x5D25A0, the person's errand (vt+0x84 of the civilian and the hood classes),
+    // for a walker the director does not keep (city+0x64's hoods): 0x606840 from where he
+    // stands, the run bit rand(0x281) & 0x3F == 0, 0x6071E0 on a copy of the destination,
+    // and the walk to that door point. A man on a building cell leaves through one of its
+    // doors first (the civilian walker's reduction: the route's exit leg teleports; no door
+    // falls back to the nearest walkable cell). False, and no walk, when no destination or
+    // exit is found (retail's vt+0x30 place-into-world fallback is not modelled).
+    bool person_errand(Entity& e, std::size_t entity_index, MovementSystem& movement,
+                       IRng& rng) const;
 
 private:
     // GOCS v13 serialization entry points (core/sim/save_state.cpp): civ
@@ -166,6 +201,9 @@ private:
     bool door_cell(int fc, int fr, int& col, int& row, const Cell*& cell) const;
     bool door_side_ok(int col, int row, int side, const Cell& cell,
                       const MovementSystem& movement) const;
+    // The door scan proper (start side, the first door onto pavement, the point).
+    bool door_scan(int col, int row, const Cell& cell, const MovementSystem& movement,
+                   IRng& rng, DoorPoint& out) const;
     // The pre- anchor (nearest walkable cell, radius 1 then 2): the
     // doorless-building fallback.
     bool find_anchor(int bcol, int brow, const MovementSystem& movement,

@@ -534,7 +534,7 @@ GOC_TEST(rev2_c8_host_lost_en_route_is_succeeded_by_the_first_arrival) {
     stand_at(all[h2], static_cast<std::uint16_t>(ac + 30), ar);
     pump_meetings(*w, 32);
     EXPECT_EQ(w->meetings().meetings().size(), std::size_t{1});
-    EXPECT_EQ(all[h1].crew_leader_index1, host1);
+    EXPECT_EQ(all[h1].head_index1, host1);
     // The leader dies on the way.
     all[host].alive = false;
     all[host].action = 13;
@@ -543,11 +543,11 @@ GOC_TEST(rev2_c8_host_lost_en_route_is_succeeded_by_the_first_arrival) {
     if (w->meetings().meetings().size() != 1) return;
     EXPECT_EQ(w->meetings().meetings().back().host_index1, h1_1);
     EXPECT_EQ(static_cast<int>(all[h1].raw_tag), 28);
-    EXPECT_EQ(all[h1].crew_leader_index1, 0u);
+    EXPECT_EQ(all[h1].head_index1, 0u);
     // The second hood arrives: he joins the new host, not the corpse.
     stand_at(all[h2], ac, ar);
     pump_meetings(*w, 64);
-    EXPECT_EQ(all[h2].crew_leader_index1, h1_1);
+    EXPECT_EQ(all[h2].head_index1, h1_1);
     EXPECT_EQ(w->meetings().meetings().size(), std::size_t{0});
     // The lost leader's job handed over with the crew.
     const OrderQueue* q = w->orders().queue(h1);

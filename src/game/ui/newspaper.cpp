@@ -130,8 +130,9 @@ static Newspaper::Lead lead_of(const core::World& world,
     lead.headline = pick.headline;
     lead.body = pick.subline;
     lead.photo_seed = seed_of_index1(pick.subject_index1);
-    // A recruitment-pool candidate (LUCKY'S IN TOWN!) keys the
-    // PERSONNEL portrait seed by name.
+    // A pre- save's lead may name a rolled recruitment-pool
+    // candidate (LUCKY'S IN TOWN!, no entity); its name keys the portrait
+    // seed. The sim no longer writes subject_name (World::NewsLead).
     if (lead.photo_seed == 0 && !pick.subject_name.empty())
         lead.photo_seed = book::name_seed(pick.subject_name);
     // 0x59D310 writes its eight photos into the grid slots

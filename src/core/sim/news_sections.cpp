@@ -22,6 +22,25 @@ bool news_upper(unsigned char c) {
            (c >= 0xD8 && c <= 0xDE);
 }
 
+// T1: the generators' name triple, 0x59A510 L87-118: vt+0x70 forename, vt+0x74
+// surname and 0x406D5C(+0x70, .., 3, ..) the nickname (person_name_parts). Without name
+// pools, the id-keyed fallback with the forename as the nickname, as before.
+void news_name_triple(const data::NamesDat* names, const Entity& e, std::string& first,
+                      std::string& nick, std::string& last) {
+    PersonName pn;
+    if (person_name_parts(names, e, pn) && !pn.first.empty()) {
+        first = pn.first;
+        nick = pn.nick.empty() ? pn.first : pn.nick;
+        last = pn.sur;
+        return;
+    }
+    const std::string full = person_display_name(names, e.id);
+    const std::size_t sp = full.find(' ');
+    first = sp == std::string::npos ? full : full.substr(0, sp);
+    nick = first;
+    last = identity_surname(full);
+}
+
 }  // namespace
 
 // 0x596490, byte for byte: `lower` starts set, and is cleared when the
@@ -77,23 +96,17 @@ std::string World::news_person_name(std::uint32_t index1) const {
                 nick = news_boss_names_[g][1];
                 last = news_boss_names_[g][2];
             } else {
-                const std::string full = person_display_name(names_, e.id);
-                const std::size_t sp = full.find(' ');
-                first = sp == std::string::npos ? full : full.substr(0, sp);
-                nick = first;
-                last = identity_surname(full);
+                news_name_triple(names_, e, first, nick, last);   // T1: retail's getters
             }
             return first + " `" + nick + "' " + last;
         }
-    const std::string full = person_display_name(names_, e.id);
+    std::string first, nick, last;   // T1: retail's getters (0x59A510 L87-118)
+    news_name_triple(names_, e, first, nick, last);
     if (e.raw_tag == 28 || e.raw_tag == 29 || e.raw_tag == 31) {
         // detail+0xC bit 0x8000 set, byte0 >= 0: First `Nick' Last.
-        const std::size_t sp = full.find(' ');
-        const std::string first =
-            sp == std::string::npos ? full : full.substr(0, sp);
-        return first + " `" + first + "' " + identity_surname(full);
+        return first + " `" + nick + "' " + last;
     }
-    return full;   // "%s %s"
+    return last.empty() ? first : first + " " + last;   // "%s %s"
 }
 
 std::string World::news_command_display_name(std::size_t g) const {
@@ -232,11 +245,10 @@ std::string World::news_story_name(std::uint32_t index1) const {
     if (index1 == 0 || index1 > all.size()) return {};
     const Entity& e = all[index1 - 1];
     if (news_is_command(index1)) return news_person_name(index1);
-    const std::string full = person_display_name(names_, e.id);
-    if (e.raw_tag < 26 || e.raw_tag > 31) return full;
-    const std::size_t sp = full.find(' ');
-    const std::string first = sp == std::string::npos ? full : full.substr(0, sp);
-    return first + " `" + first + "' " + identity_surname(full);
+    std::string first, nick, last;   // T1: retail's getters
+    news_name_triple(names_, e, first, nick, last);
+    if (e.raw_tag < 26 || e.raw_tag > 31) return last.empty() ? first : first + " " + last;
+    return first + " `" + nick + "' " + last;
 }
 
 bool World::news_is_command(std::uint32_t index1) const {

@@ -256,7 +256,7 @@ int run(const AppConfig& cfg) {
     // blocks on a dialog. Returns the exit code (1).
     const auto fatal_boot = [&](const std::string& what) {
         if (!tooling_launch(cfg))
-            platform::show_fatal_error("OpenGOC", what);
+            platform::show_fatal_error("OpenGangsters", what);
         return 1;
     };
     const std::string game_dir = vfs.root().string();
@@ -273,7 +273,7 @@ int run(const AppConfig& cfg) {
             "and the locations.tyl / locations.dat tile set).\n\nGame "
             "folder: " +
             game_dir +
-            "\n\nOpenGOC plays from an installed copy of "
+            "\n\nOpenGangsters plays from an installed copy of "
             "Gangsters: Organised Crime. Check that install, or start the "
             "game with --game-root <folder>.");
     auto& pal = app_assets.pal; auto& names_dat = app_assets.names_dat;
@@ -652,15 +652,15 @@ int run(const AppConfig& cfg) {
     // wnd_hit_test 0x735820) live in game/ui/chrome.h, shared by every
     // extracted floating window.
 
-    // The composed-portrait cache (entities: id+1; hire candidates: the name
-    // hash) — game/ui/book/book_faces (the cache rides the book
+    // The composed-portrait cache (entities: id+1; a loaded news lead's
+    // subject_name: the name hash) — game/ui/book/book_faces (the cache rides the book
     // state). Consumers: the clipboard pages, the drag ghost, and the
     // popup's occupier plate (UX8-07).
     // An entity seed (id+1) composes the PERSON's portrait
     // (0x53D690 inputs: +0x24 parts, the kind's outfit class, srand(id));
-    // other seeds are hire candidates (name hashes).
-    // The city+0x16E0 seed bias (section-2 header +20). Read from the live
-    // world at use (ui::book::face_seed_bias) - the
+    // other seeds are name hashes (book_faces.h name_seed).
+    // The city+0x16E0 seed bias (section-2 header +20). Read from the live world at use
+    // (ui::book::face_seed_bias) - the
     // old boot-time capture seeded every later session's faces with the
     // boot scene's word.
     auto cached_portrait = [&](std::uint32_t seed) -> const assets::Sprite* {
@@ -1767,6 +1767,8 @@ int run(const AppConfig& cfg) {
             week_end.ok = false;
             clip_set_pages(BookLeft::Restore, BookRight::Restore);
             clip_rebuild_roster();
+            ui::book::team_line_drop(clip);   // UI-TEAMNAME: a new store, no commit
+            ui::book::pay_clip_drop(clip);    // UI-PAYCLIP: likewise
             clip.map_dirty = true;
         }
         char t[96];
@@ -2035,8 +2037,41 @@ int run(const AppConfig& cfg) {
     };
     // The open city's world pass + its input phases.
     ui::StreetScreen street{world, wq, app_assets, rooftop, city_plan};
-    street.set_hooks({open_city_plan, leave_city_plan, open_rooftop,
-                      close_rooftop});
+    {
+        ui::StreetHooks sh{open_city_plan, leave_city_plan, open_rooftop,
+                           close_rooftop, {}, {}, {}};
+        // The clock rect the Order Box steps aside from
+        // (dword_7C0020 +0..+12: the berth and Clock.spr fr 48's size,
+        // 0x74DE10), at the clock's chrome tier.
+        sh.clock_rect = [&]() {
+            ui::OrderBox::ClockRect r;
+            const auto& cb = app_assets.clock_bank;
+            if (clock.x < 0 || !cb || cb->size() <= 48) return r;
+            r.x = static_cast<int>(clock.x);
+            r.y = static_cast<int>(clock.y);
+            r.w = (*cb)[48].w * clock.scale;
+            r.h = (*cb)[48].h * clock.scale;
+            return r;
+        };
+        street.set_hooks(std::move(sh));
+    }
+    // The watch strip's 102..104 (0x4A97F0 'f' / 'g' / 'h' ->
+    // entity sub-commands 14 / 15 / 16 through the SimCommands watch verbs).
+    watch_windows.strip_cmd = [&](int id, std::size_t man) {
+        const int hgi = human_gang_idx(world);
+        const StopUnitCmd c{static_cast<std::uint32_t>(hgi < 0 ? 0 : hgi),
+                            static_cast<std::uint32_t>(man)};
+        ui_cues.play(ui::UiCue::Click);
+        if (id == 102) cmd.watch_cancel_order(c);
+        else if (id == 103) cmd.watch_wait_continue(c);
+        else if (id == 104) cmd.watch_leave_vehicle(c);
+    };
+    // WATCH-SCATTER: SetTarget / 0x4A8C90's write of the man's +0x84 0x800000.
+    watch_windows.scatter_mark = [&](std::size_t man, bool on) {
+        const StopUnitCmd c{0, static_cast<std::uint32_t>(man)};
+        if (on) cmd.watch_scatter_mark(c);
+        else cmd.watch_scatter_clear(c);
+    };
     ui::WindowStack overlays;
     overlays.bind(ui::WindowId::Strip, world_strip);
     overlays.bind(ui::WindowId::Quit, quit_dialog);
@@ -2267,6 +2302,8 @@ int run(const AppConfig& cfg) {
         // (the roster selection exists from frame 0 — armed orders + the
         // §5.5 ring read it).
         clip_rebuild_roster();
+        ui::book::team_line_drop(clip);   // UI-TEAMNAME: a new store, no commit
+        ui::book::pay_clip_drop(clip);    // UI-PAYCLIP: likewise
         clip.map_dirty = true;
     };
     // ---- every session build opens the street view at the HQ -------
@@ -2297,6 +2334,20 @@ int run(const AppConfig& cfg) {
     auto start_scene = [&](const std::string& pick) {
         // The world half (Session::start_pick — generated city /
         // native GOCS save / scenario dispatch + the F2 refusal detail).
+        // G2B (W5.4 (a)): the Change Details identity reaches a generated city's human
+        // command whole (0x6CBE10's named arm), not only as the "F. Last" gang name.
+        {
+            core::CityGenParams::LeaderIdentity blob;
+            blob.first = menu_state.first;
+            blob.nick = menu_state.nick;
+            blob.last = menu_state.last;
+            blob.female = menu_state.gender != 0;
+            blob.ethnic = menu_state.ethnic & 0xF;
+            // V3 (GEN-ROSTER-B): the blob's face word (a2 + 12), the identity's packed head
+            // and parts (0x63A550, as the Hall of Fame record copies it).
+            if (heads_cat && !heads_cat->heads().empty()) blob.face = menu.face_bits();
+            session.set_leader_blob(blob);
+        }
         Session::StartResult sr = session.start_pick(
             pick, menu_state.economy % 3, menu_state.opponents,
             leader_name());
@@ -2304,6 +2355,8 @@ int run(const AppConfig& cfg) {
         // cached roster rows before anything reads them.
         if (sr.gsv_loaded) {
             clip_rebuild_roster();
+            ui::book::team_line_drop(clip);   // UI-TEAMNAME: a new store, no commit
+            ui::book::pay_clip_drop(clip);    // UI-PAYCLIP: likewise
             clip.map_dirty = true;
         }
         const bool started = sr.started;
@@ -2357,6 +2410,8 @@ int run(const AppConfig& cfg) {
                 week_end.ok = false;
                 clip_set_pages(BookLeft::Restore, BookRight::Restore);
                 clip_rebuild_roster();
+                ui::book::team_line_drop(clip);   // UI-TEAMNAME: a new store, no commit
+                ui::book::pay_clip_drop(clip);    // UI-PAYCLIP: likewise
                 clip.map_dirty = true;
                 // (GOG ReadMe §IV): the Organizer's
                 // first screen is the NEWSPAPER — "when you first see it,
@@ -2378,6 +2433,8 @@ int run(const AppConfig& cfg) {
                 week_end.ok = false;
                 clip_set_pages(BookLeft::Restore, BookRight::Restore);
                 clip_rebuild_roster();
+                ui::book::team_line_drop(clip);   // UI-TEAMNAME: a new store, no commit
+                ui::book::pay_clip_drop(clip);    // UI-PAYCLIP: likewise
                 clip.map_dirty = true;
             }
             std::printf("[menu] PLAY -> %s\n", pick.c_str());
@@ -3145,17 +3202,27 @@ int run(const AppConfig& cfg) {
                 // The layer's own verb (each module owns its layer —
                 // ModalStack::dispatch_cancel, game/modal_stack.h).
                 ModalCancel mc;
-                mc.pick_mode = [&] { ui::StreetScreen::cancel_pick(pick); };
+                mc.pick_mode = [&] {
+                    ui::StreetScreen::cancel_pick(pick);
+                    street.order_box_close();   // 0x70DA90(0)
+                };
                 mc.reader = [&] { msg_reader.cancel(); };
                 mc.book = [&](ModalLayer l) { return book_screen.cancel(l); };
-                mc.street = [&] { sel.active = false; };
+                // The street's Esc block also closes the Order
+                // Box and empties the selection (0x709380 L449).
+                mc.street = [&] {
+                    sel.active = false;
+                    street.esc_block();
+                };
                 // A finished game still leaves on Esc ('s Hall of Fame
                 // hand-off, 0x65FA00); a live one only deselects.
                 mc.session = [&] {
-                    if (world.outcome() != core::Outcome::None)
+                    if (world.outcome() != core::Outcome::None) {
                         go_to_menu();
-                    else
+                    } else {
                         sel.active = false;
+                        street.esc_block();
+                    }
                 };
                 ModalStack::dispatch_cancel(ModalStack::build(mf).top(), mc);
             }
@@ -3187,6 +3254,12 @@ int run(const AppConfig& cfg) {
             auto armed_sel_unit = [&]() -> std::size_t {
                 return street.selected_unit(clip.roster, clip.roster_sel);
             };
+            // A right press on a watch window is the window's
+            // (its skills panel, its raise); the street's right paths - the
+            // disarm, the views' drags, the drag pan - do not see it, nor the
+            // hold while the pointer stays on the windows (0x62D850's this[3]).
+            if (!clip.open && watch_windows.route_right(frame, in))
+                act.consume(Action::Disarm);
             if (!clip.open)
                 street.arm_keys(act, pick, armed_sel_unit(), cmd, ui_cues);
             if (!clip.open)
@@ -3251,6 +3324,7 @@ int run(const AppConfig& cfg) {
             biz_popup.follow_drag(in);   // The popup's title drag
             // Watch windows: drag/resize follow (front window).
             watch_windows.track(in, frame);
+            watch_windows.tick(dt);   // U14: the 0x7368C0 colour cycle
             // Wage-spinner hold repeat (§8.5 widgets 199/200: first step on
             // press, then after 300 ms one step every frame while held over
             // the arrow — the +0x130/+0x134 gate pair; biz_popup).
@@ -3283,6 +3357,9 @@ int run(const AppConfig& cfg) {
             street.view_input(frame, act, in, clip.open,
                               state == AppState::Playing,
                               window_hit.has_value(), dt);
+            // UI-ORDERBOX-B: the street window's teardown / re-layout around a
+            // Rooftop / City Plan swap (0x707460 / 0x7073D0).
+            street.view_swap(frame, in, pick);
 
             // ---- armed clicks consume the world click ------
             // Retail routes client clicks through the armed machines first
@@ -3291,8 +3368,14 @@ int run(const AppConfig& cfg) {
             // their own click paths (checked above) - the armed consumption
             // owns only the open-city client, like the retail hit-9 gate.
             bool armed_click = false;
+            // The Order Box's buttons answer before the client
+            // (0x70BC00 returns 413..418, not hit 9).
             if (!clip.open && in.clicked && !popup_hit && !clock_hit &&
-                pick_armed(pick)) {
+                street.box_press(frame, in, pick, armed_sel_unit(), cmd,
+                                 ui_cues))
+                armed_click = true;
+            if (!armed_click && !clip.open && in.clicked && !popup_hit &&
+                !clock_hit && pick_armed(pick)) {
                 armed_click = true;
                 street.armed_click(frame, in, pick, armed_sel_unit(), zoom,
                                    cmd, ui_cues);
@@ -3307,6 +3390,8 @@ int run(const AppConfig& cfg) {
             if (!clip.open)
                 street.label_input(frame, act, in,
                                    pick_armed(pick) || gliding(pick), dt);
+            // The Order Box's lit mode and hover caption.
+            if (!clip.open) street.box_frame(in, pick, dt);
 
             // Frame driver: the one owner-side sim step, the rollover
             // chain, the sound-event feed and the telegram feed
@@ -3562,15 +3647,15 @@ int run(const AppConfig& cfg) {
                 tp.alerts * 1000.0 / n,
                 static_cast<unsigned long long>(tp.ticks));
             // Driver-model assert count: a non-zero driverless figure means
-            // a tag-13 car moved with nobody at the wheel (must stay 0).
+            // a gang car moved with nobody at the wheel (must stay 0; the
+            // ambient traffic drives itself, AMBIENT-DRIVERS).
             const core::DrivingSystem& drv = world.driving();
             std::printf(
                 "[driving] driverless-moves=%lld (assert 0) | journeys "
-                "active %zu, started %d, done %d, aborted %d | hidden "
-                "drivers %zu\n",
+                "active %zu, started %d, done %d, aborted %d\n",
                 drv.driverless_moves, drv.active_journeys(),
                 drv.journeys_started, drv.journeys_completed,
-                drv.journeys_aborted, drv.ambient_driver_count());
+                drv.journeys_aborted);
         }
         if (perf_accum >= 5.0) {
             perf_accum = perf_sim = perf_draw = perf_worst = 0.0;

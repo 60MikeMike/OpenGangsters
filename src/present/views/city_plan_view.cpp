@@ -442,7 +442,7 @@ void CityPlanView::render(Framebuffer& fb, int x0, int y0, int w, int h,
     if (f.flash)
         outline(fb, clip, x0 + f.fl_x0 - f.cam_x, y0 + f.fl_y0 - f.cam_y,
                 x0 + f.fl_x1 - f.cam_x, y0 + f.fl_y1 - f.cam_y, 2,
-                pal[kFlashColour]);
+                pal[f.flash_colour]);
     if ((f.layers & 0x690u) && art_.hq && art_.hq->size() > 8) {
         const goc::assets::Sprite& lg = (*art_.hq)[8];
         sprite(fb, clip, *art_.hq, 8, x0 + w - lg.w - 16, y0);

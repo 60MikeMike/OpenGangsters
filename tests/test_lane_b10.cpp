@@ -109,8 +109,13 @@ struct B10Fixture {
     bool ok = false;
 };
 
-// Gang A's lieutenant (tag 31) and gang B's lieutenant two cells apart on a
+// Gang A's head (tag 28) and gang B's head two cells apart on a
 // quiet road square; both crews detached so only the fixture counts.
+// CLASS30-READERS (set-up change approved by main): scenario_load maps
+// section-15 tag 31 to raw 28, so raw 31 is now only the gang's class-30 command
+// (the boss), whose vt+0x5C is 0x5D6B70, not 0x4C9A60, and whom 0x4C9A60's tables
+// (@0x4CA497 / @0x4C9FB6) send to def_4C9B8E as a target. Class 28 heads reach
+// 0x4C9A60 and are case 28 of both tables.
 B10Fixture fixture() {
     B10Fixture f;
     f.w = world_of("Scene1");
@@ -123,10 +128,10 @@ B10Fixture fixture() {
         else if (f.g1 == SIZE_MAX) f.g1 = g;
     }
     if (f.g1 == SIZE_MAX) { std::printf("  fixture: <2 gangs\n"); return f; }
-    f.boss = first_of(w, static_cast<int>(f.g0), 31);
-    f.rival = first_of(w, static_cast<int>(f.g1), 31);
+    f.boss = first_of(w, static_cast<int>(f.g0), 28);
+    f.rival = first_of(w, static_cast<int>(f.g1), 28);
     if (f.boss == SIZE_MAX || f.rival == SIZE_MAX) {
-        std::printf("  fixture: no tag-31 %zu %zu\n", f.boss, f.rival);
+        std::printf("  fixture: no tag-28 %zu %zu\n", f.boss, f.rival);
         return f;
     }
     if (!quiet_road(w, f.col, f.row)) { std::printf("  fixture: no quiet road\n"); return f; }

@@ -70,6 +70,9 @@ public:
     // Scaled units the journey car bound to `entity_index` has been held by
     // the ped-yield without advancing a pixel; 0 = moving / not a journey.
     virtual int car_hold_age(std::uint32_t entity_index) const = 0;
+    // The driven cars' targets (+0x12C, claim bit 0x40) the ambient
+    // resolve's spiral (0x6161E0) must skip, packed row<<16|col.
+    virtual void target_claims(std::vector<std::uint32_t>& out) const { (void)out; }
 };
 
 class TrafficSystem {
@@ -120,6 +123,10 @@ public:
     // and shut-booked states), and the +0x2C flag check of the caller is absent.
     bool pick_destination(const int* from_col, const int* from_row, IRng& rng,
                           int& dest_col, int& dest_row) const;
+    // The cars' trip targets (+0x12C after 0x618360, claim bit 0x40)
+    // for the journey spiral (DrivingSystem::retail_car_target), packed
+    // row<<16|col: every car with a trip.
+    void trip_target_claims(std::vector<std::uint32_t>& out) const;
     // Trips planned / waypoints followed, for the tests.
     int plans_made() const { return plans_made_; }
     std::size_t routed_count() const;
@@ -132,12 +139,25 @@ public:
     std::int8_t car_lane(std::size_t k) const {
         return k < cars_.size() ? cars_[k].lane : 0;
     }
+    // Test hook: car k's last trip target (dest_col / dest_row).
+    bool car_trip_target(std::size_t k, int& col, int& row) const {
+        if (k >= cars_.size()) return false;
+        col = cars_[k].dest_col;
+        row = cars_[k].dest_row;
+        return true;
+    }
     void debug_set_car_lane(std::size_t k, std::int8_t lane) {
         if (k < cars_.size()) cars_[k].lane = lane;
     }
     int debug_turn_lane(int c, int r, int ndx, int ndy, IRng& rng) {
         if (index_dirty_) rebuild_index();
         return turn_lane(c, r, ndx, ndy, rng);
+    }
+    // (PLANNER-5F2F60 (a)): the river course and band bytes the
+    // ambient planner (part (b): 0x618360 -> 0x5F2F60 for plan_trip) reads.
+    const RiverCourse& river_course() {
+        if (index_dirty_) rebuild_index();
+        return river_;
     }
     std::size_t driving_count() const;   // agents on the road net (not parked)
     static bool drivable(const Cell* c);
@@ -355,10 +375,17 @@ private:
         std::int8_t lane = 0;
     };
 
-    // A BFS over the one-way-legal lane net from (c,r), leaving by any
-    // exit but the reversal. Named reduction: the path SHAPE is not 0x5F4E70 /
-    // 0x5F6880's; the planner family and the VehicleScript player need retail's
-    // node follower 0x6121F0, which this one-car-per-cell model does not have.
+    // / (PLANNER-5F2F60 (b)): 0x6121F0's route-empty step for
+    // an ambient car. The resolve loop 0x606AF0 -> 0x60C0D0 (pick_destination)
+    // -> 0x607B10 -> 0x6161E0 (the parking spiral from the door's lane point)
+    // until the target differs from the car's cell in both column and row and
+    // is unclaimed (+0x2C & 0xE0), then 0x618360 -> 0x5F2F60 (CarPlanner) from
+    // (c, r) with the start heading. The node list is expanded into cells and
+    // kept as the cells where the path leaves the lane's own flow. Named
+    // reductions: the recode's car follows cells with one car per cell (not
+    // retail's node follower 0x6121F0 / the VehicleScript player); the resolve
+    // gives up after 8 rounds (retail loops); a step the recode's flow net
+    // forbids drops the trip at that cell (choose_exit).
     bool plan_trip(Car& car, int c, int r, int dx, int dy, IRng& rng);
     // The exit at (c,r): the trip's when it has one here, else pick_direction.
     bool choose_exit(Car& car, int c, int r, int& dx, int& dy, IRng& rng,
@@ -432,10 +459,11 @@ private:
     // Inbound border lane cells (packed row<<16|col): edge respawn points.
     std::vector<std::uint32_t> respawn_;
     RiverCourse river_;                  // 0x606540's sides
+    // The store the running tick() moves (vehicle claims for
+    // plan_trip's spiral); null outside a tick.
+    const EntityStore* tick_entities_ = nullptr;
     int plan_budget_ = 0;                // trips planned per tick
     int plans_made_ = 0;
-    std::vector<std::uint32_t> bfs_seen_, bfs_parent_, bfs_queue_;
-    std::uint32_t bfs_epoch_ = 0;
     // One-car-per-cell occupancy: entity_index + 1 of the claimant (0 free).
     std::vector<std::uint32_t> occ_;
     int road_w_ = 0, road_h_ = 0;

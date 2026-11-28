@@ -16,10 +16,9 @@
 // press-latch / release split collapses into one click; the pressed face
 // shows while LMB is held over a button); the 162 / 163 spinners step
 // once per click (retail auto-repeats while held, +9800); the hire-card
-// value is the recode HirePool price World::hire charges (retail prints
-// 0x4607B0's cost formula); the recode's names are two-part (nick +
-// surname — the first-name line stays empty for rolled persons); the 0x8D
-// undercover badge prefix is not drawn (no undercover state).
+// value is 0x4607B0's cost (the PERSONNEL rows are the men on the
+// human's +0x27C list, real persons); the 0x8D undercover badge prefix is
+// not drawn (no undercover state).
 #pragma once
 
 #include <cstddef>
@@ -106,7 +105,7 @@ inline int hp_half_stars(int key, std::uint8_t b) {
     if (i > 15) i = 15;
     return kT[i];
 }
-// The skill byte of sort key `key` (Entity / HireCandidate carry the same
+// The skill byte of sort key `key` of a person (core::Entity's skill
 // fields; skills_aux = +0xAC Arson, +0xAD Fists, +0xAE Driving, +0xB1
 // Explosives, +0xB4 Knives).
 template <typename P>
@@ -174,12 +173,19 @@ std::vector<std::size_t> pool_hoods(const core::World& w);
 // The HOODS list under sort key `key` (0x602560: descending by the raw
 // skill byte, capped at the 96-entry lists; ties keep entity order).
 std::vector<std::size_t> hoods_sorted(const core::World& w, int key);
-// The PERSONNEL rows of type tab `tab` (hire-pool indices, pool order).
+// The PERSONNEL rows of type tab `tab`, the entity indices of the men
+// on the human's +0x27C list (0x602230 walks playerGang+636), list order.
 std::vector<std::size_t> personnel_rows(const core::World& w, int tab);
-// The current page's rows (entity indices on HOODS, hire-pool indices on
-// PERSONNEL) — the page, the slot select and the drag registrar share it.
+// The PERSONNEL card's hire cost 0x4607B0 (the quote toward the human gang).
+int hp_hire_cost(const core::World& w, const core::Entity& e);
+// The current page's rows (entity indices on both pages) - the page, the
+// slot select and the drag registrar share it.
 std::vector<std::size_t> hire_page_rows(const BookState& st,
                                         const core::World& w);
+// The right pages' clip shut (0x416BF0 HOODS: a changed pay commits; 0x416C50
+// PERSONNEL: no commit). HirePage::close_clip, and U13: the gang page's 'j' / 'p'
+// opens (0x5E5E70 call 0x4020C2 = 0x416BF0 before opening theirs).
+void hp_clip_close(const BookContext& bx);
 bool hp_jailed(const core::Entity& e);
 bool hp_kidnapped(const core::World& w, std::size_t ei);
 // Slot k's portrait rect (the 166-169 select / drag source), window px.

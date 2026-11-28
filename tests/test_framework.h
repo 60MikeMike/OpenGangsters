@@ -80,6 +80,24 @@ inline bool downgrade_gocs_image(ByteVec& bytes, std::uint32_t version) {
     if (bytes.size() < 12) return false;
     std::uint32_t cur = 0;
     std::memcpy(&cur, bytes.data() + 4, 4);
+    if (cur >= 88 && version < 88) {
+        // G2B (GOCS v88): the human command's blob identity after the v62 block
+        // ({u8 len, chars} x 3, u8 female, u8 ethnic).
+        const std::size_t slen = static_cast<unsigned char>(bytes[12]);
+        const std::size_t ofs = 12 + 1 + slen + 4 + 8 + 1 + 20;
+        if (bytes.size() < ofs + 5) return false;
+        const std::size_t ilen = static_cast<unsigned char>(bytes[ofs]);
+        const std::size_t at = ofs + 1 + ilen + 4 + 9;
+        std::size_t end = at;
+        for (int k = 0; k < 3; ++k) {
+            if (bytes.size() < end + 1) return false;
+            end += 1 + static_cast<unsigned char>(bytes[end]);
+        }
+        end += 2;
+        if (bytes.size() < end) return false;
+        bytes.erase(bytes.begin() + static_cast<std::ptrdiff_t>(at),
+                    bytes.begin() + static_cast<std::ptrdiff_t>(end));
+    }
     if (cur >= 62 && version < 62) {
         // The same walk as the v24 arm below, to the end of its block.
         const std::size_t slen = static_cast<unsigned char>(bytes[12]);

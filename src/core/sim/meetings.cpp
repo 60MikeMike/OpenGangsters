@@ -2,12 +2,19 @@
 
 #include <algorithm>
 
+#include "core/entity/person_class.h"   // CLASS30-READERS
+
 namespace goc::core {
 namespace {
 
-bool is_field_unit(const Entity& e) {
+// CLASS30-READERS (inference, no summons anchor): 0x5226D0 sends the command
+// object (class 30, the recode's raw_tag-31 boss) to its exits in both arms
+// (@0x522D23-@0x522D34, @0x522839-@0x52284A), so he is never checked in and is
+// not summoned.
+bool is_field_unit(const Entity& e, std::uint32_t idx1, const GangCommands* commands) {
     if (e.kind != EntityKind::Person || !e.on_map()) return false;
     if (e.raw_tag == 26 || e.raw_tag == 27) return false;   // The +0x488 / +0x48C slots
+    if (is_gang_command(e, idx1, commands)) return false;
     return e.raw_tag == 28 || e.raw_tag == 29 || e.raw_tag == 31 ||
            e.source_section == 0xFF;
 }
@@ -19,10 +26,16 @@ bool gone(const Entity& e) { return !e.alive || e.custody; }
 // 0x5226D0's no-host arms (@0x522D1E): an arriving lieutenant or boss hosts;
 // a hood is promoted first (the lone-hood arm: a booked week order on a
 // leaderless crew turns the first hood into a lieutenant).
+// 0x5226D0 L195-L218 builds a 0x160 object (0x4C3760) copied by
+// 0x4D9C20: class byte := 28 (type_index), +0xBC := 0, wage and demand copied, no
+// re-quote; so the seat's figure keeps base 50.
+// ROSTER-LINKS: 0x4D9C20's base copy 0x6F8A70 takes +0xC0 (and +0xBC) from the
+// hood before the +0xBC store, so the new head keeps his team (crew_leader_index1).
 void seat_host(Meeting& m, std::uint32_t idx1, Entity& p, int& promotions) {
     if (p.raw_tag != 28 && p.raw_tag != 31) {
         p.raw_tag = 28;
-        p.crew_leader_index1 = 0;
+        p.type_index = 28;
+        p.head_index1 = 0;
         ++promotions;
     }
     m.host_index1 = idx1;
@@ -106,7 +119,7 @@ std::uint32_t MeetingSystem::create(int gang, std::uint32_t host_index1,
     auto summon = [&](std::uint32_t idx1) {
         if (idx1 == 0 || idx1 > all.size()) return;
         Entity& e = all[idx1 - 1];
-        if (!is_field_unit(e)) return;
+        if (!is_field_unit(e, idx1, &commands_)) return;
         if (std::find(m.en_route.begin(), m.en_route.end(), idx1) !=
             m.en_route.end())
             return;
@@ -153,6 +166,13 @@ void MeetingSystem::check_in(Meeting& m, std::uint32_t idx1,
     auto& all = entities.all_mutable();
     if (idx1 == 0 || idx1 > all.size()) return;
     Entity& p = all[idx1 - 1];
+    // CLASS30-READERS: retail's class byte. The command (class 30) leaves list A
+    // and takes neither arm's case: no host @0x522D23-@0x522D34 (1Ch hosts, 1Dh is
+    // promoted, 1Fh hosts, else 0x522850), a host @0x522839-@0x52284A (1Ch, 1Dh, 1Fh,
+    // else out). A lieutenant the recode keeps as raw_tag 28 is class 31 on his
+    // type_index (person_class), and takes the 1Fh arm.
+    const int cls = person_class(p, idx1, &commands_);
+    if (cls == kClassCommand) return;
     p.week_order_mode = kModeAtMeeting;
     orders.clear(idx1 - 1);   // stand and wait (order type 4)
     // An arrival standing ON the carriageway steps to the nearest clear
@@ -199,41 +219,49 @@ void MeetingSystem::check_in(Meeting& m, std::uint32_t idx1,
     if (idx1 == m.host_index1) { m.arrived.push_back(idx1); return; }
 
     Entity& host = all[m.host_index1 - 1];
-    if (p.raw_tag == 31) {
-        // Boss takeover: the current host hands the crew to the boss and
-        // is demoted back to a hood.
+    // ROSTER-LINKS: every link 0x5226D0 writes is +0xBC, the crew head
+    // (head_index1: @0x522A11 / @0x522A7A / @0x522B07 / @0x522B84 / @0x522C46); it only
+    // reads +0xC0 (@0x5228B9, @0x522C4C), and 0x6F8B60's copy into a hood keeps +0xC0, so
+    // no man's team (crew_leader_index1) changes at a check-in.
+    if (cls == 31) {
+        // Lieutenant takeover (0x522B12): the host's team takes the arrival as
+        // leader (+0xBC), and the host himself, whatever his class, is rebuilt as a
+        // 0xCC hood (0x6F8B60 copy, +0xBC = the arrival) and his old object freed.
+        // CLASS30-READERS: this arm belonged to the recode's raw_tag-31 boss; retail's
+        // class 31 is the lieutenant record (the recode's raw 28 / type 31).
         for (std::uint32_t a1 : m.arrived) {
             if (a1 == 0 || a1 > all.size()) continue;
-            all[a1 - 1].crew_leader_index1 = idx1;
+            all[a1 - 1].head_index1 = idx1;
             ++handovers;
         }
-        if (host.raw_tag == 28) {
-            host.raw_tag = 29;
-            host.crew_leader_index1 = idx1;
-            ++demotions;
-        }
+        host.raw_tag = 29;
+        host.type_index = 29;   // A hood's class byte
+        host.head_index1 = idx1;
+        ++demotions;
         m.host_index1 = idx1;
         m.arrived.push_back(idx1);
         return;
     }
-    if (p.raw_tag == 28) {
+    if (cls == 28) {
         // DEMOTION: a second lieutenant at the meeting becomes a hood; his
-        // crew transfers to the host.
+        // crew transfers to the host. ROSTER-LINKS: his +0x114 men (the persons whose
+        // +0xBC names him, head_index1) take +0xBC = the host (0x5226D0 case 28's walk).
         p.raw_tag = 29;
-        p.crew_leader_index1 = m.host_index1;
+        p.type_index = 29;   // A hood's class byte
+        p.head_index1 = m.host_index1;
         ++demotions;
         for (Entity& e : all) {
             if (e.kind != EntityKind::Person) continue;
-            if (e.crew_leader_index1 == idx1) {
-                e.crew_leader_index1 = m.host_index1;
+            if (e.head_index1 == idx1) {
+                e.head_index1 = m.host_index1;
                 ++handovers;
             }
         }
         m.arrived.push_back(idx1);
         return;
     }
-    // Hood joins the host's crew.
-    p.crew_leader_index1 = m.host_index1;
+    // Hood joins the host's crew (0x5226D0 case 29: +0xBC := the host).
+    p.head_index1 = m.host_index1;
     m.arrived.push_back(idx1);
 }
 
@@ -324,22 +352,40 @@ void MeetingSystem::finish(Meeting& m, EntityStore& entities,
         const Entity& e = all[idx1 - 1];
         if (e.alive && !e.custody) ++capacity;
     }
+    // U7 (the ORD follow-up): 0x522EA0 L86-L101 walks the queue only when the
+    // group holds fewer men than its cached most demanding kind (this[35]) and
+    // drops an order whose kind's AUTHORED manpower (Crime.xtx +4, game dword
+    // 1471 + 8 * kind) passes the men; a kept order's crew byte is not read
+    // there. The team's schedule rebuild 0x494D50 L440-L444 then cuts a kept
+    // order whose crew +17 passes the men to the men (one whose authored
+    // manpower passes them is skipped). The recode tested the order's own crew,
+    // so a human card booked over the men there (its spinner caps at the team
+    // + 1) was dropped though its kind needs fewer. CHOICE: the cut
+    // sits here, at the release (the recode has no per-team schedule rebuild);
+    // without Crime.xtx (fixtures) the crew stands in for the column.
+    const auto authored = [&](const CapturedOrder& c) {
+        const auto row = static_cast<std::size_t>(c.order.kind);
+        if (crimes_ && row < crimes_->size() && (*crimes_)[row].manpower > 0)
+            return (*crimes_)[row].manpower;
+        return static_cast<int>(c.order.crew);
+    };
     std::vector<CapturedOrder> kept;
     kept.reserve(m.captured.size());
     for (CapturedOrder& c : m.captured) {
-        if (static_cast<int>(c.order.crew) > capacity) {
+        if (authored(c) > capacity) {
             if (gangs_scratch_ && m.gang >= 0 &&
                 static_cast<std::size_t>(m.gang) < gangs_scratch_->size() &&
                 static_cast<int>(c.order.kind) < 32)
                 (*gangs_scratch_)[static_cast<std::size_t>(m.gang)]
                     .failed_kinds |= 1u << static_cast<int>(c.order.kind);
             if (telemetry_) ++telemetry_->wk_crew_drops;
-            sim_log("muster prune: gang %d '%s' crew %d > capacity %d "
+            sim_log("muster prune: gang %d '%s' manpower %d > capacity %d "
                     "(order cancelled, failure mask set)",
-                    m.gang, order_name(c.order.kind),
-                    static_cast<int>(c.order.crew), capacity);
+                    m.gang, order_name(c.order.kind), authored(c), capacity);
             continue;
         }
+        if (static_cast<int>(c.order.crew) > capacity)   // 0x494D50 L444
+            c.order.crew = static_cast<std::uint8_t>(capacity);
         kept.push_back(std::move(c));
     }
     // Release: each captured order goes to its planned unit when it
@@ -351,6 +397,9 @@ void MeetingSystem::finish(Meeting& m, EntityStore& entities,
     // nobody's when there is no host); a host lost before the finish has
     // been replaced by then (check_in, the list-A purge in tick()).
     std::vector<std::pair<std::uint32_t, int>> crews;   // unit1, max crew
+    const bool ai_meeting = gangs_scratch_ && m.gang >= 0 &&
+                            static_cast<std::size_t>(m.gang) < gangs_scratch_->size() &&
+                            !(*gangs_scratch_)[static_cast<std::size_t>(m.gang)].human;
     for (CapturedOrder& c : kept) {
         std::uint32_t unit1 = c.unit_index1;
         const bool attended =
@@ -361,6 +410,25 @@ void MeetingSystem::finish(Meeting& m, EntityStore& entities,
         if (!all[unit1 - 1].on_map()) continue;
         orders.assign(unit1 - 1, c.order);
         ++releases;
+        // S34b / C17.2 (step 3): an AI week's schedule commit 0x48FF60 -> 0x496310 ->
+        // 0x495C00 picks each row's head (class 31 over 28 over 29); a class-29 hood is copied
+        // into a new 0x160 class-28 record (0x4D9C20 @0x495D47, wage and demand copied, no
+        // re-quote) whose +0xC0 is the team, and the row's orders are handed to him (0x4C8BB0
+        // @0x496A44). C17 counter 5: 22 of 23 kept Collects went to such a head, 1 to the
+        // team's own class-31 record; counters 0-5 ran 87 class 28, 14 class 31, 0 hoods. The
+        // recode's team is the host; his own orders stay his. Reductions: the record stays (no
+        // new id), and the promotion sits at the release, after the check-ins (whose
+        // second-leader arm would demote a rank-28 arrival).
+        // ROSTER-LINKS: 0x4D9C20 copies +0xC0 (his team, crew_leader_index1, the
+        // muster's draft) through 0x6F8A70 and stores +0xBC := 0.
+        if (ai_meeting && unit1 != m.host_index1) {
+            Entity& r = all[unit1 - 1];
+            if (r.raw_tag == 29) {
+                r.raw_tag = 28;
+                r.type_index = 28;
+                r.head_index1 = 0;
+            }
+        }
         auto it = std::find_if(crews.begin(), crews.end(),
                                [&](const auto& p) { return p.first == unit1; });
         if (it == crews.end())
@@ -443,14 +511,23 @@ void MeetingSystem::tick(EntityStore& entities, OrderSystem& orders,
     for (Meeting& m : meetings_) {
         if (m.done) continue;
         // Staggered update (1/16 by id, the +0x24 phase byte), on the
-        // 16-scaled-unit lattice: fire when the id-shifted age crosses a
-        // 16-unit boundary. Pure function of the SERIALIZED age (m.ticks)
+        // 32-scaled-unit lattice: fire when the id-shifted age crosses a
+        // 32-unit boundary. Pure function of the SERIALIZED age (m.ticks)
         // — a transient call counter here diverged the A/B save replays
         // (zero-divergence contract), and an `& 0xF` mask on a
         // tick_scale-strided age never fires for half the ids.
-        const int aged = m.ticks + tick_scale;
-        const bool fire = ((aged + static_cast<int>(m.id)) >> 4) !=
-                          ((m.ticks + static_cast<int>(m.id)) >> 4);
+        // MEETING-CADENCE: one call is one person update (the
+        // World calls this on its heavy tick only), two base ticks, so the
+        // age steps 2 * tick_scale and keeps its meaning in ticks (the
+        // quarter-week watchdog, the 32-tick check-in). 0x663EF0 L526-L540
+        // fires vt+0x10 when ((obj+0x20 + (city+0x504 >> 1)) & 0xF) == 0 inside
+        // the heavy branch: once per 16 person updates, 32 ticks; the lattice
+        // fires every 16 calls at speed 1. Reduction kept: retail's counter
+        // city+0x504 steps 1 a tick whatever the speed, the recode's age by
+        // tick_scale.
+        const int aged = m.ticks + 2 * tick_scale;
+        const bool fire = ((aged + 2 * static_cast<int>(m.id)) >> 5) !=
+                          ((m.ticks + 2 * static_cast<int>(m.id)) >> 5);
         m.ticks = aged;
         if (!fire) continue;
 
@@ -486,7 +563,7 @@ void MeetingSystem::tick(EntityStore& entities, OrderSystem& orders,
                             if (a1 == 0 || a1 > all.size() ||
                                 a1 == m.host_index1)
                                 continue;
-                            all[a1 - 1].crew_leader_index1 = m.host_index1;
+                            all[a1 - 1].head_index1 = m.host_index1;
                             ++handovers;
                         }
                 }

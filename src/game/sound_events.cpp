@@ -175,8 +175,9 @@ namespace {
 // Msg_OrderFailed telegram is their only surface). Still unobservable and
 // FILED ( addendum): PrivBomb 36..38 / PrivFail 40 (the
 // 0x4D2950 public-vs-private target split is not decompiled), the parley
-// Offer/Books 13/14 exchange (0x4C0780), the premises 13/66 NoPayola
-// exchange (0x75E0E0). (Enemyspotted 2/3 — the 0x6F66E0 rival contact —
+// Offer/Books 13/14 exchange (0x4C0780). (The 0x75E0E0 13 / 66 exchange rides
+// OrderSystem::take_employ_police_barks since V2.2.)
+// (Enemyspotted 2/3 — the 0x6F66E0 rival contact —
 // rides World::take_street_look_barks.)
 const OrderBarks kOrderBarkTable[] = {
     // kind              issue      complete   fail
@@ -217,7 +218,11 @@ const OrderBarks kOrderBarkTable[] = {
     {0x1B /*SmashUpBusiness*/, {8, 2}, {45, 3}, {0, 0}}, // NoPlease (0x4D3290; no RE'd fail bark)
     {0x1C /*TorchBusiness*/, {8, 2}, {32, 4}, {39, 1}},  // PubBomb / PubFail (0x4D3AB0's 39)
     {0x1D /*TailPerson*/, {29, 3}, {0, 0}, {0, 0}},      // WordWanted (0x4D45B0)
-    {0x1E /*GuardPosition*/, {8, 2}, {12, 1}, {0, 0}},   // guard shout (Squad_goalGuardTick 0x7477D0)
+    // SOUND-LABEL (.1, X5.1): no kind-0x1E executor barks at the
+    // end. The gang man's tick 0x4CB0C0 and the police squad's 0x747290
+    // never call 0x401F32; sound 12 (Raid2) is played only by the raid
+    // ticks 0x7477D0 (the police squad's, phase 3) and 0x584940.
+    {0x1E /*GuardPosition*/, {8, 2}, {0, 0}, {0, 0}},
     {0x1F /*ExportGoods*/, {20, 1}, {21, 1}, {0, 0}},    // GetLoaded / Unload (0x4CB340)
     {0x20 /*ArrestEscort*/, {10, 1}, {0, 0}, {0, 0}},    // Freeze (0x5867D0/0x7496F0)
 };
@@ -257,8 +262,8 @@ const EntitySoundRow kEntitySoundTable[] = {
     {0x09, 17, "train: TrainState 1 accel [driven, one-shot]"},
     {0x09, 6, "train: TrainState 2 run / 3 brake [driven]"},
     {0x09, 18, "train: TrainState 4 crawl [driven, one-shot]"},
-    {0x0C, 5, "vehicle A: engine start (owner+79 == 1)"},
-    {0x0C, 3, "vehicle A: engine idle"},
+    {0x0C, 5, "van: moving (owner+79 == 1) [driven, one-shot asked for again]"},
+    {0x0C, 3, "van: held (owner+79 4 / 6) [driven]"},
     {0x0D, 14, "vehicle B: siren (+88 in {3,9}, flags&2, +90<4) [one-shot, latch 0x10]"},
     {0x0D, 2, "vehicle B: drive"},
     {0x0D, 69, "vehicle B: precinct siren (class-18 unit +16 == 3)"},
@@ -485,8 +490,10 @@ bool SoundEventService::clip_loops(int def) const {
 }
 
 bool SoundEventService::first_voice_busy(std::uint32_t owner) const {
+    // VAN-SOUND-ROWS: the van's def 5 is a first-voice one-shot too (loop byte 0).
     for (const SecondVoice& v : second_voices_)
-        if (v.owner == owner && (v.def == kSampleSiren || v.def == 17 || v.def == 18))
+        if (v.owner == owner && (v.def == kSampleSiren || v.def == 17 || v.def == 18 ||
+                                 v.def == kSampleEngineStart))
             return true;
     return false;
 }
@@ -677,6 +684,15 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
     if (snaps_.size() < ents.size()) snaps_.resize(ents.size());
     const core::CityGrid* grid = world.grid();
     const std::size_t n_cells = grid != nullptr ? grid->cell_count() : 0;
+    // AMBIENT-DRIVERS: a car with its engine running, by its own state.
+    // VAN-SOUND-ROWS: the recode's stand-in for the mover's state byte +79 != 0
+    // (0x6121F0: 0 is the parked / pick-next state, 1 moving, 4 / 6 held): a journey's car with
+    // its driver, or ambient traffic (DrivingSystem::ambient_traffic: the tag-13 car and the
+    // tag-12 van, 0x53B0A0 makes both with no person).
+    const auto car_running = [grid](const core::Entity& v) {
+        return v.driver_index1 != 0 ||
+               (grid != nullptr && core::DrivingSystem::ambient_traffic(v, *grid));
+    };
     // Prime pass: first frame (or a scene swap, detected by the cell-count
     // change) adopts the world state without back-barking history.
     const bool prime = !primed_ || prev_racket_.size() != n_cells;
@@ -921,6 +937,29 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
         queue_bark(b.bark, female_of(ents[b.entity_index], b.entity_index),
                    sx, sy, "enemy spotted");
     }
+    // ---- RAID-TICK: sound 12 (Raid2) as the police squad's raid starts ----
+    // 0x7477D0 phase 1 -> 3 plays it at the squad (0x401F32 -> 0x6ABEA0);
+    // the core names the squad's leader. No gang gate.
+    for (const core::World::StreetLookBark& b : world.take_raid_barks()) {
+        if (prime || b.entity_index >= ents.size()) continue;
+        int sx = 0, sy = 0;
+        entity_iso_pos(ents[b.entity_index], sx, sy);
+        queue_bark(b.bark, female_of(ents[b.entity_index], b.entity_index),
+                   sx, sy, "police raid");
+    }
+    // ---- EMPLOY-POLICE-SQUAD (.2): the lawyer's Employ Police barks ----
+    // 0x75E0E0 / 0x75FFF0 call 0x401F32 at the lawyer with his +0x28 bit 0 (the core pushes
+    // only the local gang's): the consent 13; the refusal 13 with 66 in 0x6ABEA0's second
+    // slot (a7 = 0, the male voice); the enlist 49 + rand() % 3 (the CRT rand, rolled here).
+    for (const core::OrderSystem::EmployPoliceBark& b : world.orders().take_employ_police_barks()) {
+        if (prime || b.entity_index >= ents.size()) continue;
+        int sx = 0, sy = 0;
+        entity_iso_pos(ents[b.entity_index], sx, sy);
+        const bool fem = female_of(ents[b.entity_index], b.entity_index);
+        const int first = b.first == 49 ? 49 + static_cast<int>(rnd() % 3u) : b.first;
+        queue_bark(first, fem, sx, sy, "employ police");
+        if (b.second != 0) queue_bark(b.second, false, sx, sy, "employ police refused");
+    }
 
     // ---- wave-18 assault-victim pre-pass (OnAssaultResolved 0x682980) ----
     // The retail kill branch keys on ANY death during the assault mission
@@ -957,20 +996,22 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
 
         const bool moved = s.valid && (s.col != e.fine_col || s.row != e.fine_row ||
                                        s.sx != e.sub_x || s.sy != e.sub_y);
-        const double was_stopped_for = s.moved_t;   // before the reset below
         s.moved_t = moved ? 0.0 : s.moved_t + dt;
 
-        // ---- A-02 vehicle one-shots (0x6A89D0 class 0xC/0xD rows) --------
-        // Engine start (def 5, `owner+79 == 1`): a DRIVEN car pulling away
-        // after a real stop (1 s..5 min window; the cap keeps scene-load
-        // adoption and eternally-parked scenery silent). Horn (def 21, the
-        // +88 6/7 driver states): a driven car blocked mid-traffic - stopped
-        // >1.5 s with another vehicle within one cell - honks on a cadence.
+        // ---- A-02 vehicle one-shots (0x6A89D0 class 0xD rows) -------------
+        // Horn (def 21, the +88 6/7 driver states): a driven car blocked mid-traffic -
+        // stopped >1.5 s with another vehicle within one cell - honks on a cadence.
+        // AMBIENT-DRIVERS (GOCS v96): "driven" is the car's own state, as retail's
+        // rows read it (+79 / +88 of the vehicle, no person): a journey's car with its
+        // driver, or an ambient traffic car (it runs on its own; it had the synthetic
+        // driver before).
+        // VAN-SOUND-ROWS: the horn is the class-0xD car's third voice (ev+9 == 2;
+        // 0x6A83D0 gives class 0xD three slots, class 0xC one), so the tag-12 van has none.
+        // The engine-start one-shot that stood here (def 5 on a car pulling away) was the
+        // van's row (class 0xC, +79 == 1 -> def 5); retail's class-0xD rows never ask for
+        // def 5 or def 3. The van's def 5 is its first voice now (the loop pass below).
         if (!prime && !lis.paused && e.kind == core::EntityKind::Vehicle &&
-            e.on_map() && e.driver_index1 != 0) {
-            if (moved && was_stopped_for > 1.0 && was_stopped_for < 300.0)
-                emit_clip(out, kSampleEngineStart, ex, ey, lis, false,
-                          "engine start");
+            e.raw_tag != 12 && e.on_map() && car_running(e)) {
             if (!moved && s.moved_t > 1.5 && s.moved_t < 120.0) {
                 s.horn_cd -= dt * std::max(1, lis.speed_mult);
                 if (s.horn_cd <= 0.0) {
@@ -1323,21 +1364,32 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
                 sample = police_state[i] == 1 ? kSampleSiren
                                               : kSampleSirenPrecinct;
                 priority = true;
+            } else if (e.kind == core::EntityKind::Vehicle && e.raw_tag == 12) {
+                // VAN-SOUND-ROWS: class 0xC, the van (0x605EB0 writes +10 = 12).
+                // 0x6A89D0 case 0xC: +79 == 0 stops the voice, +79 == 1 (the mover's
+                // moving state, 0x6121F0 L497 / L595 / L615) asks for def 5, any other
+                // state (4 / 6, held) for def 3. Moving within 0.35 s stands in for 1.
+                if (snaps_[i].moved_t < 0.35)
+                    sample = kSampleEngineStart;   // def 5, a one-shot asked for again
+                else if (car_running(e))
+                    sample = kSampleVehicleIdle;   // def 3
             } else if (e.kind == core::EntityKind::Vehicle &&
-                       snaps_[i].moved_t < 0.35)
-                sample = kSampleVehicleDrive;   // class 0xD moving -> def 2
-            else if (e.kind == core::EntityKind::Vehicle &&
-                     e.driver_index1 != 0)
-                sample = kSampleVehicleIdle;    // class 0xC idle -> def 3
+                       (snaps_[i].moved_t < 0.35 || car_running(e)))
+                // class 0xD: +79 != 0 -> def 2, moving or held (case 0xD, ev+9 == 0:
+                // the siren test fails for a car of no force, then def 2). It asked for
+                // def 3 while held: that is the van's row.
+                sample = kSampleVehicleDrive;
             // ev+9 == 1, the owner's second voice. Tram and train
-            // run it whenever the owner is listed; a class-0xD car only while moving.
+            // run it whenever the owner is listed; a class-0xD car while its +79 is set
+            // (VAN-SOUND-ROWS: the same stand-in as its first voice, moving or held;
+            // case 0xD's ev+9 == 1 arm asks for def 4 on +79 alone).
             int second = -1;
             if (e.raw_tag == 8)
                 second = kSampleTramBell;   // def 1
             else if (e.raw_tag == 9)
                 second = 16;
             else if (e.raw_tag == 13 && e.kind == core::EntityKind::Vehicle &&
-                     snaps_[i].moved_t < 0.35)
+                     (snaps_[i].moved_t < 0.35 || car_running(e)))
                 second = 4;
             if (sample < 0 && second < 0) continue;
             int ex = 0, ey = 0;

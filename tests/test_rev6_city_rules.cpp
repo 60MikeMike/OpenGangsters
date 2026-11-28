@@ -119,14 +119,16 @@ struct Rig {
         return fc;
     }
     // One weekly rollover in World's order: the block churn, the fire pre-pass, the
-    // works countdown, the fire post-pass (world.cpp run_weekly_economy, then the
-    // "fire system" stanza).
+    // works countdown, the ruins mark and raze, the fire post-pass (world.cpp
+    // run_weekly_economy, then the "fire system" stanza).
     goc::core::ChurnStats rollover() {
         const goc::core::ChurnStats cs =
             goc::core::weekly_lot_churn(grid, econ, rng);
         const goc::core::FireContext fc = ctx();
         fire.weekly_pre_works(fc, rng);
         goc::core::weekly_works_pass(grid, gangs, nullptr);
+        fire.weekly_ruins_mark(fc);   // W6: 0x527640's state-3 arm, then 0x557A40's raze (World's order)
+        fire.weekly_ruins_raze(fc);
         fire.weekly_post_works(fc, rng);
         return cs;
     }

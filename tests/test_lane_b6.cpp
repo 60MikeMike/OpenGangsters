@@ -357,19 +357,19 @@ GOC_TEST(ai12_event21_boss_looks_on_a_death) {
     for (std::size_t i = 0; i < all.size() && hood == SIZE_MAX; ++i)
         if (all[i].kind == EntityKind::Person && all[i].alive &&
             all[i].raw_tag == 29 && all[i].gang == static_cast<int>(f.hg) &&
-            all[i].crew_leader_index1 != 0 &&
-            (all[all[i].crew_leader_index1 - 1].raw_tag == 28 ||
-             all[all[i].crew_leader_index1 - 1].raw_tag == 31))
+            all[i].head_index1 != 0 &&
+            (all[all[i].head_index1 - 1].raw_tag == 28 ||
+             all[all[i].head_index1 - 1].raw_tag == 31))
             hood = i;
     if (hood == SIZE_MAX) {
         // Scene1 stock crews may be unassigned: attach the looker's hood.
-        const std::size_t boss = first_of(w, static_cast<int>(f.hg), 31);
+        const std::size_t boss = first_of(w, static_cast<int>(f.hg), 28);
         EXPECT(boss != SIZE_MAX);
         if (boss == SIZE_MAX) return;
         hood = f.looker;
-        all[hood].crew_leader_index1 = static_cast<std::uint32_t>(boss) + 1;
+        all[hood].head_index1 = static_cast<std::uint32_t>(boss) + 1;
     }
-    const std::size_t boss = all[hood].crew_leader_index1 - 1;
+    const std::size_t boss = all[hood].head_index1 - 1;
     place(all[boss], f.col, f.row);
     all[boss].intelligence = 255;
     gangs_of(w)[f.hg].stance[f.rg] = goc::core::kStanceWar;

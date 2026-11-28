@@ -86,6 +86,66 @@ inline constexpr int kGroupTimeBudget = 12000;
 inline constexpr int kGroupTimeSlots = 24;
 inline constexpr int kGroupTimeSlotMs = kGroupTimeBudget / kGroupTimeSlots;
 
+// The shared list quicksort (moved here from group_time.cpp for the AI's
+// team binding).
+namespace detail {
+inline std::uint32_t list_sort_pick(IRng* rng, std::size_t n) {
+    return rng ? rng->below(static_cast<std::uint32_t>(n)) : 0u;
+}
+
+// 0x4A3BF0: the recursive arm of the list quicksort. cmp(pivot, e) > 0
+// puts e before the pivot's class. Partitions are built by prepending.
+template <class T, class Cmp>
+void list_sort_rec(std::vector<T>& v, const Cmp& cmp, IRng* rng) {
+    const std::size_t pi = list_sort_pick(rng, v.size());   // rand(0x271) % n
+    const T p = v[pi];
+    std::vector<T> gt, eq, lt;   // built back to front (prepends)
+    for (std::size_t i = 0; i < v.size(); ++i) {
+        if (i == pi) continue;
+        const int c = cmp(p, v[i]);
+        (c > 0 ? gt : c < 0 ? lt : eq).push_back(v[i]);
+    }
+    std::reverse(gt.begin(), gt.end());
+    std::reverse(eq.begin(), eq.end());
+    std::reverse(lt.begin(), lt.end());
+    if (lt.size() <= gt.size())
+        lt.insert(lt.begin(), p);
+    else
+        gt.insert(gt.begin(), p);
+    if (gt.size() > 1) list_sort_rec(gt, cmp, rng);
+    if (lt.size() > 1) list_sort_rec(lt, cmp, rng);
+    v.clear();
+    v.insert(v.end(), gt.begin(), gt.end());
+    v.insert(v.end(), eq.begin(), eq.end());
+    v.insert(v.end(), lt.begin(), lt.end());
+}
+
+// 0x4A1FB0 (thunk 0x402B53; the same body at 0x6E78A0 / 0x6E9D80, whose
+// recursive arm 0x6EB0D0 is 0x4A3BF0's): the top level — pivot rand(0x272) % n stays
+// in the list (it lands in its own equal class); the greater class sorts
+// through the 0x4A3BF0 arm, the equal class keeps its prepend order.
+template <class T, class Cmp>
+void retail_list_sort(std::vector<T>& v, const Cmp& cmp, IRng* rng) {
+    if (v.size() < 2) return;
+    const T p = v[list_sort_pick(rng, v.size())];
+    std::vector<T> gt, eq, lt;
+    for (const T& e : v) {
+        const int c = cmp(p, e);
+        (c > 0 ? gt : c < 0 ? lt : eq).push_back(e);
+    }
+    std::reverse(gt.begin(), gt.end());
+    std::reverse(eq.begin(), eq.end());
+    std::reverse(lt.begin(), lt.end());
+    if (gt.size() > 1) list_sort_rec(gt, cmp, rng);
+    if (lt.size() > 1) list_sort_rec(lt, cmp, rng);
+    v.clear();
+    v.insert(v.end(), gt.begin(), gt.end());
+    v.insert(v.end(), eq.begin(), eq.end());
+    v.insert(v.end(), lt.begin(), lt.end());
+}
+}  // namespace detail
+using detail::retail_list_sort;
+
 // The read-only world the order-time calculator consults.
 struct OrderTimeEnv {
     const CityGrid* grid = nullptr;
@@ -124,6 +184,24 @@ int order_time_cost(const Order& o, int from_col, int from_row, bool car,
 // reason (-1 / -2 / -6 / -7 / -12, or a negative order time). `team.orders`
 // is in booking order (the +0x68 counter).
 int group_time_check(const GroupTimeTeam& team, const OrderTimeEnv& env);
+
+// One order's place on 0x4917D0's bin grid: the first person row and the
+// first slot it fills; -1 / -1 for an order not on the grid (a whole-week
+// order, kind 5).
+struct GroupTimePlacement {
+    int row = -1;
+    int slot = -1;
+};
+
+// As above; when the list fits, `placed` (if given) gets each team.orders
+// entry's place on the grid, in team.orders order.
+int group_time_check(const GroupTimeTeam& team, const OrderTimeEnv& env,
+                     std::vector<GroupTimePlacement>* placed);
+
+// 0x60ACF0 from (col, row) sub 48/48 to the order's 0x5674D0 location (the
+// AI's order sort 0x6DA270 measures from the gang's HQ +0x2D0); 0 when the
+// location is invalid.
+int order_distance_from(const Order& o, int col, int row, const OrderTimeEnv& env);
 
 // 0x608B00: the nearest cell to (col, row) passing env.walkable, in the
 // ring order centre / 4 axis / edge pairs / 4 corners; false (unchanged)

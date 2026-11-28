@@ -20,6 +20,7 @@ struct MobileRecord {
     std::uint8_t tag = 0;        // section tag (== class type byte)
     std::uint8_t kind = 0;       // tag-13: typeIdx (0/1/2 = cars); else == tag
     std::uint8_t line = 0;       // tag-8 el-train: line index (trailing u8)
+    bool city_reserve = false;   // S26: section 5 L6, the city+0x124 reserve (0x453BC8)
     std::uint16_t fine_col = 0;
     std::uint16_t fine_row = 0;
     std::int8_t sub_x = 0;       // 0..95 world px within the cell
@@ -67,6 +68,7 @@ struct MobileRecord {
     // 1-4 ethnic group; AO2 +0x80 Intelligence, +0x7E wage, +0x9A demand;
     // HOODREC +0xC4 carried weapon. has_ao2 = the AO2 block was walked.
     std::uint8_t first_name = 0, second_name = 0, ethnic = 0;
+    std::uint8_t nick_name = 0;   // T1: AO2 byte 1 -> +0x70, the nickname index
     // M stream 34..39 -> +0x24 face bits (0x44CC60 L55-L69),
     // stream 44 -> +0x28 bit 0 (set = female).
     std::uint32_t face_bits = 0;
@@ -74,6 +76,16 @@ struct MobileRecord {
     std::uint8_t home_col = 0, home_row = 0;
     std::uint8_t intelligence = 0;
     std::uint8_t age = 0;     // +0x9D, weeks served (0x4A6C60 reads it)
+    // AO2 +0x9C loyalty (0x44A350 L44, stream byte 14 of the block). The
+    // weekly person reset 0x460300 moves it (+4 paid, -4..-64 underpaid) and a
+    // member under 0x10 leaves the gang. Carried by every AO2 walk: the gang
+    // command's own person, tags 26 / 27 / 28 / 29 / 31. 128, the Entity
+    // default, on a record without the block.
+    std::uint8_t loyalty = 128;
+    // AO2 +0x84, the whole dword (0x44A350 reads it at once): the low five bits are
+    // the gang code; take bits 0x200000 (settled) and 0x100000
+    // (leaving) from it.
+    std::uint32_t flags84 = 0;
     std::uint16_t wage = 0, wage_demand = 0;
     std::uint8_t weapon = 0;
     bool has_ao2 = false;
@@ -85,9 +97,15 @@ struct MobileRecord {
     bool order_ended = false;
     // The tag-31 lieutenant armory +0x184..+0x198.
     std::array<std::int32_t, 6> lt_armory{};
+    // UI-TEAMNAME: the tag-31 record's +352 blob, the team name (up to its NUL).
+    std::string team_name;
     // (1): a class-35 newspaper org's office fine cell (Pos6 +0xCC /
     // +0xCE, reader 0x6EF380 @0x6EF3CA); -1 on every other record.
     std::int16_t office_col = -1, office_row = -1;
+    // S36: a section-5 L1 class-24 record's +0x70/+0x72 cell (Pos6, load
+    // 0x468BE0 -> 0x6062F0), the centre of its 0x4692D0 opinion spread; -1 on
+    // every other record.
+    std::int16_t anchor_col = -1, anchor_row = -1;
     // Law-enforcement stat quartet (+0x70..+0x73; tags 17/18/19/20 walks,
     //): [0] melee(>>5)/interrogation(>>3),
     // [1] firearm skill, [2] ranged dodge, [3] weapon id (1 rifle /
@@ -117,6 +135,7 @@ inline void apply_person_bytes(core::Entity& e, const MobileRecord& m) {
     if (m.has_skills) e.skills_aux = m.skills_aux;
     if (m.has_skills) e.order_ended = m.order_ended; // +0xB8 bit 1, as the file has it
     e.lt_armory = m.lt_armory;
+    e.team_name = m.team_name;                       // UI-TEAMNAME (+352)
     e.ethnic = m.ethnic;
     // The stream's +0x24 face word. A record without the M base
     // carries 0 and keeps whatever its loader set.
@@ -126,6 +145,7 @@ inline void apply_person_bytes(core::Entity& e, const MobileRecord& m) {
     }
     e.first_name = m.first_name;
     e.second_name = m.second_name;
+    if (m.has_ao2) e.nick_name = m.nick_name;   // T1: +0x70 (AO2 persons only)
     if (m.has_ao2) {                      // M -> CO -> ACTOR -> AO2 persons
         e.home_col = m.home_col;
         e.home_row = m.home_row;
@@ -133,6 +153,24 @@ inline void apply_person_bytes(core::Entity& e, const MobileRecord& m) {
         e.intelligence = m.intelligence;
         e.wage_demand = m.wage_demand;
         e.age_base = m.age;
+        // +0x9C as authored (Scene1: 64..255 over its 141 gang people, none
+        // on 128); a record without the block keeps the loader's value.
+        e.loyalty = m.loyalty;
+        // The +0x84 bits as authored (Entity::settled / leaving).
+        e.settled = (m.flags84 & 0x200000u) != 0;
+        e.leaving = (m.flags84 & 0x100000u) != 0;
+        e.watch_scatter = (m.flags84 & 0x800000u) != 0;   // WATCH-SCATTER
+        // SEED-KNOWN-RIDER: +0x84 bits 8..11 are the identity bits (0x4615A0 sets
+        // them, 0x461600 tests them); 0x44A350 reads the dword whole and no setter runs at a
+        // scenario load, so the week-0 bits are the authored ones (Scene1: 87 of its 141 gang
+        // people 0xF). The own gang's bit (the code, bits 0..4) is implied by
+        // Entity::identity_known_to and not stored.
+        {
+            std::uint8_t ident = static_cast<std::uint8_t>((m.flags84 >> 8) & 0xFu);
+            const std::uint32_t own = m.flags84 & 0x1Fu;
+            if (own < 4) ident = static_cast<std::uint8_t>(ident & ~(1u << own));
+            e.identity_known_mask = ident;
+        }
         // Retail pays the authored +0x7E. The weekly wages lane
         // +0x4FC equals the 0x6D3B20 bill of these words from the first week
         // (Scene1 g0 3138), on top of the businesses' running costs.
@@ -279,6 +317,7 @@ struct GangDetail {
     std::string boss_first, boss_last, boss_nick;  // 3 x 14 chars
     std::string display_name;         // char[20] @+700 (the HUD gang name)
     int hq_col = -1, hq_row = -1;     // first HQ tile record (Pos6 words 0/1)
+    int hideaway_col = -1, hideaway_row = -1;   // second tile record (+726, the hideaway)
     std::array<std::int32_t, 6> budgets{};  // the 6 budget dwords @+298
     std::array<std::uint32_t, 4> war{};     // gang+1211 per-rival stance/at-war
     std::array<std::uint8_t, 7> profile{};  // gang+1204 personality bytes
@@ -320,6 +359,10 @@ struct GangDetail {
                                       // [racketOwner + 248] == g; stock: the
                                       // section index 0..3)
     std::vector<MobileRecord> lieutenants;  // both tag-31 lists, file order
+    // (ROSTER-B): how many of `lieutenants` came from the FIRST list -
+    // the one GangCommand_Load 0x4474A0 banks on +0xFC (the book's roster); the
+    // rest are the second list, banked on +0x11C.
+    std::size_t lieutenants_first = 0;
     std::vector<MobileRecord> owners;       // tag-28 business runners
     std::vector<MobileRecord> hoods;        // both tag-29 lists, file order
     // The tag-29 hoods nested inside a lieutenant's own lists (0x44AFB0's Team

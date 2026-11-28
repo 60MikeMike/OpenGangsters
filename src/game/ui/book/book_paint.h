@@ -40,6 +40,19 @@ void draw_digits(present::Framebuffer& out, const assets::SpriteBank& bank,
                  std::size_t base, int bx, int by, int bw, int bh,
                  long long value, bool dollar, float S);
 
+// U8: the retail tooltip surface (0x42B0B0) at (x, y): wrap width = the text's
+// own for one word (0x6A3C10 == 1), else 54, 64, ... until two lines hold it
+// (greedy word wrap, the 0x6A36C0 measure); the surface is that + 4 wide and the
+// lines + 4 tall; fill pal 247, top row 251, bottom row 213, left column 213,
+// right column 251; the text at (2, 2) in pal 9. Clamped to the frame like
+// Tooltip_Update 0x42B600. Sizes in 640-design px times `s`.
+// U17 (TIP-CHIPS): moved here from gang_page for every book tip; a newline is
+// a hard break (the roster tab's two-line text, 0x58EFD0), each paragraph
+// wrapped on its own and counted against the same two lines.
+void draw_tip_surface(present::Framebuffer& out, const SprFont& f,
+                      const assets::Palette& pal, int x, int y,
+                      const std::string& text, float s);
+
 class BookPaint {
 public:
     BookPaint(present::Framebuffer& out, const PageSpace& ps,

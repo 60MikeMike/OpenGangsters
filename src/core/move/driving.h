@@ -28,10 +28,9 @@
 //   wander; the only civilian vehicle interaction is hailing trams,
 //   0x5DCDF0). Ambient traffic is the section-14 baked stock; in the
 //   ORIGINAL those small-family cars are self-driving sprites with no sim
-//   driver (seeder 0x53B0A0 creates no person). The recode binds a hidden
-//   driver person to every moving ambient car so the "no driverless moving
-//   car" rule holds everywhere — the one staged extension, kept invisible
-//   (drivers ride aboard for the car's whole life).
+//   driver (seeder 0x53B0A0 creates no person). AMBIENT-DRIVERS (GOCS v96):
+//   so are the recode's; the "no driverless moving car" rule
+//   covers the cars that need a person (the gang fleets, the police fleet).
 #pragma once
 
 #include <cstdint>
@@ -40,6 +39,7 @@
 
 #include "core/entity/entity.h"
 #include "core/map/city_grid.h"
+#include "core/move/car_planner.h"
 #include "core/move/movement.h"
 #include "core/move/river_course.h"
 #include "core/move/traffic.h"
@@ -86,18 +86,68 @@ public:
 
     // ---- load-time seeding (deterministic, RNG-free; run AFTER
     // TrafficSystem::spawn_ambient and BEFORE the sim systems bind) --------
-    // One hidden driver person (tag 12, source 0xFD, aboard) per neutral
-    // tag-13 car standing on a drivable roadway cell. Returns spawn count.
-    static std::size_t seed_ambient_drivers(EntityStore& entities,
-                                            const CityGrid& grid);
+    // AMBIENT-DRIVERS (GOCS v96.3 / V3.4 / M2): retail's traffic
+    // spawn 0x53B0A0 makes each car with no person (the 0x164 / 0x168 constructors
+    // allocate nothing; no tag 11 / 12 / 8 / 9 person in any stock scene) and the car
+    // moves itself (vt+4 0x615E80 -> 0x7125C0). The recode's synthetic tag-12 driver per
+    // ambient car is gone. A pre-v96 save's store still holds them: these two helpers
+    // rebuild that block so the loader can line the positional records up and then drop
+    // the drivers (save_state.cpp, the v96 arm).
+    // The cars that had a driver: each neutral tag-13 car on the lane net with no driver
+    // link, in store order (the old seeding's walk).
+    static std::vector<std::uint32_t> legacy_driver_cars(const EntityStore& entities,
+                                                         const CityGrid& grid);
+    // The old driver of the car at store index `car_idx` (tag 12, source 0xFD, id
+    // 0xFDC00000 + car_idx, at the car).
+    static Entity legacy_driver(std::uint32_t car_idx, const Entity& car);
+    // An ambient traffic vehicle that runs on its own (the cars and vans TrafficSystem
+    // drives: neutral, not the police fleet, on the lane net). Retail reads such a car's
+    // own state (0x6A89D0's class 0xC / 0xD rows: +79, +88), never a person.
+    static bool ambient_traffic(const Entity& e, const CityGrid& grid);
     // The staged gang garage (+0x19C): park tag-13 gang cars around each
     // active gang's HQ. stock_counts[g] = the sections 6-9 vehicle-list
     // size (pass empty when unknown); a minimum of 2 per gang stands in
     // for the task-46 buy-vehicles top-up. Returns spawn count.
+    // G2B: min_garage 0 and model_zero (a v88 generated city's starting cars, Constants[6]
+    // model-0 0x168 cars: 0x6CC190's first loop) seed exactly stock_counts[g].
     static std::size_t seed_gang_garages(EntityStore& entities,
                                          const CityGrid& grid,
                                          const std::vector<GangDef>& gangs,
-                                         const std::vector<int>& stock_counts);
+                                         const std::vector<int>& stock_counts,
+                                         int min_garage = 2, bool model_zero = false,
+                                         bool hq_spiral = false);
+    // Y4 (GEN-ROSTER-B (3)): 0x6161E0's parking spiral from (col, row) for a car built
+    // with no route and +0x4A 0 (0x614E10 via vt+0x3C, from 0x6CC190): first step north,
+    // then east, south, west, runs 1, 1, 2, 2, ..., at most 10,000 steps; the first cell
+    // inside the 5-cell margin, not the start, of type 0 with no vehicle, of lane code
+    // 0/8, 1/9, 2/A or 3/B, with no vertex gate, whose partner lane (x + 1, x - 1, y + 1,
+    // y - 1) is a type-0 cell with no vehicle. False when none (retail then parks off it).
+    static bool hq_parking_cell(const EntityStore& entities, const CityGrid& grid, int col,
+                                int row, int& out_col, int& out_row);
+
+    // (PLANNER-5F2F60 (a)): retail's car target, the Pos6 the car
+    // planner 0x5F2F60 routes to (the car's +0x12C), for a journey's parked car.
+    // The chain: the driver's vehicle goal (pushed by 0x4BFEE0 with goal+0x10 =
+    // the order's destination +0x14) boards in phase 1, and 0x4C3DD0 (@0x4C457D)
+    // hands goal+0x10 to the car's 0x617010 (thunk 0x4036BB): +348 := dest,
+    // then 0x617090 resolves +0x12C := 0x6161E0(+348, a5 = 1) - with no route,
+    // the parking spiral from the destination, its first step taken from the
+    // car's facing +0x4A - and runs 0x60C0D0 / 0x607B10 on it. 0x618360 then
+    // plans to +0x12C (plan_route, at boarding). (0x60DCC0 /
+    // 0x60DD60 are not in this chain: their only callers are the AI planners
+    // 0x49CA80 / 0x4B4500 / 0x73D500.)
+    // False when retail sets no target: the car's cell code is not a lane (0-3,
+    // 8-B) or 0x36 (0x617090's off-road arm). `found` false = the spiral's
+    // 10,000 steps found no cell (col / row = the last spiral position). Draws
+    // the RNG as retail does (0x2F5..0x2F7 for an off-quartet facing on code
+    // 0x36; 0x275 / 0x276 in 0x607B10 when a cell is found).
+    struct CarTarget {
+        int col = 0, row = 0;
+        std::uint8_t sub_x = 48, sub_y = 48;
+        bool found = false;
+    };
+    bool retail_car_target(const EntityStore& entities, std::size_t car_index,
+                           int dest_col, int dest_row, IRng& rng, CarTarget& out) const;
 
     // Re-pair ambient drivers with their cars and rebuild the local indices
     // (bindings are transient across save/load, like meeting mode bits).
@@ -113,6 +163,15 @@ public:
         if (g != grid_) route_dirty_ = true;
         grid_ = g;
     }
+    // The ambient cars' trip targets (their +0x12C claims, 0x40) for
+    // retail_car_target's spiral.
+    void set_traffic(const TrafficSystem* t) { traffic_ = t; }
+    // (PLANNER-5F2F60 (a)): the river course and band bytes the
+    // journey planner (part (b): 0x5F2F60 for plan_route) reads.
+    const RiverCourse& river_course() {
+        if (route_dirty_) rebuild_road_index();
+        return river_;
+    }
 
     // ---- the order-travel hook (ai_Person_BeginTravel 0x4BFE00) ----------
     // Called by the order executor BEFORE it issues a walk leg. True = a
@@ -122,6 +181,10 @@ public:
     bool maybe_start_journey(EntityStore& entities, std::size_t person_index,
                              std::uint16_t dest_col, std::uint16_t dest_row,
                              MovementSystem& movement);
+    // The vehicle-or-walk gate of 0x4BFE00 and of the police squad's move
+    // 0x744A70: true when `p` should take `car` to (dest_col, dest_row).
+    bool vehicle_wanted(const Entity& p, const Entity& car, int dest_col,
+                        int dest_row) const;
     // Police raid-squad ride (ledger2 row 5): start a journey
     // for `person_index` in an EXPLICIT car (the precinct police car), with
     // NO gang gate and NO distance gate (retail 0x4F73D0 spawns + rides
@@ -172,9 +235,12 @@ public:
                             MovementSystem& movement);
 
     // `aux`: the Furniture.dat part table for the door wait;
-    // null keeps the fixed door dwell.
+    // null keeps the fixed door dwell. `rng`: the sim stream the boarding
+    // target draws from (0x617090 -> 0x6161E0 / 0x607B10); null = a
+    // zero-draw stand-in (headless rigs without a World).
     void tick(EntityStore& entities, MovementSystem& movement,
-              int tick_scale = 1, const VehicleAuxTable* aux = nullptr);
+              int tick_scale = 1, const VehicleAuxTable* aux = nullptr,
+              IRng* rng = nullptr);
 
     // ICarHoldProbe (SG5-01): scaled units the journey bound to this
     // vehicle entity has been ped-blocked without advancing (0 = moving /
@@ -185,6 +251,10 @@ public:
             if (j.car1 == entity_index + 1) return j.held_ticks;
         return 0;
     }
+    // The journeys' car targets (+0x12C, claim bit 0x40 set by
+    // 0x618360 / 0x617090) for the ambient resolve's spiral; a journey has one
+    // from its boarding on (packed row<<16|col).
+    void target_claims(std::vector<std::uint32_t>& out) const override;
 
     // ---- telemetry / invariants (tests + the live assert-count log) ------
     int journeys_started = 0;
@@ -213,19 +283,23 @@ public:
     // v0.13.37): abort-rate soaks opt in; fidelity runs never see it.
     static bool debug_enabled();
     int abort_causes[kAbortCauseCount] = {};
-    // Ticks where a tag-13 car moved with nobody at the wheel (sampled every
-    // tick over all tag-13 vehicles; 0 = the driver invariant holds).
+    // Ticks where a tag-13 car that needs a driver moved with nobody at the
+    // wheel (sampled every tick over the gang fleets and the parked neutral
+    // cars; the ambient traffic moves itself, 0x7125C0; 0 = the driver
+    // invariant holds).
     long long driverless_moves = 0;
     std::size_t active_journeys() const { return journeys_.size(); }
-    std::size_t ambient_driver_count() const { return ambient_drivers_; }
+    // AMBIENT-DRIVERS (GOCS v96): there are no ambient drivers; always 0.
+    // Kept for the driving pins' reads until main retires them.
+    std::size_t ambient_driver_count() const { return 0; }
 
     // ---- QA7-01 [tperf] instrumentation (GOC_TPERF=1; print-only) --------
     // The journey half of the traffic pass: World dumps + resets these with
     // the TrafficSystem counters at each week rollover.
     struct PerfCounters {
         double t_tick = 0;           // whole DrivingSystem::tick seconds
-        long long plan_calls = 0;    // BFS route plans (journey starts)
-        long long plan_pops = 0;     // BFS queue nodes expanded, summed
+        long long plan_calls = 0;    // 0x5F2F60 plans (journey boardings)
+        long long plan_pops = 0;     // 0x5F6880 entries popped, summed
         long long drive_px = 0;      // journey-car pixels applied
         long long ped_blocks = 0;    // drive_step last-metre holds
         void reset() { *this = PerfCounters{}; }
@@ -247,7 +321,9 @@ private:
         std::uint32_t person1 = 0;    // rider (entity index + 1)
         std::uint32_t car1 = 0;       // vehicle (entity index + 1)
         std::uint16_t dest_col = 0, dest_row = 0;   // the order destination
-        std::uint16_t park_col = 0, park_row = 0;   // straight-lane park cell
+        // The car's +0x12C after 0x618360 (the planned route's tail),
+        // set at boarding; 0 / 0 before.
+        std::uint16_t park_col = 0, park_row = 0;
         enum class Stage : std::uint8_t {
             WalkToCar,   // 0x4BFEE0 walk legs to the boarding point
             Board,       // door dwell, then hide the rider (goal-10 ph 1)
@@ -282,8 +358,8 @@ private:
                    const VehicleAuxTable* aux, int tick_scale, bool boarding);
 
     const CityGrid* grid_ = nullptr;
+    const TrafficSystem* traffic_ = nullptr;
     std::vector<Journey> journeys_;
-    std::size_t ambient_drivers_ = 0;
     // The river course (0x606540's city[1254+2x] table), re-derived with the
     // road index whenever the grid changes (river_course.h).
     RiverCourse river_;
@@ -299,11 +375,6 @@ private:
     std::vector<std::uint32_t> veh_prev_pos_;
     std::vector<std::uint32_t> veh_indices_;
     void stamp_prev_pos(std::uint32_t entity_index, const Entity& car);
-    // BFS scratch (parent per road cell, epoch-stamped).
-    std::vector<std::uint32_t> bfs_parent_;
-    std::vector<std::uint32_t> bfs_seen_;
-    std::vector<std::uint32_t> bfs_queue_;
-    std::uint32_t bfs_epoch_ = 0;
     // [tperf] counters (mutable: read-side accessors stay const).
     mutable PerfCounters dperf_;
 
@@ -313,11 +384,13 @@ private:
                    ? road_[static_cast<std::size_t>(r) * road_w_ + c]
                    : 0;
     }
-    // One-way-legal route over the lane net from the car's roadway cell to
-    // the STRAIGHT-LANE cell nearest the destination (the only legal park
-    // class — the authored stock's pattern). False = no useful route.
-    bool plan_route(int from_col, int from_row, int dest_col, int dest_row,
-                    Journey& j, int max_park_cheb = 8);
+    // (PLANNER-5F2F60 (b)): at boarding (0x4C3DD0 @0x4C457D ->
+    // 0x617010 -> 0x617090), the car's target +0x12C = retail_car_target, then
+    // 0x618360 -> 0x5F2F60 (CarPlanner) from the car's cell to it; the node
+    // list expanded into j.route's cells, j.park = the route's tail (0x618360
+    // stores the tail Pos6 back into +0x12C). No target (0x617090's off-road
+    // arm) or no node: the route is the car's own cell (the ride ends there).
+    void plan_route(Journey& j, EntityStore& entities, IRng& rng);
     // Settle a car standing on a straight lane onto the kerb-side PARK band
     // (44/52 cross-axis — the authored stock's road-edge pose, 48 travel-
     // axis) facing along the lane. False when the cell is not a straight

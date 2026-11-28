@@ -13,6 +13,7 @@
 #include "core/sim/save_state.h"
 #include "game/menu_flow.h"
 #include "game/spr_font.h"
+#include "game/ui/book/saveload_page.h"
 #include "platform/vfs/vfs.h"
 
 namespace goc::game {
@@ -304,7 +305,11 @@ void MenuCatalog::rescan_gocsaves() {
     for (const auto& de :
          std::filesystem::directory_iterator("saves", gec)) {
         if (!de.is_regular_file(gec)) continue;
-        if (de.path().extension() != ".gocsave") continue;
+        // U13 (UI-SAVENAME): the vault's retail-named slot files
+        // (<name>.01 .. <name>.012, 0x703F80) are GOCS files too.
+        if (de.path().extension() != ".gocsave" &&
+            !is_original_save_ext(de.path().extension().string()))
+            continue;
         found.emplace_back(de.last_write_time(gec), de.path().filename());
     }
     std::sort(found.begin(), found.end(),
@@ -333,16 +338,17 @@ void MenuCatalog::rescan_gocsaves() {
             if (disp.rfind("tutorial:", 0) == 0) disp = disp.substr(9);
             // Header week is the 0-based sim counter; display 1-based.
             label = disp + " - Week " + std::to_string(sweek + 1);
-            if (fn.rfind("auto_", 0) == 0) label += " (auto)";
+            const bool autosave =
+                fn.rfind("auto_", 0) == 0 || ui::book::is_autosave_name(fn);
+            if (autosave) label += " (auto)";
             // Many saves of one scene rendered visually identical
             // rows (22 saves = 3 pages of "scene - Week N"). Append the
             // filename stem whenever it isn't just the sanitised scene
             // name (quicksave), so hand-named/slot saves stay
             // tellable-apart. Autosaves keep their "(auto)" tag instead.
-            const std::string stem = fn.substr(0, fn.size() - 8);
+            const std::string stem = fp.stem().string();
             if (stem != core::sanitize_save_stem(disp) &&
-                stem != core::sanitize_save_stem(sscene) &&
-                fn.rfind("auto_", 0) != 0)
+                stem != core::sanitize_save_stem(sscene) && !autosave)
                 label += " [" + to_font_bytes(fp.stem()) + "]";
         } else {
             // Header peek failed - row stays visible but dead.
@@ -362,9 +368,11 @@ std::filesystem::path MenuCatalog::newest_autosave() {
          std::filesystem::directory_iterator("saves", aec)) {
         if (!de.is_regular_file(aec)) continue;
         const std::string fn = de.path().filename().string();
-        if (fn.rfind("auto_", 0) != 0 ||
-            de.path().extension() != ".gocsave")
-            continue;
+        // U15: retail's autosave names ("Week <n>.011" / ".012", 0x7041E0)
+        // and the pre-U15 auto_even / auto_odd files.
+        const bool legacy = fn.rfind("auto_", 0) == 0 &&
+                            de.path().extension() == ".gocsave";
+        if (!legacy && !ui::book::is_autosave_name(fn)) continue;
         const auto t = de.last_write_time(aec);
         if (best.empty() || t > best_t) {
             best = de.path();

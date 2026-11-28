@@ -268,6 +268,9 @@ ClipMask active_mask(const BookContext& bx) {
     if (st.cb.has_report_mask) return st.cb.report_mask;
     if (st.left_mode == BookLeft::Lawyer && st.law_orders && st.law_order == 0)
         return clipboard_verb_mask(25, own_colour(bx));   // Bribe Officials
+    // U9.3: Recruit's mask is its class's (0x5BB160).
+    if (st.order_pending == static_cast<int>(core::OrderKind::Recruit))
+        return clipboard_recruit_mask(st.recruit_class, own_colour(bx));
     return clipboard_verb_mask(clipboard_ui_id(st.order_pending), own_colour(bx));
 }
 
@@ -481,6 +484,21 @@ void pick_row(const BookContext& bx, int idx) {
         st.map_dirty = true;
         st.order_status.clear();   // Retail prints no status here
     }
+    // U9.3: on the Recruit card a row of the card's class stages him (0x5B85F0
+    // stores the pick +12644 and, for order page 11, prints the class name;
+    // 0x5B8DC0 case 0xB packs him into +24), so the targeted offer of
+    // 0x4CF0A0 (OrderSystem::execute_recruit's person arm) goes to him. The
+    // class masks (clipboard_recruit_mask) offer people to the hood card only.
+    if (st.order_pending == static_cast<int>(core::OrderKind::Recruit) && e.alive &&
+        e.on_map() && e.raw_tag == st.recruit_class && e.gang != human_of(bx)) {
+        st.target_fc = e.fine_col;
+        st.target_fr = e.fine_row;
+        st.target_victim = r.ent;
+        st.target_staged = true;
+        clamp_staged_crew(st);
+        st.map_dirty = true;
+        st.order_status.clear();
+    }
 }
 
 }  // namespace
@@ -535,6 +553,19 @@ ClipMask clipboard_verb_mask(int ui_id, int own) {
     for (int i = 9; i <= 15; ++i)
         if (m[static_cast<std::size_t>(i)]) b0 |= 2;
     m[0] = b0;
+    return m;
+}
+
+ClipMask clipboard_recruit_mask(int cls, int own) {
+    // 0x5BC170 L249-L292: the accountant (+12933) and lawyer (+12949) tables
+    // hold building categories 9 and 12 only; the hood table (+12917) is the
+    // UI id 11 one (people category 4 = the colours | 0x40, buildings 9 / 10 /
+    // 12).
+    if (cls != 26 && cls != 27) return clipboard_verb_mask(11, own);
+    ClipMask m{};
+    m[9] = 0xFF;
+    m[12] = 0xFF;
+    m[0] = 2;
     return m;
 }
 
@@ -641,9 +672,24 @@ std::vector<ClipRow> clipboard_people(const BookContext& bx, int list) {
             each_person([](const core::Entity& e) { return e.raw_tag == 19 || e.raw_tag == 20; });
             break;
         case 11:
-            each_person([&](const core::Entity& e) {
-                return e.raw_tag == 31 && e.gang >= 0 && e.gang != h && known_rival(e, h);
-            });
+            // (.2): 0x4FE990 fills its lists per gang slot through
+            // 0x501C80 (thunk 0x403A30) on 0x666B10(k)'s command, k = 0..3
+            // (@0x4FFD16-@0x4FFD5D). A command that is not the local one
+            // (dword_7C0024[132]) goes on list 11 (this[11], count this[297]) when his
+            // +0x84 bits 8-11 hold the viewer's bit (this[399]) and his life state
+            // +0x24 & 0x38000000 is not 0x10000000, dead (@0x501D8A-@0x501DAE). So the
+            // list is the rival bosses alone, read off the gangs' commands (was: every
+            // live tag-31 man). A burning boss (state 4: alive is false in the recode)
+            // is still listed; the rows are sorted afterwards (0x406E92).
+            for (std::size_t g = 0; g < w.gangs().size() && g < 4; ++g) {
+                if (static_cast<int>(g) == h) continue;
+                const std::uint32_t b1 = w.designated_boss_index1(g);
+                if (b1 == 0 || b1 > all.size()) continue;
+                const core::Entity& e = all[b1 - 1];
+                if (e.kind != core::EntityKind::Person || !(e.alive || e.burning)) continue;
+                if (!e.identity_known_to(h)) continue;
+                add_person(bx, out, b1 - 1, h);
+            }
             break;
         case 12:
             each_person([&](const core::Entity& e) {
@@ -652,9 +698,33 @@ std::vector<ClipRow> clipboard_people(const BookContext& bx, int list) {
             });
             break;
         case 13: case 14: case 15: case 16: {
+            // (CLIP-LISTS.2): 0x501C80 on every command (the local
+            // one too) puts him on his colour list 13 + c (c = 0x403463 = 0x6DDEE0) when
+            // he is known (+0x84 bits 8-11 & this[399]) and not dead (+0x24 & 0x38000000
+            // != 0x10000000), then each known man of his lists +0xFC and +0x11C (with
+            // each one's team through 0x502240: +0x1A0 and the +0x1C0 squads' +0x114),
+            // +0x13C, +0x15C and +0x1BC; the members have the known test alone. The
+            // accountant +0x488 and the lawyer +0x48C go on list 12, not here (was:
+            // every known live tag 26..31 man of the gang, the boss by raw_tag 31).
+            // The lists are the recode's "on gang g's lists" (0x6D8B80,
+            // gang_list_strength_of: live, unconvicted) less the section-15 records
+            // on the city's mobile list (T1, 0x450F80). REDUCTION: a promoted meeting
+            // host (a 0x160 on no list, U17) is listed: the recode cannot
+            // tell him from the +0x1BC owners (class 28, +0xBC 0 both).
             const int g = gang_of_colour(w, list - 13);
+            if (g < 0) break;
+            const std::uint32_t b1 = w.designated_boss_index1(static_cast<std::size_t>(g));
+            if (b1 > 0 && b1 <= all.size()) {
+                const core::Entity& c = all[b1 - 1];
+                if (c.kind == core::EntityKind::Person && (c.alive || c.burning) &&
+                    c.identity_known_to(h))
+                    add_person(bx, out, b1 - 1, h);
+            }
             each_person([&](const core::Entity& e) {
-                return g >= 0 && e.gang == g && e.raw_tag >= 26 && e.raw_tag <= 31 && known_rival(e, h);
+                if (e.gang != g || e.raw_tag < 28 || e.raw_tag > 31) return false;
+                if (static_cast<std::uint32_t>(&e - all.data()) + 1 == b1) return false;
+                if (e.convicted || e.source_section == 15) return false;
+                return e.identity_known_to(h);
             });
             break;
         }
@@ -812,8 +882,9 @@ void clipboard_track(const BookContext& bx) {
         cb.armed_kind = -1;
         return;
     }
-    if (cb.armed_kind == bx.st.order_pending) return;
+    if (cb.armed_kind == bx.st.order_pending && cb.armed_class == bx.st.recruit_class) return;
     cb.armed_kind = bx.st.order_pending;
+    cb.armed_class = bx.st.recruit_class;   // U9.3: 0x5B10E0 -> 0x5BB160 re-masks
     // The Accountant's two reports hold their own mode and mask.
     if (cb.mode == 3 || cb.has_report_mask) return;
     // The verb helpers pick their default column (0x5B1D70 -> 0x401442 / 0x40918D):

@@ -1,6 +1,6 @@
-// Hire pool / payroll / stat history / relations / armory tests (the sim
-// state behind the management screens: hire model,
-// HirePool_RollPerson 0x5D1FB0 rank/wage/price shape, GOCS v2 persistence).
+// Hire / payroll / stat history / relations / armory tests (the sim state behind the
+// management screens, GOCS v2 persistence). the rolled hire pool is
+// retired; a hire here is the register's (tests/hire_helper.h, World::hire_listed).
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
@@ -13,6 +13,7 @@
 #include "core/sim/save_state.h"
 #include "core/sim/world.h"
 #include "data/codec/dat_codec.h"
+#include "hire_helper.h"
 #include "test_framework.h"
 
 namespace fs = std::filesystem;
@@ -46,42 +47,6 @@ std::size_t human_gang(const goc::core::World& w) {
 
 }  // namespace
 
-GOC_TEST(hire_pool_filled_on_load_with_valid_candidates) {
-    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
-    auto w = load_world("Scene1");
-    EXPECT(w.has_value());
-    if (!w) return;
-
-    const auto& pool = w->hire_pool();
-    EXPECT(pool.size() >= 8);
-    // 8..12 hoods + up to one accountant and one lawyer (market).
-    EXPECT(pool.size() <= 14);
-    for (const auto& c : pool) {
-        EXPECT(!c.name.empty());
-        EXPECT(c.rank >= 0 && c.rank <= 3);
-        if (c.tag == 26 || c.tag == 27) {
-            // One figure, the 0x4607B0 quote at no gang.
-            EXPECT_EQ(c.wage, c.price);
-            EXPECT(c.price >= 136 && c.price <= 183);
-            continue;
-        }
-        EXPECT_EQ(static_cast<int>(c.tag), 29);
-        // Wage: 24 + 8*rank + 4*(0..3), always a multiple of 4.
-        EXPECT(c.wage >= 24 && c.wage <= 60);
-        EXPECT(c.wage % 4 == 0);
-        // Price (05_economy §10.1 Constants roll): CIVILIAN_FEAR_BASE(-20) +
-        // hostility(20 + 0..129) + 0..99, floored at 10 => [10, 248].
-        EXPECT(c.price >= 10 && c.price <= 248);
-        // No table is wired here: the pool's fallback roll, 0 + rand % 40 on each
-        // (the stock file's Poor Hood / Poor Lt rows). The floors
-        // this read before, 30 and 40, were the staged roll's (30 + 30 * rank +
-        // rand % 80, +10 on intimidation), which ran to 179 against the file's 63.
-        EXPECT(c.stealth <= 39);
-        EXPECT(c.intimidation <= 39);
-        EXPECT(c.firearms <= 39);
-    }
-}
-
 GOC_TEST(hire_spawns_member_and_charges_price) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = load_world("Scene1");
@@ -91,67 +56,24 @@ GOC_TEST(hire_spawns_member_and_charges_price) {
     const std::size_t g = human_gang(*w);
     w->debug_set_gang_cash(g, 100000);
     const std::size_t ents_before = w->entities().all().size();
-    const std::size_t pool_before = w->hire_pool().size();
-    const int price = w->hire_pool()[0].price;
-    const int wage = w->hire_pool()[0].wage;
     const long wages_before = w->weekly_wages(g);
 
-    EXPECT(w->hire(0));
+    // The hire through the register; the pool's row, its price and the
+    // broke refusal went with the pool (the register 0x6D8D10 reads no treasury).
+    EXPECT(goctest::hire_test_man(*w, 29) != SIZE_MAX);
     EXPECT_EQ(w->entities().all().size(), ents_before + 1);
-    EXPECT_EQ(w->hire_pool().size(), pool_before - 1);
-    EXPECT_EQ(w->gangs()[g].cash, 100000 - price);
 
     const goc::core::Entity& e = w->entities().all().back();
     EXPECT_EQ(static_cast<int>(e.raw_tag), 29);
     EXPECT_EQ(static_cast<int>(e.source_section), 0xFF);
     EXPECT_EQ(e.gang, static_cast<int>(g));
     // 0x6D8D10 pays the 0x460A20 quote (+0x7E :=
-    // +0x9A), not the pool's display wage.
-    (void)wage;
+    // +0x9A).
     EXPECT_EQ(static_cast<int>(e.wage), goc::core::wage_quote(e));
     EXPECT_EQ(static_cast<int>(e.wage), static_cast<int>(e.wage_demand));
     EXPECT(e.alive);
     // The authored roster draws its +0x7E too.
     EXPECT_EQ(w->weekly_wages(g), wages_before + static_cast<long>(e.wage));
-
-    // Cannot hire when broke.
-    w->debug_set_gang_cash(g, 0);
-    EXPECT(!w->hire(0));
-}
-
-// HirePool_RollPerson 0x5D1FB0 rolls a per-gang attitude pair --
-// hostility[g] = CIVILIAN_HOSTILITY_BASE(20) + rand%130, fear[g] =
-// CIVILIAN_FEAR_BASE(-20) + hostility[g] + rand%100 (clamped 0..255); gang 0's
-// fear draw is the asking-price draw. The hire carries the pair onto the
-// person (the 0x5A4400 resistance then reads real bytes, not the 128 stand-in).
-GOC_TEST(hire_candidate_attitude_pair_rolls_per_0x5D1FB0) {
-    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
-    auto w = load_world("Scene1");
-    EXPECT(w.has_value());
-    if (!w) return;
-    bool any_spread = false;
-    for (const auto& c : w->hire_pool()) {
-        for (std::size_t g = 0; g < 4; ++g) {
-            const int h = c.hostility[g], f = c.fear[g];
-            EXPECT(h >= 20 && h <= 149);
-            EXPECT(f >= std::max(0, h - 20) && f <= h + 79);
-            if (h != c.hostility[0]) any_spread = true;
-        }
-        if (c.tag == 29 && c.price > 10)
-            EXPECT_EQ(static_cast<int>(c.fear[0]), c.price);
-    }
-    EXPECT(any_spread);   // four independent rolls, not one copied byte
-    const std::size_t g = human_gang(*w);
-    w->debug_set_gang_cash(g, 100000);
-    const auto cand = w->hire_pool()[0];
-    EXPECT(w->hire(0));
-    const goc::core::Entity& e = w->entities().all().back();
-    for (std::size_t k = 0; k < 4; ++k) {
-        EXPECT_EQ(static_cast<int>(e.attitude_hostility[k]),
-                  static_cast<int>(cand.hostility[k]));
-        EXPECT_EQ(static_cast<int>(e.attitude_fear[k]),
-                  static_cast<int>(cand.fear[k]));
-    }
 }
 
 GOC_TEST(hire_payroll_charges_weekly_and_history_grows) {
@@ -159,10 +81,9 @@ GOC_TEST(hire_payroll_charges_weekly_and_history_grows) {
     auto w = load_world("Scene1");
     EXPECT(w.has_value());
     if (!w) return;
-
     const std::size_t g = human_gang(*w);
     w->debug_set_gang_cash(g, 500000);
-    EXPECT(w->hire(0));
+    EXPECT(goctest::hire_test_man(*w, 29) != SIZE_MAX);   // The register
     const long wages = w->weekly_wages(g);
     EXPECT(wages > 0);
 
@@ -193,11 +114,6 @@ GOC_TEST(hire_payroll_charges_weekly_and_history_grows) {
     EXPECT_EQ(s.week, w->week());
     EXPECT_EQ(s.gang_cash.size(), w->gangs().size());
     EXPECT_EQ(s.gang_cash[g], w->gangs()[g].cash);
-
-    // Pool refreshed weekly: still a sane size (8..12 hood target + up to
-    // one specialist append per profession — the coin flips).
-    EXPECT(w->hire_pool().size() >= 8);
-    EXPECT(w->hire_pool().size() <= 14);
 }
 
 GOC_TEST(hire_dismiss_releases_member) {
@@ -205,11 +121,10 @@ GOC_TEST(hire_dismiss_releases_member) {
     auto w = load_world("Scene1");
     EXPECT(w.has_value());
     if (!w) return;
-
     const std::size_t g = human_gang(*w);
     w->debug_set_gang_cash(g, 100000);
     const long wages_before = w->weekly_wages(g);
-    EXPECT(w->hire(0));
+    EXPECT(goctest::hire_test_man(*w, 29) != SIZE_MAX);   // The register
     const std::size_t idx = w->entities().all().size() - 1;
     EXPECT(w->weekly_wages(g) > wages_before);
     w->dismiss(idx);
@@ -295,8 +210,12 @@ GOC_TEST(armory_ext07_catalogue_and_vehicles) {
     EXPECT(w->buy_armory(g, W::kArmoryTruck));
     EXPECT(w->buy_armory(g, W::kArmorySpeedster));
     EXPECT_EQ(w->gangs()[g].garage_vehicles, fleet0 + 2);   // fleet grows
+    // S28 (main's approval; the authored words, from 3b6923d3): Scene1's human starts with word
+    // 206's rifles on the rifle slot (+0x338, code 1: the loader 0x4474A0 @0x447633, the hire
+    // 0x6D8D10 L39-L56), so the buy adds one to that count, not to 0.
+    const std::int32_t rifles0 = w->armory(g)[W::kArmoryRifle];
     EXPECT(w->buy_armory(g, W::kArmoryRifle));
-    EXPECT_EQ(w->armory(g)[W::kArmoryRifle], 1);
+    EXPECT_EQ(w->armory(g)[W::kArmoryRifle], rifles0 + 1);
 }
 
 GOC_TEST(hire_state_roundtrips_through_gocs_v2) {
@@ -304,15 +223,13 @@ GOC_TEST(hire_state_roundtrips_through_gocs_v2) {
     auto w = load_world("Scene1");
     EXPECT(w.has_value());
     if (!w) return;
-
     const std::size_t g = human_gang(*w);
     w->debug_set_gang_cash(g, 100000);
-    EXPECT(w->hire(0));
+    EXPECT(goctest::hire_test_man(*w, 29) != SIZE_MAX);   // The register
     const std::int32_t pistols0 = w->armory(g)[0];   // authored budget seed
     EXPECT(w->buy_armory(g, 0));
     w->set_relation(g, (g + 1) % w->gangs().size(), -2);
     const goc::core::Entity hired = w->entities().all().back();
-    const std::size_t pool_n = w->hire_pool().size();
 
     const std::string tmp =
         goctest::temp_fixture("goc_hirepool_test");
@@ -329,7 +246,6 @@ GOC_TEST(hire_state_roundtrips_through_gocs_v2) {
     EXPECT_EQ(e2.gang, hired.gang);
     EXPECT_EQ(static_cast<int>(e2.wage), static_cast<int>(hired.wage));
     EXPECT_EQ(static_cast<int>(e2.firearms), static_cast<int>(hired.firearms));
-    EXPECT_EQ(w2->hire_pool().size(), pool_n);
     EXPECT_EQ(w2->armory(g)[0], pistols0 + 1);
     EXPECT_EQ(w2->relation(g, (g + 1) % w2->gangs().size()), -2);
     EXPECT_EQ(w2->gangs()[g].cash, w->gangs()[g].cash);

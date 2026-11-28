@@ -71,6 +71,7 @@ struct Place13 {
     // +0x7E wage paid (4..5), +0x9A wage demanded (12..13). HOODREC tail
     // (0x449F00): +0xC4 carried weapon (tail byte 12).
     std::uint8_t first_name = 0, second_name = 0, ethnic = 0;
+    std::uint8_t nick_name = 0;   // T1: +0x70 the nickname index (AO2 byte 1)
     // The +0x24 face bits (stream 34..39) and the +0x28 bit-0
     // gender (stream 44), 0x44CC60 L55-L83.
     std::uint32_t face_bits = 0;
@@ -78,6 +79,8 @@ struct Place13 {
     std::uint8_t home_col = 0, home_row = 0;
     std::uint8_t intelligence = 0;
     std::uint8_t age = 0;     // +0x9D
+    std::uint8_t loyalty = 128;   // +0x9C (AO2 byte 14; 128 without the block)
+    std::uint32_t flags84 = 0;    // +0x84 as the stream has it (bits)
     std::uint16_t wage = 0, wage_demand = 0;
     std::uint8_t weapon = 0;
     bool has_ao2 = false;         // the AO2 block was walked (person classes)
@@ -87,6 +90,7 @@ struct Place13 {
     bool order_ended = false;     // HOODREC tail byte 11 -> +0xB8 bit 1
     // The tag-31 armory +0x184..+0x198.
     std::array<std::int32_t, 6> lt_armory{};
+    std::string team_name;        // UI-TEAMNAME: the tag-31 +352 blob
     // / L1-18: the PCORE packed flag bytes (0x610430): +96 bit 0
     // -> flags96 bit 7 (suppressed), +84 bit 5 -> flags84 bit 2 (mounted).
     bool suppressed = false;
@@ -171,6 +175,38 @@ int gang_of_flags64(std::uint32_t flags64) {
     return static_cast<int>((flags64 >> 13) & 7) - 1;   // 0 none / 1..4 gang+1
 }
 
+// The person bytes a walk left on its Place13 (the M base, the
+// AO2 block, the HOODREC tail, the tag-31 armory), onto the record. One copy
+// for the records of the nested walks (mob_from) and for the top-level
+// section-15 records (parse_section15), which used to keep the placement and
+// the attitude channels and drop the rest.
+void person_bytes_onto(MobileRecord& e, const Place13& p) {
+    e.first_name = p.first_name;            // Person bytes
+    e.second_name = p.second_name;
+    e.nick_name = p.nick_name;              // T1: +0x70
+    e.ethnic = p.ethnic;
+    e.face_bits = p.face_bits;
+    e.gender_bit = p.gender_bit;
+    e.home_col = p.home_col;
+    e.home_row = p.home_row;
+    e.intelligence = p.intelligence;
+    e.wage = p.wage;
+    e.wage_demand = p.wage_demand;
+    e.age = p.age;
+    e.loyalty = p.loyalty;                  // AO2 +0x9C
+    e.flags84 = p.flags84;                  // AO2 +0x84
+    e.weapon = p.weapon;
+    e.has_ao2 = p.has_ao2;
+    e.lt_armory = p.lt_armory;              // (tag 31)
+    e.team_name = p.team_name;              // UI-TEAMNAME (tag 31 +352)
+    if (p.has_skills) {                     // The five unnamed
+        e.skills_aux = {p.skills[0], p.skills[1], p.skills[2], p.skills[5],
+                        p.skills[8]};
+        e.has_skills = true;
+        e.order_ended = p.order_ended;
+    }
+}
+
 MobileRecord mob_from(std::uint8_t tag, const Place13& p, std::uint32_t id,
                       int gang) {
     MobileRecord e;
@@ -190,26 +226,7 @@ MobileRecord mob_from(std::uint8_t tag, const Place13& p, std::uint32_t id,
         e.fear[g] = p.fear[g];
         e.crime[g] = p.crime[g];
     }
-    e.first_name = p.first_name;            // Person bytes
-    e.second_name = p.second_name;
-    e.ethnic = p.ethnic;
-    e.face_bits = p.face_bits;
-    e.gender_bit = p.gender_bit;
-    e.home_col = p.home_col;
-    e.home_row = p.home_row;
-    e.intelligence = p.intelligence;
-    e.wage = p.wage;
-    e.wage_demand = p.wage_demand;
-    e.age = p.age;
-    e.weapon = p.weapon;
-    e.has_ao2 = p.has_ao2;
-    e.lt_armory = p.lt_armory;              // (tag 31)
-    if (p.has_skills) {                     // The five unnamed
-        e.skills_aux = {p.skills[0], p.skills[1], p.skills[2], p.skills[5],
-                        p.skills[8]};
-        e.has_skills = true;
-        e.order_ended = p.order_ended;
-    }
+    person_bytes_onto(e, p);
     e.gang = (gang >= 0 && gang <= 3) ? gang : -1;
     return e;
 }
@@ -368,13 +385,16 @@ Place13 rd_actor(Cur& r, std::uint32_t& id, std::uint8_t* anim_id = nullptr,
 Place13 rd_ao2(Cur& r, std::uint32_t& id, std::uint32_t& flags84,
                std::uint8_t* anim_id = nullptr) {
     Place13 p = rd_actor(r, id, anim_id);
-    r.skip(1 + 1 + 2);            // +160; +112; +124
+    r.skip(1);                    // +160
+    p.nick_name = r.u8();         // +112 (+0x70) the nickname index (T1; 0x461AF0)
+    r.skip(2);                    // +124
     p.wage = r.u16();             // +0x7E wage paid (AO2 4..5)
     flags84 = r.u32();
+    p.flags84 = flags84;          // The whole dword (0x44A350)
     p.intelligence = r.u8();      // +0x80 Intelligence (AO2 byte 10)
     r.skip(1);                    // +0x98
     p.wage_demand = r.u16();      // +0x9A wage demanded (AO2 12..13)
-    r.skip(1);                    // +0x9C loyalty
+    p.loyalty = r.u8();           // +0x9C loyalty (0x44A350 L44)
     p.age = r.u8();               // +0x9D
     r.skip(1);                    // +0xA8
     p.has_ao2 = true;
@@ -540,7 +560,19 @@ Place13 rd_scheduled_org(Cur& r, std::uint32_t& id, std::uint32_t& flags84,
     r.skip(4);                                // +636
     r.skip(4 + 4);                            // +360, +364
     { const std::uint32_t ln = r.u32(); r.skip(ln); }   // +368-sized blob
-    { const std::uint32_t ln = r.u32(); r.skip(ln); }   // +352-sized blob
+    {   // +352: the team name (UI-TEAMNAME, U8), a NUL-terminated string blob
+        const std::uint32_t ln = r.u32();
+        std::string nm;
+        for (std::uint32_t k = 0; k < ln && r.ok; ++k) {
+            const char ch = static_cast<char>(r.u8());
+            if (ch == '\0') {
+                r.skip(ln - k - 1);
+                break;
+            }
+            nm += ch;
+        }
+        p.team_name = nm;
+    }
     for (int lst = 0; lst < 2; ++lst) {       // two 0x74 schedule-order lists
         std::uint32_t nn = r.u32();
         if (nn > 100000) { r.ok = false; return p; }
@@ -718,8 +750,16 @@ void rd_gangcommand(Cur& r, std::size_t& embedded, GangDetail* d = nullptr) {
         const std::int16_t hc = r.s16();
         const std::int16_t hr = r.s16();
         r.skip(2);
-        rd_pos6(r);
-        if (d) { d->hq_col = hc; d->hq_row = hr; }
+        // NEW-HQ: the second record's words 0 / 1, the hideaway +0x2D6 / +0x2D8.
+        const std::int16_t sc = r.s16();
+        const std::int16_t sr = r.s16();
+        r.skip(2);
+        if (d) {
+            d->hq_col = hc;
+            d->hq_row = hr;
+            d->hideaway_col = sc;
+            d->hideaway_row = sr;
+        }
     }
     r.skip(244);                  // stat block
     for (int i = 0; i < 6; ++i) { // 6 budget dwords @+298
@@ -843,6 +883,8 @@ void rd_gangcommand(Cur& r, std::size_t& embedded, GangDetail* d = nullptr) {
                     d->crew_hoods.push_back({d->lieutenants.size() - 1, std::move(h)});
             }
         }
+        // U17 (ROSTER-B): the first list ends here (+0xFC; the second is +0x11C).
+        if (d && lst == 0) d->lieutenants_first = d->lieutenants.size();
     }
     {
         std::uint32_t nn = r.u32();               // owner list (Team walks)
@@ -1185,12 +1227,13 @@ Section15 parse_section15(const Bytes& payload, bool save_dialect) {
             }
             case 28:
                 p = rd_team(r, e.id, f84, out.embedded, &e.anim_id,
-                            &e.stealth, &e.intimidation, &e.firearms);
+                            &e.stealth, &e.intimidation, &e.firearms,
+                            &e.business, &e.organisation);
                 e.gang = static_cast<int>(f84 & 0x1F);
                 break;
             case 29:
                 p = rd_hood(r, e.id, f84, &e.anim_id, &e.stealth, &e.intimidation,
-                            &e.firearms);
+                            &e.firearms, &e.business, &e.organisation);
                 e.gang = static_cast<int>(f84 & 0x1F);
                 break;
             case 30:                            // gang command (save dialect)
@@ -1244,6 +1287,13 @@ Section15 parse_section15(const Bytes& payload, bool save_dialect) {
         }
         e.suppressed = p.suppressed;        // / L1-18 (PCORE only)
         e.mounted = p.mounted;
+        // (sweep E2-5): the person bytes of the record's own walk. The
+        // readers are the nested records' (M base 0x44CC60, AO2 0x44A350,
+        // HOODREC 0x449F00, the tag-31 armory 0x44AFB0), so a constable, a
+        // sergeant and a gang unit on the city's mobile list carry their name
+        // indices, face, home, wage, skills and the +0xB8 order-ended bit as
+        // authored. A record whose walk has none of them copies the defaults.
+        person_bytes_onto(e, p);
         e.fine_col = p.col;
         e.fine_row = p.row;
         e.sub_x = p.sub_x;
@@ -1315,10 +1365,18 @@ Section5 parse_section5(const Bytes& payload, bool save_dialect) {
             out.l1.push_back(std::move(e));
         } else if (tag == 24) {
             const Place13 p = rd_actor(r, id, &anim, &f64);
-            rd_pos6(r);         // +0x70/+0x72 tile + +0x74/+0x75
+            // +0x70/+0x72 cell words + +0x74/+0x75 (the class-24 load 0x468BE0
+            // -> 0x6062F0: 2, 2, 1, 1 bytes). S36: 0x4692D0 centres the weekly
+            // opinion spread on the +0x70/+0x72 cell.
+            const auto ax = static_cast<std::int16_t>(r.u16());
+            const auto ay = static_cast<std::int16_t>(r.u16());
+            r.skip(2);
             rd_blob12(r);       // roster blob -> +0x78
             r.skip(4);          // +0x88
-            out.l1.push_back(mob_from(24, p, id, gang_of_flags64(f64)));
+            MobileRecord e = mob_from(24, p, id, gang_of_flags64(f64));
+            e.anchor_col = ax;
+            e.anchor_row = ay;
+            out.l1.push_back(std::move(e));
         } else {
             r.ok = false;       // engine hard-fails; so do we
         }
@@ -1425,12 +1483,18 @@ Section5 parse_section5(const Bytes& payload, bool save_dialect) {
         for (std::uint32_t i = 0; r.ok && i < n6; ++i) {
             const std::uint8_t tag = r.u8();
             std::size_t embedded = 0;
+            // S24: 0x450F80 @0x453AEC..0x453BE2 builds each man
+            // (0x4BED80 / 0x75C450 / 0x6F1AC0) at his file cell; the 26 / 27s kept no cell.
             if (tag == 26) {
-                rd_spec26(r, embedded);
-                if (lst == 0) out.reserve.push_back(mob_from(26, Place13{}, 0, -1));
+                MobileRecord m;
+                rd_spec26(r, embedded, &m);
+                m.city_reserve = true;   // S26: 0x434960 @0x453BC8
+                if (lst == 0) out.reserve.push_back(std::move(m));
             } else if (tag == 27) {
-                rd_spec27(r, embedded);
-                if (lst == 0) out.reserve.push_back(mob_from(27, Place13{}, 0, -1));
+                MobileRecord m;
+                rd_spec27(r, embedded, &m);
+                m.city_reserve = true;   // S26: 0x434960 @0x453BC8
+                if (lst == 0) out.reserve.push_back(std::move(m));
             } else if (tag == 29) {
                 std::uint32_t id = 0, f84 = 0;
                 std::uint8_t anim = 0, st = 128, in = 128, fi = 128;
@@ -1446,6 +1510,7 @@ Section5 parse_section5(const Bytes& payload, bool save_dialect) {
                     e.firearms = fi;
                     e.business = bu;
                     e.organisation = og;
+                    e.city_reserve = true;   // S26: 0x434960 @0x453BC8
                     out.reserve.push_back(std::move(e));
                 }
             } else {

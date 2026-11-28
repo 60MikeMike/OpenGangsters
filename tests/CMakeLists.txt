@@ -50,15 +50,117 @@ add_executable(goc_tests
     test_lane_b24.cpp
     test_lane_b25.cpp
     test_lane_s2.cpp
+    test_lane_s30.cpp
+    test_lane_s31.cpp
+    test_lane_s32.cpp
+    test_lane_s33.cpp
+    test_lane_s35.cpp
+    test_lane_g2.cpp
+    test_lane_s38.cpp
+    test_lane_s36.cpp
+    test_lane_s41.cpp
+    test_lane_s34.cpp
+    test_lane_s39.cpp
+    test_lane_m1.cpp
+    test_lane_w4.cpp
+    test_lane_v2.cpp
+    test_lane_s42.cpp
+    test_lane_s45.cpp
     test_lane_s3.cpp
     test_lane_s10.cpp
+    test_lane_s12.cpp
+    test_lane_s13.cpp
+    test_lane_s15.cpp
+    test_lane_s16.cpp
+    test_lane_s17.cpp
+    test_lane_s18.cpp
+    test_lane_s19.cpp
+    test_lane_s21.cpp
+    test_lane_s22.cpp
+    test_lane_s23.cpp
+    test_lane_s24.cpp
+    test_lane_s25.cpp
+    test_lane_s26.cpp
+    test_lane_s27.cpp
+    test_lane_s28.cpp
+    test_lane_s29.cpp
+    test_lane_q1.cpp
+    test_lane_r10.cpp
     test_lane_r3.cpp
+    test_lane_p5.cpp
+    test_lane_n3.cpp
+    test_lane_o2.cpp
+    test_lane_p8.cpp
+    test_lane_p6.cpp
     test_lane_r5.cpp
     test_lane_r5_session.cpp
     test_lane_u3.cpp
     test_lane_u4.cpp
     test_lane_u5.cpp
     test_lane_u6.cpp
+    test_lane_u7.cpp
+    test_lane_u10.cpp
+    test_lane_x1.cpp
+    test_lane_x5.cpp
+    test_lane_x6.cpp
+    test_lane_w3.cpp
+    test_lane_u8.cpp
+    test_lane_u9.cpp
+    test_lane_u11.cpp
+    test_lane_t1.cpp
+    test_lane_u12.cpp
+    test_lane_u13.cpp
+    test_lane_u14.cpp
+    test_lane_u15.cpp
+    test_lane_u16.cpp
+    test_lane_s44.cpp
+    test_lane_s37.cpp
+    test_lane_s40.cpp
+    test_lane_s43.cpp
+    test_lane_w1.cpp
+    test_lane_v3.cpp
+    test_lane_y4.cpp
+    test_lane_w2.cpp
+    test_lane_w6.cpp
+    test_lane_u17.cpp
+    test_lane_u18.cpp
+    test_lane_w5.cpp
+    test_lane_v1.cpp
+    test_lane_v5.cpp
+    test_lane_y1.cpp
+    test_lane_z1.cpp
+    test_lane_p2.cpp
+    test_lane_y3.cpp
+    test_lane_z4.cpp
+    test_lane_y2.cpp
+    test_lane_p3.cpp
+    test_lane_m2.cpp
+    test_lane_z2.cpp
+    test_lane_z3.cpp
+    test_lane_n4.cpp
+    test_lane_o1.cpp
+    test_lane_t1b.cpp
+    test_lane_e4.cpp
+    test_lane_h2.cpp
+    test_lane_k1.cpp
+    test_lane_o5.cpp
+    test_lane_m4.cpp
+    test_lane_m5a.cpp
+    test_lane_n1.cpp
+    test_lane_o4.cpp
+    test_lane_t3.cpp
+    test_lane_m3a.cpp
+    test_lane_m3b.cpp
+    test_lane_n2.cpp
+    test_lane_o3.cpp
+    test_lane_t2.cpp
+    test_lane_t4.cpp
+    test_lane_e1.cpp
+    test_lane_e2.cpp
+    test_lane_e3.cpp
+    test_lane_h1.cpp
+    test_lane_j1.cpp
+    test_lane_j2.cpp
     test_lane_b13.cpp
     test_lane_b17.cpp
     test_lane_b10_route.cpp
@@ -161,6 +263,9 @@ add_executable(goc_tests
     test_lane_u2.cpp
     test_rev7_r7.cpp
     test_install_paths.cpp
+    test_rev5_section15_persons.cpp
+    test_rev5_authored_loyalty.cpp
+    test_rev5_weekly_reset.cpp
     sha256.cpp)
 target_include_directories(goc_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -185,15 +290,15 @@ add_test(NAME goc_tests COMMAND goc_tests)
 # popup. Gated on the install like the asset tests (missing install => skip,
 # stays green).
 if(EXISTS "${GOC_GAME_ROOT}/Scenarios/Scene1.dat")
-    add_test(NAME goc_tiny_fb_280x120 COMMAND OpenGOC
+    add_test(NAME goc_tiny_fb_280x120 COMMAND OpenGangsters
         --dump-frame tiny_fb_280x120.png --width 280 --height 120 --sim-ticks 30)
-    add_test(NAME goc_tiny_fb_144x101 COMMAND OpenGOC
+    add_test(NAME goc_tiny_fb_144x101 COMMAND OpenGangsters
         --dump-frame tiny_fb_144x101.png --width 144 --height 101 --sim-ticks 30)
     # Book city-map page (T17 skinning): the cached map render + the icon
     # bake + the unit layer, at normal and tiny clients (the rule —
     # every blit clips to the map rect and the framebuffer).
-    add_test(NAME goc_bookmap_page COMMAND OpenGOC
+    add_test(NAME goc_bookmap_page COMMAND OpenGangsters
         --dump-clipboard bookmap_1280.png --width 1280 --height 720 --sim-ticks 30)
-    add_test(NAME goc_bookmap_tiny COMMAND OpenGOC
+    add_test(NAME goc_bookmap_tiny COMMAND OpenGangsters
         --dump-clipboard bookmap_280x120.png --width 280 --height 120 --sim-ticks 30)
 endif()

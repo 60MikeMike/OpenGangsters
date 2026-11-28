@@ -36,10 +36,17 @@ void drop_job_card(BookState& st) {
     st.order_pending = -1;
     st.target_staged = false;
     st.order_pref = SIZE_MAX;
+    setup_close(st.setup);   // U9.1: 0x5424B0(0) goes with the card
 }
 
 void arm_job_card(BookState& st, int kind) {
     st.order_pending = kind;
+    // U9: the card open's per-page defaults (0x5B1D70 case 5 L258: +12604 = 2).
+    // An Edit re-open restores the booked value after this (0x5B3440 reads it
+    // back from the record's +28).
+    st.prot_level = 2;
+    st.recruit_class = 29;   // U9.3: 0x5B1D70 case 0xB L371
+    setup_close(st.setup);   // U9.1: 0x5B1D70 L125 0x402DBF(0) at every open
     st.map_layers &= ~8u;      // 0x759DA0 / 0x4F03E0: {0x800000, 8} first
     st.lt_area_on = false;
     st.area_band_dead = false;   // The pick-mode message sets +432 again
@@ -68,6 +75,7 @@ void reset_session(BookState& st) {
     st.hood_sel = -1;
     st.pers_sel = -1;
     st.hp_clip = false;
+    st.strip_cover = {};        // U12: the next session builds its own HUD
     st.map_dirty = true;
 }
 
@@ -136,6 +144,35 @@ void set_pages(BookState& st, BookConfirm& confirm, BookLeft l, BookRight r,
     // A page switch tears down the pending confirm verb (the retail dialog
     // is owned by the spread that opened it).
     confirm = BookConfirm{};
+}
+
+void tip_post(BookState& st, int id, int x, int y, std::string text, int style) {
+    if (!st.tip_post_set || st.tip_post_ms != st.clock_ms) {
+        st.tip_posted = BookState::TipPost{};
+        st.tip_post_ms = st.clock_ms;
+        st.tip_post_set = true;
+    }
+    if (id != 0 && st.tip_posted.id == 0)
+        st.tip_posted = BookState::TipPost{id, x, y, std::move(text), style};
+}
+
+int tip_step(BookState& st, int verb_id, int vx, int vy) {
+    if (st.tip_step_set && st.tip_step_ms == st.clock_ms) return st.verb_tip.shown;
+    const bool posted = st.tip_post_set && st.tip_post_ms == st.clock_ms &&
+                        st.tip_posted.id != 0;
+    int id = verb_id, x = vx, y = vy;
+    if (id == 0 && posted) {
+        id = st.tip_posted.id;
+        x = st.tip_posted.x;
+        y = st.tip_posted.y;
+    }
+    const int shown = st.verb_tip.update(st.clock_ms, id, x, y);
+    // The shown hint's text follows the hovered control while it is the one
+    // posted (a toggle's caption can change under the cursor).
+    if (posted && shown == st.tip_posted.id) st.tip_shown = st.tip_posted;
+    st.tip_step_ms = st.clock_ms;
+    st.tip_step_set = true;
+    return shown;
 }
 
 }  // namespace goc::game::ui::book

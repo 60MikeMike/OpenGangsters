@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "core/fire/appearance_gen.h"   // qa_plant_works
+#include "core/sim/command_tabs.h"     // The gang page tabs
 #include "game/armed_orders.h"
 #include "game/command_log.h"
 #include "game/sound_events.h"
@@ -119,6 +120,51 @@ CmdResult SimCommands::stop_unit(const StopUnitCmd& c) {
     return fire(CmdId::StopUnit, done());
 }
 
+// (.5): 0x487EF0 cases 14-16, the single-player
+// arm - applied at once, a dead man (0x38000000) skipped by the core verbs.
+CmdResult SimCommands::watch_cancel_order(const StopUnitCmd& c) {
+    note(c);
+    return fire(CmdId::WatchCancelOrder,
+                w_.orders().cancel_current(c.unit) ? done() : refused());
+}
+
+CmdResult SimCommands::watch_wait_continue(const StopUnitCmd& c) {
+    note(c);
+    // Case 15: a current kind-0x1E order -> 0x4DC2E0 (release), else
+    // 0x4DC130 (the hold).
+    const core::OrderQueue* q = w_.orders().queue(c.unit);
+    const core::Order* cur = q ? q->current() : nullptr;
+    const bool ok = (cur && cur->kind == core::OrderKind::GuardPosition)
+                        ? w_.orders().release_hold(c.unit)
+                        : w_.orders().wait_hold(c.unit);
+    return fire(CmdId::WatchWaitContinue, ok ? done() : refused());
+}
+
+CmdResult SimCommands::watch_leave_vehicle(const StopUnitCmd& c) {
+    note(c);
+    // Case 16: only while his current order rides a car (sub-goal type 10;
+    // the recode's `aboard` on a bound car), then 0x4DC320 -> 0x4DC130.
+    const auto& all = w_.entities().all();
+    const core::OrderQueue* q = w_.orders().queue(c.unit);
+    const bool riding = c.unit < all.size() && all[c.unit].aboard &&
+                        all[c.unit].vehicle_index1 != 0 && q &&
+                        q->has_current();
+    const bool ok = riding && w_.orders().wait_hold(c.unit);
+    return fire(CmdId::WatchLeaveVehicle, ok ? done() : refused());
+}
+
+CmdResult SimCommands::watch_scatter_mark(const StopUnitCmd& c) {
+    note(c);
+    return fire(CmdId::WatchScatterMark,
+                w_.set_watch_scatter(c.unit, true) ? done() : refused());
+}
+
+CmdResult SimCommands::watch_scatter_clear(const StopUnitCmd& c) {
+    note(c);
+    return fire(CmdId::WatchScatterClear,
+                w_.set_watch_scatter(c.unit, false) ? done() : refused());
+}
+
 CmdResult SimCommands::plan_remove(const PlanRemoveCmd& c) {
     note(c);
     CmdResult r;
@@ -204,34 +250,24 @@ CmdResult SimCommands::demote_member(const DemoteCmd& c) {
                 w_.demote_team_member(c.unit) ? done() : refused());
 }
 
-// World::hire pays the asking price, spawns the hood at the HQ and can
-// refuse (bad row / cash short / no spawn spot). It appends exactly one
-// Person (EntityStore::add), so the new member is the slot at the pre-call
-// store size — checked against the store, never assumed (*ni stays
-// SIZE_MAX if the store did not grow).
-bool SimCommands::hire_row(int row, std::size_t* ni) {
-    *ni = SIZE_MAX;
-    const std::size_t before = w_.entities().size();
-    if (row < 0 || !w_.hire(static_cast<std::size_t>(row))) return false;
-    if (w_.entities().size() > before) *ni = before;
-    return true;
-}
-// The drag verbs' silent stale-row guard (a drop or a confirm can outlive
-// the weekly pool refresh): no such row = no hire, no refusal voice.
+// The hire verbs' silent stale-row guard - a drop or a
+// confirm can outlive the next Begin's release of the list (0x6D6860
+// @0x6D6A28): no such listed man = no hire, no refusal voice.
 bool SimCommands::hire_row_open(int row) const {
-    return row >= 0 && static_cast<std::size_t>(row) < w_.hire_pool().size();
+    if (row < 0) return false;
+    const std::vector<std::size_t> listed = w_.human_listed();
+    return std::find(listed.begin(), listed.end(), static_cast<std::size_t>(row)) !=
+           listed.end();
 }
 
-// The personnel page's hire button + the spine drop: any World::hire refusal
-// plays the "not enough money" voice (0x5BBEE0 -7).
+// The personnel page's 155 + the spine drop: net cmd 26 (0x6813A0 -> 0x681460).
 CmdResult SimCommands::hire_to_pool(const HireCmd& c) {
     note(c);
-    std::size_t ni = SIZE_MAX;
-    if (!hire_row(c.row, &ni))
-        return fire(CmdId::HireToPool,
-                    refused({}, core::kRefusalNotEnoughMoney));
+    if (!hire_row_open(c.row) ||
+        !w_.hire_listed(static_cast<std::size_t>(c.row), core::World::ListedHire::Pool))
+        return fire(CmdId::HireToPool, refused());
     CmdResult r = done();
-    r.entity = ni;
+    r.entity = static_cast<std::size_t>(c.row);
     return fire(CmdId::HireToPool, r);
 }
 
@@ -245,52 +281,48 @@ CmdResult SimCommands::toggle_lieutenant_area(const LieutenantAreaCmd& c) {
 
 CmdResult SimCommands::hire_all_to_pool() {
     note();
-    const int n = w_.hire_all_to_pool();   // the rule lives in core
+    const int n = w_.hire_listed_all_to_pool();   // cmd 47 0x681980 (core)
     CmdResult r = n > 0 ? done() : refused();
     r.amount = n;
     return fire(CmdId::HireAllToPool, r);
 }
 
-// Tab drop (PersonnelPage_HireAsLieutenantConfirm 0x5EDC40 YES): hire +
-// promote in one commit — the $50-extra lieutenant premium.
+// Tab drop / 157 (PersonnelPage_HireAsLieutenantConfirm 0x5EDC40 YES): net
+// cmd 16 (0x680DC0 -> 0x680E40): the hood rebuilt as a 0x284 class-31 record,
+// whose 0x460A20 quote is the "$50 extra" (base 100 for 50).
 CmdResult SimCommands::hire_as_lieutenant(const HireCmd& c) {
     note(c);
-    if (!hire_row_open(c.row)) return fire(CmdId::HireAsLieutenant, refused());
-    std::size_t ni = SIZE_MAX;
-    if (!hire_row(c.row, &ni))
-        return fire(CmdId::HireAsLieutenant,
-                    refused({}, core::kRefusalNotEnoughMoney));
+    if (!hire_row_open(c.row) ||
+        !w_.hire_listed(static_cast<std::size_t>(c.row),
+                        core::World::ListedHire::Lieutenant))
+        return fire(CmdId::HireAsLieutenant, refused());
     CmdResult r = done();
-    r.entity = ni;
-    if (ni == SIZE_MAX) return fire(CmdId::HireAsLieutenant, r);
-    core::Entity& p = w_.entities_mutable().all_mutable()[ni];
-    p.raw_tag = 28;
-    p.wage = static_cast<std::uint16_t>(p.wage + 50);
-    r.amount = p.wage;
+    r.entity = static_cast<std::size_t>(c.row);
+    r.amount = w_.entities().all()[r.entity].wage;
     return fire(CmdId::HireAsLieutenant, r);
 }
 
-// Band drop (PersonnelPage_HireAsMemberConfirm 0x5EDE80): hire straight into
-// the leader's team (type-29 rows confirm-free per §1.4); gate team
-// members < 9.
+// Band drop / 159 (PersonnelPage_HireAsMemberConfirm 0x5EDE80): net cmd 15
+// (0x6808C0 -> 0x680980) into the leader's team (0x48DE90); gate team
+// members < 9 (the 159 ladder, +5254 = 2 on a full team).
 CmdResult SimCommands::hire_as_member(const HireAsMemberCmd& c) {
     note(c);
     const auto& all = w_.entities().all();
     if (c.leader >= all.size()) return fire(CmdId::HireAsMember, refused());
-    if (all[c.leader].raw_tag != 28 && all[c.leader].raw_tag != 31)
+    // (CLASS30-READERS group D): 0x6808C0 / 0x680980 take the gang page's
+    // selected tab (page +0x158 + 0x214 * +0x13C), a man of the command's +0xFC list
+    // (0x5FF5E0 @0x5FF644-@0x5FF66F), whose 0x284 team method 0x48DE90 takes the hire: never the
+    // boss (class 30; was: any tag 28 / 31 man).
+    if (!core::is_command_tab(w_, all[c.leader].gang, c.leader))
         return fire(CmdId::HireAsMember, refused());
     if (ui::team_size(all, c.leader) >= 9)
         return fire(CmdId::HireAsMember, refused("team full (9)"));
-    if (!hire_row_open(c.row)) return fire(CmdId::HireAsMember, refused());
-    std::size_t ni = SIZE_MAX;
-    if (!hire_row(c.row, &ni))
-        return fire(CmdId::HireAsMember,
-                    refused({}, core::kRefusalNotEnoughMoney));
+    if (!hire_row_open(c.row) ||
+        !w_.hire_listed(static_cast<std::size_t>(c.row), core::World::ListedHire::Team,
+                        c.leader))
+        return fire(CmdId::HireAsMember, refused());
     CmdResult r = done();
-    r.entity = ni;
-    if (ni == SIZE_MAX) return fire(CmdId::HireAsMember, r);
-    core::Entity& p = w_.entities_mutable().all_mutable()[ni];
-    p.crew_leader_index1 = c.leader + 1;
+    r.entity = static_cast<std::size_t>(c.row);
     return fire(CmdId::HireAsMember, r);
 }
 
@@ -420,11 +452,12 @@ CmdResult SimCommands::set_stance(const SetStanceCmd& c) {
 
 // ---- the building panel --------------------------------------------------------------
 
-// 'd' widget 100 OFF: drop the racket (0x407112(x,y,0) -> 0x686300 a4=0).
-CmdResult SimCommands::drop_protection(const CellCmd& c) {
+// 'd' widget 100: Commence / Cease Trading (0x6B3DE0 case 'd' -> 0x407112(x, y, on) ->
+// 0x686300's local arm).
+CmdResult SimCommands::set_trading(const CellToggleCmd& c) {
     note(c);
-    return fire(CmdId::DropProtection,   // rule
-                w_.drop_protection(c.fc, c.fr) ? done() : refused());
+    return fire(CmdId::SetTrading,   // rule
+                w_.set_trading(c.fc, c.fr, c.on) ? done() : refused());
 }
 
 CmdResult SimCommands::book_shutdown(const CellGangCmd& c) {
@@ -582,6 +615,11 @@ CmdResult SimCommands::set_human_gang_name(const SetHumanGangNameCmd& c) {
     note(c);
     w_.set_human_gang_name(c.name);
     return fire(CmdId::SetHumanGangName, done());
+}
+
+CmdResult SimCommands::set_team_name(const SetTeamNameCmd& c) {
+    note(c);
+    return fire(CmdId::SetTeamName, w_.set_team_name(c.unit, c.name) ? done() : refused());
 }
 
 CmdResult SimCommands::set_career_stamp(const SetCareerStampCmd& c) {

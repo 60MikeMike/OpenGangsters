@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdlib>
 
+#include "core/entity/person_class.h"   // CLASS30-READERS
 #include "core/sim/gang.h"
 #include "core/sim/sim_log.h"
 
@@ -105,6 +106,7 @@ void JusticeSystem::clear() {
     // chiefs' posts are scene data that World::load sets ahead of this call;
     // they are not touched here.
     news_arrests_.clear();
+    fbi_custody_.clear();
     chief_hits_ = 0;
 }
 
@@ -147,6 +149,22 @@ bool JusticeSystem::bribe_court(int gang, EntityStore& entities,
         if (c.state != CrimeState::InCourt && c.state != CrimeState::Solved)
             continue;
         if (bribe_judge) {
+            // S21: task 34 0x4B2E90 L44-L60 bribes a court entry's
+            // judge only when the entry sits (+0xC0) and 0x405FE7 -> 0x724D50(me) finds
+            // one of its defendants (+0x10, count +0xC) carrying my gang code (L19-L27).
+            // The recode's sitting entry is a case in court, its defendants the case's
+            // suspects held (arrested or in custody).
+            if (c.state != CrimeState::InCourt) continue;
+            bool mine_in_dock = false;
+            for (const std::uint32_t s1 : c.suspects) {
+                if (s1 == 0 || s1 > all.size()) continue;
+                const Entity& s = all[s1 - 1];
+                if (s.gang == gang && (s.custody || s.arrested)) {
+                    mine_in_dock = true;
+                    break;
+                }
+            }
+            if (!mine_in_dock) continue;
             if (c.judge_index1 == 0 || c.judge_index1 > all.size()) continue;
             Entity& judge = all[c.judge_index1 - 1];
             if (!judge.alive || favor_of(judge, gang) == 0) continue;
@@ -206,10 +224,11 @@ std::uint32_t JusticeSystem::file_crime(int order_type, EntityStore& entities,
             ? &all[victim_index1 - 1]
             : nullptr;
     const std::uint32_t perp1 = static_cast<std::uint32_t>(perp_index) + 1;
-    // The perpetrator's +0x114 team list: the same-gang persons whose +0xBC
-    // crew-leader backref (crew_leader_index1) names him.
+    // The perpetrator's +0x114 team list (0x4DB700 @0x4DB71D / @0x4DB7C4 / @0x4DB8DD /
+    // @0x4DB96D): the same-gang persons whose +0xBC crew-head backref (head_index1,
+    // ROSTER-LINKS; not the +0xC0 team) names him.
     const auto on_team = [&](const Entity& m) {
-        return m.kind == EntityKind::Person && m.crew_leader_index1 == perp1 &&
+        return m.kind == EntityKind::Person && m.head_index1 == perp1 &&
                m.gang == perp.gang;
     };
 
@@ -261,16 +280,19 @@ std::uint32_t JusticeSystem::file_crime(int order_type, EntityStore& entities,
     // (tag 17/18 — the FBI classes 19/20 are NOT halved) halves it, a
     // gang victim (tag 28/29/31) tenths it. The 16-bit add (`add
     // [esi+7Ch],ax`, wraps) lands on the perpetrator AND on every member
-    // of his team list +0x114 — the persons whose +0xBC crew-leader
-    // backref (crew_leader_index1) names him. Persons shed a tenth of it
+    // of his team list +0x114 — the persons whose +0xBC crew-head
+    // backref (head_index1) names him. Persons shed a tenth of it
     // weekly (0x460300 step 5 — World::run_weekly_person_upkeep).
     int s = rowdef.suspicion;
     if (s > 59) {
         if (victim) {
-            if (victim->raw_tag == 17 || victim->raw_tag == 18)
+            // CLASS30-READERS: the jumptable @0x4DB8C3 takes cases 28 / 29 / 31 to
+            // the tenth (0x4DB8D1); class 30, the boss (raw_tag 31 here), is a
+            // default case (0x4DB8D9) and heats the full byte.
+            const int vcls = person_class(*victim, victim_index1, &commands_);
+            if (vcls == 17 || vcls == 18)
                 s /= 2;
-            else if (victim->raw_tag == 28 || victim->raw_tag == 29 ||
-                     victim->raw_tag == 31)
+            else if (field_class(vcls))
                 s /= 10;
         }
         perp.suspicion = static_cast<std::int16_t>(perp.suspicion + s);
@@ -360,17 +382,14 @@ std::uint32_t JusticeSystem::file_crime(int order_type, EntityStore& entities,
         while (ev.witnesses.size() > 4) remove_random();
     }
 
-    // Witnessed crimes broadcast the immediate alert (0x7224D0) so nearby
-    // constables converge on the perpetrator. NOTE: the wanted flag is NOT
-    // set at filing (04 §11.4) — the alert response IS the caught-in-the-act
-    // channel (constables arrest crime-scene subjects directly).
-    if (!ev.witnesses.empty()) {
-        CrimeAlert al;
-        al.col = col;
-        al.row = row;
-        al.perp_index1 = perp1;
-        alerts_.push_back(al);
-    }
+    // NOTE: the wanted flag is NOT set at filing (04 §11.4). S22: nor is any
+    // constable sent. The recode queued an "immediate alert" here (citing 0x7224D0) that put
+    // the nearest idle constable within 12 cells on the man. 0x7224D0's one caller is
+    // Projectile_Tick 0x721DD0 (the molotov's street burst, vt+0x90 = Civ16_setOnFire
+    // Q10, FireSystem::street_molotov), and 0x4DB700's callees (0x724D90, 0x573880, 0x60AD60,
+    // 0x606340, 0x723A10, 0x664D50 / 0x664E20 / 0x664E10, 0x6071E0, 0x5C4610, 0x712500,
+    // 0x723BB0, and 0x6EFB60 per gang, the gang's news of it) send none. C10 held no gang man
+    // in custody in any week of both runs.
 
     ++filed_since_tick_;
     if (!ev.witnesses.empty()) ++witnessed_since_tick_;
@@ -393,30 +412,97 @@ bool JusticeSystem::assign_investigator(std::uint32_t serial, int skill) {
     return true;
 }
 
+// CONSTABLE-CUFF-SOLVE: 0x722DF0 `+0x28 = game[5880 + 32 * kind + 0x0F]` and
+// 0x724750 `this[40] = *(dword_7C0024 + 32 * this[6] + 5895)`, the same byte.
+int JusticeSystem::crime_window(int order_type) const {
+    if (!crimes_table_) return 4;
+    return row_for(order_type).investigation & 0xFF;
+}
+
+// CRIME-KIND-WEEKLY-SKIP: 0x723DA0's switch (justice.h). Cases 0, 3-29, 31-37, 41,
+// 59, 60 call 0x403E4F = 0x723FC0 (@0x723DD7); 44-57 call 0x407284 = 0x723E50 and then it
+// (@0x723DE0); 58 calls it (@0x723DE7); the default (1, 2, 30, 38-40, 42, 43, above 60, `cmp
+// eax, 3Ch; ja`) returns (@0x723DEE).
+bool JusticeSystem::crime_kind_weekly(int order_type) {
+    if (order_type < 0 || order_type > 60) return false;
+    switch (order_type) {
+        case 1: case 2: case 30: case 38: case 39: case 40: case 42: case 43:
+            return false;
+        default:
+            return true;
+    }
+}
+
+std::uint32_t JusticeSystem::book_press_arrest(std::uint32_t suspect_index1) {
+    // The type-9 press record: the person's lowest-state crime
+    // (0x578A30 / 0x4F7FC0, police docket, then FBI when the police have
+    // none), once per person this week (0x438C80).
+    const CrimeEvent* best = nullptr;
+    for (const std::uint8_t owner : {std::uint8_t{0}, std::uint8_t{1}}) {
+        for (const CrimeEvent& c : crimes_) {
+            if (c.owner != owner) continue;
+            if (std::find(c.suspects.begin(), c.suspects.end(), suspect_index1) ==
+                c.suspects.end())
+                continue;
+            if (!best || static_cast<int>(c.state) < static_cast<int>(best->state))
+                best = &c;
+        }
+        if (best) break;
+    }
+    const bool booked = std::any_of(
+        news_arrests_.begin(), news_arrests_.end(),
+        [&](const NewsArrest& a) { return a.person_index1 == suspect_index1; });
+    if (best && !booked) news_arrests_.push_back({suspect_index1, best->serial});
+    return best ? best->serial : 0;
+}
+
+// ESCORT-CAPTIVE-FBI-LIST: 0x578A30 (justice.h).
+std::uint32_t JusticeSystem::police_docket_crime(std::uint32_t person_index1) const {
+    const CrimeEvent* best = nullptr;
+    for (const CrimeEvent& c : crimes_) {
+        if (c.owner != 0) continue;
+        if (std::find(c.suspects.begin(), c.suspects.end(), person_index1) == c.suspects.end())
+            continue;
+        if (!best || static_cast<int>(c.state) < static_cast<int>(best->state)) best = &c;
+    }
+    return best ? best->serial : 0;
+}
+
+// ESCORT-CUFF-SOLVE: 0x4F7FC0 (justice.h).
+std::uint32_t JusticeSystem::fbi_docket_crime(std::uint32_t person_index1) const {
+    const CrimeEvent* best = nullptr;
+    for (const CrimeEvent& c : crimes_) {
+        if (c.owner != 1) continue;
+        if (std::find(c.suspects.begin(), c.suspects.end(), person_index1) == c.suspects.end())
+            continue;
+        if (!best || static_cast<int>(c.state) < static_cast<int>(best->state)) best = &c;
+    }
+    return best ? best->serial : 0;
+}
+
+// ESCORT-CAPTIVE-FBI-LIST: 0x723A10, addSuspect (justice.h).
+void JusticeSystem::add_case_suspect(std::uint32_t serial, std::uint32_t person_index1,
+                                     int faction) {
+    CrimeEvent* c = find_by_serial(serial);
+    if (!c || c->suspects.size() >= 10) return;
+    c->suspects.push_back(person_index1);
+    c->gang = faction;
+}
+
+// ESCORT-CAPTIVE-FBI-LIST: 0x438C80 on a given crime (justice.h).
+void JusticeSystem::book_press_record(std::uint32_t person_index1, std::uint32_t serial) {
+    if (serial == 0) return;
+    const bool booked = std::any_of(
+        news_arrests_.begin(), news_arrests_.end(),
+        [&](const NewsArrest& a) { return a.person_index1 == person_index1; });
+    if (!booked) news_arrests_.push_back({person_index1, serial});
+}
+
 void JusticeSystem::mark_suspect_captured(std::uint32_t suspect_index1) {
     // Custody insert solves open crimes naming this suspect — including
     // duplicate crimes naming the same person (0x578A30 cross-match).
-    // 0x40829C's callers book the type-9 press record first: the
-    // person's lowest-state crime (0x578A30 / 0x4F7FC0, police docket, then
-    // FBI when the police have none), once per person this week (0x438C80).
-    {
-        const CrimeEvent* best = nullptr;
-        for (const std::uint8_t owner : {std::uint8_t{0}, std::uint8_t{1}}) {
-            for (const CrimeEvent& c : crimes_) {
-                if (c.owner != owner) continue;
-                if (std::find(c.suspects.begin(), c.suspects.end(),
-                              suspect_index1) == c.suspects.end())
-                    continue;
-                if (!best || static_cast<int>(c.state) < static_cast<int>(best->state))
-                    best = &c;
-            }
-            if (best) break;
-        }
-        const bool booked = std::any_of(
-            news_arrests_.begin(), news_arrests_.end(),
-            [&](const NewsArrest& a) { return a.person_index1 == suspect_index1; });
-        if (best && !booked) news_arrests_.push_back({suspect_index1, best->serial});
-    }
+    // 0x40829C's callers book the type-9 press record first.
+    (void)book_press_arrest(suspect_index1);
     int solved = 0;
     for (CrimeEvent& c : crimes_) {
         if (c.state != CrimeState::Pending &&
@@ -425,6 +511,7 @@ void JusticeSystem::mark_suspect_captured(std::uint32_t suspect_index1) {
         for (std::uint32_t s1 : c.suspects) {
             if (s1 == suspect_index1) {
                 c.state = CrimeState::Solved;
+                c.grace = crime_window(c.order_type);   // 0x724750 at the solve
                 ++solved;
                 JUS_TRACE("jus: captured suspect idx1=%u solves crime #%u",
                           suspect_index1, c.serial);
@@ -435,6 +522,112 @@ void JusticeSystem::mark_suspect_captured(std::uint32_t suspect_index1) {
     if (solved == 0)
         JUS_TRACE("jus: captured suspect idx1=%u names NO open crime",
                   suspect_index1);
+}
+
+// (.2): 0x668AD0, as read (the export and the bytes).
+// - L1-L60, the bump of two random +0x1FC premises' +0x44 by 40, needs the man's
+//   +0x74 employer: all three callers (0x6F9300, 0x4C0A20, 0x760170) clear +0x74
+//   first, so it never runs from them and is not ported.
+// - L61-L235 walk the police list (city+0x29C, list +0xF8) then the F.B.I. list
+//   (city+0x2A0, list +0x138), each event's suspects by slot (count +0xC, array
+//   +0x10). Until the man is found, and for every suspect once a new event exists
+//   (v2), a suspect whose +0x84 low five bits equal the man's gets +0x84 |= 0x40
+//   (wanted). The first slot that is the man (+0x40 id) takes him out (0x723A60,
+//   which shifts the later slots down while the walk's index steps on, so the next
+//   suspect is passed over) and then, by the event's state (+0x14 & 0x1F):
+//   - 1-4: a new event of the old one's kind byte (0x573880 police / 0x4F7480 F.B.I.;
+//     its ctor 0x722DF0 takes the next serial dword_7BFC4C), copied from the old one
+//     by 0x722F80 (the serial +8 included, so both carry the old serial), with the
+//     suspect, witness and juror counts (+0xC, +0x18, +0x38) and the +0x2C / +0x30 /
+//     +0x34 detail, judge and attorney cleared, state 7. The man is its one suspect
+//     (0x723A10, which also writes his faction into +0x40), and a court record for it
+//     goes on city+0x6F20 (0x485890: docket = event +0x20 == 0, the serial), then
+//     timer 1, verdict 2, stage 3.
+//   - 5: the court records are walked (0x485B40 / 0x485BA0 / 0x485B60, each one's
+//     event by 0x484640) until the one of this event; it takes stage 3, timer 1,
+//     verdict 2 and the event takes state 7 (+0x14 & ~0x18 | 7). v2 is the event of
+//     the last record looked at.
+//   - 6, 7: nothing.
+//   The appended event sits at the tail of its own list, so the walk reaches it.
+// - L404-L470: each suspect of v2 with an employer (+0x74) loses bit 7, is released
+//   from his gang (0x40819D), gets his faction bits back and leaves the reserve
+//   city+0x124. The caller does that from the returned list.
+// Reductions: a suspect's faction is his gang, or 15 for a person of none (the
+// precedent of CrimeEvent::gang, 0x723A10); the dockets are crimes_ in vector order,
+// split by owner; the court record's event is found by serial (find_by_serial, as the
+// court pass does); the recode's per-crime favor bytes and tip age are recode state,
+// not in the 0x48-byte event, and start clear on the copy.
+std::vector<std::uint32_t> JusticeSystem::held_man_released(std::uint32_t man_index1,
+                                                            int faction,
+                                                            EntityStore& entities) {
+    auto& all = entities.all_mutable();
+    const auto faction_of = [&](std::uint32_t s1) {
+        if (s1 == 0 || s1 > all.size()) return -1;
+        const int g = all[s1 - 1].gang;
+        return (g >= 0 && g <= 3) ? g : 15;
+    };
+    constexpr std::size_t kNone = static_cast<std::size_t>(-1);
+    std::size_t v2 = kNone;
+    for (const std::uint8_t owner : {std::uint8_t{0}, std::uint8_t{1}}) {
+        for (std::size_t k = 0; k < crimes_.size(); ++k) {
+            if (crimes_[k].owner != owner) continue;
+            for (std::size_t j = 0; j < crimes_[k].suspects.size(); ++j) {
+                const std::uint32_t s1 = crimes_[k].suspects[j];
+                if (v2 != kNone || s1 != man_index1) {
+                    if (faction_of(s1) == faction) all[s1 - 1].wanted = true;   // |= 0x40
+                    continue;
+                }
+                crimes_[k].suspects.erase(crimes_[k].suspects.begin() +
+                                          static_cast<std::ptrdiff_t>(j));   // 0x723A60
+                const CrimeState st = crimes_[k].state;
+                if (st == CrimeState::Pending || st == CrimeState::Investigating ||
+                    st == CrimeState::Dropped || st == CrimeState::Solved) {
+                    CrimeEvent ne = crimes_[k];   // 0x722F80
+                    ++next_serial_;               // the ctor's serial; the copy overwrites it
+                    ne.suspects.clear();
+                    ne.witnesses.clear();
+                    ne.jurors.clear();
+                    ne.investigator_skill = -1;
+                    ne.investigation_weeks = 0;
+                    ne.judge_index1 = 0;
+                    ne.attorney_index1 = 0;
+                    ne.state = CrimeState::Concluded;
+                    ne.favor = {};
+                    ne.tip_age = 0;
+                    ne.suspects.push_back(man_index1);   // 0x723A10
+                    ne.gang = faction;
+                    CourtCase cc;                        // 0x485890
+                    cc.docket = ne.owner == 0 ? 1 : 0;
+                    cc.crime_serial = ne.serial;
+                    cc.timer = 1;
+                    cc.verdict = 2;
+                    cc.state = 3;
+                    crimes_.push_back(std::move(ne));
+                    court_cases_.push_back(cc);
+                    v2 = crimes_.size() - 1;
+                    JUS_TRACE("jus: SIM-26 held idx1=%u released, crime #%u split",
+                              man_index1, crimes_[v2].serial);
+                } else if (st == CrimeState::InCourt) {
+                    for (CourtCase& cc : court_cases_) {
+                        CrimeEvent* ev = find_by_serial(cc.crime_serial);
+                        v2 = ev ? static_cast<std::size_t>(ev - crimes_.data()) : kNone;
+                        if (v2 == k) {
+                            cc.state = 3;
+                            cc.timer = 1;
+                            cc.verdict = 2;
+                            crimes_[k].state = CrimeState::Concluded;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    std::vector<std::uint32_t> employed;
+    if (v2 != kNone)
+        for (const std::uint32_t s1 : crimes_[v2].suspects)
+            if (s1 > 0 && s1 <= all.size() && all[s1 - 1].gang >= 0) employed.push_back(s1);
+    return employed;
 }
 
 int JusticeSystem::open_crimes_against(int gang) const {
@@ -490,6 +683,10 @@ void JusticeSystem::prisoner_pass(EntityStore& entities,
         if (e.kind != EntityKind::Person || !e.alive || !e.custody) continue;
         if (e.convicted) continue;   // jailed list: awaiting world removal
         const std::uint32_t idx1 = static_cast<std::uint32_t>(i) + 1;
+        // RAID-RECLASS stage 3: a man on the F.B.I.'s list is not the police
+        // pass's; the F.B.I. walk below (0x4F4340) takes him.
+        if (std::find(fbi_custody_.begin(), fbi_custody_.end(), idx1) != fbi_custody_.end())
+            continue;
         // (04 §4 step 6): the held lawyer's +0xEC / accountant's
         // +0xAC list head is zeroed — their vehicle lists ('s
         // Entity::lt_vehicles) are orphaned while in the cells.
@@ -534,7 +731,10 @@ void JusticeSystem::prisoner_pass(EntityStore& entities,
                 tc.state = CrimeState::Solved;   // filed pre-solved
                 tc.owner = 0;
                 tc.suspicion = row_for(37).suspicion * weeks;
-                tc.grace = 1;
+                // CONSTABLE-CUFF-SOLVE: the ctor 0x722DF0(37) (@0x56DCC5) seeds
+                // +0x28 with row 37's investigation byte and the branch writes only the state
+                // over it; state 4 holds its arrest window on that byte (0x723FC0 case 4).
+                tc.grace = crime_window(37);
                 tc.gang = e.gang >= 0 ? e.gang : 15;
                 tc.col = e.fine_col;
                 tc.row = e.fine_row;
@@ -571,6 +771,69 @@ void JusticeSystem::prisoner_pass(EntityStore& entities,
         }
         // Hold: stays in custody (re-placed at the HQ in the original).
     }
+}
+
+// RAID-RECLASS stage 3 (.3 / O4): the F.B.I. weekly 0x4F4340's custody walk
+// over its +0xB0 list (station +0x110), after its +0xD0 records and the details' weeklies
+// (+0x70 / +0x90, vt+0x50: 0x580360). Per man, in list order: his goal +0x54 is deleted (the
+// World's half: JusticeWeekly::fbi_walked); class 27's +0xEC and class 26's +0xAC list heads
+// are zeroed; tag 26 has its own arm (not ported: no accountant reaches this list - the
+// recode's only writer is the raid's tag-30 arm). The others:
+//  - wanted (+0x84 & 0x40) and a crime on the F.B.I. docket naming him (0x402DA6 = 0x4F7FC0,
+//    any state; the recode's erased Deleting records excepted) -> vt+4(station): he stays,
+//    moved to the station (the recode's custody) and still held;
+//  - wanted, none -> 0x40 and 0x80 clear, vt+4(+0x74 + 720) or, for a class 30 with no
+//    +0x74, his own +720 (the gang's HQ either way), and he leaves the list (0x4066C2);
+//  - not wanted -> 0x80 clear, the same move home, off the list.
+// A command's own +720 is his gang's HQ (the recode's command always has his gang); a man of
+// no gang keeps his place (LABEL_95: no move). Reductions
+// (named): the recode's custody keeps the position it banked (no F.B.I. station point); a dead
+// man leaves the list with no other effect (retail walks him; vt+4 refuses a removed man).
+void JusticeSystem::fbi_custody_walk(EntityStore& entities, std::vector<GangDef>* gangs,
+                                     JusticeWeekly& out) {
+    auto& all = entities.all_mutable();
+    std::vector<std::uint32_t> keep;
+    for (const std::uint32_t idx1 : fbi_custody_) {
+        if (idx1 == 0 || idx1 > all.size()) continue;
+        Entity& e = all[idx1 - 1];
+        if (e.kind != EntityKind::Person || !e.alive || e.convicted) continue;
+        out.fbi_walked.push_back(idx1);
+        if (e.raw_tag == 27 || e.raw_tag == 26) e.lt_vehicles = {};
+        if (e.wanted) {
+            bool named = false;
+            for (const CrimeEvent& c : crimes_) {
+                if (c.owner != 1 || c.state == CrimeState::Deleting) continue;
+                if (std::find(c.suspects.begin(), c.suspects.end(), idx1) != c.suspects.end()) {
+                    named = true;
+                    break;
+                }
+            }
+            if (named) {
+                e.custody = true;
+                e.held_standing = false;
+                keep.push_back(idx1);
+                JUS_TRACE("jus: fbi prisoner idx1=%u held (named on the F.B.I. docket)", idx1);
+                continue;
+            }
+            e.wanted = false;
+        }
+        e.arrested = false;
+        e.custody = false;
+        e.held_standing = false;
+        e.held_by1 = 0;
+        e.escort_officer = 0;
+        if (gangs && e.gang >= 0 && static_cast<std::size_t>(e.gang) < gangs->size()) {
+            const GangDef& gd = (*gangs)[static_cast<std::size_t>(e.gang)];
+            if (gd.hq_col >= 0 && gd.hq_row >= 0) {
+                e.fine_col = static_cast<std::uint16_t>(gd.hq_col);
+                e.fine_row = static_cast<std::uint16_t>(gd.hq_row);
+                out.fbi_sent_home.push_back(idx1);
+            }
+        }
+        ++out.releases;
+        JUS_TRACE("jus: fbi prisoner idx1=%u released home", idx1);
+    }
+    fbi_custody_ = std::move(keep);
 }
 
 // The 0x576B30 / 0x578500 detective draw (justice.h).
@@ -640,6 +903,21 @@ void JusticeSystem::court_pipeline(CrimeEvent& c, EntityStore& entities,
                                     }),
                      c.suspects.end());
 
+    // CRIME-KIND-WEEKLY-SKIP: the crime weekly 0x723DA0 (thunk 0x404F2A, from the
+    // police weekly @0x56E36D / @0x56E249 and the F.B.I.'s @0x4F4A06 / @0x4F4B01) steps the
+    // decay bits (docket_pass) and runs the 0x724770 prune (thunk 0x407013, above) for every
+    // kind, then hands 0x723FC0 only the kinds of its switch (crime_kind_weekly). A crime of
+    // another kind is not dropped for no perps, not stepped through its states and does not
+    // count +0x28 down; of 0x724770's tail it keeps the state-2 revert with no squad (+0x2C
+    // clear -> state 1). Every recode filing (file_crime's order kinds, the tax and leader
+    // raids, the F.B.I. racket rows 45-60) is of a weekly kind, so live play never reaches
+    // this; a save or fixture can.
+    if (!crime_kind_weekly(c.order_type)) {
+        if (c.state == CrimeState::Investigating && c.investigator_skill < 0)
+            c.state = CrimeState::Pending;
+        return;
+    }
+
     // No suspects left -> "Dropped a crime event, no perps".
     if (c.suspects.empty() && c.state != CrimeState::Concluded &&
         c.state != CrimeState::Dropped) {
@@ -671,30 +949,30 @@ void JusticeSystem::court_pipeline(CrimeEvent& c, EntityStore& entities,
                 c.state = CrimeState::Pending;
                 break;
             }
-            // Detail work (0x580360): captured suspects solve the case;
-            // the investigation budget runs out -> dropped.
-            bool captured = false;
-            for (std::uint32_t s1 : c.suspects)
-                if (s1 > 0 && s1 <= all.size() &&
-                    (all[s1 - 1].arrested || all[s1 - 1].custody))
-                    captured = true;
-            if (captured) {
-                c.state = CrimeState::Solved;
-                break;
-            }
-            if (--c.investigation_weeks <= 0) {
-                // "Dropped a crime event, investigation out of time."
-                c.state = CrimeState::Dropped;
-                c.grace = 1;
-                c.investigator_skill = -1;
-                ++out.dropped;
-            }
+            // CONSTABLE-CUFF-SOLVE: a police crime's solve and its out-of-time drop
+            // are its squad's (police_investigation_weekly, 0x7425E0's goal-33 arm, run ahead
+            // of this pass as 0x56D5E0 runs the squads' vt+0x50 @0x56D922-@0x56DB9B before
+            // its crime weekly @0x56E249); 0x723FC0 case 2 only sends the crime back to
+            // state 1 when its investigator is gone (above).
+            // FBI-DETAIL-ROLL: an F.B.I. crime's solve and its out-of-time drop are its
+            // detail's (fbi_investigation_weekly, 0x580360's crime arm, run by 0x4F4340 before
+            // its crime loop), as the police squad's are; nothing is solved here.
             break;
         }
         case CrimeState::Dropped:
             c.grace = 1;
             break;
         case CrimeState::Solved: {
+            // CONSTABLE-CUFF-SOLVE: 0x723FC0 case 4 holds the solved crime for its
+            // +0x28 window: with the byte at 0 it seats nobody and drops "couldn't arrest
+            // anoyone" (the else of `if (+0x28 && jurors == 12)`, refund included); the
+            // byte counts down weekly at the function's end (LABEL_143, below the switch).
+            if ((c.grace & 0xFF) == 0) {
+                JUS_TRACE("jus: crime #%u dropped, couldn't arrest anyone",
+                          c.serial);
+                refund_and_drop();
+                break;
+            }
             // Seat jurors up to 12 from the civilian pool (RNG picks; skip
             // persons already seated on another live case). When the pool
             // runs dry the DEFAULT JUROR fills the remaining seats
@@ -748,10 +1026,12 @@ void JusticeSystem::court_pipeline(CrimeEvent& c, EntityStore& entities,
                 s.wanted = true;
                 if (s.arrested || s.custody) ++arrested;
             }
-            if (arrested == 0) {   // "...couldn't arrest anyone"
-                JUS_TRACE("jus: crime #%u dropped, couldn't arrest anyone",
-                          c.serial);
-                refund_and_drop();
+            // CONSTABLE-CUFF-SOLVE: nobody held yet -> the crime waits, its
+            // suspects wanted (0x723FC0 LABEL_54: `if (v21 > 0)` has no else; the drop is
+            // the window's, above). The recode dropped it here the first week.
+            if (arrested == 0) {
+                JUS_TRACE("jus: crime #%u solved, nobody held (window %d)",
+                          c.serial, c.grace);
                 break;
             }
             // Least-loaded judge (tag 21) / attorney (tag 22) picks — load
@@ -788,6 +1068,9 @@ void JusticeSystem::court_pipeline(CrimeEvent& c, EntityStore& entities,
                       "idx1=%u, attorney idx1=%u)",
                       c.serial, arrested, c.judge_index1, c.attorney_index1);
             c.state = CrimeState::InCourt;   // "Crime event has gone to court"
+            // The court arm refills +0x28 from the Crime row (0x723FC0 after the
+            // attorney pick, `*(v1 + 40) = *(v13 + 32 * kind + 5895)`).
+            c.grace = crime_window(c.order_type);
             // Docket pressure: opening court raises the seated officials'
             // hostility toward the charged gang (the favor channel's riser;
             // bribes are the counter-play — 04 §9 heat summary).
@@ -816,12 +1099,197 @@ void JusticeSystem::court_pipeline(CrimeEvent& c, EntityStore& entities,
         default:
             break;
     }
+    // CONSTABLE-CUFF-SOLVE: LABEL_143, `return --*(u8 *)(this + 40)`: every state the
+    // docket hands 0x723FC0 (all but 3 and 6, 0x56D5E0 @0x56E22F-@0x56E249) steps the byte
+    // down, wrapping at 0 (a crime left in state 1 wraps to 255). The recode's Dropped
+    // keeps its own grace cadence (docket_pass), so a crime dropped above is left at 1.
+    if (c.state != CrimeState::Dropped) c.grace = (c.grace - 1) & 0xFF;
+}
+
+// CONSTABLE-CUFF-SOLVE: who solves a police crime. Not the cuff: the
+// street arrest's station bank (the tag-18 squad's goal 32, 0x746950 case 3) appends the man
+// and books the press record, and nothing else touches a crime's state. The police
+// investigation former 0x576B30 gives a state-1 crime with a suspect a squad (0xCC, its +0xC0
+// the crime, the crime's +0x2C the squad, state 2, a goal 33 on it; +0x28 is not written), and
+// the squad's weekly 0x7425E0 (squad vtable 0x782360 + 0x50) runs, for goal 33, this arm
+// (@0x742FE4-@0x74325F) over its crime, before the police weekly's crime pass:
+//  - the crime's +0x2C not this squad -> state 3, +0x28 := 1 (@0x742FF2; the recode's link
+//    is the investigator_skill, so never);
+//  - faction = the first suspect's +0x84 & 0x1F, 15 with none (@0x743018);
+//  - the squad on that faction's payroll (0x406DF7 = 0x51B2C0, @0x74303B) -> "investigator on
+//    payroll", state 3 (the recode decides this at the draft: the named reduction);
+//  - every witness slot j (+0x1C, count +0x18, j stepping on while a removal shifts the later
+//    slots down): (squad +0x70 >> 2) + witness.0x5A2AB0(faction) (+0x18 + f) -
+//    witness.0x5A42B0(faction) (+0x1C + f) > 0 (both getters 0 for f >= 4) -> 0x723BB0
+//    takes him off the list (value -= value / 5) and then value := 20 * value / 100
+//    (@0x743079-@0x743108);
+//  - a witness left and value + rand(0x1F3) % 50 + squad +0x70 > 300 (@0x74310A-@0x743138)
+//    -> "Crime solved": state 4 (@0x74317C); a murder (kind 26) whose victim (+0x44, 0x724DC0)
+//    is of class 19 / 20 / 17 / 18 gives each suspect +4 on the +0xA0 low five bits,
+//    wrapping (@0x743194-@0x7431EB); 0x724750 refills +0x28 (@0x7431F3); the squad's +0xC0
+//    := 0 and it disbands;
+//  - else with +0x28 at 0 (@0x743204) -> "no more time for investigation", state 3, +0x28
+//    := 1; the squad disbands.
+// The draw is made only with a witness left. The squad's +0x70 is the officer's it was
+// copied from: the recode's investigator_skill. The install's EventLog.txt (a
+// retail run of unrecorded provenance) agrees on the budget: extort crimes 0-3 (Crime row 18,
+// investigation 2) filed in week 5 drop "no more time" at the week-8 weekly, the third after
+// the filing, and no crime is solved in its eight weeks.
+// Reductions (named): the squad's own life (its car, members, walk to the crime, the
+// disband) is the recode's investigation-detail officer; the +0x2C test; the weekly payroll
+// test (at the draft); a witness index no person holds reads the getters' 0.
+void JusticeSystem::police_investigation_weekly(EntityStore& entities, JusticeWeekly& out,
+                                                IRng& rng) {
+    auto& all = entities.all_mutable();
+    for (CrimeEvent& c : crimes_) {
+        if (c.owner != 0 || c.state != CrimeState::Investigating) continue;
+        if (c.investigator_skill < 0) continue;   // no squad: 0x723FC0 case 2 reverts it
+        int faction = 15;
+        if (!c.suspects.empty()) {
+            const std::uint32_t s1 = c.suspects.front();
+            if (s1 > 0 && s1 <= all.size()) {
+                const int g = all[s1 - 1].gang;
+                faction = (g >= 0 && g <= 3) ? g : 15;
+            }
+        }
+        const int skill = c.investigator_skill & 0xFF;
+        const int skill4 = skill >> 2;   // `shr al, 2` on the u8
+        for (std::size_t j = 0; j < c.witnesses.size(); ++j) {
+            const std::uint32_t w1 = c.witnesses[j];
+            int hostility = 0, fear = 0;
+            if (faction < 4 && w1 > 0 && w1 <= all.size()) {
+                hostility = all[w1 - 1].attitude_hostility[static_cast<std::size_t>(faction)];
+                fear = all[w1 - 1].attitude_fear[static_cast<std::size_t>(faction)];
+            }
+            if (skill4 + hostility - fear > 0) {
+                c.witnesses.erase(c.witnesses.begin() + static_cast<std::ptrdiff_t>(j));
+                c.suspicion += c.suspicion / -5;           // 0x723BB0
+                c.suspicion = 20 * c.suspicion / 100;      // @0x7430DD-@0x7430EE
+            }
+        }
+        if (!c.witnesses.empty() &&
+            c.suspicion + static_cast<int>(rng.below(50)) + skill > 300) {
+            JUS_TRACE("jus: crime #%u solved by its squad", c.serial);
+            c.state = CrimeState::Solved;
+            if (c.order_type == 26 && c.victim_index1 > 0 && c.victim_index1 <= all.size() &&
+                is_police(all[c.victim_index1 - 1])) {
+                for (const std::uint32_t s1 : c.suspects) {
+                    if (s1 == 0 || s1 > all.size()) continue;
+                    Entity& s = all[s1 - 1];
+                    const unsigned v = s.cop_kills;
+                    s.cop_kills = static_cast<std::uint8_t>((v & 0xE0u) | ((v + 4u) & 0x1Fu));
+                }
+            }
+            c.grace = crime_window(c.order_type);
+            ++out.squad_solved;
+        } else if ((c.grace & 0xFF) == 0) {
+            JUS_TRACE("jus: crime #%u dropped, no more time for investigation", c.serial);
+            c.state = CrimeState::Dropped;
+            c.grace = 1;
+            c.investigator_skill = -1;
+            ++out.dropped;
+        }
+    }
+}
+
+// WANTED-REACH (.3): both dockets delete a crime that sat out its state-3
+// countdown through 0x40381E = 0x724DD0 ("Crime deleted": the police weekly 0x56D5E0's call
+// @0x56E3DB, the F.B.I. weekly 0x4F4340's @0x4F4B69). For any state but 6 that walks the suspects (+0x10 list,
+// +0x0C count) and clears +0x84 0x40 and 0x80 on each (@0x724F9A-@0x724FAE), with no test of
+// another crime naming him; a later state-4 crime in the same loop marks him again (0x723FC0
+// case 4). The duplicate delete (the "Duplicate crime deleted" arm) frees the record with
+// 0x723040 only, and state 6 is the court's (case_delete). Reduction (named): only the wanted
+// bit is cleared. The recode's 0x80 is `arrested` or `custody`, owned by the escort and the
+// prisoner pass; an unwanted man in custody is released by the prisoner pass, as retail's
+// next walk releases him.
+void JusticeSystem::release_dropped_suspects(const CrimeEvent& c, EntityStore& entities) {
+    auto& all = entities.all_mutable();
+    for (const std::uint32_t s1 : c.suspects)
+        if (s1 > 0 && s1 <= all.size()) all[s1 - 1].wanted = false;
+}
+
+// FBI-DETAIL-ROLL (.3): who solves an F.B.I. crime. The F.B.I. opener
+// 0x4F6BC0 draws a pool agent (rand(0x158) % count), copies him into a 0xC8 detail (0x585A80 over
+// the person copy, class 20), gives it a goal 33 and links the crime (+0xBC / +0x2C, state 2).
+// The detail's weekly 0x580360 (vt+0x50; 0x4F4340 runs its two detail lists @0x4F4618 /
+// @0x4F468E before the custody walk and the crime loop) delivers a held captive first
+// (OrderSystem::fbi_detail_weekly), then at LABEL_154 works its +0xBC crime:
+//  - the crime's +0x2C not this detail -> +0x28 := 1, state 3 (@0x580DD2-@0x580DE6; the
+//    recode's link is the investigator_skill, so never);
+//  - a kind below 0x2C: value (+0x24) + detail +0x70 + rand(0x15C) % 32 > 255 (@0x580EB0-
+//    @0x580ED9, `cmp eax, 0FFh; setnle`);
+//  - a kind of 0x2C and up, no draw: the crime's cell (0x402851) an illegal premises
+//    (vt+0x20 == 2) with an occupier (vt+0xA8) of class 28, and value + detail +0x70 + the
+//    F.B.I.'s pressure (force +0x190 + 4 * the manager's +0x84 & 0x1F) > manager +0xB5 +
+//    manager +0xAF + 180 (@0x580E08-@0x580EAC); a failed cell test is a failed roll;
+//  - solved -> "Crime solved", state 4 (@0x580F37); a kind-26 crime whose victim (0x4013CA =
+//    0x724DC0, +0x44) is of class 19 / 20 / 17 / 18 gives each suspect +4 on his +0xA0 low five
+//    bits, wrapping (@0x580F42-@0x580F91); 0x401C8A = 0x724750 refills +0x28 (@0x580F99) and
+//    the detail's +0xBC := 0;
+//  - else with +0x28 at 0 -> "Dropped a crime event, investigation out of time", +0x28 := 1,
+//    state 3 (@0x580FAA-@0x581002).
+// A crime left in state 3 or solved disbands the detail (LABEL_183).
+// Reductions (named): the detail is the recode's investigator_skill (128, open_investigation's
+// stand-in for the drawn agent's +0x70: the F.B.I. agent pool and its draw are not modelled);
+// the illegal-premises test is the recode's premises with an ill_type (as fbi_weekly_plan's
+// kind >= 44 branch), the occupier the cell's live runner, and a faction outside 0..3 reads
+// pressure 0; the +0x2C test.
+void JusticeSystem::fbi_investigation_weekly(EntityStore& entities, JusticeWeekly& out,
+                                             IRng& rng) {
+    auto& all = entities.all_mutable();
+    for (CrimeEvent& c : crimes_) {
+        if (c.owner != 1 || c.state != CrimeState::Investigating) continue;
+        if (c.investigator_skill < 0) continue;   // no detail: 0x723FC0 case 2 reverts it
+        const int skill = c.investigator_skill & 0xFF;
+        bool solved = false;
+        if (c.order_type < 0x2C) {
+            solved = c.suspicion + skill + static_cast<int>(rng.below(32)) > 255;
+        } else if (grid_) {
+            const Cell* cell = grid_->at(c.col, c.row);
+            if (cell && cell->premises && cell->premises->ill_type <= 14 &&
+                cell->runner_entity != 0 && cell->runner_entity <= all.size()) {
+                const Entity& mgr = all[cell->runner_entity - 1];
+                if (mgr.alive && mgr.raw_tag == 28) {
+                    const int mg = mgr.gang;
+                    const int press =
+                        (mg >= 0 && mg < 4) ? fbi_.pressure[static_cast<std::size_t>(mg)] : 0;
+                    solved = c.suspicion + skill + press >
+                             static_cast<int>(mgr.organisation) +
+                                 static_cast<int>(mgr.business) + 180;
+                }
+            }
+        }
+        if (solved) {
+            JUS_TRACE("jus: F.B.I. crime #%u solved by its detail", c.serial);
+            c.state = CrimeState::Solved;
+            if (c.order_type == 26 && c.victim_index1 > 0 && c.victim_index1 <= all.size() &&
+                is_police(all[c.victim_index1 - 1])) {
+                for (const std::uint32_t s1 : c.suspects) {
+                    if (s1 == 0 || s1 > all.size()) continue;
+                    Entity& s = all[s1 - 1];
+                    const unsigned v = s.cop_kills;
+                    s.cop_kills = static_cast<std::uint8_t>((v & 0xE0u) | ((v + 4u) & 0x1Fu));
+                }
+            }
+            c.grace = crime_window(c.order_type);
+            ++out.fbi_solved;
+        } else if ((c.grace & 0xFF) == 0) {
+            JUS_TRACE("jus: F.B.I. crime #%u dropped, investigation out of time", c.serial);
+            c.state = CrimeState::Dropped;
+            c.grace = 1;
+            c.investigator_skill = -1;
+            ++out.dropped;
+        }
+    }
 }
 
 // 04 §4 step 9 / §8 step 5: the crime docket pass for one owner.
 void JusticeSystem::docket_pass(EntityStore& entities, std::uint8_t owner,
                                 JusticeWeekly& out, IRng& rng) {
     auto& all = entities.all_mutable();
+
+    // SK01-ORDER: the police squads' weeklies (police_investigation_weekly) and the
+    // prisoner walk run before this pass, from weekly_tick, as 0x56D5E0 orders them.
 
     // Dedupe pending crimes: same kind, same cell, same suspect set.
     for (std::size_t i = 0; i < crimes_.size(); ++i) {
@@ -849,6 +1317,7 @@ void JusticeSystem::docket_pass(EntityStore& entities, std::uint8_t owner,
                 // Grace ONLY ticks here (04 §11.3): -1/week, delete at 0.
                 if (c.grace > 0) { --c.grace; break; }
                 c.state = CrimeState::Deleting;   // "Crime deleted"
+                release_dropped_suspects(c, entities);
                 break;
             case CrimeState::Deleting:
                 break;
@@ -981,7 +1450,9 @@ void JusticeSystem::fbi_weekly_plan(EntityStore& entities,
             ev.state = CrimeState::Solved;   // pre-solved
             ev.owner = 1;                    // FBI docket
             ev.suspicion = rec.value;
-            ev.grace = 1;
+            // CONSTABLE-CUFF-SOLVE: the ctor 0x722DF0(kind) (@0x4F5C2B) seeds +0x28;
+            // the raid writes +0x20, +0x24, the suspect and the state, not +0x28.
+            ev.grace = crime_window(rec.kind);
             ev.gang = static_cast<int>(g);
             ev.col = static_cast<std::uint16_t>(
                 gd.hq_col >= 0 ? gd.hq_col : all[boss1 - 1].fine_col);
@@ -1352,6 +1823,10 @@ void JusticeSystem::court_case_sync(EntityStore& entities,
                             s.raw_tag == 31 && g >= 0 && gangs &&
                             static_cast<std::size_t>(g) < gangs->size() &&
                             (*gangs)[static_cast<std::size_t>(g)].human;
+                        // The verdict lets him go through the
+                        // release 0x6D87A0 (0x485030 L250, 0x40819D), whose L38-L39
+                        // costs every list person 2 loyalty when he is settled.
+                        if (s.settled && g >= 0) gang_lists_loyalty_add(all, g, -2);
                         s.gang = -1;
                         ++out.convictions;
                         if (human_boss) {
@@ -1370,12 +1845,17 @@ void JusticeSystem::court_case_sync(EntityStore& entities,
                 break;
             }
             case 3:   // verdict/closing (timer 1 = one week at verdict stage)
-                if (cc.timer > 0) --cc.timer;
+                // COURT-STAGE3 (.4): 0x485030 L507-L519
+                // (@0x4856D5-@0x485710): with the timer still set it steps down
+                // and the crime takes state 7 (+0x14 & ~0x18 | 7); only the pass
+                // that finds it at 0 sets state 6 (& ~0x19 | 6) and deletes the
+                // record (0x406B59 -> CourtCase_Delete 0x4849C0). A verdict's
+                // timer 1 so ends two passes after the verdict, not one: the
+                // recode decremented and deleted on the same pass.
                 if (cc.timer > 0) {
+                    --cc.timer;
                     crime->state = CrimeState::Concluded;
                 } else {
-                    // 04 §6.5 net timeline: convicts are world-removed ONE
-                    // week after the verdict (CourtCase_Delete).
                     crime->state = CrimeState::Deleting;
                     case_delete(cc, entities, out);
                     cc.state = 0xFF;   // unlinked below
@@ -1425,26 +1905,25 @@ JusticeWeekly JusticeSystem::weekly_tick(EntityStore& entities,
     //   PoliceForce_Weekly 0x56D5E0 -> FBI_Weekly 0x4F4340 (raid planner
     //   tail) -> Police_WeeklyWantedRebuild 0x484CF0 (court machine).
     //
-    // The DOCKET passes run BEFORE the prisoner pass (the original's
-    // 0x56D5E0 runs prisoners at step 6, docket at step 9 — but its custody
-    // inserts happen INSIDE the weekly machinery, so a solved crime always
-    // reaches the court pipeline while the captive is still banked). The
-    // recode's custody insert (mark_suspect_captured) runs at cuff time
-    // MID-week (§11.6 documented deviation), so with prisoners-first every
-    // caught-in-the-act captive — never wanted, per §11.4 — was released
-    // one line before his solved crime hit the pipeline: "couldn't arrest
-    // anyone", dropped, refund; the court half never ran live (~89 QA
-    // soak-weeks, 26+ arrests, 0 convictions). Docket-first lets the jury
-    // seating mark the suspects wanted (0x723FC0's own mechanism), so the
-    // prisoner pass then HOLDS them — the net timeline: arrest ->
-    // prisoner bank -> crime solved -> court -> verdict, held throughout.
-    // Captives with no live naming crime are still released (original
-    // catch-and-release).
+    // SK01-ORDER (.2): retail's order, which had changed to
+    // docket-first while the cuff solved (mark_suspect_captured at the cuff released a
+    // caught-in-the-act man, never wanted, one line before his solved crime reached court).
+    // Since CONSTABLE-CUFF-SOLVE nothing solves at the cuff, and the order is retail's:
+    //  - 0x56D5E0: the squads' weeklies (vt+0x50, @0x56D922-@0x56DB9B; the goal-33 solve), the
+    //    prisoner walk over +0x70 (@0x56DC49-@0x56DEBC), then the crime loop (@0x56E249-
+    //    @0x56E456). A man held but not wanted is released before his crime's case 4 marks
+    //    the suspects wanted; that crime then waits inside +0x28 for a re-arrest.
+    //  - 0x4F4340, after it: the details' weeklies (+0x70 / +0x90 vt+0x50, @0x4F4618 /
+    //    @0x4F468E), the custody walk over +0xB0 (@0x4F4710-@0x4F493C), the crime loop
+    //    (@0x4F4A06-@0x4F4B77), then the planner 0x4F5AE0 (@0x4F4C44).
     favor_blend();                                   // §4 step 2
-    docket_pass(entities, /*owner=*/0, out, rng);    // §4 step 9
-    docket_pass(entities, /*owner=*/1, out, rng);    // §8 step 5
-    prisoner_pass(entities, gangs, out);             // §4 step 6 / §8 step 4
-    fbi_weekly_plan(entities, gangs, out, rng);      // §8 steps 1-4 (0x4F5AE0)
+    police_investigation_weekly(entities, out, rng); // 0x56D5E0 squads (0x7425E0)
+    prisoner_pass(entities, gangs, out);             // 0x56D5E0 prisoner walk
+    docket_pass(entities, /*owner=*/0, out, rng);    // 0x56D5E0 crime loop
+    fbi_investigation_weekly(entities, out, rng);    // 0x4F4340 details (0x580360)
+    fbi_custody_walk(entities, gangs, out);          // 0x4F4340 custody walk
+    docket_pass(entities, /*owner=*/1, out, rng);    // 0x4F4340 crime loop
+    fbi_weekly_plan(entities, gangs, out, rng);      // 0x4F5AE0
     court_case_sync(entities, gangs, out, rng);      // §6 (0x484CF0/0x485030)
     // End-of-pass pipeline snapshot for the always-on digest line.
     for (const CrimeEvent& c : crimes_) {

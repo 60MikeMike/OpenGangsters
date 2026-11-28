@@ -62,7 +62,6 @@ inline StageTargetClass stage_target_class(core::OrderKind k) {
         case core::OrderKind::AssaultPerson:
         case core::OrderKind::KillPerson:
         case core::OrderKind::TailPerson:
-        case core::OrderKind::EmployPolice:
         case core::OrderKind::BribeOfficial:
             return StageTargetClass::Person;
         // Business/building-entity verbs: the known-list gate.
@@ -79,7 +78,10 @@ inline StageTargetClass stage_target_class(core::OrderKind k) {
         case core::OrderKind::BombBusiness:
             return StageTargetClass::KnownBuilding;
         // Everything else stages on ground (Go to / Explore / Recruit /
-        // Ambush / Set up — see the header adjudications).
+        // Ambush / Set up — see the header adjudications). EMPLOY-POLICE-AREA
+        // (X6.3): Employ Police 0x26 too - job card page 0x1A's 0x5B6DA0 sends
+        // the cell pick, mode 3, with +12648 clear ("Select territory", not
+        // "/ person"); its officer is the executor's ring search, not a pick.
         default:
             return StageTargetClass::Ground;
     }
@@ -174,6 +176,100 @@ inline bool stage_intimidate_site_ok(const core::CityGrid& grid, int fc, int fr,
     return c->occupied != 0;
 }
 
+// U8 (the play-test report "arming Recruit / Explore lights nothing and the
+// order cannot be issued"): the cells an armed order's map pick ACCEPTS, one
+// set for both the blue overlay ("areas that are or possess valid
+// targets for the order are highlighted in blue") and the area pick's
+// eligibility mask (0x755FF0 toggles only cells whose eligibility bit is set;
+// the bit plane is the page bitmap 0x5AB150 copies into panel+0x2E08, the
+// {3,1,&panel+0x2E08} message of 0x5B1D70). Holds the reads.
+//  - Explore 0x0C: 0x4D8EA0 kind 0xC - a cell of type 1..11 (the recode's
+//    0x609CF0 door reduction keeps 1..10, as OrderSystem::area_candidate),
+//    its building NOT known to the issuing gang (vt+144), flags & 2 clear.
+//    (The executor's gate; the book lights the page plane instead, U8-INFER.)
+//  - Recruit 0x0F: the card's class (U9.3's type strip 754-756) picks the
+//    plane (RECRUIT-LIT.1). 0x5B10E0 / 0x5B1D70 pass the class's
+//    page bitmap to 0x5AB150, which copies it into the eligibility plane; the
+//    bitmaps are built from buildings by 0x5AB500 (a master-cell scan, the
+//    bit at the master 0x411E80 and the footprint painted by the cell's
+//    vt+0x70): hoods +12408 = type 3 of kind 57 gym / 91 pool hall / 124
+//    docks, or the type-8 Employment Exchange (sub-kind 2, 0x6FD860) - the
+//    manual's set ("all the pool halls and gyms in the city, along
+//    with the Labour Exchange and the Docks"); accountants +12424 = type 3 of
+//    kind 0 or 67; lawyers +12440 = type 3 of kind 70 or the type-8 sub-kind
+//    1, the Courthouse (the same sites the AI's 0x6768D0 marks). The person
+//    lists 0x5AB150 also takes only fill its row table for people standing on
+//    lit cells (the accountant / lawyer lists are always empty: their arms of
+//    0x5AB500 add nothing to the +0x564 list they copy); they light nothing.
+//  - The KnownBuilding verbs: stage_cell_ok (unchanged).
+//  - U8-INFER (.3): the book reads Adjust Protection
+//    0x05, Patrol 0x0E, Ambush 0x17, Go To 0x00 and Explore 0x0C from their
+//    0x5AB500 page planes (game/setup_cover.h ground_page_plane; the map
+//    page's ground_pick_ok), not from this predicate. Set up has its own
+//    site masks. The remaining Ground kinds open no map pick in retail
+//    (0x5B3440: Meeting, Guard Position, Evade Tax and pages 27-30 have none)
+//    and keep every on-map cell here.
+// Person verbs keep their person overlay; Intimidate's area keeps stage_cell_ok
+// as its mask (unchanged). Employ Police: every cell (0x75FFF0 / 0x760560).
+inline bool pick_explore_cell_ok(const core::CityGrid& grid, int fc, int fr,
+                                 int human_gang) {
+    if (human_gang < 0 || human_gang > 3) return false;
+    const core::Cell* c = grid.at(static_cast<std::uint32_t>(fc),
+                                  static_cast<std::uint32_t>(fr));
+    if (!c || c->type < 1 || c->type > 10) return false;
+    const core::Cell* m = c;
+    if (c->master_col != 0xFFFF || c->master_row != 0xFFFF) {
+        m = grid.at(c->master_col, c->master_row);
+        if (!m) return false;
+    }
+    return !m->known_to(human_gang) && (m->order_flags & 2u) == 0;
+}
+
+// `cls` is the card's recruit class: 29 hood (the default), 26 accountant, 27
+// lawyer (0x5B10E0 L104-L170); any other value lights nothing.
+inline bool pick_recruit_site_ok(const core::CityGrid& grid, int fc, int fr,
+                                 int cls = 29) {
+    if (cls != 26 && cls != 27 && cls != 29) return false;
+    const core::Cell* c = grid.at(static_cast<std::uint32_t>(fc),
+                                  static_cast<std::uint32_t>(fr));
+    if (!c) return false;
+    if (c->type == 8) return cls == 26 ? false : c->civic_kind == (cls == 27 ? 1 : 2);
+    if (c->master_col != 0xFFFF || c->master_row != 0xFFFF) {
+        const core::Cell* m = grid.at(c->master_col, c->master_row);
+        if (!m) return false;
+        c = m;
+    }
+    if (c->type != 3) return false;
+    if (cls == 26) return c->biz_kind == 0 || c->biz_kind == 67;   // 0x5AE608-0x5AE6C7
+    if (cls == 27) return c->biz_kind == 70;                       // the arm ending 0x5AE8B9
+    return c->biz_kind == 91 || c->biz_kind == 57 || c->biz_kind == 124;
+}
+
+// U12: Set Up Business's site set is no longer decided here.
+// U9's CHOICE (a Lot no other gang holds; an illegal type on a front the human
+// runs) is replaced by retail's per-size site masks of the human's own held
+// vacant cells (0x5AB500 -> 0x5AAE30): game/setup_cover.h, read through
+// ui/book/setup_picker.h setup_site_ok.
+
+// `recruit_class`: the Recruit card's class (read for Recruit only).
+inline bool pick_cell_ok(const core::CityGrid& grid, int fc, int fr,
+                         int human_gang, core::OrderKind kind, int recruit_class = 29) {
+    if (fc < 0 || fr < 0 || fc >= static_cast<int>(grid.fine_width()) ||
+        fr >= static_cast<int>(grid.fine_height()))
+        return false;
+    if (kind == core::OrderKind::Explore)
+        return pick_explore_cell_ok(grid, fc, fr, human_gang);
+    if (kind == core::OrderKind::Recruit)
+        return pick_recruit_site_ok(grid, fc, fr, recruit_class);
+    // Employ Police 0x26 (the lawyer's page 0x1A, a block area, 0x5B8DC0): its
+    // executor 0x75FFF0 walks to a random pavement / road point of any set block
+    // (ph0 0x760560 -> 0x606700) and enlists the order's +28 officer there
+    // (ph1 0x75D3B0), so any block is a target.
+    if (kind == core::OrderKind::EmployPolice) return true;
+    if (stage_target_class(kind) == StageTargetClass::Ground) return true;
+    return stage_cell_ok(grid, fc, fr, human_gang, kind);
+}
+
 // UX10-01(a) deny-reason split (wave-10 lane P): retail never had a
 // refusal STRING at all (beep + deny cursor only — the header note), so
 // the recode's deny line is a recode surface free to teach. The split
@@ -207,13 +303,16 @@ inline bool stage_deny_is_intel(const core::CityGrid& grid, int fc, int fr,
 // identity the human knows. True neutrals and unknown rivals both refuse
 // (the 0x70C6F1 civilian gate — an unscouted hood looks like a civilian).
 // A witness the D.A. bribe marked for this gang passes it too (0x70C6D0 L22,
-// 0x406B68).
+// 0x406B68), and so does a man who tipped the police off about this gang (S40:
+// the +0x24 bit 20+g mark, 0x70C6D0 L26, 0x405213).
 inline bool stage_person_ok(const core::Entity& t, int human_gang) {
     if (t.kind != core::EntityKind::Person || !t.on_map()) return false;
     if (t.gang == human_gang) return false;
     const bool law = t.raw_tag >= 17 && t.raw_tag <= 20;
     if (law) return true;
     if (human_gang >= 0 && t.case_witness_mark == human_gang + 1) return true;
+    if (human_gang >= 0 && human_gang < 4 && ((t.tip_marks >> human_gang) & 1u) != 0)
+        return true;
     return t.gang >= 0 && t.identity_known_to(human_gang);
 }
 

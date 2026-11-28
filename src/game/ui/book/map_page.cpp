@@ -36,6 +36,83 @@ WidgetRect strip_item(const PageSpace& ps, const ui::B& base, int i) {
             ps.oy + static_cast<int>(static_cast<float>(by + dy) * ps.s),
             ps.W(40), ps.W(28)};
 }
+
+// U8: the armed kind's pick set over the fine grid (row-major fw*fh), the one
+// mask the blue overlay and the area pick share (game::pick_cell_ok; the
+// 0x755FF0 eligibility plane). Person verbs keep stage_cell_ok here (Intimidate's
+// area toggles through it as before); Employ Police takes every cell.
+// RECRUIT-LIT (U11.1): Recruit's plane is the card class's (0x5B10E0 swaps it).
+// U12 item 4 (.1; 0x5AB500 @0x5AC3ED-0x5AC52E): Buy Premises
+// stages a cell of the planning phase's +0xFC mask - a type 1..10 master the
+// human does not hold, of vt+0x40 category 0 / 1 / 2 / 7 / 9 (a Lot among
+// them), within 0x5B05E0's reach of the human's blocks (game/setup_cover.h).
+// CHOICE (named): the settle contract (core::buy_target_class) stays a
+// conjunct, so the card never books a buy the settle refuses (retail's mask
+// also holds rival-held premises the settle then fails). Every other
+// building verb keeps stage_cell_ok.
+// S37 (.3): Collect Protection's page (4) passes +0xBC to
+// 0x5AB150 (0x5B1D70 case 4), the 0x5AB8A5-0x5ABAFB arm: Adjust's predicate
+// (protected by the human, not held, order flag 8 clear), not stage_cell_ok.
+// S40 (.2): Run's page 3 takes +0x19C (held masters of types 2..10
+// less an Office premises) and Guard's page 8 +0x1AC (held masters of types
+// 1..10), 0x5B1D70 cases 3 / 8 (@0x5B21F0 / @0x5B25F7).
+bool building_stage_ok(const BookState& st, const core::CityGrid& g, int c, int r,
+                       int human, core::OrderKind k) {
+    if (k == core::OrderKind::BuyPremises)
+        return st.strip_cover.sites.buy.test(c, r) &&
+               core::buy_target_class(g, c, r) != core::BuyTarget::No;
+    if (k == core::OrderKind::CollectProtection) return st.strip_cover.sites.collect.test(c, r);
+    // S40: Run Business (page 3, +0x19C) and Guard Business (page 8, +0x1AC)
+    // hand their planes to 0x5AB150 the same way (0x5B1D70 cases 3 / 8).
+    if (k == core::OrderKind::RunBusiness) return st.strip_cover.sites.run.test(c, r);
+    if (k == core::OrderKind::GuardLocation) return st.strip_cover.sites.guard.test(c, r);
+    // (NIBBLES-40.2): Smash Up / Torch / Bomb (pages 18 / 20 / 21) hand
+    // the +0xEC plane to 0x5AB150 (0x5B1D70 cases 0x12 / 0x14 / 0x15).
+    if (const game::SiteMask* tp =
+            game::target_page_plane(st.strip_cover.sites, static_cast<int>(k)))
+        return tp->test(c, r);
+    return game::stage_cell_ok(g, c, r, human, k);
+}
+
+// U8-INFER (.3): a Ground area page's own plane - Adjust
+// Protection, Patrol, Ambush, Go To and Explore read the planning snapshot's
+// page bitmap (0x5AB500 -> 0x5B1D70 -> 0x5AB150; game/setup_cover.h); the
+// other kinds keep game::pick_cell_ok. The caller refreshes the snapshot
+// (StripCoverCache::refresh) first.
+bool ground_pick_ok(const BookState& st, const core::CityGrid& g, int c, int r, int human,
+                    core::OrderKind k) {
+    if (const game::SiteMask* plane =
+            game::ground_page_plane(st.strip_cover.sites, static_cast<int>(k)))
+        return plane->test(c, r);
+    return game::pick_cell_ok(g, c, r, human, k, st.recruit_class);
+}
+
+std::vector<std::uint8_t> pick_mask(BookState& st, const core::World& w,
+                                    const core::CityGrid& g, int human, int kind) {
+    st.strip_cover.refresh(w);
+    const int fw = static_cast<int>(g.fine_width());
+    const int fh = static_cast<int>(g.fine_height());
+    const auto k = static_cast<core::OrderKind>(kind);
+    const bool person = game::stage_target_class(k) == game::StageTargetClass::Person &&
+                        k != core::OrderKind::EmployPolice;   // U8: 0x760560, any block
+    // (NIBBLES-40): Assault / Intimidate / Kill (pages 19 / 14 / 22) light their
+    // 0x5AB500 planes (+0x1BC / +0x1CC / +0x31C), and Smash Up / Torch / Bomb +0xEC. The
+    // person pick itself keeps stage_person_ok (REDUCTION: 0x5AB150's person rows, the
+    // people standing on lit cells, are not ported).
+    const game::SiteMask* tp = game::target_page_plane(st.strip_cover.sites, kind);
+    std::vector<std::uint8_t> m(static_cast<std::size_t>(fw) * fh, 0);
+    for (int r = 0; r < fh; ++r)
+        for (int c = 0; c < fw; ++c)
+            m[static_cast<std::size_t>(r) * fw + c] =
+                (tp       ? tp->test(c, r)
+                 : person ? game::stage_cell_ok(g, c, r, human, k)
+                 : k == core::OrderKind::BuyPremises
+                     ? building_stage_ok(st, g, c, r, human, k)
+                     : ground_pick_ok(st, g, c, r, human, k))
+                    ? 1
+                    : 0;
+    return m;
+}
 }  // namespace
 
 ui::BookMapProj book_map_proj(const BookState& st, const PageSpace& ps,
@@ -193,7 +270,7 @@ void MapPage::layout(const PageSpace& ps, WidgetList& wl, float px,
     if (armed && !layer_press && session_.view) w.live = armed_live(ps, px, py);
 }
 
-void MapPage::rebuild(const PageSpace& ps) const {
+void MapPage::rebuild(const PageSpace& ps, float mx, float my) const {
     [[maybe_unused]] BookState& clip = bx_.st;
     [[maybe_unused]] const core::World& world = bx_.app.world;
     const AppAssets& as = bx_.app.assets;
@@ -221,6 +298,13 @@ void MapPage::rebuild(const PageSpace& ps) const {
     clip.map_cy = (static_cast<float>(pj.cam_y + pj.dh / 2) + 0.5f) / pj.zoom;
     clip.map_scale = pj.scale();
     const int human_g = human_gang_idx(world);
+    // A new child at each entry of a level (0x414BA0 builds the
+    // City Plan / Rooftop child; base ctor 0x736DA0: this[54] = this[58] = 0).
+    if (clip.map_blink_level != clip.map_zoom) {
+        clip.map_blink_level = clip.map_zoom;
+        clip.map_blink = 0;
+        clip.map_blink_due = 0;
+    }
     // The retail view at its own design pixels, nearest-upscaled by the page
     // scale (1:1 at 640x480 and 1024x768).
     if (grid) {
@@ -249,6 +333,32 @@ void MapPage::rebuild(const PageSpace& ps) const {
                         std::clamp(clip.roster_sel, 0,
                                    static_cast<int>(clip.roster.size()) - 1))]) +
                     1);
+            // (WATCH-STRIP-B (3).2): the child's update
+            // 0x754E30 runs 0x7368C0 first (the 177 / 182 cycle, 400 ms), then,
+            // in pick mode 6 (+448: the Set Up card with a staged row, 0x542540;
+            // 0x414BA0 replays the mode to a new child), 0x756790's hover rect
+            // while the pointer is over the client (this[3]).
+            if (clip.map_blink_due == 0 || clip.clock_ms > clip.map_blink_due) {
+                clip.map_blink_due = clip.clock_ms + 400;
+                clip.map_blink = clip.map_blink == 0 ? 1 : 0;
+            }
+            if (clip.order_pending == static_cast<int>(core::OrderKind::SetUpBusiness) &&
+                clip.setup.kind >= 0 && mx >= static_cast<float>(wr.x) &&
+                my >= static_cast<float>(wr.y) && mx < static_cast<float>(wr.x + mw) &&
+                my < static_cast<float>(wr.y + mh)) {
+                const int dx = static_cast<int>((mx - static_cast<float>(wr.x)) / pj.s);
+                const int dy = static_cast<int>((my - static_cast<float>(wr.y)) / pj.s);
+                const SetupHover hv =
+                    setup_hover(world, clip.setup, human_g, pj.cam_x + dx, pj.cam_y + dy);
+                f.flash = hv.on;
+                f.fl_x0 = hv.x0;
+                f.fl_y0 = hv.y0;
+                f.fl_x1 = hv.x1;
+                f.fl_y1 = hv.y1;
+                f.flash_inner = hv.inner;
+            }
+            f.flash_colour = clip.map_blink == 0 ? present::RooftopFrame::kMarkerColour0
+                                                 : present::RooftopFrame::kMarkerColour1;
             present::RooftopView(*grid, art).render(d, 0, 0, d.w, d.h, f,
                                                     &world.entities().all());
         } else {
@@ -298,20 +408,29 @@ void MapPage::rebuild(const PageSpace& ps) const {
                              ? game::stage_target_class(static_cast<core::OrderKind>(clip.order_pending))
                              : game::StageTargetClass::Ground;
         std::vector<std::uint8_t> ok;
-        if (tgc == game::StageTargetClass::KnownBuilding) {
+        if (clip.order_pending >= 0 && tgc != game::StageTargetClass::Person) {
             // (wave-15): per-FINE-CELL eligibility, not block
             // centres — retail's candidate machine paints each
             // candidate's own footprint into the pick map (0x5AB150 ->
             // 0x528C00), so off-centre eligible targets (the Scene1
             // soup kitchens) tint too. Kind-aware: Buy Premises lights
-            // exactly the settlement contract.
-            ok.assign(static_cast<std::size_t>(fw) * fh, 0);
-            const auto pk =
-                static_cast<core::OrderKind>(clip.order_pending);
-            for (int fr2 = 0; fr2 < fh; ++fr2)
-                for (int fc2 = 0; fc2 < fw; ++fc2)
-                    if (game::stage_cell_ok(*grid, fc2, fr2, human, pk))
-                        ok[static_cast<std::size_t>(fr2) * fw + fc2] = 1;
+            // exactly the settlement contract. U8: the set is
+            // the click's own (pick_mask), so the Ground verbs light too -
+            // Recruit the card class's sites (U11.1 0x5AB500), and
+            // (U8-INFER.3) Adjust Protection / Patrol / Ambush /
+            // Go To / Explore their 0x5AB500 page planes.
+            if (clip.order_pending == static_cast<int>(core::OrderKind::SetUpBusiness)) {
+                // U9.1: the staged type's sites (0x542540's size-class mask;
+                // pick_setup_site_ok). No type picked lights nothing.
+                ok.assign(static_cast<std::size_t>(fw) * fh, 0);
+                if (clip.setup.kind >= 0)
+                    for (int r = 0; r < fh; ++r)
+                        for (int c = 0; c < fw; ++c)
+                            ok[static_cast<std::size_t>(r) * fw + c] =
+                                setup_site_ok(world, clip.setup, c, r, human) ? 1 : 0;
+            } else {
+                ok = pick_mask(clip, world, *grid, human, clip.order_pending);
+            }
         } else if (tgc == game::StageTargetClass::Person) {
             ok.assign(static_cast<std::size_t>(fw) * fh, 0);
             const auto& all = world.entities().all();
@@ -440,7 +559,7 @@ void MapPage::draw(const BookPaint& p, float mx, float my) const {
     // retail window; the City Plan has no mobiles (0x4EE5B0).
     if (clip.map_dirty || clip.map_w != wr.w ||
         clip.map_zoom >= ui::kBookMapRoofLevel)
-        rebuild(ps);
+        rebuild(ps, mx, my);
     const int mx0 = wr.x, my0 = wr.y;
     for (int y = 0; y < clip.map.h; ++y) {
         const int oy = my0 + y;
@@ -561,7 +680,7 @@ bool MapPage::armed_live(const PageSpace& cps, float mx, float my) const {
             clip.order_pending);
         const core::CityGrid& sg = *world.grid();
         if (tgc == game::StageTargetClass::KnownBuilding) {
-            cell_ok = game::stage_cell_ok(sg, hfc, hfr,
+            cell_ok = building_stage_ok(clip, sg, hfc, hfr,
                                           human, pk);
             // Rooftop edge forgiveness: the click's r=2
             // snap keeps the cursor honest along
@@ -585,7 +704,7 @@ bool MapPage::armed_live(const PageSpace& cps, float mx, float my) const {
                         r2 >= static_cast<int>(
                                   sg.fine_height()))
                         continue;
-                    snap_ok = game::stage_cell_ok(
+                    snap_ok = building_stage_ok(clip,
                         sg, c2, r2, human, pk);
                 }
             if (!cell_ok)
@@ -611,6 +730,25 @@ bool MapPage::armed_live(const PageSpace& cps, float mx, float my) const {
                 intel = game::stage_deny_is_intel(
                     sg, hfc, hfr, human);
         }
+    }
+    // U8: a Ground area page's press acts only where its release would
+    // toggle a cell (0x755FF0): the cell itself (mode 3) or any cell of its
+    // block (modes 4 / 7) in the pick set; elsewhere the pointer denies.
+    // U9.1: Set Up takes the staged type's sites only.
+    if (clip.order_pending == static_cast<int>(core::OrderKind::SetUpBusiness))
+        return on_dia && setup_site_ok(world, clip.setup, hfc, hfr, human);
+    const int amode = ui::area_pick_mode(clip.order_pending);
+    if (tgc == game::StageTargetClass::Ground && amode != 0) {
+        if (!on_dia || !world.grid()) return false;
+        const auto pk = static_cast<core::OrderKind>(clip.order_pending);
+        clip.strip_cover.refresh(world);   // U8-INFER: the page planes
+        if (amode == 3)
+            return ground_pick_ok(clip, *world.grid(), hfc, hfr, human, pk);
+        for (int r = hfr - hfr % 5; r < hfr - hfr % 5 + 5; ++r)
+            for (int c = hfc - hfc % 5; c < hfc - hfc % 5 + 5; ++c)
+                if (ground_pick_ok(clip, *world.grid(), c, r, human, pk))
+                    return true;
+        return false;
     }
     return ui::book_hover_live(tgc, clip.map_zoom,
                                on_dia, cell_ok, intel,
@@ -748,13 +886,11 @@ void MapPage::area_toggle(int c0, int r0, int c1, int r1) const {
     const int fw = static_cast<int>(g.fine_width());
     const int fh = static_cast<int>(g.fine_height());
     const int kind = clip.order_pending;
-    const auto k = static_cast<core::OrderKind>(kind);
     const int human = static_cast<int>(human_gang_slot(world));
-    std::vector<std::uint8_t> eligible(static_cast<std::size_t>(fw) * fh, 0);
-    for (int r = 0; r < fh; ++r)
-        for (int c = 0; c < fw; ++c)
-            eligible[static_cast<std::size_t>(r) * fw + c] =
-                game::stage_cell_ok(g, c, r, human, k) ? 1 : 0;
+    // U8: the same set the overlay lights (pick_mask). It was stage_cell_ok
+    // for every kind (9b290131), so Patrol / Ambush / Recruit took only known
+    // buildings and Explore, whose targets are the UNKNOWN ones, none at all.
+    const std::vector<std::uint8_t> eligible = pick_mask(clip, world, g, human, kind);
     clip.area_sel.resize(eligible.size(), 0);
     clip.area_sel_kind = kind;
     ui::band_apply(ui::area_pick_mode(kind), eligible, clip.area_sel, fw, fh, c0,
@@ -799,8 +935,14 @@ void MapPage::armed_click(const PageSpace& cps, float click_x,
     // Armed-click zoom grading (ui/book_map.h): the retail two-stage GROUND
     // pick (the City-Plan click zooms to Rooftop; the Rooftop click
     // stages the pavement point).
+    // U8: not for the area pages (pick modes 3 / 4 / 7: Recruit, Explore,
+    // Patrol, Ambush, ...) - the City Plan child applies their band itself
+    // (0x4ED4F0, the 0x755FF0 shape) and the Recruit walkthrough clicks
+    // the highlighted blocks straight from the City Plan.
     const int zstep =
-        on_map ? ui::book_pick_zoom_step(tgc, clip.map_zoom) : -1;
+        on_map && ui::area_pick_mode(clip.order_pending) == 0
+            ? ui::book_pick_zoom_step(tgc, clip.map_zoom)
+            : -1;
     if (zstep >= 0) {
         clip.map_zoom = zstep;
         clip.map_cx = ui::book_cell_world(fc);
@@ -854,7 +996,7 @@ void MapPage::armed_click(const PageSpace& cps, float click_x,
             const auto pk2 = static_cast<core::OrderKind>(
                 clip.order_pending);
             staged = world.grid() &&
-                     game::stage_cell_ok(
+                     building_stage_ok(clip,
                          *world.grid(), fc, fr, human,
                          pk2);
             // Rooftop edge forgiveness: a
@@ -884,7 +1026,7 @@ void MapPage::armed_click(const PageSpace& cps, float click_x,
                             r2 >= static_cast<int>(
                                       sg.fine_height()))
                             continue;
-                        if (game::stage_cell_ok(
+                        if (building_stage_ok(clip,
                                 sg, c2, r2, human,
                                 pk2)) {
                             bd = md;
@@ -898,6 +1040,10 @@ void MapPage::armed_click(const PageSpace& cps, float click_x,
                     staged = true;   // follow it
                 }
             }
+        } else if (clip.order_pending ==
+                   static_cast<int>(core::OrderKind::SetUpBusiness)) {
+            // U9.1: a site of the staged type only (pick_setup_site_ok).
+            staged = setup_site_ok(world, clip.setup, fc, fr, human);
         } else {
             staged = true;
         }

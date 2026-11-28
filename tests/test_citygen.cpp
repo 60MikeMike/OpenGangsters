@@ -11,6 +11,7 @@
 #include <array>
 #include <cstdlib>
 #include <filesystem>
+#include <functional>
 #include <set>
 
 #include "assets/locations_dat.h"
@@ -20,6 +21,8 @@
 #include "core/sim/world.h"
 #include "data/names/names_dat.h"
 #include "data/xtx/xtx_tables.h"
+#include "game/app_assets.h"
+#include "platform/vfs/vfs.h"
 #include "test_framework.h"
 
 namespace {
@@ -835,7 +838,9 @@ GOC_TEST(citygen_flow8_hq_tenement_front_per_quadrant) {
         for (const auto& h : r.hqs) {
             ++hqs;
             const int bx = h.col / 5, by = h.row / 5;
-            const bool ok = h.col >= 0 && h.kind == 85 && h.type == 9 &&
+            // G2B re-pin (main's approval): 0x6566A0's vt+0x128(85) on the front is 0x628D20,
+            // the +0x4C scale, not the kind: the tenement keeps kind 170. Was kind 85.
+            const bool ok = h.col >= 0 && h.kind == 170 && h.type == 9 &&
                             r.z(bx, by) >= 1 && r.z(bx, by) <= 3 && r.l(bx, by) > 0x30 &&
                             r.l(bx, by) < 0x3F && h.col == 5 * bx + 2 && h.row == 5 * by + 2;
             if (!ok) {
@@ -871,7 +876,9 @@ GOC_TEST(citygen_flow8b_office_on_the_block_centre) {
             const bool ok = h.office_type == 2 && h.office_code == 2 &&
                             h.fx / 5 == h.col / 5 && h.fy / 5 == h.row / 5 &&
                             (h.fx != h.col || h.fy != h.row) && h.type == 9 &&
-                            h.kind == 85 && h.front_run == static_cast<int>(gi) &&
+                            // G2B re-pin (main's approval): kind 170, the tenement's own
+                            // (vt+0x128 = 0x628D20 sets +0x4C). Was 85.
+                            h.kind == 170 && h.front_run == static_cast<int>(gi) &&
                             !h.front_has_premises;
             if (ok) {
                 ++offices;
@@ -1278,9 +1285,12 @@ GOC_TEST(citygen_gang_bootstrap) {
             EXPECT(!hq->premises.has_value());
             EXPECT_EQ(hq->fine_col / 5, gd.hq_col / 5);
             EXPECT_EQ(hq->fine_row / 5, gd.hq_row / 5);
-            // front business kind: Builders / Trade Union / Tattoo / Perfume
+            // G2B re-pin (main's approval): 0x6566A0's vt+0x128 is 0x628D20, `this[76] = a2`,
+            // the front's +0x4C scale (85 on a type-9 front), not its kind: the front keeps
+            // its own business, a Tenement block (kind 170; C21). Was: kind 118 / 113 / 108 / 85.
             const int k = hq->biz_kind;
-            EXPECT(k == 118 || k == 113 || k == 108 || k == 85);
+            EXPECT_EQ(k, 170);
+            EXPECT_EQ(static_cast<int>(hq->biz_size), 85);
         }
     }
     EXPECT_EQ(humans, 1);
@@ -1298,7 +1308,9 @@ GOC_TEST(citygen_gang_bootstrap) {
         }
         EXPECT_EQ(boss, 1);
         EXPECT_EQ(lt, 2);      // the roster lieutenant + the front host
-        EXPECT_EQ(hoods, 3);   // default crew 6 -> boss + lt + 3 hoods
+        // G2 re-pin (main's approval): default crew 6 -> the command + v74 + v73 + 3 hoods
+        // (0x654C50 L1367 passes crew - 1; 0x6CC190 builds v73, L456-L492, and a2 - 2 more).
+        EXPECT_EQ(hoods, 4);
     }
     // police stack at the Police HQ + tag-24 civic anchors + civilians
     // re-pin: the 4 civic anchors (Building) + the 4 step-23 church
@@ -1418,10 +1430,31 @@ GOC_TEST(citygen_relation_mirror_starts_from_the_setup_books_ai17) {
     EXPECT(ai_pairs > 0);
 }
 
+// S25: the city build 0x654C50 runs the recruitment-site supply 0x661160 (sub_4012F8 at
+// L1351), so a generated city's free men stand on their sites before the first tick, and
+// week 0's Recruit sweeps have men to list. The recode ran the supply first at the week-0
+// rollover, and every week-0 sweep of a generated city listed nobody.
+GOC_TEST(s25_citygen_runs_the_site_supply_at_the_build) {
+    auto r = gen(3);
+    if (!r) { std::printf("  [skip] no install\n"); return; }
+    goc::core::World w;
+    EXPECT(w.load_generated(std::move(r->grid), std::move(r->econ),
+                            std::move(r->gangs), std::move(r->entities),
+                            r->victory));
+    int hoods = 0, others = 0;
+    for (const goc::core::Entity& e : w.entities().all()) {
+        if (e.kind != goc::core::EntityKind::Person || !e.alive || e.gang >= 0) continue;
+        if (e.raw_tag == 29) ++hoods;
+        else if (e.raw_tag == 26 || e.raw_tag == 27) ++others;
+    }
+    std::printf("  free men at the build: %d hoods, %d accountants / lawyers\n", hoods, others);
+    EXPECT(hoods > 0);
+}
+
 // On a generated city (no authored premises, zero block claims) the
 // AI money branch must still stand income up — the task-15 extort model
 // hunts unprotected businesses on UNCLAIMED blocks (success claims the
-// block), so the week-1 plan carries extortion work instead of nothing
+// block), so the opening plan carries extortion work instead of nothing
 // (the old ours-only gate produced zero money orders -> the week-9 mass
 // bankruptcy -> unearned WinEliminate).
 GOC_TEST(citygen_ai_plans_frontier_extortion) {
@@ -1431,36 +1464,180 @@ GOC_TEST(citygen_ai_plans_frontier_extortion) {
     EXPECT(w.load_generated(std::move(r->grid), std::move(r->econ),
                             std::move(r->gangs), std::move(r->entities),
                             r->victory));
-    // No gang holds a block claim at boot (the Businesses knob is a known
-    // dead knob — R3): the old candidate filter had nothing to offer.
-    for (int g = 0; g < 4; ++g)
-        EXPECT_EQ(w.grid()->claimed_blocks(g), 0);
+    // Re-pinned (G1, main's approval): every gang holds its HQ block at
+    // boot. 0x6566A0 installs the front's tag-28 host (vt+0xAC 0x626F90 -> 0x525710, the
+    // 0x1C arm @0x52607A) and the office's gang occupier (vt+0xAC 0x6EC830 -> 0x525710, the
+    // 0x1E arm @0x5261BB), and calls vt+0xB4 0x526570 on both (L589 / L755, @0x52682E):
+    // each sets the gang's +0x54C bit for the HQ block. Each 0x657BE0 "Businesses" grant
+    // (vt+0xB4) sets its own block's bit. So the bitmap is the HQ block plus the granted
+    // rackets' blocks; this city keeps the default Businesses value (no grant), and the
+    // count computed here reads 1 for every gang. (The old pin read 0: the generator
+    // stepped no claim.)
+    for (int g = 0; g < 4; ++g) {
+        const auto& gd = w.gangs()[static_cast<std::size_t>(g)];
+        std::vector<char> blk(static_cast<std::size_t>(w.grid()->width()) * w.grid()->height(), 0);
+        blk[static_cast<std::size_t>(gd.hq_row / 5) * w.grid()->width() +
+            static_cast<std::size_t>(gd.hq_col / 5)] = 1;
+        for (const auto& c : w.grid()->cells())
+            if (c.racket_gang == g)
+                blk[static_cast<std::size_t>(c.fine_row / 5) * w.grid()->width() + c.fine_col / 5] = 1;
+        const int want = static_cast<int>(std::count(blk.begin(), blk.end(), 1));
+        std::printf("  g%d claimed blocks at boot: %d (rule %d)\n", g,
+                    w.grid()->claimed_blocks(g), want);
+        EXPECT_EQ(want, 1);
+        EXPECT_EQ(w.grid()->claimed_blocks(g), want);
+    }
     w.set_ticks_per_week(400);
+
+    // The AI plan's kept orders (captured in the crew musters and/or already
+    // released to unit queues) carry money-branch extortion.
+    const auto extort_in_flight = [&w] {
+        int n = 0;
+        for (const goc::core::Meeting& m : w.meetings().meetings())
+            for (const goc::core::CapturedOrder& c : m.captured)
+                if (c.order.kind == goc::core::OrderKind::ExtortBusiness) ++n;
+        const auto& all = w.entities().all();
+        for (std::size_t i = 0; i < all.size(); ++i) {
+            const goc::core::Entity& e = all[i];
+            if (e.kind != goc::core::EntityKind::Person || e.gang < 0) continue;
+            if (static_cast<std::size_t>(e.gang) >= w.gangs().size() ||
+                w.gangs()[static_cast<std::size_t>(e.gang)].human)
+                continue;
+            const auto* q = w.orders().queue(i);
+            if (q && q->has_current() &&
+                q->current()->kind == goc::core::OrderKind::ExtortBusiness)
+                ++n;
+        }
+        return n;
+    };
+    // Re-pinned (S16, main's ruling): the plan read is week 0's, not week 1's.
+    // Since 89f15a35 a generated gang's pool of 4-5 men loses one to 0x6D7080's
+    // lieutenant quota (L436-L466, minimum 1), so in week 1 three men meet five
+    // groups, the Extort group (fourth by start) gets none, and 0x6D4690 drops
+    // its orders (L714-L768). Week 0's Extort group is manned and keeps one.
+    int guard = 0;
+    w.advance(0.25);   // the week-0 plan runs on the first tick
+    const int week0 = extort_in_flight();
+    // G1: which task planted the week-0 Extorts (the plan's own record).
+    for (std::size_t g = 1; g < 4; ++g) {
+        std::array<int, 256> by_task{};
+        for (const auto& p : w.debug_ai_week_plants(g))
+            if (p.order.kind == goc::core::OrderKind::ExtortBusiness) ++by_task[p.task];
+        for (std::size_t t = 0; t < by_task.size(); ++t)
+            if (by_task[t] > 0)
+                std::printf("  g%zu week 0: %d Extort planted by task %zu\n", g, by_task[t], t);
+        // ... and the chain each task 15 hangs from (root first).
+        std::vector<int> path;
+        std::function<void(const goc::core::GangTask&)> walk =
+            [&](const goc::core::GangTask& t) {
+                path.push_back(t.type);
+                if (t.type == 15) {
+                    std::printf("  g%zu task 15 under", g);
+                    for (const int k : path) std::printf(" %d", k);
+                    std::printf("\n");
+                }
+                for (const auto& c : t.children) walk(*c);
+                path.pop_back();
+            };
+        if (w.debug_strategy(g).root) walk(*w.debug_strategy(g).root);
+    }
+    while (w.week() < 1 && guard++ < 2000) w.advance(0.25);
+    EXPECT_EQ(w.week(), 1u);
+    std::printf("  AI extort orders in flight: week 0 %d, week 1 %d\n", week0,
+                extort_in_flight());
+    EXPECT(week0 > 0);
+}
+
+// G1: a generated gang starts holding its HQ block. 0x6566A0 installs the
+// front's tag-28 host through the business vt+0xAC (0x626F90 -> 0x525710): the 0x1C arm
+// steps block +0x6A+g (@0x526061) and sets the gang's +0x54C bit (@0x52607A), and its
+// vt+0x60 miss (0x61FCA0: no racket yet) calls vt+0xB4 = 0x526570, +1 more (@0x52682A).
+// The grant's own vt+0xB4(gang, 0) (L589) tears that down and puts it back (-1 +1). The
+// office at the block centre takes the gang as occupier through vt+0xAC = 0x6EC830 ->
+// 0x525710 (the 0x1E arm, +1 @0x5261AE, bit @0x5261BB; its vt+0x60 miss, +1) and
+// vt+0xB4 again (L755, -1 +1). So the HQ block's byte is 4 and the bitmap holds one
+// block. Each "Businesses" grant 0x657BE0 is one more vt+0xB4: +1 on its block.
+GOC_TEST(g1_citygen_gangs_start_holding_their_hq_block) {
+    auto r = gen(3);
+    if (!r) { std::printf("  [skip] no install\n"); return; }
+    int checked = 0;
+    for (std::size_t gi = 0; gi < r->gangs.size() && gi < 4; ++gi) {
+        const auto& gd = r->gangs[gi];
+        if (gd.hq_col < 0) continue;
+        const auto* cl = r->grid.block_claims(static_cast<std::uint32_t>(gd.hq_col) / 5u,
+                                              static_cast<std::uint32_t>(gd.hq_row) / 5u);
+        EXPECT(cl != nullptr);
+        if (!cl) continue;
+        std::printf("  g%zu HQ block (%d,%d): claim %d, blocks %d\n", gi, gd.hq_col / 5,
+                    gd.hq_row / 5, static_cast<int>((*cl)[gi]),
+                    r->grid.claimed_blocks(static_cast<int>(gi)));
+        EXPECT_EQ(static_cast<int>((*cl)[gi]), 4);
+        EXPECT_EQ(r->grid.claimed_blocks(static_cast<int>(gi)), 1);
+        ++checked;
+    }
+    EXPECT_EQ(checked, 4);
+    // Businesses = 3: two grants per gang, each +1 on the granted cell's block.
+    r->victory.starting_blocks = 3;
+    const std::size_t gangs_n = r->gangs.size();
+    goc::core::World w;
+    EXPECT(w.load_generated(std::move(r->grid), std::move(r->econ), std::move(r->gangs),
+                            std::move(r->entities), r->victory));
+    const auto& grid = *w.grid();
+    for (std::size_t gi = 0; gi < gangs_n && gi < 4; ++gi) {
+        int sum = 0;
+        for (std::uint32_t by = 0; by < grid.height(); ++by)
+            for (std::uint32_t bx = 0; bx < grid.width(); ++bx)
+                sum += (*grid.block_claims(bx, by))[gi];
+        int rackets = 0;
+        for (const auto& c : grid.cells())
+            if (c.racket_gang == static_cast<int>(gi)) ++rackets;
+        EXPECT_EQ(rackets, 4);   // the front + the office + 2 granted
+        EXPECT_EQ(sum, 4 + 2);
+        EXPECT(grid.claimed_blocks(static_cast<int>(gi)) >= 1);
+    }
+}
+
+// S26: a generated gang's roster is on its lists. 0x6CC190 makes the first
+// lieutenant a 0x284 Team on +0xFC and his hoods 0xCC records of it, and every weekly turn
+// 0x6D6DA0 releases each +0xFC / +0x11C lieutenant into the pool +0x13C (vt+0x158, a new
+// 0xCC hood record of him), so 0x6D4690's pool count +0x148 is the lieutenant and his
+// hoods, in week 0 and in week 1. The generator stamped the roster source_section 15, the
+// recode's mark of a Scene1 section-15 owner (on no list), so the lieutenant never counted
+// and, once week 0 had promoted the hoods to tag 28, the pool read 0 for good.
+GOC_TEST(s26_generated_gang_pool_is_its_lieutenant_and_hoods) {
+    auto r = gen(3);
+    if (!r) { std::printf("  [skip] no install\n"); return; }
+    // The roster's tag-28 / 29 men: the first lieutenant and the hoods. The HQ front's
+    // tag-28 host is appended after the civilians (city_gen's 0x6566A0 step), so the
+    // roster is what stands before the first civilian.
+    std::array<int, 4> roster{};
+    for (const goc::core::Entity& e : r->entities) {
+        if (e.kind == goc::core::EntityKind::Person && e.raw_tag == 16) break;
+        if (e.kind == goc::core::EntityKind::Person && e.gang >= 1 && e.gang <= 3 &&
+            (e.raw_tag == 28 || e.raw_tag == 29))
+            ++roster[static_cast<std::size_t>(e.gang)];
+    }
+    goc::core::World w;
+    EXPECT(w.load_generated(std::move(r->grid), std::move(r->econ), std::move(r->gangs),
+                            std::move(r->entities), r->victory));
+    w.set_ticks_per_week(400);
+    const auto pool = [&w](std::size_t g) {
+        return static_cast<int>(w.debug_ai_week_free(g).size() +
+                                w.debug_ai_week_quota(g).size());
+    };
+    w.advance(0.25);   // the week-0 AI turn runs on the first tick
+    for (std::size_t g = 1; g < 4; ++g) {
+        std::printf("  g%zu week 0: pool %d, roster %d\n", g, pool(g), roster[g]);
+        EXPECT(roster[g] >= 2);
+        EXPECT_EQ(pool(g), roster[g]);
+    }
     int guard = 0;
     while (w.week() < 1 && guard++ < 2000) w.advance(0.25);
     EXPECT_EQ(w.week(), 1u);
-
-    // The week-1 AI plan (captured in the crew musters and/or already
-    // released to unit queues) carries money-branch extortion.
-    int extort_orders = 0;
-    for (const goc::core::Meeting& m : w.meetings().meetings())
-        for (const goc::core::CapturedOrder& c : m.captured)
-            if (c.order.kind == goc::core::OrderKind::ExtortBusiness)
-                ++extort_orders;
-    const auto& all = w.entities().all();
-    for (std::size_t i = 0; i < all.size(); ++i) {
-        const goc::core::Entity& e = all[i];
-        if (e.kind != goc::core::EntityKind::Person || e.gang < 0) continue;
-        if (static_cast<std::size_t>(e.gang) >= w.gangs().size() ||
-            w.gangs()[static_cast<std::size_t>(e.gang)].human)
-            continue;
-        const auto* q = w.orders().queue(i);
-        if (q && q->has_current() &&
-            q->current()->kind == goc::core::OrderKind::ExtortBusiness)
-            ++extort_orders;
+    for (std::size_t g = 1; g < 4; ++g) {
+        std::printf("  g%zu week 1: pool %d\n", g, pool(g));
+        EXPECT_EQ(pool(g), roster[g]);
     }
-    std::printf("  week-1 AI extort orders in flight: %d\n", extort_orders);
-    EXPECT(extort_orders > 0);
 }
 
 // Regression, headless soak: the QA repro seed (20260712) bankrupted
@@ -1525,12 +1702,43 @@ GOC_TEST(citygen_soak_seed20260712_20wk) {
         }
 #endif
     }
-    auto r = gen(20260712);
+    // CITYGEN-GEN-TABLES: the app's generator inputs (Session::generate_scene): the
+    // Constants, the Character Generation table and DEFAULT_MONEY (6,000).
+    static goc::platform::Vfs gvfs(GOC_GAME_ROOT);
+    static goc::game::AppAssets ga;
+    static const bool gloaded = ga.load(gvfs);
+    (void)gloaded;
+    CitygenFixture& gf = fixture();
+    if (!gf.ok) { std::printf("  [skip] no install\n"); return; }
+    goc::core::CityGenParams gp;
+    gp.seed = 20260712;
+    gp.starting_cash = 6000;
+    auto r = goc::core::generate_city(
+        gp, gf.tables, gf.app.ok() ? &gf.app : nullptr, gf.names ? &*gf.names : nullptr,
+        gf.ver_pool, gf.hor_pool, ga.game_constants ? &*ga.game_constants : nullptr,
+        ga.chargen_table ? &*ga.chargen_table : nullptr);
     if (!r) { std::printf("  [skip] no install\n"); return; }
     goc::core::World w;
     EXPECT(w.load_generated(std::move(r->grid), std::move(r->econ),
                             std::move(r->gangs), std::move(r->entities),
                             r->victory));
+    {   // The app's tables, as Session::inject_tables wires them.
+        static goc::platform::Vfs vfs(GOC_GAME_ROOT);
+        static goc::game::AppAssets a;
+        static const bool loaded = a.load(vfs);
+        (void)loaded;
+        if (a.actions) w.set_actions_table(&*a.actions);
+        if (a.combat) w.set_combat_tables(&*a.combat);
+        if (a.crime_table) w.set_crime_table(&*a.crime_table);
+        if (a.game_constants) w.set_constants(&*a.game_constants);
+        if (a.suspicion_table) w.set_suspicion_table(&*a.suspicion_table);
+        if (a.cart_table) w.set_cart_table(&*a.cart_table);
+        if (a.chargen_table) w.set_chargen_table(&*a.chargen_table);
+        if (a.hoods_table) w.set_hoods_table(&*a.hoods_table);
+        if (a.names_dat) w.set_names(&*a.names_dat);
+        w.set_economics_table(a.econ ? &*a.econ : nullptr);
+        if (!a.anim_shapes.empty()) w.set_anim_shapes(a.anim_shapes);
+    }
     w.set_ticks_per_week(24000);   // the app's exact week length @10X
     w.scheduler().set_speed_level(4);
     int broke_eliminations = 0;
@@ -1808,13 +2016,20 @@ GOC_TEST(citygen_gang_names_align_with_boss_identity) {
             if (e.raw_tag == 31 && e.gang == gi) { boss = &e; break; }
         EXPECT(boss != nullptr);
         if (!boss) continue;
-        // The gang name derives from the boss's id-keyed display identity.
-        const std::string full =
-            goc::core::person_display_name(names, boss->id);
-        const std::string sur = goc::core::identity_surname(full);
-        EXPECT(!sur.empty());
-        const std::string want =
-            sur + ((!sur.empty() && sur.back() == 's') ? "' Team" : "'s Team");
+        // GEN-NAMES (main's approval): the gang name is the boss's team name,
+        // 0x6CC190 L428-L452: his FORENAME (0x406D5C = 0x58DEC0(+0x3C, ethnic, part 1,
+        // gender)) + "'s team" / "' team" (exe strings @0x7BD30C / 0x7BD304), off the
+        // identity bytes the roster roll gave him. Was: the id-keyed surname + "'s Team".
+        EXPECT(boss->ethnic != 0 || boss->first_name != 0 || boss->second_name != 0);
+        const std::string full = goc::core::person_full_name(names, *boss);
+        const std::string fore = goc::core::person_forename(names, *boss);
+        EXPECT(!fore.empty());
+        // G2 re-pin (main's approval): the gang name +700 is 0x46C010's "F. Surname" of the
+        // tag-31 command (0x6CC190 -> sub_402D8D -> 0x46C010(command, 0): vt+0x70 0x6DE960
+        // with ". " over its bytes 1-2, vt+0x74 0x6DE970 from byte 3). Was: the team name.
+        goc::core::PersonName pn;
+        EXPECT(goc::core::person_name_parts(names, *boss, pn));
+        const std::string want = std::string(1, pn.first[0]) + ". " + pn.sur;
         const std::string& got = r->gangs[static_cast<std::size_t>(gi)].name;
         EXPECT_EQ(got, want);
         // Determinism: the second generation rolled the same identity.
@@ -2034,7 +2249,9 @@ GOC_TEST(citygen_v24_generation_identity_regen_byte_identical) {
         EXPECT(wc.load_generated(std::move(rc->grid), std::move(rc->econ),
                                  std::move(rc->gangs),
                                  std::move(rc->entities), rc->victory));
-        EXPECT_EQ(donor_store - wc.entities().all().size(), 21u);
+        // G2B re-pin (main's approval): the control regeneration seeds 0x6CC190's starting
+        // cars, Constants[6] = 1 a gang, not the staged 2 (29 - 4). Was 21u.
+        EXPECT_EQ(donor_store - wc.entities().all().size(), 25u);
         EXPECT(!goc::core::load_world_state(wc, "New City #4242", tmp));
         EXPECT_EQ(wc.week(), 0u);   // refusal left the fresh world alone
     }
@@ -2156,4 +2373,25 @@ GOC_TEST(citygen_newspaper_org_offices_are_the_step18_scan) {
         const int ic = org.office_col % 5, ir = org.office_row % 5;
         EXPECT(ic >= 1 && ic <= 3 && ir >= 1 && ir <= 3);   // the interior 3x3
     }
+}
+
+// 0x6CC190 enters the boss, the first lieutenant and every crew man
+// through the hire register 0x6D8D10 (thunk 0x4059C0, L288 / L483 / L531), whose L33 sets
+// +0x9D := 100. The recode left 0 and derived the age from the week.
+GOC_TEST(r10_generated_roster_starts_with_100_weeks_of_service) {
+    auto r = gen(3);
+    if (!r) { std::printf("  [skip] no install\n"); return; }
+    int roster = 0, at100 = 0;
+    for (const goc::core::Entity& e : r->entities) {
+        if (e.kind == goc::core::EntityKind::Person && e.raw_tag == 16) break;
+        if (e.kind != goc::core::EntityKind::Person || e.gang < 0) continue;
+        ++roster;
+        at100 += e.age_base == 100 ? 1 : 0;
+        // G2 re-pin (main's approval): the 0x844 command takes no hire register (0x6D8D10 runs
+        // on v74 / v73 / the hoods, L288 / L483 / L531), and 0x460640 sets his +0x9D := 0.
+        if (e.raw_tag == 31) EXPECT_EQ(static_cast<int>(e.age_base), 0);
+    }
+    std::printf("  roster %d, %d at 100\n", roster, at100);
+    EXPECT(roster > 8);
+    EXPECT_EQ(at100, roster - static_cast<int>(r->gangs.size()));   // G2: less the commands
 }

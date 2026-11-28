@@ -247,7 +247,7 @@ GOC_TEST(u6_team_rows_take_no_press_under_a_hood_sheet) {
     if (hoods.size() < 2) return;
     const PageSpace ps = goc::game::ui::page_space(640, 480);
     const book::GangPage& gang = r.screen->gang;
-    EXPECT(!u6_laid_out(gang, ps, book::kSheetBackId));
+    EXPECT(u6_laid_out(gang, ps, book::kSheetBackId));  // 0x58F810 L41-L43, the list shown (rec+62)
     EXPECT(press(gang, ps, book::kTeamRowId0));
     const std::size_t first = r.st.team_sel;
     EXPECT(first == hoods[0] || first == hoods[1]);
@@ -268,7 +268,7 @@ GOC_TEST(u6_team_rows_take_no_press_under_a_hood_sheet) {
     EXPECT(press(gang, ps, book::kTeamRowId0));
     EXPECT(press(gang, ps, book::kTeamRowId0));
     EXPECT(r.st.order_pref == hoods[0] || r.st.order_pref == hoods[1]);
-    EXPECT(!u6_laid_out(gang, ps, book::kSheetBackId));
+    EXPECT(u6_laid_out(gang, ps, book::kSheetBackId));  // 0x58F810 L41-L43, the list shown (rec+62)
 }
 
 // ---- the job card's people spinner --------------------------------

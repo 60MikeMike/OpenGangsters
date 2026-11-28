@@ -119,8 +119,12 @@ GOC_TEST(gangdiplo_authored_matrix_applied_scene1) {
     EXPECT_EQ(static_cast<int>(g[3].stance_aggr[3]), 2);
     EXPECT_EQ(w->relation(0, 0), 0);
     // Armory budget dwords -> stocks; reserve -> the AI spend cap.
-    EXPECT_EQ(w->armory(0)[0], 2);
-    EXPECT_EQ(w->armory(0)[1], 10);
+    // S28 (main's approval): the same authored values, on their gun slots. Each word holds
+    // one gun code (the hire 0x6D8D10 L39-L56, the dispatch arming 0x6DBFE0 L905-L960; the
+    // loader 0x4474A0 reads them in order @0x4475E2..@0x447669): +0x32C twin pistols,
+    // +0x330 pistols, +0x340 the sixth.
+    EXPECT_EQ(w->armory(0)[goc::core::World::kArmoryTwinPistols], 2);
+    EXPECT_EQ(w->armory(0)[goc::core::World::kArmoryPistol], 10);
     EXPECT_EQ(w->armory(0)[5], 3);
     EXPECT_EQ(static_cast<long long>(g[0].ledger.ai_budget), 19415);
     // Diplomacy-page display derives from the authored matrix.
@@ -131,7 +135,8 @@ GOC_TEST(gangdiplo_authored_matrix_applied_scene1) {
     std::printf("  scene1: g0 stances %d/%d/%d aggr3=%d armory0={%d,%d,..}"
                 " budget=%lld\n",
                 g[0].stance[1], g[0].stance[2], g[0].stance[3],
-                g[0].stance_aggr[3], w->armory(0)[0], w->armory(0)[1],
+                g[0].stance_aggr[3], w->armory(0)[goc::core::World::kArmoryTwinPistols],
+                w->armory(0)[goc::core::World::kArmoryPistol],
                 static_cast<long long>(g[0].ledger.ai_budget));
 }
 
@@ -276,6 +281,19 @@ GOC_TEST(gangdiplo_bankrupt_ai_gangs_eliminated_wineliminate) {
     const std::size_t h = human_gang(*w);
     for (std::size_t g = 0; g < w->gangs().size() && g < 4; ++g)
         if (g != h) w->debug_set_gang_cash(g, -50000);
+    // SG5-06-TOMB: the rows toward each dying gang, before the rollover.
+    struct Rows {
+        std::uint8_t h_snap = 0, g_pending = 0;
+        std::array<std::uint8_t, 4> h_window{};
+    };
+    std::array<Rows, 4> rows_before{};
+    for (std::size_t g = 0; g < w->gangs().size() && g < 4; ++g) {
+        if (g == h) continue;
+        const auto& gh = w->gangs()[h];
+        const auto& gg = w->gangs()[g];
+        rows_before[g] = {gh.hostility_snapshot[g], gg.pending_stance[h], {}};
+        for (std::size_t k = 0; k < 4; ++k) rows_before[g].h_window[k] = gh.hostility_window[k][g];
+    }
     roll_weeks(*w, 1);
     for (std::size_t g = 0; g < w->gangs().size() && g < 4; ++g) {
         if (g == h) continue;
@@ -291,20 +309,26 @@ GOC_TEST(gangdiplo_bankrupt_ai_gangs_eliminated_wineliminate) {
         if (c.premises && c.premises->owner_gang >= 0)
             EXPECT_EQ(c.premises->owner_gang, static_cast<int>(h));
     }
-    // SG5-06 (QA round 6): tombstone diplomacy hygiene — every surviving
-    // book row toward an eliminated gang is neutralized (106 floor / Peace
-    // stance / cleared event windows), BOTH directions, so no consumer or
-    // telemetry surface inherits pinned 255/War ghosts (rE wks 46-58).
+    // SG5-06-TOMB (main's approval; re-pins SG5-06): retail's elimination writes no
+    // book row. 0x65FA00 L396-L420 runs 0x6D1410 and then clears the enable byte; 0x6D1410's
+    // failing gates go to LABEL_47 -> 0x6E01B0 (the gang's lists, orders and cell ties), which
+    // touches no +0x18 book, +0x4BB / +0x4BF stance, +0x52C window or +0x81E snapshot. The
+    // rows toward the dead gang come through as they stood; consumers gate on `active`. Pinned
+    // on the rows nothing else writes in the elimination week: the human's snapshot and window
+    // (no human writer) and the dead gang's pending row (setup only). The human's book
+    // (the -4 decay), his live stance (the pending commit) and the dead gang's own book,
+    // snapshot and stance (its stance machine in the opening plan run, ahead of the
+    // succession) move by their own writers that week.
     for (std::size_t g = 0; g < w->gangs().size() && g < 4; ++g) {
         if (g == h) continue;
-        EXPECT_EQ(static_cast<int>(w->gangs()[h].hostility[g]), 106);
-        EXPECT_EQ(static_cast<int>(w->gangs()[h].stance[g]),
-                  static_cast<int>(goc::core::kStancePeace));
-        EXPECT_EQ(static_cast<int>(w->gangs()[g].hostility[h]), 106);
-        EXPECT_EQ(static_cast<int>(w->gangs()[g].stance[h]),
-                  static_cast<int>(goc::core::kStancePeace));
-        for (const auto& row : w->gangs()[h].hostility_window)
-            EXPECT_EQ(static_cast<int>(row[g]), 0);
+        const auto& gh = w->gangs()[h];
+        const auto& gg = w->gangs()[g];
+        EXPECT(!gg.active);
+        EXPECT_EQ(static_cast<int>(gh.hostility_snapshot[g]), static_cast<int>(rows_before[g].h_snap));
+        EXPECT_EQ(static_cast<int>(gg.pending_stance[h]), static_cast<int>(rows_before[g].g_pending));
+        for (std::size_t k = 0; k < 4; ++k)
+            EXPECT_EQ(static_cast<int>(gh.hostility_window[k][g]),
+                      static_cast<int>(rows_before[g].h_window[k]));
     }
     std::printf("  outcome after elimination week: %d\n",
                 static_cast<int>(w->outcome()));
@@ -351,10 +375,12 @@ GOC_TEST(gangdiplo_flow1_mutual_allies_not_live_opponents) {
 
 // --- Item 1: boss death with competitive stats -> succession, not death. --
 // The designated boss (first tag-31) dies; the gang passes the strength/
-// territory/cash gates, so a successor takes over: the gang stays active,
-// keeps its claims, and pays the proportional split (cash scales by
-// 100*survivors/(survivors+fallen) — the flat-model reading of the
-// 100*new/old dword split).
+// territory/cash gates of 0x6D1410, so its survive path runs
+// (World::succession_survive): the pool walk releases every man whose loyalty is
+// over Constants[126] (192, @0x6D1C9A), the first successor (heir 0x6D3810) rebuilds
+// the gang's slot, and it takes Block = 100 * its +0x148 / the pool's count v194 of
+// the cash (0x6D1410 L1012-L1184). The gang stays active under a new leader whose
+// profile is the ctor's roll.
 GOC_TEST(gangdiplo_boss_death_succession) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = load_world("Scene1");
@@ -403,9 +429,21 @@ GOC_TEST(gangdiplo_boss_death_succession) {
                 static_cast<long long>(cash0), static_cast<long long>(gd.cash));
     EXPECT(gd.active);                       // survived under a successor
     EXPECT(gd.cash < cash0);                 // the proportional split cost
-    // ... but only the boss line's share, on top of the week's wages.
-    EXPECT(gd.cash + static_cast<std::int64_t>(w->last_week().gang_ledgers[victim_gang].wages_paid) >
-           cash0 * 85 / 100);
+    // Re-pin (main's ruling): retail's share, 0x6D1410 L1012-L1184 (Block =
+    // 100 * first successor's +0x148 / v194). This fixture's g2 pool v194 is 17; past the
+    // loyalty test @0x6D1C9A (Constants[126] = 192, on the men's authored bytes) the walk
+    // keeps 9, the heir among them, so 8 stay on the pool: Block = 100 * 8 / 17 = 47 (the
+    // sim log: "pool 17, kept 9, ... share 47"). The cash at the
+    // pass is not readable here, so both bounds are on cash0 (the old flat model's 85%
+    // floor read 100 * survivors / (survivors + fallen)).
+    {
+        const std::int64_t kept = gd.cash + static_cast<std::int64_t>(
+            w->last_week().gang_ledgers[victim_gang].wages_paid);
+        std::printf("  cash + wages %lld (47%% of %lld is %lld)\n", static_cast<long long>(kept),
+                    static_cast<long long>(cash0), static_cast<long long>(cash0 * 47 / 100));
+        EXPECT(kept > cash0 * 40 / 100);
+        EXPECT(kept < cash0 * 55 / 100);
+    }
     // A live leader exists again (an heir was promoted or a spare tag-31
     // stepped up), and the successor rolled a ctor-table profile
     // (authored profiles apply at load only).

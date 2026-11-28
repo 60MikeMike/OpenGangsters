@@ -1,11 +1,11 @@
-# Builds the OpenGOC setup program: a clean Release build of OpenGOC.exe with
+# Builds the OpenGangsters setup program: a clean Release build of OpenGangsters.exe with
 # the MSVC runtime linked statically, a staged file set, then Inno Setup.
 #
 # Usage (from any folder):
 #   powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1 [-Clean]
 #
 # Needs: Visual Studio 2022 or later with C++ and CMake, and Inno Setup 6.
-# Output: dist\OpenGOC-Setup-<version>.exe
+# Output: dist\OpenGangsters-Setup-<version>.exe
 param(
     [string]$BuildDir = "",
     [switch]$Clean
@@ -36,18 +36,18 @@ $iscc = Find-Tool 'ISCC' @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
 
 # Version from the top-level project() call.
 $cml = Get-Content (Join-Path $root 'CMakeLists.txt') -Raw
-if ($cml -notmatch 'project\(OpenGOC\s+VERSION\s+([0-9.]+)') { throw 'project VERSION not found in CMakeLists.txt' }
+if ($cml -notmatch 'project\(OpenGangsters\s+VERSION\s+([0-9.]+)') { throw 'project VERSION not found in CMakeLists.txt' }
 $version = $Matches[1]
-Write-Host "OpenGOC $version"
+Write-Host "OpenGangsters $version"
 
 if ($Clean -and (Test-Path $BuildDir)) { Remove-Item -Recurse -Force $BuildDir }
 & $cmake -S $root -B $BuildDir -A x64 -DGOC_BUILD_TESTS=OFF -DGOC_STATIC_CRT=ON -DGOC_TRIM_PATHS=ON
 if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed' }
-& $cmake --build $BuildDir --config Release --target OpenGOC --parallel
+& $cmake --build $BuildDir --config Release --target OpenGangsters --parallel
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 
 $bin = Join-Path $BuildDir 'bin\Release'
-$exe = Join-Path $bin 'OpenGOC.exe'
+$exe = Join-Path $bin 'OpenGangsters.exe'
 $sdl = Join-Path $bin 'SDL3.dll'
 foreach ($f in $exe, $sdl) { if (-not (Test-Path $f)) { throw "missing build output: $f" } }
 
@@ -91,7 +91,7 @@ if ($sdlLicense) {
     Write-Warning 'SDL3 LICENSE.txt not found under the build tree (SDL3 found on the system?).'
 }
 
-& $iscc "/DAppVersion=$version" "/DStageDir=$stage" (Join-Path $PSScriptRoot 'OpenGOC.iss')
+& $iscc "/DAppVersion=$version" "/DStageDir=$stage" (Join-Path $PSScriptRoot 'OpenGangsters.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
-$out = Join-Path $dist "OpenGOC-Setup-$version.exe"
+$out = Join-Path $dist "OpenGangsters-Setup-$version.exe"
 Write-Host "Setup: $out"

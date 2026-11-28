@@ -6,12 +6,14 @@
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
+#include <string_view>
 #include <system_error>
 #include <utility>
 
 #include "core/sim/save_state.h"
 #include "core/sim/world.h"
 #include "game/pixel_font.h"
+#include "game/spr_font.h"
 #include "game/ui/book/objectives_page.h"
 #include "game/ui/hud_style.h"
 
@@ -72,6 +74,12 @@ WidgetRect slot_date_rect(const PageSpace& ps, int i) {
                     kBSaveDate0.y8 + kSaveSlotPitch8 * i, kSaveDateW,
                     kSaveSlotH8);
 }
+// U13: the save-name edit, vault record +1024 (640 (196,180) width 220, 800
+// (227,214) width 155; 0x62A1D0 opens its window at y-3 on the 640 rung, one
+// font line high).
+WidgetRect save_name_rect(const PageSpace& ps) {
+    return rec_rect(ps, 196, 177, 220, 16, 227, 214, 155, 21);
+}
 // The CD panel's track rows (@944+20i, widget ids 135-138).
 WidgetRect track_rect(const PageSpace& ps, int i) {
     return rec_rect(ps, kBOptTrack0.x6, kBOptTrack0.y6 + kOptTrackPitch6 * i,
@@ -124,9 +132,150 @@ std::string SaveLoadPage::slot_path(int i) const {
     return "saves/slot" + std::to_string(i + 1) + "_" + stem + ".gocsave";
 }
 
-bool SaveLoadPage::slot_exists(int i) const {
+// 0x703F80: wsprintfA("%s\\%s.0%i", "Saved Games", name, slot) with the 1-based
+// slot, so slot 10 is ".010".
+std::string SaveLoadPage::named_slot_path(const std::string& name, int i) {
+    return "saves/" + name + ".0" + std::to_string(i + 1);
+}
+
+namespace {
+// 0x703730: _findfirst("Saved Games\\*.0<i+1>") - the first match's name; the
+// stem is the name up to its last '.'. The recode takes the first in name order
+// (the directory order _findfirst returns is the file system's).
+std::filesystem::path named_slot_find(int i) {
+    const std::string ext = ".0" + std::to_string(i + 1);
+    std::filesystem::path best;
     std::error_code ec;
-    return std::filesystem::exists(slot_path(i), ec);
+    for (const auto& de : std::filesystem::directory_iterator("saves", ec)) {
+        if (!de.is_regular_file(ec) || de.path().extension().string() != ext) continue;
+        if (de.path().stem().empty()) continue;
+        if (best.empty() || de.path().filename() < best.filename()) best = de.path();
+    }
+    return best;
+}
+}  // namespace
+
+int autosave_slot(std::uint32_t week) { return (week & 1u) != 0 ? 11 : 10; }
+
+std::string autosave_file(std::uint32_t week) {
+    return "saves/Week " + std::to_string(week + 1) +
+           ((week & 1u) != 0 ? ".012" : ".011");
+}
+
+std::string listed_slot_file(int i) {
+    const std::filesystem::path named = named_slot_find(i);
+    return named.empty() ? std::string() : "saves/" + named.filename().string();
+}
+
+bool is_autosave_name(const std::string& fn) {
+    if (fn.rfind("Week ", 0) != 0 || fn.size() < 10) return false;
+    const std::string ext = fn.substr(fn.size() - 4);
+    if (ext != ".011" && ext != ".012") return false;
+    const std::string num = fn.substr(5, fn.size() - 9);
+    if (num.empty()) return false;
+    for (const char c : num)
+        if (c < '0' || c > '9') return false;
+    return true;
+}
+
+std::string SaveLoadPage::slot_file(int i) const {
+    const std::filesystem::path named = named_slot_find(i);
+    if (!named.empty()) return "saves/" + named.filename().string();
+    std::error_code ec;
+    const std::string legacy = slot_path(i);
+    return std::filesystem::exists(legacy, ec) ? legacy : std::string();
+}
+
+std::string SaveLoadPage::slot_name(int i) const {
+    const std::filesystem::path named = named_slot_find(i);
+    return named.empty() ? std::string() : named.stem().string();
+}
+
+bool SaveLoadPage::slot_exists(int i) const { return !slot_file(i).empty(); }
+
+std::string SaveLoadPage::trimmed_save_name(const std::string& text) {
+    std::string s = text;
+    while (!s.empty() && s.back() == ' ') s.pop_back();
+    return s;
+}
+
+std::string SaveLoadPage::save_stem(const std::string& text) {
+    // 0x703F80: the buffer is the edit's capacity, padded with spaces; the trim
+    // walks back from the last character while it is a space, down to index 1.
+    std::string s = text;
+    if (s.size() < kSaveNameMax) s.append(kSaveNameMax - s.size(), ' ');
+    std::size_t end = s.size();
+    while (end > 1 && s[end - 1] == ' ') --end;
+    return s.substr(0, end);
+}
+
+bool SaveLoadPage::save_name_ok() const { return bx_.st.save_accept == 0; }
+
+bool save_name_has_keyboard(const BookState& st) {
+    return st.save_name_focus && st.open && st.saveload &&
+           st.opt.panel == OptPanel::SlotList && st.opt.slot_mode == 4 && st.slot_sel >= 0;
+}
+
+namespace {
+
+// A key read by 0x5FAAF0 (L40-42): the blink restarts shown, 500 ms out.
+void save_blink_restart(BookState& st) {
+    st.save_blink_ms = st.clock_ms + 500;
+    st.save_caret_on = true;
+}
+
+// U17: message 9 reaches the vault's handler 0x703630: the 12-character buffer
+// never equals asc_7BD9D4's 14 spaces, so Accept goes live (+16815 = 0) and the
+// buffer is copied to +16960 (the recode reads save_name at the save).
+void save_name_message9(BookState& st) { st.save_accept = 0; }
+
+}  // namespace
+
+void save_name_type(BookState& st, const std::string& text) {
+    if (!save_name_has_keyboard(st)) return;
+    edit_for_each_cp(text, [&](unsigned cp) {
+        save_blink_restart(st);
+        // 0x5FAAF0's default arm takes > 0x1F only; 0x5FB7A0 zeroes a character
+        // outside the charset - no insert and no message.
+        if (cp > 0xFFu || cp <= 0x1Fu || !edit_char_ok(cp)) return;
+        // CHOICE: the charset characters no Windows file name holds.
+        if (std::string_view("?\"*<>/").find(static_cast<char>(cp)) == std::string_view::npos)
+            (void)edit_insert(st.save_name, st.save_caret, kSaveNameMax,
+                              static_cast<char>(static_cast<unsigned char>(cp)));
+        save_name_message9(st);   // posted whether the insert went in or not
+    });
+}
+
+void save_name_backspace(BookState& st) {
+    if (!save_name_has_keyboard(st)) return;
+    save_blink_restart(st);
+    edit_backspace(st.save_name, st.save_caret);   // 0x5FB280
+    save_name_message9(st);
+}
+
+void save_name_key(BookState& st, EditKey k) {
+    if (!save_name_has_keyboard(st)) return;
+    save_blink_restart(st);
+    edit_key(st.save_name, st.save_caret, kSaveNameMax, k);
+    if (k == EditKey::Delete) save_name_message9(st);   // 0x5FB400 posts it
+}
+
+void save_name_click(BookState& st, const SprFont* font, float rel_x, float scale) {
+    st.save_name_focus = true;
+    const std::size_t len = st.save_name.size();
+    if (rel_x < 0.0f || font == nullptr) {
+        st.save_caret = len;
+        return;
+    }
+    // 0x5FAAF0 L104-123 over the column table +320 (the line padded with spaces
+    // to its capacity, each column the sum of the widths before it).
+    std::string padded = st.save_name;
+    if (padded.size() < kSaveNameMax) padded.append(kSaveNameMax - padded.size(), ' ');
+    std::size_t k = 0;
+    while (k < kSaveNameMax &&
+           static_cast<float>(font->text_width(padded.substr(0, k), scale)) < rel_x)
+        ++k;
+    st.save_caret = std::min(k, len);
 }
 
 bool SaveLoadPage::any_slot() const {
@@ -141,8 +290,11 @@ bool SaveLoadPage::tutorial() const {
 
 std::string SaveLoadPage::slot_label(int i) const {
     std::error_code ec;
-    const std::filesystem::path p = slot_path(i);
-    if (!std::filesystem::exists(p, ec)) return kSlotEmpty;
+    const std::string f = slot_file(i);
+    if (f.empty()) return kSlotEmpty;
+    // U13: 0x703730 lists the file stem - the save name.
+    if (const std::string nm = slot_name(i); !nm.empty()) return nm;
+    const std::filesystem::path p = f;
     // Label from the GOCS header (scene + sim week), not the file size.
     std::string sscene;
     std::uint32_t sweek = 0;
@@ -155,8 +307,9 @@ std::string SaveLoadPage::slot_label(int i) const {
 
 std::string SaveLoadPage::slot_date(int i) const {
     std::error_code ec;
-    const std::filesystem::path p = slot_path(i);
-    if (!std::filesystem::exists(p, ec)) return std::string();
+    const std::string f = slot_file(i);
+    if (f.empty()) return std::string();
+    const std::filesystem::path p = f;
     const auto ft = std::filesystem::last_write_time(p, ec);
     if (ec) return std::string();
     // 0x703730: localtime(st_mtime) -> GetDateFormatA(LOCALE_USER_DEFAULT,
@@ -223,6 +376,21 @@ void SaveLoadPage::layout_slots(const PageSpace& ps, WidgetList& wl) const {
     BookState& st = bx_.st;
     OptionsState& o = st.opt;
     const AppAssets& a = bx_.app.assets;
+    // U13: the name edit is its own window over the rows (0x62A1D0 builds it
+    // with 0x40933B), so it is front-most; a press on it gives it the keyboard
+    // back (0x5FAAF0 L90-L125: a click on the control takes dword_7B3B80 and
+    // +272; U17: and puts the caret at the clicked column).
+    if (st.slot_sel >= 0 && o.slot_mode == 4) {
+        const WidgetRect er = save_name_rect(ps);
+        wl.add(kSaveNameId, er,
+               [this, rel = press_x_ < 0.0f
+                                ? -1.0f
+                                : std::max(0.0f, press_x_ - static_cast<float>(er.x)),
+                sc = ps.ts] {
+                   const AppAssets& aa = bx_.app.assets;
+                   save_name_click(bx_.st, aa.ui_font ? &*aa.ui_font : nullptr, rel, sc);
+               });
+    }
     // The twelve rows (ids 109-120): the name and the date record share
     // the id. Selectable (0x5EBCF0 tail): a load list row holding a file,
     // a save list row below 10 (slots 11 / 12 are the autosave pair).
@@ -230,7 +398,20 @@ void SaveLoadPage::layout_slots(const PageSpace& ps, WidgetList& wl) const {
         const bool pick = (o.slot_mode == 1 && slot_exists(i)) ||
                           (o.slot_mode == 4 && i < 10);
         const auto act = [this, i, pick] {
-            if (pick) bx_.st.slot_sel = i;   // 0x403576 / 0x404831
+            if (!pick) return;
+            BookState& s = bx_.st;
+            s.slot_sel = i;   // 0x403576 / 0x404831
+            // U13: the save list's pick (0x703E70) builds the name edit, filled
+            // with a used slot's name (+16764) and given the keyboard (0x5FBB70).
+            // A pre-U13 file has no name: the edit starts empty. U17: 0x5FB5F0
+            // leaves the caret at the end; Accept +16815 := 0 for a used slot,
+            // 2 for an empty one (CHOICE: a pre-U13 file's too - it has no name).
+            if (s.opt.slot_mode == 4) {
+                const std::string nm = slot_name(i);
+                edit_set(s.save_name, s.save_caret, kSaveNameMax, nm);
+                s.save_accept = nm.empty() ? 2 : 0;
+                s.save_name_focus = true;
+            }
         };
         Widget& wn = wl.add(kVaultSlotId0 + i, slot_name_rect(ps, i), act);
         wn.live = pick;
@@ -239,8 +420,9 @@ void SaveLoadPage::layout_slots(const PageSpace& ps, WidgetList& wl) const {
     }
     if (st.slot_sel < 0) return;
     // 103 Accept: load -> "Are you sure? ..." then the load; save -> the
-    // overwrite question for a used slot, else the save at once.
-    wl.add(kVaultAcceptId, art_rect(ps, a, kBOptAccept, 28), [this] {
+    // overwrite question for a used slot, else the save at once. U13: dead
+    // (state 2, 0x592450's hit test skips it) without a save name.
+    Widget& accept = wl.add(kVaultAcceptId, art_rect(ps, a, kBOptAccept, 28), [this] {
         bx_.cues.play(UiCue::Click);
         BookState& s = bx_.st;
         const int slot = s.slot_sel;
@@ -250,8 +432,9 @@ void SaveLoadPage::layout_slots(const PageSpace& ps, WidgetList& wl) const {
             // (scene rebuild + snapshot); foreign-scene slots refuse.
             bool ok = false;
             bool rebuilt = false;
-            const bool tried = hooks_.load && slot_exists(slot);
-            if (tried) ok = hooks_.load(slot_path(slot), &rebuilt);
+            const std::string file = slot_file(slot);
+            const bool tried = hooks_.load && !file.empty();
+            if (tried) ok = hooks_.load(file, &rebuilt);
             // The one session-UI reset once the scene was rebuilt
             // (+ the HQ camera park).
             if (rebuilt && hooks_.rebuilt) hooks_.rebuilt();
@@ -271,12 +454,23 @@ void SaveLoadPage::layout_slots(const PageSpace& ps, WidgetList& wl) const {
             }
             bx_.cues.play(ok ? UiCue::Click : UiCue::Invalid);
         };
-        const auto do_save = [this, slot] {
-            // 0x703F80: the slot rewritten, the pick + its row cleared,
-            // the list rescanned; a failed write answers with the
+        // U17: Accept is pressable only while live (+16815 == 0, the hit test
+        // skips state 2); 0x703F80 saves under the buffer's stem.
+        if (s.opt.slot_mode == 4 && s.save_accept != 0) return;
+        const std::string name = save_stem(s.save_name);
+        const auto do_save = [this, slot, name] {
+            // 0x703F80: the slot's old file unlinked ("%s\\%s.0%i" with its
+            // listed name; CHOICE: a pre-U13 file is the slot's old file too),
+            // then the game written as <name>.0<slot>; the pick + its row
+            // cleared, the list rescanned; a failed write answers with the
             // code-9000 message box.
-            const bool ok = hooks_.save && hooks_.save(slot_path(slot));
+            if (const std::string old = slot_file(slot); !old.empty()) {
+                std::error_code ec;
+                std::filesystem::remove(old, ec);
+            }
+            const bool ok = hooks_.save && hooks_.save(named_slot_path(name, slot));
             bx_.st.slot_sel = -1;
+            bx_.st.save_name_focus = false;
             if (!ok) {
                 bx_.confirm = BookConfirm{};
                 bx_.confirm.active = true;
@@ -303,10 +497,15 @@ void SaveLoadPage::layout_slots(const PageSpace& ps, WidgetList& wl) const {
             do_save();
         }
     });
-    // 104 Reject: the pick dropped (0x5EC440 case 0x68).
+    if (o.slot_mode == 4 && !save_name_ok()) {
+        accept.live = false;
+        accept.on_click = nullptr;
+    }
+    // 104 Reject: the pick dropped (0x5EC440 case 0x68), the edit destroyed.
     wl.add(kVaultRejectId, art_rect(ps, a, kBOptReject, 29), [this] {
         bx_.cues.play(UiCue::Click);
         bx_.st.slot_sel = -1;
+        bx_.st.save_name_focus = false;
     });
 }
 
@@ -621,7 +820,7 @@ void SaveLoadPage::draw_objectives(const BookPaint& p) const {
 void SaveLoadPage::draw(const BookPaint& p, float mx, float my) const {
     const PageSpace& ps = p.ps;
     const AppAssets& a = bx_.app.assets;
-    const BookState& st = bx_.st;
+    BookState& st = bx_.st;   // U17: the name caret's blink flips here
     const OptionsState& o = st.opt;
     const auto pal = [&](int i) {
         return a.pal ? (*a.pal)[static_cast<std::uint8_t>(i)]
@@ -717,19 +916,45 @@ void SaveLoadPage::draw(const BookPaint& p, float mx, float my) const {
         if (st.slot_sel >= 0) {
             // The picked slot: the load preview plate (fr15) or the save
             // name plate (fr27), with the slot-number piece (fr n-1).
-            // Recorded reduction: no save-name edit — the label the GOCS
-            // header will carry (scene + 1-based week) stands in, printed
-            // on the name plate's edit record @924.
+            // U13 (UI-SAVENAME): the load pick prints the slot's name on
+            // record @924 (0x703B50); the save pick's name edit (record
+            // +1024, 0x703E70) prints its text, ink 21 (the record's byte
+            // +8), with the "_" caret while it has the keyboard (the
+            // recode's edit-box convention, UI-TEAMNAME).
             const B kPlate{184, 141, 215, 167};
             const B kNumber{198, 150, 237, 175};
             p.put_hotB(a.sav_bank, o.slot_mode == 1 ? 15 : 27, kPlate);
             p.put_hotB(a.sav_bank, static_cast<std::size_t>(st.slot_sel),
                        kNumber);
-            if (o.slot_mode != 1)
+            if (o.slot_mode == 1)
                 row_text(rec_rect(ps, 196, 180, 145, 16, 231, 214, 155, 21),
-                         scene_name_ + " - Week " +
-                             std::to_string(bx_.app.world.week() + 1),
-                         pal(21));
+                         slot_label(st.slot_sel), pal(21));
+            else {
+                const WidgetRect er = rec_rect(ps, 196, 180, 220, 16, 227, 214, 155, 21);
+                row_text(er, st.save_name, pal(21));
+                // U17 (UI-SAVENAME-B): the edit's caret (0x5FA7B0 L46-62) while
+                // it has the keyboard: flipped every 500 ms of the book clock, a
+                // 2-px bar the text's height in its ink at column x - 2 (x 0 at
+                // column 0) - the recode's old fixed "_" is gone.
+                if (save_name_has_keyboard(st) && a.ui_font) {
+                    if (st.clock_ms > st.save_blink_ms) {
+                        st.save_blink_ms = st.clock_ms + 500;
+                        st.save_caret_on = !st.save_caret_on;
+                    }
+                    if (st.save_caret_on) {
+                        const std::size_t c = std::min(st.save_caret, st.save_name.size());
+                        const int cx =
+                            c == 0 ? 0
+                                   : a.ui_font->text_width(st.save_name.substr(0, c), ps.ts) -
+                                         static_cast<int>(2.0f * ps.ts);
+                        fill_rect(p.out, er.x + cx, er.y + p.text_dy(),
+                                  std::max(1, static_cast<int>(2.0f * ps.ts)),
+                                  a.ui_font->line_height(ps.ts), pal(21));
+                    }
+                }
+            }
+            // Accept's dead face (state 2, U13) is its normal frame 28: the
+            // record +62 piece3 triple is 28 / 30 / 28.
             p.put_hotB(a.sav_bank, 28, kBOptAccept);
             p.put_hotB(a.sav_bank, 29, kBOptReject);
         }

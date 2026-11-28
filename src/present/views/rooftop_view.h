@@ -93,9 +93,28 @@ struct RooftopFrame {
     const goc::data::EconomicsTable* econ = nullptr;
     // The footprint rect this[75..78] (client px, x0 = -1 hidden).
     int fp_x0 = -1, fp_y0 = 0, fp_x1 = 0, fp_y1 = 0;
-    // The 2-s flash rect this[80..83] (map px) while `flash`.
+    // The 2-s flash rect this[80..83] (map px) while `flash`, in palette
+    // `flash_colour`: this[55 + this[54]] (L1606-1611). The
+    // Rooftop's update 0x754E30 runs the base update 0x7368C0 first, so the
+    // rect cycles 177 / 182 every 400 ms as the watch marker does.
     bool flash = false;
     int fl_x0 = 0, fl_y0 = 0, fl_x1 = 0, fl_y1 = 0;
+    std::uint8_t flash_colour = 177;
+    // +444 == 8 (L1613-1640): a second rect 20 px inside the flash
+    // rect, same colour. Only the book map's Set Up hover sets +444 (0x759DA0
+    // mode 6 <- 0x542540, a size-8 row); the street's Rooftop leaves it 0.
+    bool flash_inner = false;
+    // The watch window's Change View mini map (0x4A9F60) runs this
+    // draw's passes with two changes. `borders` false: no medborders ring,
+    // every off-map cell is the black COLORFILL (L237-246). `marker`: the
+    // watched man (this[82]); when the mobile pass meets him in a cell's
+    // chain it draws an 8x8 2-px rect at the cell's left + sub / 5 - 4
+    // (L606-613) in palette `marker_colour` (this[55 + this[54]]).
+    static constexpr std::uint8_t kMarkerColour0 = 177;   // base ctor this[55]
+    static constexpr std::uint8_t kMarkerColour1 = 182;   // base ctor this[56]
+    bool borders = true;
+    const goc::core::Entity* marker = nullptr;
+    std::uint8_t marker_colour = kMarkerColour0;
 };
 
 class RooftopView {

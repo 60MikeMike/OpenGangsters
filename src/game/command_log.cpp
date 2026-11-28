@@ -140,6 +140,7 @@ template <class A> void io(A& a, SetPrisonerCursorCmd& c) { f(a, c.abduction); f
 template <class A> void io(A& a, SetPrisonerActionCmd& c) { f(a, c.abduction); f(a, c.action); f(a, c.gang); }
 template <class A> void io(A& a, SetStanceCmd& c) { f(a, c.gang); f(a, c.rival); f(a, c.stance); }
 template <class A> void io(A& a, CellCmd& c) { f(a, c.fc); f(a, c.fr); }
+template <class A> void io(A& a, CellToggleCmd& c) { f(a, c.fc); f(a, c.fr); fb(a, c.on); }
 template <class A> void io(A& a, CellGangCmd& c) { f(a, c.fc); f(a, c.fr); f(a, c.gang); }
 template <class A> void io(A& a, BuyArmoryCmd& c) { f(a, c.gang); f(a, c.slot); }
 template <class A> void io(A& a, ResourceCmd& c) { f(a, c.person); f(a, c.item); f(a, c.price); }
@@ -149,6 +150,7 @@ template <class A> void io(A& a, SetGangColourCmd& c) { f(a, c.colour); }
 template <class A> void io(A& a, ToggleGenMuteCmd& c) { f(a, c.slot); }
 template <class A> void io(A& a, SetValueCmd& c) { f(a, c.value); }
 template <class A> void io(A& a, SetHumanGangNameCmd& c) { a.str(c.name); }
+template <class A> void io(A& a, SetTeamNameCmd& c) { f(a, c.unit); a.str(c.name); }
 template <class A> void io(A& a, SetCareerStampCmd& c) { f(a, c.stamp); }
 template <class A> void io(A& a, SetPlanningEnabledCmd& c) { fb(a, c.on); }
 template <class A> void io(A& a, CheatCashCmd& c) { f(a, c.gang); f(a, c.cash); }
@@ -199,6 +201,11 @@ CmdResult apply_record(SimCommands& sc, const CommandRecord& r) {
         case CmdId::ArmedAssault:
         case CmdId::ArmedTail: GOC_APPLY(ArmedOrderCmd, issue_armed_order);
         case CmdId::StopUnit: GOC_APPLY(StopUnitCmd, stop_unit);
+        case CmdId::WatchCancelOrder: GOC_APPLY(StopUnitCmd, watch_cancel_order);
+        case CmdId::WatchWaitContinue: GOC_APPLY(StopUnitCmd, watch_wait_continue);
+        case CmdId::WatchLeaveVehicle: GOC_APPLY(StopUnitCmd, watch_leave_vehicle);
+        case CmdId::WatchScatterMark: GOC_APPLY(StopUnitCmd, watch_scatter_mark);
+        case CmdId::WatchScatterClear: GOC_APPLY(StopUnitCmd, watch_scatter_clear);
         case CmdId::PlanRemove: GOC_APPLY(PlanRemoveCmd, plan_remove);
         case CmdId::PayGangster:
         case CmdId::PayHood: GOC_APPLY(SetPayCmd, set_pay);
@@ -227,7 +234,12 @@ CmdResult apply_record(SimCommands& sc, const CommandRecord& r) {
         case CmdId::SetPrisonerAction: GOC_APPLY(SetPrisonerActionCmd, set_prisoner_action);
         case CmdId::SetPrisonerCursor: GOC_APPLY(SetPrisonerCursorCmd, set_prisoner_read_cursor);
         case CmdId::SetStance: GOC_APPLY(SetStanceCmd, set_stance);
-        case CmdId::DropProtection: GOC_APPLY(CellCmd, drop_protection);
+        case CmdId::SetTrading: {
+            // A log written before CellToggleCmd carried id 36 (the old
+            // DropProtection) with a CellCmd: replay it as the off arm.
+            if (const CellCmd* old = as<CellCmd>(r)) return sc.set_trading({old->fc, old->fr, false});
+            GOC_APPLY(CellToggleCmd, set_trading);
+        }
         case CmdId::BookShutdown: GOC_APPLY(CellGangCmd, book_shutdown);
         case CmdId::BookSale: GOC_APPLY(CellGangCmd, book_sale);
         case CmdId::SackManager: GOC_APPLY(CellGangCmd, sack_manager);
@@ -249,6 +261,7 @@ CmdResult apply_record(SimCommands& sc, const CommandRecord& r) {
         case CmdId::SetEconomyStrength: GOC_APPLY(SetValueCmd, set_economy_strength);
         case CmdId::SetOpponentsAi: GOC_APPLY(SetValueCmd, set_opponents_ai);
         case CmdId::SetHumanGangName: GOC_APPLY(SetHumanGangNameCmd, set_human_gang_name);
+        case CmdId::SetTeamName: GOC_APPLY(SetTeamNameCmd, set_team_name);
         case CmdId::SetCareerStamp: GOC_APPLY(SetCareerStampCmd, set_career_stamp);
         case CmdId::SetPlanningEnabled: GOC_APPLY(SetPlanningEnabledCmd, set_planning_enabled);
         case CmdId::CheatCash: GOC_APPLY(CheatCashCmd, cheat_cash);

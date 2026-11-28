@@ -3,6 +3,7 @@
 
 #include <algorithm>
 
+#include "core/move/civilian_director.h"
 #include "core/move/ped_router.h"
 #include "core/move/traffic.h"
 #include "core/move/walk_quads.h"
@@ -351,6 +352,20 @@ MovementSystem::StepGate MovementSystem::substep_gate(
     if (traffic_->box_blocked(to_col * 96 + to_sx, to_row * 96 + to_sy,
                               &box_wx, &box_wy))
         return StepGate::Box;
+    // PED-MEDIAN-KERB: retail scans only for a step
+    // inside one cell that crosses a quadrant line (0x5D2740 case 2,
+    // 005D2740.txt:627-635), through the switch on the cell's shape byte
+    // +0x6C whose scan arms are shapes 0..15 (:652-768). A step into another
+    // cell (:769-795) re-reads +0x6C and runs no scan, so a man leaving a
+    // median refuge (37 / 38) or crossing 54 never waits at the kerb.
+    if (from_col != to_col || from_row != to_row || !grid_ || from_col < 0 || from_row < 0 ||
+        from_col >= static_cast<int>(grid_->fine_width()) ||
+        from_row >= static_cast<int>(grid_->fine_height()))
+        return StepGate::Clear;
+    if (const Cell* fc = grid_->at(static_cast<std::uint32_t>(from_col),
+                                   static_cast<std::uint32_t>(from_row));
+        !fc || fc->type != 0 || fc->shape > 15)
+        return StepGate::Clear;
     // Kerb-wait: only on pavement -> roadway-half transitions (the retail
     // trigger is the walkable->non-walkable quadrant boundary; mid-road
     // halves re-gate only when the person is on a safe refuge — median,
@@ -395,9 +410,7 @@ void MovementSystem::start_walk(Entity& e, State& s, int dx, int dy) const {
     s.target_row = static_cast<std::uint16_t>(e.fine_row + dy);
     // (I7): the Walk goal's speed byte +0x10 — 0 Walk / 1 Run
     // (0x5D7110 goal 2: action := goal.speed) — from the order's run bit.
-    const std::uint8_t walk = static_cast<std::uint8_t>(
-        (s.directed && s.run) || s.zone_run ? data::PersonAction::Run
-                                           : data::PersonAction::Walk);
+    const std::uint8_t walk = walk_action(e, s);
     const std::uint8_t new_facing = facing_from_delta(dx, dy);
     // Frame resets on action/animId/facing change (spec §5.3); a continuing
     // straight leg keeps the cycle running.
@@ -409,6 +422,13 @@ void MovementSystem::start_walk(Entity& e, State& s, int dx, int dy) const {
         e.frame = 0;
         s.frame_accum = 0;
     }
+}
+
+std::uint8_t MovementSystem::walk_action(const Entity& e, const State& s) {
+    if (fleeing(e, s)) return static_cast<std::uint8_t>(data::PersonAction::Flee);
+    return static_cast<std::uint8_t>((s.directed && s.run) || s.zone_run
+                                         ? data::PersonAction::Run
+                                         : data::PersonAction::Walk);
 }
 
 MovementSystem::State* MovementSystem::state_for(std::size_t entity_index) {
@@ -433,7 +453,159 @@ void MovementSystem::ensure_agent(std::size_t entity_index) {
     states_.push_back(s);
 }
 
+void MovementSystem::reset_agent(std::size_t entity_index) {
+    State* s = state_for(entity_index);
+    if (!s) return;
+    State fresh;
+    fresh.entity_index = static_cast<std::uint32_t>(entity_index);
+    fresh.mode = Mode::Stand;
+    fresh.idle_ticks = 1 << 30;   // as ensure_agent: he waits for a controller
+    *s = std::move(fresh);
+}
+
+// 0x609170, a position's sub bytes carried into its
+// cell when one is outside 0..95 (the byte compared unsigned, added signed).
+namespace {
+void carry_sub(int& col, int& row, std::int8_t& sx, std::int8_t& sy) {
+    if (static_cast<std::uint8_t>(sx) >= 0x60) {
+        const int v = 96 * (col + 200) + sx;
+        col = v / 96 - 200;
+        sx = static_cast<std::int8_t>(v % 96);
+    }
+    if (static_cast<std::uint8_t>(sy) >= 0x60) {
+        const int v = 96 * (row + 200) + sy;
+        row = v / 96 - 200;
+        sy = static_cast<std::int8_t>(v % 96);
+    }
+}
+inline std::int8_t sub_add(std::int8_t s, int d) {   // a byte add, as retail's
+    return static_cast<std::int8_t>(static_cast<std::uint8_t>(static_cast<std::uint8_t>(s) + d));
+}
+}  // namespace
+
+// 0x60BE90 (060/0060BE90.txt): rand(0x27D) & 1 plus twice the caller's
+// argument is the side; rand(0x27C) picks +0x14; rand(0x27E) % (2 * side) is
+// where on the square the ring starts, and the sub bytes move 16 per unit there.
+void MovementSystem::spot_ring_seed(SpotRing& r, int col, int row, int sub_x, int sub_y, int a3,
+                                    IRng& rng) {
+    const int v4 = static_cast<int>(rng.next_u32() & 1u) + 2 * a3;
+    r.col = col;
+    r.row = row;
+    r.sx = static_cast<std::int8_t>(sub_x);
+    r.sy = static_cast<std::int8_t>(sub_y);
+    r.count = 0;
+    r.side = 0;
+    r.axis = 0;
+    r.dir = (rng.next_u32() & 1u) == 0 ? 1 : -1;
+    if (v4 == 0) return;
+    r.side = v4;
+    const int roll = static_cast<int>(rng.next_u32() % static_cast<std::uint32_t>(2 * v4));
+    r.count = roll;
+    int dx = 0, dy = 0;
+    if (v4 & 1) {
+        if (v4 > roll) {
+            r.axis = 1;
+            dx = (v4 >> 1) - roll;
+            dy = -(v4 >> 1);
+        } else {
+            r.count = roll - v4;
+            r.axis = 0;
+            dx = -((v4 + 1) >> 1);
+            dy = (roll - v4) - (v4 >> 1);
+        }
+    } else if (v4 > roll) {
+        r.axis = 1;
+        dx = roll - (v4 >> 1);
+        dy = v4 >> 1;
+    } else {
+        r.count = roll - v4;
+        r.axis = 0;
+        dx = v4 >> 1;
+        dy = (v4 >> 1) - (roll - v4);
+    }
+    r.sx = sub_add(static_cast<std::int8_t>(sub_x), 16 * dx);
+    r.sy = sub_add(static_cast<std::int8_t>(sub_y), 16 * dy);
+}
+
+bool MovementSystem::building_cell(int col, int row) const {
+    if (!grid_ || col < 0 || row < 0 || col >= static_cast<int>(grid_->fine_width()) ||
+        row >= static_cast<int>(grid_->fine_height()))
+        return false;
+    const Cell* c = grid_->at(static_cast<std::uint32_t>(col), static_cast<std::uint32_t>(row));
+    return c && c->type >= 1 && c->type <= 11;
+}
+
+// 0x609AC0 (060/00609AC0.txt).
+bool MovementSystem::street_quadrant(int col, int row, int sub_x, int sub_y) const {
+    if (!grid_ || col < 0 || row < 0 || col >= static_cast<int>(grid_->fine_width()) ||
+        row >= static_cast<int>(grid_->fine_height()) || sub_x < 0 || sub_y < 0 || sub_x > 95 ||
+        sub_y > 95)
+        return false;
+    const Cell* c = grid_->at(static_cast<std::uint32_t>(col), static_cast<std::uint32_t>(row));
+    if (!c || c->type != 0 || c->shape >= quad_rows_.size()) return false;
+    return ((quad_rows_[c->shape] >> (2 * (sub_x / 48) + sub_y / 48)) & 1u) != 0;
+}
+
+// 0x60BAB0 (060/0060BAB0.txt).
+void MovementSystem::spot_ring_next(SpotRing& r, IRng& rng, int& col, int& row, int& sub_x,
+                                    int& sub_y, RingPoint* ring_point) const {
+    const auto cell_at = [&](int c, int w) -> const Cell* {   // 0x664D50
+        if (!grid_ || c < 0 || w < 0 || c >= static_cast<int>(grid_->fine_width()) ||
+            w >= static_cast<int>(grid_->fine_height()))
+            return nullptr;
+        return grid_->at(static_cast<std::uint32_t>(c), static_cast<std::uint32_t>(w));
+    };
+    // A street cell whose quadrant under the sub bytes is walkable (game+0x1220).
+    const auto quad_ok = [&](int c, int w, int sx, int sy) {
+        const Cell* cell = cell_at(c, w);
+        if (!cell || cell->type != 0 || cell->shape >= quad_rows_.size()) return false;
+        return ((quad_rows_[cell->shape] >> (2 * (sx / 48) + sy / 48)) & 1u) != 0;
+    };
+    // A street cell of shape <= 0x36 with attr bit 0.
+    const auto lane_ok = [&](int c, int w) {
+        const Cell* cell = cell_at(c, w);
+        return cell && cell->type == 0 && cell->shape <= 0x36 && (cell->attr & 1u) != 0;
+    };
+    const auto out = [&](int c, int w, std::int8_t sx, std::int8_t sy) {
+        col = c;
+        row = w;
+        sub_x = sx;
+        sub_y = sy;
+        if (ring_point) *ring_point = RingPoint{r.col, r.row, r.sx, r.sy};
+    };
+    if (!grid_) return out(r.col, r.row, r.sx, r.sy);
+    int n = 0;   // ebp: the try counter and the step counter at once
+    for (;;) {
+        if (n >= 256) return out(r.col, r.row, r.sx, r.sy);
+        ++n;
+        if (r.axis)
+            r.sx = sub_add(r.sx, (r.side & 1) ? -16 : 16);
+        else
+            r.sy = sub_add(r.sy, (r.side & 1) ? 16 : -16);
+        carry_sub(r.col, r.row, r.sx, r.sy);
+        if (++n >= r.side) {
+            n = 0;
+            r.axis = r.axis == 0 ? 1 : 0;
+            if (r.axis) ++r.side;
+        }
+        if (!quad_ok(r.col, r.row, r.sx, r.sy) || !lane_ok(r.col, r.row)) continue;
+        // rand(0x27A) % 8 - 4 and rand(0x27B) % 8 - 4, kept when the jittered
+        // cell is a lane cell too.
+        int jc = r.col, jr = r.row;
+        std::int8_t jx = sub_add(r.sx, static_cast<int>(rng.next_u32() & 7u) - 4);
+        std::int8_t jy = sub_add(r.sy, static_cast<int>(rng.next_u32() & 7u) - 4);
+        carry_sub(jc, jr, jx, jy);
+        if (quad_ok(r.col, r.row, r.sx, r.sy) && lane_ok(jc, jr)) return out(jc, jr, jx, jy);
+        return out(r.col, r.row, r.sx, r.sy);
+    }
+}
+
 void MovementSystem::set_pinned(std::size_t entity_index, bool pinned) {
+    // S24: a fighter who came out of a building since the last bind has no agent yet, and
+    // the pin was dropped with nowhere to land (close_combat_load_pins_and_checks_the_records:
+    // both men unpinned for the whole fight once 113cc6df retired the spawn whose rebind had
+    // given them one). Pinning makes his agent first.
+    if (pinned && !state_for(entity_index)) ensure_agent(entity_index);
     if (State* s = state_for(entity_index)) s->pinned = pinned;
 }
 
@@ -442,8 +614,30 @@ bool MovementSystem::pinned(std::size_t entity_index) const {
     return s && s->pinned;
 }
 
+// The two ends of a hold. Every release path of the order system
+// (and World's prisoner release) calls set_controlled(false), which made the
+// released man uncontrolled whatever he had been: a civilian, who is the
+// director's (controlled, walking only its errands), joined the ambient
+// wander for good. The hold remembers the state under it and the release
+// gives it back. An owner's set_controlled(true) on a held man (a rebind of
+// his own system) moves the remembered state, not the hold.
 void MovementSystem::set_controlled(std::size_t entity_index, bool controlled) {
-    if (State* s = state_for(entity_index)) s->controlled = controlled;
+    State* s = state_for(entity_index);
+    if (!s) return;
+    if (controlled) {
+        if (s->hold_restore != 0) s->hold_restore = 2;
+        s->controlled = true;
+        return;
+    }
+    s->controlled = s->hold_restore == 2;
+    s->hold_restore = 0;
+}
+
+void MovementSystem::hold(std::size_t entity_index) {
+    State* s = state_for(entity_index);
+    if (!s) return;
+    if (s->hold_restore == 0) s->hold_restore = s->controlled ? 2 : 1;
+    s->controlled = true;
 }
 
 void MovementSystem::set_private_stream(std::size_t entity_index, bool on) {
@@ -600,8 +794,169 @@ bool MovementSystem::order_goto(std::size_t entity_index, int dest_col, int dest
     s->leg_stop = 0;
     s->dest_sx = s->dest_sy = -1;
     s->lane_x = s->lane_y = -1;
+    s->lane.clear();   // LANE-CHAIN: set_lane after the walk is issued
+    s->lane_at = 0;
+    s->lane_stop_x = s->lane_stop_y = -1;
+    // ORDER-GOTO-STEP: the new walk starts from where he stands. Every retail walk
+    // install puts its goals at the head of the order's goal list (0x407FD1 = 0x5631B0 empties
+    // the list first, or 0x405461 = 0x563080 / 0x40124E = 0x565C30 push on top; the tail append
+    // 0x563120 has one caller, 0x569660's list copy), and the step is the head goal's own
+    // (0x5D2740 case 2, L605-L610: the stride along the goal's sign bytes from his position).
+    // The recode kept a Walk-mode agent on the leg in hand to its cell's centre band before
+    // it planned, so every re-issued walk finished the old step first. He now stands between
+    // legs (as a directed walker does after each leg) and plans on his next update.
+    if (s->mode == Mode::Walk) s->mode = Mode::Stand;
     if (s->mode == Mode::Stand) s->idle_ticks = 0;   // step immediately
     return true;
+}
+
+// LANE-CHAIN: 0x565120 (056/00565120.txt) with start and end on one cell, not in a
+// building (0x4080C6 false: the L13 test). The goals are pushed at the list head, the
+// full-destination goal first, so the second runs first: |dy| <= |dx| runs y (to the
+// start's x) then x, else x (to the start's y) then y. An axis with no distance pushes none.
+std::vector<MovementSystem::LaneGoal> MovementSystem::lane_route(int ax, int ay, int bx,
+                                                                 int by) {
+    const int dx = bx - ax, dy = by - ay;
+    const auto sgn = [](int v) {
+        return static_cast<std::int8_t>(v > 0 ? 1 : (v < 0 ? -1 : 0));
+    };
+    std::vector<LaneGoal> out;
+    LaneGoal gx, gy;
+    if (std::abs(dy) <= std::abs(dx)) {
+        gy.sx = static_cast<std::int8_t>(ax);
+        gy.sy = static_cast<std::int8_t>(by);
+        gy.gy = sgn(dy);
+        gx.sx = static_cast<std::int8_t>(bx);
+        gx.sy = static_cast<std::int8_t>(by);
+        gx.gx = sgn(dx);
+        if (dy != 0) out.push_back(gy);
+        if (dx != 0) out.push_back(gx);
+    } else {
+        gx.sx = static_cast<std::int8_t>(bx);
+        gx.sy = static_cast<std::int8_t>(ay);
+        gx.gx = sgn(dx);
+        gy.sx = static_cast<std::int8_t>(bx);
+        gy.sy = static_cast<std::int8_t>(by);
+        gy.gy = sgn(dy);
+        if (dx != 0) out.push_back(gx);
+        if (dy != 0) out.push_back(gy);
+    }
+    return out;
+}
+
+void MovementSystem::set_lane(std::size_t entity_index, const std::vector<LaneGoal>& goals) {
+    if (State* s = state_for(entity_index)) {
+        s->lane = goals;
+        s->lane_at = 0;
+        s->lane_stop_x = s->lane_stop_y = -1;
+    }
+}
+
+std::vector<MovementSystem::LaneGoal> MovementSystem::lane_of(std::size_t entity_index) const {
+    const State* s = state_for(entity_index);
+    return s ? s->lane : std::vector<LaneGoal>{};
+}
+
+namespace {
+// W4: a lane holds goals across cells (MovementSystem::lane_far).
+bool far_lane(const std::vector<MovementSystem::LaneGoal>& lane) {
+    for (const MovementSystem::LaneGoal& g : lane)
+        if (g.dc != 0 || g.dr != 0 || g.pass) return true;
+    return false;
+}
+}  // namespace
+
+// W4 (.1): 0x564060 from one street Pos6 to another, as goals in walk order: the same
+// cell -> 0x565120; the same bank -> 0x563DB0 (0x564850's crawler, whose goals carry +4 = 0);
+// across the river -> 0x5643A0's bridge point and two halves. PedRouter is that port,
+// with its reductions: the crawler's and the lane roll's rand draws are hashes of the salt. M4
+// An end off its walkable quadrant is snapped by 0x608140 towards the other end,
+// a near pair with a clear box (0x60C3C0) takes one 0x565120, and the connector legs come back
+// flagged (+4 bit 0 = WorldGoal::flag), as 0x565F00 / 0x562990 read them.
+bool MovementSystem::route_goals(std::size_t entity_index, int fc, int fr, int fsx, int fsy,
+                                 int tc, int tr, int tsx, int tsy, std::uint8_t repath,
+                                 std::vector<WorldGoal>& out) const {
+    out.clear();
+    if (!grid_ || legacy_walk_ || grid_->fine_height() > 256) return false;
+    if (!cache_valid_) rebuild_walk_cache();
+    const std::uint32_t salt =
+        (seed_store_ ? seed_store_->seed_index(entity_index)
+                     : static_cast<std::uint32_t>(entity_index)) *
+            2654435761u ^
+        repath;
+    PedRouter r(*grid_, river_, salt);
+    if (!r.route(PedPos{fc, fr, fsx, fsy}, PedPos{tc, tr, tsx, tsy}, 0)) return false;
+    for (auto it = r.goals().rbegin(); it != r.goals().rend(); ++it)
+        out.push_back({it->x * 96 + it->sx, it->y * 96 + it->sy, it->dx, it->dy, false, it->flag});
+    return !out.empty();
+}
+
+// W4 (.1): 0x747F90 -> 0x565F00 for a post man off the squad's first goal's cell. The
+// prefix 0x565E40 pushes is 0x564060(his Pos6, that goal's Pos6, its speed, 0): across cells
+// that is 0x5642C0's route (route_goals); 0x562990 rolls its unflagged goals and the squad's
+// goals after them (lane_chain), 0x565F00 re-makes the flagged connector legs by 0x565120 from
+// the point before them (M4, PedRouter::leg in world px), and 0x563670 merges and cuts the lot.
+// The mover walks a goal per cell: a goal along one axis through several cells is cut into pass
+// goals (the cells crossed) and the goal's end in the last cell.
+bool MovementSystem::lane_far(std::size_t entity_index, int col, int row, int sx, int sy,
+                              const std::vector<WorldGoal>& squad, IRng& rng,
+                              std::vector<LaneGoal>& out) const {
+    out.clear();
+    if (squad.empty()) return false;
+    const WorldGoal& f = squad.front();
+    std::vector<WorldGoal> l;
+    if (!route_goals(entity_index, col, row, sx, sy, f.x / 96, f.y / 96, f.x % 96, f.y % 96, 0,
+                     l))
+        return false;
+    l.insert(l.end(), squad.begin(), squad.end());
+    const int mx = col * 96 + sx, my = row * 96 + sy;
+    const auto quad = [this](int x, int y) {
+        return x >= 0 && y >= 0 && street_quadrant(x / 96, y / 96, x % 96, y % 96);
+    };
+    // M4 (0x565F00): 0x565120(the point before, the goal's end, its speed, 1) in world px.
+    const PedRouter legs(*grid_, river_, 0u);
+    const auto leg = [&legs](int px, int py, int x, int y) {
+        std::vector<WorldGoal> s;
+        if (px < 0 || py < 0 || x < 0 || y < 0) return s;
+        const PedPos from{px / 96, py / 96, px % 96, py % 96};
+        const PedPos to{x / 96, y / 96, x % 96, y % 96};
+        const std::vector<PedGoal> p = legs.leg(from, to, true);
+        for (auto it = p.rbegin(); it != p.rend(); ++it)
+            s.push_back({it->x * 96 + it->sx, it->y * 96 + it->sy, it->dx, it->dy, false, true});
+        return s;
+    };
+    const std::vector<WorldGoal> k = lane_chain(mx, my, std::move(l), rng, quad, leg);
+    const auto sgn = [](int v) { return v > 0 ? 1 : (v < 0 ? -1 : 0); };
+    int ccol = col, crow = row;
+    for (const WorldGoal& g : k) {
+        const int ecol = g.x / 96, erow = g.y / 96;
+        LaneGoal p;
+        p.sx = static_cast<std::int8_t>(g.x % 96);
+        p.sy = static_cast<std::int8_t>(g.y % 96);
+        p.gx = static_cast<std::int8_t>(g.gx);
+        p.gy = static_cast<std::int8_t>(g.gy);
+        p.pass = true;
+        while (g.gy == 0 && std::abs(ecol - ccol) > 1) {
+            p.dc = static_cast<std::int8_t>(sgn(ecol - ccol));
+            p.dr = 0;
+            out.push_back(p);
+            ccol += p.dc;
+        }
+        while (g.gx == 0 && std::abs(erow - crow) > 1) {
+            p.dc = 0;
+            p.dr = static_cast<std::int8_t>(sgn(erow - crow));
+            out.push_back(p);
+            crow += p.dr;
+        }
+        p.pass = false;
+        p.cut = g.cut;
+        p.dc = static_cast<std::int8_t>(std::clamp(ecol - ccol, -1, 1));
+        p.dr = static_cast<std::int8_t>(std::clamp(erow - crow, -1, 1));
+        out.push_back(p);
+        ccol = ecol;
+        crow = erow;
+    }
+    return !out.empty();
 }
 
 void MovementSystem::set_dest_sub(std::size_t entity_index, int sub_x, int sub_y) {
@@ -657,6 +1012,8 @@ MovementSystem::WalkProbe MovementSystem::walk_probe(std::size_t entity_index) c
     p.dest_row = s->dest_row;
     p.path_len = static_cast<std::uint32_t>(s->path.size());
     p.idle_ticks = s->idle_ticks;
+    p.plan_wait = s->plan_wait;
+    p.drift_replans = s->drift_replans;
     return p;
 }
 bool MovementSystem::goto_active(std::size_t entity_index) const {
@@ -668,7 +1025,18 @@ void MovementSystem::cancel_goto(std::size_t entity_index) {
         s->directed = false;
         s->done = false;
         s->arrived = false;
+        s->lane.clear();   // LANE-CHAIN: the goals go with the walk
+        s->lane_at = 0;
+        s->lane_stop_x = s->lane_stop_y = -1;
     }
+}
+
+void MovementSystem::halt_walk(Entity& e, std::size_t entity_index, IRng& rng) {
+    State* s = state_for(entity_index);
+    if (s == nullptr || s->directed || s->mode != Mode::Walk) return;
+    // A corpse keeps his death pose (tick never moves him again anyway).
+    if (!e.alive) return;
+    start_stand(e, *s, s->private_stream ? static_cast<IRng&>(press_rng_) : rng);
 }
 
 bool MovementSystem::crossing_held(std::size_t entity_index) const {
@@ -685,9 +1053,88 @@ bool MovementSystem::walk_dir(std::size_t entity_index, int& dx, int& dy) const 
 }
 
 // Consume the BFS path cell-by-cell; (re)plan when empty or desynced.
+// S39: 0x564060's door scan (0x6071E0, then the master 0x5C4610 and the scan again) finds a
+// door for a start inside a building at (fc, fr). The scan's own draws only order the sides,
+// so whether one is found reads the sides without them (CivilianDirector::has_door).
+bool MovementSystem::door_start(int fc, int fr) const {
+    if (!door_finder_ || !grid_ || walkable(fc, fr)) return false;
+    if (door_finder_->has_door(fc, fr, *this)) return true;
+    const Cell* c = grid_->at(static_cast<std::uint32_t>(fc), static_cast<std::uint32_t>(fr));
+    return c && (c->master_col != 0xFFFF || c->master_row != 0xFFFF) &&
+           door_finder_->has_door(c->master_col, c->master_row, *this);
+}
+
+// LANE-CHAIN: the next lane goal, each a leg on its sign bytes (both set: a diagonal), ending on
+// its bytes (0x5D2740's Walk goal clamps each axis onto them, L619-L627) in the cell it names
+// (W4: dc / dr from his cell; a pass goal ends at the centre band); the last one ends the walk.
+void MovementSystem::run_lane_goal(Entity& e, State& s) const {
+    if (s.lane_at < s.lane.size()) {
+        const LaneGoal g = s.lane[s.lane_at++];
+        start_walk(e, s, g.gx, g.gy);
+        s.leg_stop = 0;
+        s.lane_stop_x = g.gx != 0 && !g.pass ? g.sx : -1;
+        s.lane_stop_y = g.gy != 0 && !g.pass ? g.sy : -1;
+        s.lane_x = g.gx != 0 ? static_cast<std::int8_t>(-1) : e.sub_x;
+        s.lane_y = g.gy != 0 ? static_cast<std::int8_t>(-1) : e.sub_y;
+        s.target_col = static_cast<std::uint16_t>(e.fine_col + g.dc);
+        s.target_row = static_cast<std::uint16_t>(e.fine_row + g.dr);
+        s.path.clear();
+        return;
+    }
+    s.lane.clear();
+    s.lane_at = 0;
+    s.lane_stop_x = s.lane_stop_y = -1;
+    s.directed = false;
+    s.done = true;
+    s.arrived = e.fine_col == s.dest_col && e.fine_row == s.dest_row;
+}
+
 void MovementSystem::pick_directed_step(Entity& e, State& s, IRng& rng) const {
-    (void)rng;
+    // W4 (.1): a post man's copy across cells (lane_far) runs from wherever he stands;
+    // he walks retail's goals, not a planned path.
+    if (!s.lane.empty() && far_lane(s.lane)) {
+        run_lane_goal(e, s);
+        return;
+    }
     if (e.fine_col == s.dest_col && e.fine_row == s.dest_row) {
+        // A police post man's kind-0x1E walk ends on its
+        // Pos6, sub bytes included (0x744A70 -> 0x568870 case 0: the route
+        // 0x564060 to the order's dest; C13 s3: the men walk 1-2 sub a tick
+        // inside the post cell). Only these walks carry dest sub bytes on a
+        // police walker (set_dest_sub); every other walk arrives on the cell
+        // as before. REDUCTION: inside the cell he takes the y byte, then the x
+        // byte (C13's heads 7648 / 6397 do); retail's lane chain through the
+        // cell (0x564060's in-cell nodes) is not reproduced. Eight in-cell legs
+        // that never reach the bytes give up (a blocked step).
+        // LANE-CHAIN (.4): a walk with in-cell goals (set_lane: a post
+        // man's 0x565F00 copy, his head's 0x565120 route) runs them in order, each a leg on
+        // its sign bytes (both set: a diagonal), ending on its bytes (0x5D2740's Walk goal
+        // clamps each axis onto them, L619-L627); the last one ends the walk.
+        if (!s.lane.empty()) {
+            run_lane_goal(e, s);
+            return;
+        }
+        const bool police = e.raw_tag >= 17 && e.raw_tag <= 20;
+        if (police && s.dest_sx >= 0 && s.dest_sy >= 0 &&
+            (e.sub_x != s.dest_sx || e.sub_y != s.dest_sy) && s.repath < 8) {
+            ++s.repath;
+            const bool along_y = e.sub_y != s.dest_sy;
+            const int stop = along_y ? s.dest_sy : s.dest_sx;
+            const int d = sign(stop - (along_y ? e.sub_y : e.sub_x));
+            start_walk(e, s, along_y ? 0 : d, along_y ? d : 0);
+            s.leg_stop = static_cast<std::uint8_t>(stop + 1);
+            if (along_y) {
+                s.lane_x = e.sub_x;   // the x byte he holds on the y leg
+                s.lane_y = static_cast<std::int8_t>(stop);
+            } else {
+                s.lane_x = static_cast<std::int8_t>(stop);
+                s.lane_y = e.sub_y;
+            }
+            s.target_col = e.fine_col;
+            s.target_row = e.fine_row;
+            s.path.clear();
+            return;
+        }
         s.directed = false;
         s.done = true;
         s.arrived = true;
@@ -709,10 +1156,70 @@ void MovementSystem::pick_directed_step(Entity& e, State& s, IRng& rng) const {
         // civilians left spare: 36 patrols stood a mean 15,945 ticks. Police
         // plan outside it. Everyone else keeps it: lifting it for all moves the
         // AI's first 100 blocks from week 3-4 to week 1-2 (retail 4).
+        // Gang persons keep the budget. The stall that
+        // once exempted them was the drift rule's needless re-plans
+        // with that fixed the demand is ~5.5 plans a tick against 24.
         const bool budgeted = !(e.raw_tag >= 17 && e.raw_tag <= 20);
-        if (budgeted && plan_budget_ <= 0) return;
+        if (budgeted && plan_budget_ <= 0) {
+            if (s.plan_wait < 0xFFFF) ++s.plan_wait;
+            return;
+        }
+        s.plan_wait = 0;
         ++s.repath;
         if (budgeted) --plan_budget_;
+        // S39 (.2): a walk that starts inside a building starts from its door.
+        // The route entry 0x564060 (from 0x407068) copies the start Pos6 and, when
+        // 0x6064C0 reads it inside a building, runs the door scan 0x6071E0 on the copy
+        // (@0x5640E4; none found, the master 0x5C4610 and the scan again @0x564130). It
+        // routes from that door point, and the start-to-door leg is the indoor walk
+        // 0x565120. g3's HQ (82,67) is a type-2 premises at a block centre: the scan jumps
+        // to its link words (+0x56 / +0x58), the front tile (81,67), whose west door opens
+        // onto (80,67): C18.2's 24 of 24 departures
+        // from (81,67) straight onto (80,67). The recode found the first walkable cell of
+        // the radius-2 ring below, (80,65). REDUCTION: the recode's walkers do not walk
+        // inside a building, so the man is set down at the door point.
+        if (door_finder_ && !walkable(e.fine_col, e.fine_row)) {
+            CivilianDirector::DoorPoint door;
+            bool found = door_finder_->door_exit(e.fine_col, e.fine_row, *this, rng, door);
+            if (!found && grid_) {
+                const Cell* c = grid_->at(e.fine_col, e.fine_row);
+                if (c && (c->master_col != 0xFFFF || c->master_row != 0xFFFF))
+                    found = door_finder_->door_exit(c->master_col, c->master_row, *this, rng, door);
+            }
+            if (found && walkable(door.col, door.row)) {
+                e.fine_col = static_cast<std::uint16_t>(door.col);
+                e.fine_row = static_cast<std::uint16_t>(door.row);
+                e.sub_x = static_cast<std::uint8_t>(door.sub_x);
+                e.sub_y = static_cast<std::uint8_t>(door.sub_y);
+            }
+        }
+        // S39: the destination arm of 0x564060 (@0x564159 onward): when 0x6064C0 reads the
+        // destination copy inside a building, the same door scan 0x6071E0 (none found: the
+        // master 0x5C4610 and the scan again) moves it to that building's door point, and the
+        // walk ends there (the door-to-dest leg is indoors, 0x565120). So a walk from inside
+        // a building to the same building is door to door. The order system hands a built
+        // destination through when MovementSystem::door_start finds its door; one with none
+        // still goes to its ring anchor. REDUCTION: the walk ends on the door point's cell
+        // (no Pos6 sub bytes, as the planner's other ends).
+        if (door_finder_ && !walkable(s.dest_col, s.dest_row)) {
+            CivilianDirector::DoorPoint door;
+            bool found = door_finder_->door_exit(s.dest_col, s.dest_row, *this, rng, door);
+            if (!found && grid_) {
+                const Cell* c = grid_->at(s.dest_col, s.dest_row);
+                if (c && (c->master_col != 0xFFFF || c->master_row != 0xFFFF))
+                    found = door_finder_->door_exit(c->master_col, c->master_row, *this, rng, door);
+            }
+            if (found && walkable(door.col, door.row)) {
+                s.dest_col = static_cast<std::uint16_t>(door.col);
+                s.dest_row = static_cast<std::uint16_t>(door.row);
+            }
+        }
+        if (e.fine_col == s.dest_col && e.fine_row == s.dest_row) {
+            s.directed = false;
+            s.done = true;
+            s.arrived = true;
+            return;
+        }
         // Retail walks the System A pavement route; the BFS stays
         // the fallback where the router fails (see ped_path).
         s.path = ped_path(e, s,
@@ -747,6 +1254,16 @@ void MovementSystem::pick_directed_step(Entity& e, State& s, IRng& rng) const {
                             edge_blocked_bits(e.fine_col, e.fine_row, dx,
                                               dy) == 3)
                             continue;
+                        // A ring cell that cannot reach the
+                        // destination (the component map: no search runs)
+                        // costs nothing. Each used to take a unit of the
+                        // tick's budget before that test, so one walker with
+                        // nowhere to go spent all 24 plans, every tick it
+                        // was asked, and everybody behind it in agent order
+                        // waited.
+                        if (!(nc == s.dest_col && nr == s.dest_row) &&
+                            !reachable(nc, nr, s.dest_col, s.dest_row))
+                            continue;
                         if (budgeted && plan_budget_ <= 0) { deferred = true; break; }
                         if (budgeted) --plan_budget_;
                         std::vector<std::uint32_t> alt =
@@ -762,7 +1279,15 @@ void MovementSystem::pick_directed_step(Entity& e, State& s, IRng& rng) const {
                     }
                 }
             }
-            if (deferred && s.path.empty()) return;   // retry next tick
+            if (deferred && s.path.empty()) {
+                if (s.plan_wait < 0xFFFF) ++s.plan_wait;
+                // The scan was cut short by the budget, not by the
+                // map: retry next tick, and the plan does not count as a
+                // failed one (eight deferrals used to read "unreachable"
+                // with no scan ever finished).
+                if (s.repath > 0) --s.repath;
+                return;
+            }
             if (s.path.empty() &&
                 !(e.fine_col == s.dest_col && e.fine_row == s.dest_row)) {
                 s.directed = false;
@@ -895,6 +1420,21 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
         if (s.pinned) continue;     // Goal 13 has him
 
         if (s.mode == Mode::Stand) {
+            // S18: a directed walker between two legs is a
+            // walker, not a stander. The shuffle below is the recode's own
+            // (df6f8315: retail's walk goal 0x5D2740 never moves a person
+            // aside for a car, and its vehicle mover never brakes for one);
+            // the recode's one-tick Stand between legs let it push a walker
+            // across a cell edge every tick. Scene1's g2 lawyer (his week-0
+            // chief bribe) and the civilians behind him, with a car held at
+            // walking pace behind them on the kerb lane of (139,80), were
+            // pushed into (139,81); the diagonal leg back to (138,80) was
+            // axis-blocked at (138,81), only re-entered (139,80) off the
+            // plan, and they stood again, all week. A walker now takes his
+            // next node first (the substep gates sidestep a car body); only
+            // one still standing after it shuffles.
+            const bool was_directed = s.directed;
+            if (was_directed) pick_directed_step(e, s, rng);
             // The crowd parts for a car: a STANDING person inside (or a
             // hair from) an active vehicle's swept corridor shuffles out
             // sideways — mustered crews and idlers otherwise pin a car
@@ -902,7 +1442,7 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
             // (the 8-week soak's residual walk-overdue knot). Retail just
             // drove through standing crowds; with the last-metre hold the
             // crowd must give way instead. Walkers self-resolve (sidestep).
-            if (crossing_checks_ && traffic_) {
+            if (s.mode == Mode::Stand && crossing_checks_ && traffic_) {
                 int bwx = 0, bwy = 0, bdx = 0;
                 const int wx = e.fine_col * 96 + e.sub_x;
                 const int wy = e.fine_row * 96 + e.sub_y;
@@ -944,8 +1484,7 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
                     }
                 }
             }
-            if (s.directed) {
-                pick_directed_step(e, s, rng);
+            if (was_directed) {
                 if (s.mode == Mode::Stand) continue;   // arrived / gave up / stalled
             } else if (s.controlled) {
                 continue;   // waits for its controller (director/orders)
@@ -992,15 +1531,23 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
         // re-check runs every tick and the step resumes the moment the
         // road clears (the retail Stop goal re-checked after 16 ticks).
         // A directed run walks the Run row (goal speed byte 1).
-        std::uint8_t walk_act = static_cast<std::uint8_t>(
-            (s.directed && s.run) || s.zone_run ? data::PersonAction::Run
-                                           : data::PersonAction::Walk);
+        std::uint8_t walk_act = walk_action(e, s);
         if (e.action != walk_act && stride <= 0) stride = 2;
 
         int step_px = tick_scale * stride;
-        IRng& jitter = s.private_stream ? static_cast<IRng&>(press_rng_) : rng;
-        if ((jitter.next_u32() & 31u) == 0)   // 1-in-32 jitter (spec §5.2 :609)
-            step_px += static_cast<int>(jitter.next_u32() % 3u) - 1;
+        // FLEE-SPEED: the flee goal (0x5D2740 case 5, L2350-L2352) moves 4 px a
+        // person update, speed class 4 on 0x60AC10 / 0x60AC50, with no tickSpeed factor (the
+        // Walk goal's step is tickSpeed x the stride byte, L605-L610) and no 1-in-32 jitter
+        // draw (case 5 calls no 0x408D96). REDUCTION: the recode's flee is still a walk to a
+        // point 11 cells away (start_flee), so the 4 px run along its legs, not on retail's
+        // 0..255 heading from the threat (0x60A970).
+        if (fleeing(e, s)) {
+            step_px = kFleeStepPx;
+        } else {
+            IRng& jitter = s.private_stream ? static_cast<IRng&>(press_rng_) : rng;
+            if ((jitter.next_u32() & 31u) == 0)   // 1-in-32 jitter (spec §5.2 :609)
+                step_px += static_cast<int>(jitter.next_u32() % 3u) - 1;
+        }
         if (step_px < 0) step_px = 0;
 
         // Axis-sequential move with 96-px wrap (sub_609A00) and per-axis
@@ -1028,6 +1575,31 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
         // inside the box footprint region (a body can noses up around a
         // walker faster than one stride exits it) — every tick puts more
         // distance in, so the walker always works itself free.
+        // S13: a sidestep pinned at the cell edge crosses into
+        // the neighbouring cell when that cell is walkable, the edge's half is
+        // not fenced and the landing point is clear of every vehicle body.
+        // Retail's detour (0x5D8BA0 family, side pick 0x5DB620) steps 30 px
+        // aside in world position and walks on past the blocker wherever the
+        // cell edge falls; the recode kept the sidestep inside the cell, so a
+        // walker pinned at an edge by a standing car body waited on it for
+        // good. CHOICE: the crossing lands just past the edge (the detour's
+        // 30 px and its pass-and-rejoin legs are not ported).
+        const auto cross_aside = [&](int dcol, int drow) {
+            const int nc = col + dcol, nr = row + drow;
+            if (!walkable(nc, nr)) return false;
+            const std::uint8_t eb = edge_bits_raw(col, row, dcol, drow);
+            const std::uint8_t half = dcol != 0 ? ((y < 48) ? 1 : 2) : ((x < 48) ? 1 : 2);
+            if ((eb & half) != 0) return false;
+            const int tx = dcol > 0 ? 4 : dcol < 0 ? 91 : x;
+            const int ty = drow > 0 ? 4 : drow < 0 ? 91 : y;
+            if (crossing_checks_ && traffic_ && traffic_->box_blocked(nc * 96 + tx, nr * 96 + ty))
+                return false;
+            col = nc;
+            row = nr;
+            x = tx;
+            y = ty;
+            return true;
+        };
         const auto sidestep_y = [&](int away_from_wy) {
             deflected = true;
             const int dir = (row * 96 + y >= away_from_wy) ? 1 : -1;
@@ -1036,8 +1608,8 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
             if (ny > 91) ny = 91;
             if ((ny - y) * dir > 0)
                 y = ny;
-            else
-                held = true;   // clamped at the cell edge: wait
+            else if (!cross_aside(0, dir))
+                held = true;   // clamped at the cell edge, no way across: wait
         };
         const auto sidestep_x = [&](int away_from_wx) {
             deflected = true;
@@ -1047,11 +1619,23 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
             if (nx > 91) nx = 91;
             if ((nx - x) * dir > 0)
                 x = nx;
-            else
+            else if (!cross_aside(dir, 0))
                 held = true;
         };
+        // POST-DOOR-STEP: a lane goal's overshoot clamps onto the goal in world
+        // position, cell included, before the step is tested. 0x5D2740 case 2 (005D2740.txt:
+        // 609-620) adds the stride, re-reads the sign to the goal per axis (0x609B30 /
+        // 0x609B70) and, when it no longer matches the goal's sign byte, sets that axis to the
+        // goal's cell and byte. The recode clamped only inside the goal's cell, so a stride
+        // (20 px at speed 4) that crossed the cell edge carried the walker past the goal into
+        // the next cell, and the goals after it ran from the wrong cell.
+        const auto lane_clamp = [&](int pos, int cell, int dir, int stop, int target) {
+            if (!s.directed || stop < 0 || dir == 0) return pos;
+            const int goal = target * 96 + stop, nw = cell * 96 + pos;
+            return (dir > 0 ? nw >= goal : nw <= goal) ? goal - cell * 96 : pos;
+        };
         {
-            int nx = x + step_px * s.dx;
+            int nx = lane_clamp(x + step_px * s.dx, col, s.dx, s.lane_stop_x, s.target_col);
             int ncol = col;
             while (nx < 0) { nx += 96; --ncol; }
             while (nx >= 96) { nx -= 96; ++ncol; }
@@ -1090,7 +1674,7 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
             }
         }
         {
-            int ny = y + step_px * s.dy;
+            int ny = lane_clamp(y + step_px * s.dy, row, s.dy, s.lane_stop_y, s.target_row);
             int nrow = row;
             while (ny < 0) { ny += 96; --nrow; }
             while (ny >= 96) { ny -= 96; ++nrow; }
@@ -1169,10 +1753,8 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
             } else if (s.zone_run) {
                 s.zone_run = false;
             }
-            if (s.zone_run != before) {
-                walk_act = static_cast<std::uint8_t>(
-                    (s.directed && s.run) || s.zone_run ? data::PersonAction::Run
-                                                       : data::PersonAction::Walk);
+            if (s.zone_run != before && !fleeing(e, s)) {   // the flee keeps action 3
+                walk_act = walk_action(e, s);
                 if (e.action != static_cast<std::uint8_t>(data::PersonAction::Stand)) {
                     e.action = walk_act;
                     if (actions_) e.anim_id = actions_->anim_for(e.anim_set, e.action);
@@ -1217,8 +1799,23 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
         // A goal's last cell stops on the goal's byte (0x5D2740
         // L619-627 clamps the overshoot onto it); any other cell at its centre.
         const int stop_at = s.directed && s.leg_stop ? s.leg_stop - 1 : 48;
-        const bool x_done = (s.dx == 0) || (s.dx > 0 ? e.sub_x >= stop_at : e.sub_x <= stop_at);
-        const bool y_done = (s.dy == 0) || (s.dy > 0 ? e.sub_y >= stop_at : e.sub_y <= stop_at);
+        // LANE-CHAIN: a lane goal's axes clamp onto its bytes one by one (0x5D2740 L619-L627)
+        // and an axis that has arrived stops.
+        const bool lane_leg = s.directed && (s.lane_stop_x >= 0 || s.lane_stop_y >= 0);
+        if (lane_leg && at_cell) {
+            if (s.dx != 0 && (s.dx > 0 ? e.sub_x >= s.lane_stop_x : e.sub_x <= s.lane_stop_x)) {
+                e.sub_x = s.lane_stop_x;
+                s.dx = 0;
+            }
+            if (s.dy != 0 && (s.dy > 0 ? e.sub_y >= s.lane_stop_y : e.sub_y <= s.lane_stop_y)) {
+                e.sub_y = s.lane_stop_y;
+                s.dy = 0;
+            }
+        }
+        const bool x_done = (s.dx == 0) ||
+                            (!lane_leg && (s.dx > 0 ? e.sub_x >= stop_at : e.sub_x <= stop_at));
+        const bool y_done = (s.dy == 0) ||
+                            (!lane_leg && (s.dy > 0 ? e.sub_y >= stop_at : e.sub_y <= stop_at));
         if (s.directed && s.leg_stop && at_cell && x_done && y_done) {
             if (s.dx != 0) e.sub_x = static_cast<std::int8_t>(stop_at);
             if (s.dy != 0) e.sub_y = static_cast<std::int8_t>(stop_at);
@@ -1231,7 +1828,7 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
             // or when fully blocked.
             if ((at_cell && x_done && y_done) ||
                 (cell_changed && !at_cell) || stuck) {
-                if (cell_changed && !at_cell) {
+                if (cell_changed && !at_cell && !far_lane(s.lane)) {
                     // Off-plan drift: replan ONLY when the next path node is
                     // no longer adjacent. At fast-forward, cells are crossed
                     // every tick and blocked-corner diagonals drift
@@ -1247,7 +1844,26 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
                         keep = ddx >= -1 && ddx <= 1 && ddy >= -1 && ddy <= 1 &&
                                (ddx != 0 || ddy != 0);
                     }
-                    if (!keep) s.path.clear();   // replan
+                    // The leg's own target was popped when
+                    // the leg began (pick_directed_step), so on a diagonal leg the
+                    // test above reads the node AFTER it, two cells from where the
+                    // walker stands when one axis crossed first (a lane-offset
+                    // walker's x and y reach the cell edge on different ticks).
+                    // Every such leg cleared its path and re-planned: some 500
+                    // civilians planned every second heavy tick and spent the whole
+                    // per-tick budget. A drift that leaves the walker beside his
+                    // leg's target is not off the plan: the target goes back on
+                    // the path and he finishes the leg.
+                    if (!keep &&
+                        std::max(std::abs(static_cast<int>(e.fine_col) - static_cast<int>(s.target_col)),
+                                 std::abs(static_cast<int>(e.fine_row) - static_cast<int>(s.target_row))) == 1) {
+                        s.path.push_back((static_cast<std::uint32_t>(s.target_row) << 16) | s.target_col);
+                        keep = true;
+                    }
+                    if (!keep) {
+                        s.path.clear();   // replan
+                        ++s.drift_replans;
+                    }
                 }
                 s.mode = Mode::Stand;
                 s.idle_ticks = 0;

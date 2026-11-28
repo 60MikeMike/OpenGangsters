@@ -114,6 +114,12 @@ std::optional<CityGrid> CityGrid::from_section2(const data::Bytes& s2) {
     g.rng_seed_ = r.u32(0);
     g.start_week_ = r.u32(42);
     g.appearance_seed_ = r.u32(20);   // city+0x16E0 (0x4514E8)
+    // The avenue records' dword +0 (0x657D90 L707-L716: per i, the
+    // column into city+800+68i, then the row into city+1072+68i).
+    for (std::size_t i = 0; i < 4; ++i) {
+        g.avenue_cols_[i] = static_cast<std::int32_t>(r.u32(70 + 8 * i));
+        g.avenue_rows_[i] = static_cast<std::int32_t>(r.u32(74 + 8 * i));
+    }
     if (!r.ok || g.width_ == 0 || g.height_ == 0) return std::nullopt;
     // Sanity cap: reject garbage header dims before sizing any storage. Real
     // maps are 40x32..40x64; 512x512 blocks (6.5M cells) is far beyond any
@@ -263,6 +269,10 @@ std::optional<CityGrid> CityGrid::from_section2(const data::Bytes& s2) {
             // 0 City Hall .. 13 Water Plant (T17 civic POI icons).
             std::uint8_t civic_kind = 0xFF;
             if (type == 8) civic_kind = r.u8(base_end + 12);
+            // A type-7 charity's body is the Lot pack then three dwords (its
+            // deserializer 0x55E810: +0x44, +0x48, +0x4C); +0x44 is the subkind 0x55EBD0
+            // returns (0 soup kitchen, 1 church, 2 orphanage). Low byte kept.
+            if (type == 7) civic_kind = r.u8(base_end + 12);
             // Types 2/4 ARE IllegalPremises slot objects (0x78, vtable off_781600
             // == the taxonomy "Building" class). The
             // 12-byte Lot pack carries count (+0x35, pack byte 2) and status
@@ -277,8 +287,8 @@ std::optional<CityGrid> CityGrid::from_section2(const data::Bytes& s2) {
                 const std::size_t xb = base_end + 12;   // 45-byte premises extra
                 pr.ill_type = r.u8(xb + 0);             // +0x54
                 // Authored prominence (+0x44, deser 0x6EC3C0 field 2 —
-                //): the W3 scout front-door gate input. Census
-                // oracle: _tmpobj probe over all installed scenes reads
+                //): the W3 scout front-door gate input. Census:
+                // a probe over all installed scenes reads
                 // 255/254/47/0 (Scene1 O'Malley HQ = covert 0).
                 pr.suspicion = r.u8(xb + 1);
                 pr.profit = static_cast<std::int16_t>(r.u16(xb + 2));       // +0x46
@@ -296,6 +306,25 @@ std::optional<CityGrid> CityGrid::from_section2(const data::Bytes& s2) {
                 premises = pr;
             }
 
+            // FLAG-100: the flag word, pack bytes 6..7 (0x5243B0 writes
+            // `(+0x38 >> 3) & 0x7FF` there; every type 1..10 body opens with the pack).
+            std::uint16_t flag_word = 0;
+            if (type >= 1 && type <= 10)
+                flag_word = static_cast<std::uint16_t>(r.u16(base_end + 6) & 0x7FF);
+            // Pack byte 0 = (+0x28 & 0xF) | (bit 4 | (+0x28 >> 5) << 1) << 4
+            // (0x5243B0), so its bit 4 is the vacant flag +0x28 bit 4.
+            const bool vacant_bit = type >= 1 && type <= 10 && (r.u8(base_end) & 0x10) != 0;
+            // SEED-KNOWN-CENTRE: the same byte's low nibble is the known bits, cell
+            // +0x28 & 0xF (Cell_IsKnownToGang 0x5256A0); the cell deserializer 0x5241B0 (vt
+            // thunk 0x407E64) reads it back from the scenario's pack as 0x5243B0 wrote it.
+            const std::uint8_t known_bits =
+                type >= 1 && type <= 10 ? static_cast<std::uint8_t>(r.u8(base_end) & 0xF) : 0;
+            // (NIBBLES-40): pack bytes 3..4 = n0 | n1 << 4 | n2 << 8 | n3 << 12, the +0x40
+            // nibbles of gangs 0..3: the cell deserializer 0x5241B0 (vt thunk 0x407E64; also 0x52C450 /
+            // 0x55E810 / 0x6FD790) unpacks the word into +0x40 bits 8..23 and the pack 0x5243B0 writes
+            // it back; Cell::gang_nibbles keeps the word as stored.
+            const std::uint16_t nibbles =
+                type >= 1 && type <= 10 ? r.u16(base_end + 3) : std::uint16_t{0};
             c += extra;
             if (type == 5 || type == 6) c = skip_entity_list(r, c);
             if (!r.ok) return std::nullopt;
@@ -351,6 +380,10 @@ std::optional<CityGrid> CityGrid::from_section2(const data::Bytes& s2) {
             cell.biz_prot_demand = racket_demand;
             cell.works_pool = works_pool;
             cell.closed_weeks = lot_timer;
+            cell.order_flags = flag_word;
+            cell.vacant = vacant_bit;
+            cell.known_mask = known_bits;
+            cell.gang_nibbles = nibbles;
             cell.premises = premises;
             // Secondary cell (s16 != -1): master at in-block file slot
             // 5*f03lo + s16 (verified: master's own s16 == -1 for 100% of
@@ -394,6 +427,13 @@ CityGrid CityGrid::from_generated(std::uint32_t w, std::uint32_t h,
     (void)block_lvs;   // land values already stamped per cell by the generator
     g.index_.assign(static_cast<std::size_t>(g.fine_width()) * g.fine_height(),
                     kNone);
+    // (reduction.1): the vacant flag on a generated city's Lots. Retail's
+    // cell ctor 0x523FD0 clears +0x28 bit 4 and no vt+0xD8 writer in the citygen was found,
+    // which would leave every generated Lot off the Buy page (0x61F870 case 1: 8) and out of
+    // task 6's free sites (0x692AE0) until a raze. Not anchored by a run, so the generated
+    // Lots keep the recode's earlier reading (vacant, as the stock scenes' Lots load).
+    for (Cell& c : g.cells_)
+        if (c.type == 1) c.vacant = true;
     for (std::size_t i = 0; i < g.cells_.size(); ++i) {
         const Cell& c = g.cells_[i];
         const std::size_t gi =

@@ -179,7 +179,7 @@ GOC_TEST(partial_kill_target_gone_split) {
     std::size_t vic = SIZE_MAX;
     for (std::size_t i = 0; i < all.size(); ++i)
         if (all[i].kind == goc::core::EntityKind::Person && all[i].alive &&
-            all[i].gang < 0 && all[i].raw_tag >= 5 && all[i].raw_tag <= 14) {
+            all[i].gang < 0 && all[i].raw_tag == 16) {
             vic = i;
             break;
         }
@@ -214,7 +214,7 @@ GOC_TEST(partial_person_verbs_target_gone_fail) {
     std::size_t vic = SIZE_MAX;
     for (std::size_t i = 0; i < all.size(); ++i)
         if (all[i].kind == goc::core::EntityKind::Person && all[i].alive &&
-            all[i].gang < 0 && all[i].raw_tag >= 5 && all[i].raw_tag <= 14) {
+            all[i].gang < 0 && all[i].raw_tag == 16) {
             vic = i;
             break;
         }

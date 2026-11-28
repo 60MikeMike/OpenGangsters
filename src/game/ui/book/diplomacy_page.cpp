@@ -1,4 +1,5 @@
 #include "game/ui/book/clipboard_panel.h"
+#include "core/sim/person_identity.h"
 #include "game/ui/book/hire_page.h"
 #include "game/ui/book/diplomacy_page.h"
 
@@ -436,13 +437,11 @@ void DiplomacyPage::draw(const BookPaint& p, float mx_, float my_) const {
                 draw_sprite_scaled(out, *pt, ps.BX(kBPort), ps.BY(kBPort), ps.W(64), ps.W(64));
             p.put_hotB(a.mg_ll1, 23, kBPin);
             if (a.names_dat) {
-                const std::uint32_t ns = all[i].id * 2654435761u + 12345u;
-                const std::string full = a.names_dat->pick_full_name(ns, false);
-                const std::size_t sp = full.find(' ');
-                p.textB(kBName[0], full.substr(0, sp), ink);
-                const std::string nk = a.names_dat->pick_nickname(ns);
-                if (!nk.empty()) p.textB(kBName[1], "'" + nk + "'", ink);
-                if (sp != std::string::npos) p.textB(kBName[2], full.substr(sp + 1), ink);
+                core::PersonName pn;   // T1: retail's getters (person_identity.h)
+                (void)core::person_name_parts(&*a.names_dat, all[i], pn);
+                p.textB(kBName[0], pn.first, ink);
+                if (!pn.nick.empty()) p.textB(kBName[1], "'" + pn.nick + "'", ink);
+                if (!pn.sur.empty()) p.textB(kBName[2], pn.sur, ink);
             }
             break;
         }

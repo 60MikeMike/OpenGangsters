@@ -12,7 +12,7 @@
 namespace goc::platform {
 
 struct WindowConfig {
-    std::string title = "OpenGOC";
+    std::string title = "OpenGangsters";
     int width = 1280;
     int height = 720;
     bool resizable = true;
@@ -80,6 +80,9 @@ enum class Key : std::uint8_t {
     PageDown,
     Up,
     Down,
+    // (UI-TEAMNAME-B / UI-SAVENAME-B): the edit control's 0x89 Delete
+    // (0x5FAAF0 -> 0x5FB400, the character at the caret).
+    Delete,
 };
 
 // Gamepad buttons (SDL3 SDL_GamepadButton, positional names —

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(OpenGOC
-    VERSION 0.0.1
+project(OpenGangsters
+    VERSION 1.0
     DESCRIPTION "Faithful C++/x64 reimplementation of Gangsters: Organised Crime"
     LANGUAGES C CXX)   # C: the vendored libsmacker decoder
 
@@ -75,4 +75,4 @@ if(GOC_BUILD_TESTS)
     add_subdirectory(tests)
 endif()
 
-message(STATUS "OpenGOC ${PROJECT_VERSION} configured (${CMAKE_BUILD_TYPE}).")
+message(STATUS "OpenGangsters ${PROJECT_VERSION} configured (${CMAKE_BUILD_TYPE}).")

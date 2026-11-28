@@ -34,6 +34,7 @@
 #include "core/sim/gang.h"
 #include "data/names/names_dat.h"
 #include "data/scenario/econ_state.h"
+#include "data/xtx/combat_tables.h"
 #include "data/xtx/constants.h"
 #include "data/xtx/gen_tables.h"
 #include "data/xtx/xtx_tables.h"
@@ -82,6 +83,37 @@ struct CityGenParams {
     // The 0x666CC0 appearance tables for the generated
     // civilians (null / not ready = the legacy rand%400 row).
     const PersonLookTables* person_looks = nullptr;
+    // ROSTER-B3 (GOCS v80): the pre-v80 roster, for a "New City #<seed>" save
+    // stamped below 80 (core::regen_merged_roster). It merged the 0x844 command and the
+    // 0x284 v74 into one tag-31 boss, ranked the 0xCC v73 28 with no crew head and named
+    // the gang after that boss's team. Off: the command is the boss (tag 31 / class 30),
+    // v74 the tag-28 / class-31 lieutenant and v73 a hood under him (0x6CC190).
+    bool merged_roster_pre_v80 = false;
+    // G2B (W5.4, GOCS v88): the human command's New Game identity blob (unk_902944, the
+    // Change Details page: forename / nickname / surname strings, the gender bit, the
+    // ethnic group), which 0x6CBE10's named arm copies onto slot 0's command. Empty
+    // forename and surname = an unnamed blob (the command keeps his rolled bytes).
+    struct LeaderIdentity {
+        std::string first, nick, last;
+        bool female = false;
+        int ethnic = -1;   // -1 = keep the rolled group
+        // V3 (GEN-ROSTER-B, GOCS v91): the blob's face word (a2 + 12; the menu's head id
+        // and parts, MenuState::face_bits), 0 = none.
+        std::uint32_t face = 0;
+    } leader;
+    // G2B (GOCS v88): the generator before v88, for a "New City #<seed>" save stamped
+    // below 88 (core::regen_pre_v88): no 0x460640 attitude draws on the commands, no
+    // 0x4615A0 known bits, no blob identity and the staged garage instead of the starting
+    // cars (VictoryInfo::starting_vehicles = -1).
+    bool generator_pre_v88 = false;
+    // V3 (GEN-ROSTER-B, GOCS v91): the generator before v91 (core::regen_pre_v91): no roster
+    // man's own 0x460640 draws (their +0x20 stays 0) and no blob face word on the human
+    // command.
+    bool generator_pre_v91 = false;
+    // Y4 (GEN-ROSTER-B (3), GOCS v93): the generator before v93 (core::regen_pre_v93): each
+    // starting car on the recode's lane berth by the HQ, not 0x6161E0's spiral from the HQ
+    // position (VictoryInfo::starting_cars_at_hq off).
+    bool generator_pre_v93 = false;
 };
 
 // One placed point of interest (block coords; the city+9200.. table of §5.9).
@@ -151,7 +183,41 @@ std::optional<CityGenResult> generate_city(
     const data::GameConstants* constants = nullptr,
     // Character Generation.xtx: the starting crews roll off it (0x6CC190 ->
     // 0x6F1CD0 / 0x6F1BE0 -> 0x4F2730). Null: the no-table stand-ins.
-    const data::CharGenTable* chargen = nullptr);
+    const data::CharGenTable* chargen = nullptr,
+    // GEN-OFFICE-PROMINENCE: Crime.xtx and Business Suspicion.xtx, which 0x6EC950
+    // reads when 0x6566A0 L725-L755 makes each gang's office (premises_base_suspicion).
+    // Either null: the office keeps the stand-in 255 (the generator's old stamp).
+    const data::CrimeTable* crime = nullptr, const data::IntTable* business_suspicion = nullptr);
+
+// 0x6EC950 (thunk 0x4035A3; callers 0x6566A0 @0x65753B and the premises weekly 0x6ED000
+// @0x6ED304), the +0x44 byte of a type-2 Building of illegal type `ill_type` (+0x54) from the
+// cell at its +0x56 / +0x58 (`front`, after 0x408AEE = 0x5C4610, which leaves a business
+// master in place; null when no cell is there). The Crime row is crimeRow(ill_type): 0..9 ->
+// 45, 46, 47, 48, 50, 51, 52, 53, 49, 54; 11 / 12 / 14 -> 56 / 57 / 55; any other (the
+// Office 10, the Teamsters 13) -> 44. `s` = that row's suspicion byte (Crime.xtx's suspicion
+// column, game +0x16F8 + 32 * row + 0x0C). Then:
+//   front type 3 (vt+0x20), its vt+0xC8 (0x5268B0, +0x38 & 7) non-zero: 4 * s;
+//   front type 3, no works: cover = Business Suspicion[ill_type + 15 * kind] (the table at
+//     game +0x25F8, read 15 ints a row by 0x650EE0 @0x651950; kind = vt+0x12C = 0x626CF0, the
+//     economics record byte): 0 -> 4 * s, 1 -> 2 * s, 2 -> s, any other value -> no write
+//     (the byte keeps `prior`);
+//   front type 9, works: 4 * s; no works: ill_type 0 / 3 / 4 / 5 / 7 / 9 -> 2 * s, else 4 * s;
+//   any other type, or no cell: 4 * s.
+// The product is stored as a byte (LOBYTE, no cap). A kind past the table's rows reads cover 0
+// (REDUCTION: retail reads the bytes past the 150 x 15 block).
+std::uint8_t premises_base_suspicion(const Cell* front, int ill_type, std::uint8_t prior,
+                                     const data::CrimeTable& crime,
+                                     const data::IntTable& business_suspicion);
+
+// PREMISES-WEEKLY-RESTAMP: 0x6EC950's two halves, shared with World::premises_suspicion
+// (the runtime installs and the premises weekly 0x6ED000's restamp @0x6ED304).
+// premises_crime_row: the thirteen-case switch on +0x54 (default 44).
+int premises_crime_row(int ill_type);
+// premises_suspicion_multiplier: the arm off the resolved front: 4, 2 or 1, or 0 when no arm
+// writes +0x44 (a type-3 front with no works whose cover byte is not 0 / 1 / 2). Null
+// `business_suspicion`: every cover reads 0 (4x).
+int premises_suspicion_multiplier(const Cell* front, int ill_type,
+                                  const data::IntTable* business_suspicion);
 
 // The New Game "Businesses" value (the menu's
 // DEFAULT_TERRITORY = city[2418] +0x25C8, clamped 1..50 by 0x6566A0

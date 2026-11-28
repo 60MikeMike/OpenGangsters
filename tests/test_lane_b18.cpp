@@ -195,37 +195,47 @@ GOC_TEST(sweep10_rival_ring_reads_the_visible_to_me_byte) {
     EXPECT(!v.seen_by_local(rival));
 }
 
-// --- LUCKY'S IN TOWN! off the human gang's +0x27C pool ----------
-// 0x59BAF0 walks the recruitment pool (the recode's hire pool for the human
-// gang): Hoods #1 (ethnic 14 / 0 / 0) on offer leads the paper every week
-// he stays on offer (no latch); the photo keys his PERSONNEL portrait.
+// --- LUCKY'S IN TOWN! off the human gang's +0x27C list ----------
+// 0x59BAF0 walks the recruitment list +0x27C: Hoods #1 (ethnic 14 / 0 / 0)
+// listed leads the paper every week he stays listed (no latch); the photo is
+// the matched person. (re-pinned on main's approval): the list is the
+// human's real +0x27C (World::recruit_list), not the retired rolled pool.
 GOC_TEST(sweep8_lucky_from_the_hire_pool) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = world_of("Scene1");
     EXPECT(w.has_value());
     if (!w) return;
     for (std::size_t g = 0; g < 4; ++g) w->debug_set_news_latch(g, 0xFFFFFFFFu);
-    auto& pool = w->debug_hire_pool();
-    pool.clear();
-    goc::core::HireCandidate other;
-    other.name = "Joe \"Other\" Bloggs";
-    other.ethnic = 3;
-    pool.push_back(other);
-    goc::core::HireCandidate lucky;
-    lucky.name = "Ian \"Lucky\" Livingstone";
-    lucky.ethnic = 14;
-    pool.push_back(lucky);
+    std::size_t hg = 0;
+    while (hg < w->gangs().size() && !w->gangs()[hg].human) ++hg;
+    EXPECT(hg < w->gangs().size());
+    if (hg >= w->gangs().size()) return;
+    const auto free_man = [&](std::uint8_t ethnic, std::uint32_t id) {
+        Entity e;
+        e.id = id;
+        e.kind = goc::core::EntityKind::Person;
+        e.raw_tag = 29;
+        e.gang = -1;
+        e.fine_col = 10;
+        e.fine_row = 10;
+        e.ethnic = ethnic;
+        w->entities_mutable().add(e);
+        return static_cast<std::uint32_t>(people_of(*w).size());   // index + 1
+    };
+    const std::uint32_t other = free_man(3, 0xFB180001u);
+    const std::uint32_t lucky = free_man(14, 0xFB180002u);   // first / second 0
+    w->debug_list_recruit(hg, other);
+    w->debug_list_recruit(hg, lucky);
     w->debug_news_at_rollover();
     EXPECT(w->news_lead().headline == "LUCKY'S IN TOWN!");
     EXPECT(w->news_lead().subline.find(" ENTICES TOP HITMAN TO JOIN GANG") !=
            std::string::npos);
-    EXPECT(w->news_lead().subject_name == lucky.name);
-    EXPECT_EQ(w->news_lead().subject_index1, 0u);
-    // Still on offer a week later: it fires again (no latch).
+    EXPECT_EQ(w->news_lead().subject_index1, lucky);   // 0x59BAF0: the matched person
+    // Still listed a week later: it fires again (no latch).
     w->debug_news_at_rollover();
     EXPECT(w->news_lead().headline == "LUCKY'S IN TOWN!");
-    // Hired away (off the pool): no story.
-    pool.pop_back();
+    // Hired away (off the list, cmd 26): no story.
+    EXPECT(w->hire_listed(lucky - 1, goc::core::World::ListedHire::Pool));
     w->debug_news_at_rollover();
     EXPECT(w->news_lead().headline != "LUCKY'S IN TOWN!");
 }

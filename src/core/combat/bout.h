@@ -87,8 +87,10 @@ void bout_add_px(Entity& e, int dx, int dy);
 // 0x465150 with the row taken from the attacker's ANIM SET (0 fists 4, 1 -> 2,
 // 2 -> 3, 3 -> 1, 4/5 -> 5, 9/10 -> 0, 0xB -> 6, others hit 0). Draws in order:
 // defender class 0x155 (only outside 17/19/28/29/31), wobble 0x156, roll 0x157.
+// `defender_command`: the defender is his gang's command object (class 30, which
+// the @0x4651D4 table sends to the 0x155 arm; CLASS30-READERS).
 bool bout_swing(const data::HitDamageTables& t, const Entity& attacker,
-                const Entity& defender, IRng& rng);
+                const Entity& defender, IRng& rng, bool defender_command = false);
 
 // 0x6AC6D0: is this frame of this action the event frame (+0xC5)?
 bool bout_event_frame(int anim_set, int action, int frame);
@@ -98,7 +100,7 @@ bool bout_event_frame(int anim_set, int action, int frame);
 // phase machine's mirror check guarantees it exists when a pick runs. Returns
 // false on the early step-aside branch: phase stays 0 and no move was chosen.
 bool bout_pick(const BoutTables& t, Entity& attacker, const Entity& opponent,
-               BoutRecord& rec, BoutRecord& opp_rec, IRng& rng);
+               BoutRecord& rec, BoutRecord& opp_rec, IRng& rng, bool opp_command = false);
 
 // 0x465C20. `rec` is the defender's, `att_rec` the attacker's top goal 13 (null:
 // the retail guard returns with no draw and no change). rec.move on entry is

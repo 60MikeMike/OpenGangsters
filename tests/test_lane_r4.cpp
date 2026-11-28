@@ -22,8 +22,10 @@
 #include "assets/locations_dat.h"
 #include "core/map/city_gen.h"
 #include "core/sim/save_state.h"
+#include "core/sim/command_tabs.h"
 #include "core/sim/world.h"
 #include "data/codec/dat_codec.h"
+#include "hire_helper.h"
 #include "data/names/names_dat.h"
 #include "data/xtx/xtx.h"
 #include "data/xtx/xtx_tables.h"
@@ -499,11 +501,8 @@ GOC_TEST(r4_a5_a_scene_starts_the_same_whatever_ran_before) {
     EXPECT(load_scene(used, "Scene2"));
     World fresh;
     EXPECT(load_scene(fresh, "Scene2"));
-    // The load itself draws (beat quotas, the hire pool): the two stores already agree.
+    // The load itself draws (beat quotas): the two stores already agree.
     EXPECT_EQ(week_one_of(used).cells, week_one_of(fresh).cells);
-    EXPECT_EQ(used.hire_pool().size(), fresh.hire_pool().size());
-    if (!used.hire_pool().empty() && !fresh.hire_pool().empty())
-        EXPECT_EQ(used.hire_pool().front().name, fresh.hire_pool().front().name);
     expect_same_first_week(used, fresh);
 }
 
@@ -615,15 +614,10 @@ inline std::vector<std::size_t> idle_people(const World& w, int gang, int tag) {
     }
     return out;
 }
-// A candidate on the hire pool's first row, free of charge.
+// A man of `tag` hired into the human gang (through the register, the
+// rolled pool being retired).
 inline bool hire_one(World& w, std::uint8_t tag) {
-    goc::core::HireCandidate c;
-    c.name = "R4 Hire";
-    c.tag = tag;
-    c.price = 0;
-    auto& pool = w.debug_hire_pool();
-    pool.insert(pool.begin(), c);
-    return w.hire(0);
+    return goctest::hire_test_man(w, tag) != SIZE_MAX;
 }
 // A front a gang's own man runs (bind_stock_hosts: section 12's occupier).
 inline Cell* run_front(World& w, int gang) {
@@ -676,7 +670,8 @@ GOC_TEST(r4_a8_card_kill_and_team_drop_take_the_humans_own_people_only) {
     EXPECT(load_scene(w, "Scene1"));
     const std::size_t rival = first_person(w, 29, 1);
     const std::size_t mine = first_person(w, 29, 0);
-    const auto lts = idle_people(w, 0, 28);
+    // W5 (main's approval): the page tabs (0x5FF5E0 @0x5FF644-@0x5FF66F).
+    const auto lts = goc::core::command_tabs(w, 0);
     const std::size_t rival_lt = first_person(w, 28, 1);
     std::size_t car = SIZE_MAX;
     for (std::size_t i = 0; i < w.entities().size() && car == SIZE_MAX; ++i)
@@ -861,10 +856,12 @@ GOC_TEST(r4_b6_a_hire_leaves_the_street_walking) {
 // and the lawyer's slots (+0x488 / +0x48C) are emptied. dismiss() only cleared the gang
 // and the wage: the man kept the business he ran (its profit then went to a civilian's
 // till that nothing banks), his crew, his orders and the gang's guns.
-// The front leaves the gang with him (the coordinator's ruling on this lane's first
-// cut, which kept it with the gang as an HQ-hosted cost): retail counts a business for
-// a gang through its occupier (0x669390, 0x627A20), and the release writes no cell, so
-// the gang's lane reads 0 for it, neither his till's profit nor a running cost.
+// W2 (main's approval): what the front keeps depends on his class. A class-28 man's
+// vt+0x108 is 0x4D93F0 (vtable 0x77EF60): on his posted cell it runs vt+0xAC(his +0x74), so
+// his command hosts the front (0x525710's class-30 arm) and the gang eats its running cost.
+// The lieutenant / boss release 0x48D500 (class 31) writes no cell, and that front leaves
+// the gang with him (retail counts a business for a gang through its occupier, 0x669390,
+// 0x627A20). This test's runner is a Scene1 class-28 manager.
 GOC_TEST(r4_b2_a_sacked_runner_leaves_his_business_crew_and_stock) {
     if (!r4_test::install_present()) { std::printf("  (skipped: no install)\n"); return; }
     using namespace r4_test;
@@ -895,7 +892,7 @@ GOC_TEST(r4_b2_a_sacked_runner_leaves_his_business_crew_and_stock) {
     w.dismiss(runner);
     EXPECT_EQ(w.entities().all()[runner].gang, -1);
     EXPECT_EQ(front->runner_entity, 0u);                  // the post is vacated
-    EXPECT_EQ(static_cast<int>(front->runner_gang), -1);  // and the shop is nobody's
+    EXPECT_EQ(static_cast<int>(front->runner_gang), 0);   // W2: 0x4D93F0, his command hosts it
     EXPECT_EQ(w.entities().all()[hood].crew_leader_index1, 0u);
     EXPECT(!has_order(w, runner));
     EXPECT_EQ(w.entities().all()[runner].lt_armory[0], 0);
@@ -911,8 +908,10 @@ GOC_TEST(r4_b2_a_sacked_runner_leaves_his_business_crew_and_stock) {
     const std::int64_t lane = w.gangs()[0].ledger.legal_income;
     EXPECT(w.debug_run_master_money(*front));
     EXPECT(w.entities().all()[runner].till == till);
-    EXPECT_EQ(w.gangs()[0].cash, cash);
-    EXPECT_EQ(w.gangs()[0].ledger.legal_income, lane);
+    // W2 (main's approval): the hosted front earns 0 and the gang eats its running cost.
+    EXPECT_EQ(static_cast<int>(front->biz_profit), -420);
+    EXPECT_EQ(w.gangs()[0].cash, cash + front->biz_profit);   // the gang eats the cost (-420)
+    EXPECT_EQ(w.gangs()[0].ledger.legal_income, lane + front->biz_profit);
 }
 
 // B2: the panel sack keeps its wave-16 result (0x686870: cancel his orders 0x50F510,
@@ -935,7 +934,17 @@ GOC_TEST(r4_b2_the_panel_sack_keeps_the_business_with_the_gang) {
     EXPECT_EQ(static_cast<int>(front->runner_gang), 0);
 }
 
-GOC_TEST(r4_b2_a_deserter_leaves_his_business_too) {
+// 0x4C3AA0 L43-L45: the class weekly of a man posted at a cell (+0x150 bit 0, which
+// travels with the cell's occupier pointer, the recode's Cell::runner_entity) takes the
+// manager branch; the person reset 0x460300 is the other arm (L102), so its leave test
+// (0x460300 L200-L201) is never reached for him ('s ce186ac3). This test
+// used to read a posted front runner deserting at the weekly morale pass and taking
+// his front with him; under 0x4C3AA0 that premise is unreachable. It is now the
+// 0x4C3AA0 pin, on the coordinator's ruling: the same set-up, and he stays.
+// The release side a desertion would run (the post vacated, the shop nobody's, his
+// crew cleared, no money moved) is pinned through the roster sack, which reaches the
+// same release_gang_member: r4_b2_a_sacked_runner_leaves_his_business_crew_and_stock.
+GOC_TEST(r4_b2_a_posted_manager_never_reaches_the_leave_test) {
     if (!r4_test::install_present()) { std::printf("  (skipped: no install)\n"); return; }
     using namespace r4_test;
     World w;
@@ -950,18 +959,13 @@ GOC_TEST(r4_b2_a_deserter_leaves_his_business_too) {
     ent(w, hood).crew_leader_index1 = static_cast<std::uint32_t>(runner) + 1;
     ent(w, runner).wage = 10;      // a fifth of what a lieutenant expects: -32 a week
     ent(w, runner).loyalty = 20;
+    const int deserted = static_cast<int>(w.entities().all()[runner].deserted_gang);
+    const std::uint32_t post = front->runner_entity;
     w.debug_run_weekly_crew_morale();
-    EXPECT_EQ(w.entities().all()[runner].gang, -1);
-    EXPECT_EQ(static_cast<int>(w.entities().all()[runner].deserted_gang), 1);
-    EXPECT_EQ(front->runner_entity, 0u);
-    EXPECT_EQ(static_cast<int>(front->runner_gang), -1);   // the front goes with him
-    EXPECT_EQ(w.entities().all()[hood].crew_leader_index1, 0u);
-    // The gang's legal lane reads 0 for it from now on.
-    const std::int64_t cash = w.gangs()[1].cash;
-    const auto till = w.entities().all()[runner].till;
-    EXPECT(w.debug_run_master_money(*front));
-    EXPECT_EQ(w.gangs()[1].cash, cash);
-    EXPECT(w.entities().all()[runner].till == till);
+    EXPECT_EQ(w.entities().all()[runner].gang, 1);
+    EXPECT_EQ(static_cast<int>(w.entities().all()[runner].deserted_gang), deserted);
+    EXPECT_EQ(front->runner_entity, post);
+    EXPECT_EQ(static_cast<int>(front->runner_gang), 1);   // the front stays the gang's
 }
 
 // B11: the +0x488 / +0x48C slots. 0x6D87A0 empties the slot when its man leaves; the
@@ -1185,7 +1189,7 @@ GOC_TEST(r4_a3_the_shepherd_leaves_a_raid_squad_on_its_ride_home) {
     bool executed = false;
     for (int burst = 0; burst < 3000 && !executed; ++burst) {
         w.advance(ts);
-        executed = !host->premises.has_value();
+        executed = host->pending_disposal() == 1;   // X6 (main's approval): 0x584940
     }
     EXPECT(executed);
     EXPECT(!w.raid_squads().squads().empty());
@@ -1287,6 +1291,10 @@ GOC_TEST(r4_a7_a_backup_squad_keeps_every_man_whatever_his_index) {
 // past the last unit whenever the week's men are used up: every week-long planner
 // ahead of task 6 in the walk (the guards, the collect and extort batches) steps the
 // cursor as it places its orders. No plan staged here takes money without an order.
+// (S14: retail's planners plant without men, so that cursor no longer stops task 6; see
+// the fewer-men re-pin below.)
+// (the team's 0x4917D0 week now runs the cash check, and a buy planned and paid
+// for can be dropped on it, as retail drops it: the re-pin below.)
 // This pins that shape on Scene1's gang 3, whose first plan posts three week-long
 // guards, one to a man, and then buys the shop its premises will sit in.
 GOC_TEST(r4_b12_task_6_takes_its_price_only_with_an_order) {
@@ -1296,7 +1304,7 @@ GOC_TEST(r4_b12_task_6_takes_its_price_only_with_an_order) {
     // word and whether a site order was planned. The treasury sits under the purchase
     // lanes' $500 cushion and last week's income is nil, so task 6 is the only spender.
     struct Plan { std::int64_t spent = 0; int site_orders = 0; };
-    const auto plan_with = [](std::size_t free_men) {
+    const auto plan_with = [](std::size_t free_men, std::int64_t cash) {
         Plan out;
         World w;
         EXPECT(load_scene(w, "Scene1"));
@@ -1317,7 +1325,7 @@ GOC_TEST(r4_b12_task_6_takes_its_price_only_with_an_order) {
                 continue;
             w.orders().assign(i, job);
         }
-        w.debug_set_gang_cash(g, 400);
+        w.debug_set_gang_cash(g, cash);
         w.debug_set_gang_budget(g, 30000);
         w.debug_run_gang_ai();
         out.spent = 30000 - w.gangs()[g].ledger.ai_budget;
@@ -1334,19 +1342,38 @@ GOC_TEST(r4_b12_task_6_takes_its_price_only_with_an_order) {
                     if (q->has_current() && site_order(*q->current())) ++out.site_orders;
         return out;
     };
-    const Plan one = plan_with(1), three = plan_with(3), four = plan_with(4);
-    std::printf("  free men 1 / 3 / 4: funds spent %lld / %lld / %lld, site orders %d / %d / %d\n",
+    // S15 set-up (main's ruling): the weekly quota 0x6D7080 L436-L466 (S14, 89f15a35)
+    // takes clamp(15 * (2 * pool) / 100, 1, 3) men out of the pool as lieutenants before
+    // the binding counts it, so a pool of one leaves no free man. "One" is a pool of two:
+    // the quota takes one and one reaches the binding, the case's premise.
+    const Plan one = plan_with(2, 400), three = plan_with(3, 400), four = plan_with(4, 400);
+    const Plan paid = plan_with(4, 20000);
+    std::printf("  free men 2 (1 past the quota) / 3 / 4: funds spent %lld / %lld / %lld, site orders %d / %d / %d; "
+                "4 with the cash: %d\n",
                 static_cast<long long>(one.spent), static_cast<long long>(three.spent),
                 static_cast<long long>(four.spent), one.site_orders, three.site_orders,
-                four.site_orders);
-    // Four men: the fourth takes the buy, and the funds pay its price.
+                four.site_orders, paid.site_orders);
+    // Re-pin: B12 is retail's. Four men: task 6 plans the buy and its
+    // price leaves the +0x518 funds (0x6937D0 L195-L205), then the team's week refuses it
+    // on the cash (0x4917D0 -7 @0x491DC7: the money orders' sum over gang +0x514, here
+    // 400) and 0x6D4690 drops it (L815-L843: the kind's failed bit; 0x48FAE0 and the
+    // GangOrder dtor 0x67A120 give nothing back). With the cash for it, the buy is kept.
+    // S21 re-pin (main's ruling): the -7 never fires on a task-6 order. 0x4917D0
+    // L170-L175 / L214-L224 sums record +0x20 over kinds 6 / 8 / 9 / 0x11, and task 6's
+    // order carries 0 there (the base ctor 0x566900 L28; 0x6937D0 writes the cell only),
+    // so the buy is kept at a cash of 400 too. The funds are still spent at plan time.
     EXPECT_EQ(four.site_orders, 1);
     EXPECT(four.spent > 1000);
-    // Fewer: the guards use every man, task 6 has no unit and takes nothing.
-    EXPECT_EQ(three.site_orders, 0);
-    EXPECT_EQ(three.spent, std::int64_t{0});
-    EXPECT_EQ(one.site_orders, 0);
-    EXPECT_EQ(one.spent, std::int64_t{0});
+    EXPECT_EQ(paid.site_orders, 1);
+    // Fewer (S14 re-pin): retail plants without men (0x6D4690 binds the free
+    // men afterwards and deletes only an unmanned group's orders, L735-L770), so task 6
+    // plans the buy and pays for it whatever the guards took; the team's week then
+    // refuses it on the cash (-7 @0x491DC7), as with four. Spent, no order: the shape
+    // 7b696be4 pinned for four men. S21 re-pin: kept, as with four (above).
+    EXPECT_EQ(three.site_orders, 1);
+    EXPECT(three.spent > 1000);
+    EXPECT_EQ(one.site_orders, 1);
+    EXPECT(one.spent > 1000);
 }
 
 // ---------------------------------------------------------------------------

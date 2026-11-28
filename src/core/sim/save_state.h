@@ -249,6 +249,11 @@ struct SaveGenIdentity {
     int gen_economy = 1;                     // VictoryInfo::economy_strength (0..2)
     int starting_cash = 0;                   // VictoryInfo::starting_cash (city[2416])
     int starting_hoods = 0;                  // VictoryInfo::starting_hoods (city[2417])
+    std::uint32_t version = 0;               // G2: the file's GOCS stamp (0 = no file)
+    // G2B (GOCS v88): the human command's New Game blob (empty names = unnamed).
+    std::string leader_first, leader_nick, leader_last;
+    bool leader_female = false;
+    int leader_ethnic = 0;
 };
 
 // Header probe for the generation identity (peek-cheap, body unhashed —
@@ -256,6 +261,25 @@ struct SaveGenIdentity {
 // non-GOCS file; a valid pre-v24 file returns true with present == false,
 // and the caller keeps its legacy regeneration knobs.
 bool peek_generation_identity(const std::string& path, SaveGenIdentity* out);
+
+// ROSTER-B3 (GOCS v80): true when the save was written by the pre-v80 city
+// generator (the merged boss), whose "New City #<seed>" store the regeneration
+// must rebuild for the positional snapshot to apply (CityGenParams::merged_roster_pre_v80).
+bool regen_merged_roster(const SaveGenIdentity& gi);
+// G2B (GOCS v88): true when the save was written by the pre-v88 generator (no command
+// attitude draws, no known bits, no blob identity, the staged garage; B), which
+// the regeneration must rebuild (CityGenParams::generator_pre_v88).
+bool regen_pre_v88(const SaveGenIdentity& gi);
+// V3 (GOCS v91): true when the save was written by the pre-v91 generator (no roster man's own
+// 0x460640 draws, no blob face word), which the regeneration must rebuild
+// (CityGenParams::generator_pre_v91).
+bool regen_pre_v91(const SaveGenIdentity& gi);
+// Y4 (GOCS v93): true when the save was written by the pre-v93 generator (each starting car
+// on the recode's lane berth, not 0x6161E0's spiral from the HQ), which the
+// regeneration must rebuild (CityGenParams::generator_pre_v93).
+bool regen_pre_v93(const SaveGenIdentity& gi);
+// The GOCS stamp this build writes.
+std::uint32_t current_save_version();
 
 // Standalone integrity probe, no World required (QA4): magic +
 // version range + the v14 body-checksum verify — the same gates the loader

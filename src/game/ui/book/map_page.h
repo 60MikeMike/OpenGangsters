@@ -89,7 +89,9 @@ public:
                    float my, bool latched, bool released, bool lmb_down);
 
 private:
-    void rebuild(const PageSpace& ps) const;
+    // (mx, my) = the draw-time pointer (window px): the Set Up hover
+    // rect on the Rooftop level (setup_hover, 0x756790).
+    void rebuild(const PageSpace& ps, float mx, float my) const;
     bool armed_live(const PageSpace& ps, float mx, float my) const;
     void armed_click(const PageSpace& ps, float cx, float cy) const;
     // The unarmed, layer-off press - the City Plan child's block

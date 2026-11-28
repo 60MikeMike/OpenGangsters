@@ -116,6 +116,32 @@ GOC_TEST(sweep14_buy_legal_needs_fbi_pressure_and_accountant) {
         for (std::size_t k = 0; k < 4; ++k) w->justice().fbi().pressure[k] = 0;
         w->debug_set_gang_cash(g, 200000);
         w->debug_set_gang_budget(g, 200000);
+        // Task 6's shop buy (0x6937D0 kind 6, no FBI read) is retail's; kept
+        // out so the count is task 3's (0x6958E0 L101): GainMoney's row 0
+        // (0x7BAE68) puts Extort first. Set-up only (S13; the other half is
+        // sweep14_unwatched_task6_buys_a_shop below).
+        gangs_of(*w)[g].profile[2] = 0;
+        // Buy Legal's order joins Officials' group (key 4: task 31 opens it
+        // and task 7's Collect batch, built next, takes it too). With the
+        // load's free men that group gets one man, two Collect tours fill his
+        // week, and the buy is refused -2 and dropped: retail's manning
+        // (0x4917D0 on the team's list, 0x6D4690 L797-L866). Four of the
+        // human gang's idle hoods join this gang so the group is manned.
+        // Set-up only (S14, on main's ruling). S15 (main's ruling): eight, since the
+        // weekly quota 0x6D7080 L436-L466 (89f15a35) now takes up to three of the pool
+        // into fresh teams before the binding; with four the Officials group got one man
+        // again and the buy was dropped ("no room in the team's week").
+        {
+            int extra = 8;
+            auto& all = people_of(*w);
+            for (std::size_t i = 0; i < all.size() && extra > 0; ++i)
+                if (all[i].kind == EntityKind::Person && all[i].on_map() && all[i].gang == 0 &&
+                    all[i].raw_tag == 29) {
+                    all[i].gang = static_cast<int>(g);
+                    all[i].crew_leader_index1 = 0;
+                    --extra;
+                }
+        }
         if (watched) {
             w->justice().fbi().pressure[g] = 40;
             auto& gd = gangs_of(*w)[g];
@@ -139,6 +165,29 @@ GOC_TEST(sweep14_buy_legal_needs_fbi_pressure_and_accountant) {
                 buys[0], buys[1]);
     EXPECT_EQ(buys[0], 0);
     EXPECT(buys[1] >= 1);
+}
+
+// The other half: task 6 Set Up Illegal (0x6937D0) buys its host shop as a
+// kind-6 order (L197 / L274 / L618 / L662 / L780 `sub_4075E0(6)`, the kind
+// task 3 emits at 0x6958E0 L101) with no FBI or accountant read. A gang whose
+// GainMoney row (0x7BAE68 personality 1) puts {6, 2000} first plants it
+// unwatched (retail's run 3 bought shops at $2,300-5,900).
+GOC_TEST(sweep14_unwatched_task6_buys_a_shop) {
+    if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
+    auto w = world_of("Scene1");
+    EXPECT(w.has_value());
+    if (!w || !w->grid()) return;
+    const std::size_t g = first_ai_gang(*w);
+    EXPECT(g != SIZE_MAX);
+    if (g == SIZE_MAX) return;
+    for (std::size_t k = 0; k < 4; ++k) w->justice().fbi().pressure[k] = 0;
+    w->debug_set_gang_cash(g, 200000);
+    w->debug_set_gang_budget(g, 200000);
+    gangs_of(*w)[g].profile[2] = 1;
+    w->debug_run_gang_ai();
+    const int buys = count_kind(orders_of(*w, static_cast<int>(g)), OrderKind::BuyPremises);
+    std::printf("  unwatched, task 6 first: Buy orders %d\n", buys);
+    EXPECT(buys >= 1);
 }
 
 // Task 48 is never planted. Task 15's candidate test
@@ -196,8 +245,9 @@ GOC_TEST(sweep14_extort_takes_rival_rackets_not_owned_sites) {
 // (task 53, 0x6768D0): an FBI-watched gang with no accountant
 // knows no candidate -> it sets the strategy latch +0x4A once and batches
 // kind-15 Recruiting at the accountancy sites (type 3 kind 0 / 67); with a
-// free tag-26 agent standing on a KNOWN accountancy it hires him into
-// +0x488 through the 0x6D8D10 register (wage = the 0x460A20 quote).
+// free tag-26 agent on its +0x27C list (ON-SITE-HIRE: 0x6768D0 hires only
+// off +0x27C, @0x67695C-@0x6769EC) it hires him into +0x488 through the 0x6D8D10
+// register (wage = the 0x460A20 quote).
 GOC_TEST(sweep14_task53_recruit_accountant_latch_and_hire) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     for (int known = 0; known <= 1; ++known) {
@@ -231,7 +281,8 @@ GOC_TEST(sweep14_task53_recruit_accountant_latch_and_hire) {
         if (!site) return;
         std::size_t agent = SIZE_MAX;
         if (known) {
-            site->known_mask = static_cast<std::uint8_t>(site->known_mask | (1u << g));
+            // ON-SITE-HIRE (Z2): he is listed on the gang's +0x27C as the Recruit sweep's
+            // accept lists him (off the reserve, 0x4CF0A0 L632-L720), not found on a site.
             for (std::size_t i = 0; i < all.size(); ++i)
                 if (all[i].kind == EntityKind::Person && all[i].alive &&
                     all[i].gang < 0 && all[i].raw_tag == 12) {
@@ -243,6 +294,7 @@ GOC_TEST(sweep14_task53_recruit_accountant_latch_and_hire) {
             all[agent].raw_tag = 26;
             all[agent].fine_col = site->fine_col;
             all[agent].fine_row = site->fine_row;
+            w->debug_list_recruit_accepted(g, static_cast<std::uint32_t>(agent) + 1);
         }
         w->debug_run_gang_ai();
         if (!known) {
@@ -252,7 +304,8 @@ GOC_TEST(sweep14_task53_recruit_accountant_latch_and_hire) {
             std::printf("  no candidate: latch %u, recruit orders %d\n",
                         static_cast<unsigned>(gd.ai_recruit_latch), recruits);
             EXPECT(recruits >= 1);
-            // Once per strategy: the latch holds, nothing re-batches.
+            // Once per turn (0x677DE0 @0x677DF1 / @0x677DF5 clears the latches at each
+            // turn's start): the next turn batches again and sets the latch again.
             const auto before = orders_of(*w, static_cast<int>(g)).size();
             w->debug_run_gang_ai();
             EXPECT_EQ(static_cast<int>(gd.ai_recruit_latch & 2), 2);

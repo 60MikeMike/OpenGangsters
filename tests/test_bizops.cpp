@@ -126,6 +126,10 @@ GOC_TEST(bizops_buy_run_and_setup) {
     buy.dest_row = target->fine_row;
     buy.money = 800;
     run_order(*w, thug, buy);
+    // HUMAN-BUY-SETTLE: 0x4CC470 never settles; the buyer stands posted at phase 4
+    // (@0x4CC7D2 / @0x4CC8A4) until the rollover's report settles him (0x49B700 -> 0x4C7DE0 case 6
+    // @0x4C7EDB -> 0x4CC8F0), for every gang (no gang test in the exec).
+    w->debug_settle_week_buys();
     EXPECT_EQ(static_cast<int>(target->runner_gang), g);
     EXPECT_EQ(target->runner_entity, static_cast<std::uint32_t>(thug) + 1);
     EXPECT_EQ(w->gangs()[static_cast<std::size_t>(g)].cash, cash0 - 800);
@@ -150,22 +154,42 @@ GOC_TEST(bizops_buy_run_and_setup) {
         EXPECT_EQ(target->runner_entity, static_cast<std::uint32_t>(other) + 1);
     }
 
-    // SET UP an illegal premises (mode 2) on the bought front.
+    // SET UP an illegal premises (mode 2) behind the bought front. S37 (UI-SETUP-B
+    // (2), main's ruling): 0x556110 case 2 takes only a type-1 Lot at the destination
+    // (@0x556238, else 0x4CD2E0 fails) and makes it a type-2 premises cell, so the
+    // order goes to the target's block-centre Lot, held by the gang (else the first
+    // centre Lot whose LV fits kind 7), with the bought target as its front (+70).
     const auto& lsh = w->econ_state()->illegal_records[7];
-    if (target->land_value >= lsh.lv_min && target->land_value <= lsh.lv_max) {
+    auto* sgrid = const_cast<goc::core::CityGrid*>(w->grid());
+    goc::core::Cell* centre = sgrid->at_mutable(target->fine_col / 5u * 5u + 2u,
+                                                target->fine_row / 5u * 5u + 2u);
+    if (!centre || centre->type != 1 || centre->premises) {
+        centre = nullptr;
+        for (auto& c : sgrid->cells_mutable())
+            if (c.type == 1 && c.fine_col % 5 == 2 && c.fine_row % 5 == 2 && !c.premises &&
+                c.land_value >= lsh.lv_min && c.land_value <= lsh.lv_max) {
+                centre = &c;
+                break;
+            }
+    }
+    if (centre && centre->land_value >= lsh.lv_min && centre->land_value <= lsh.lv_max) {
+        centre->runner_gang = static_cast<std::int8_t>(g);
+        EXPECT(park_near(*w, thug, centre->fine_col, centre->fine_row));
         const std::int32_t np0 = w->econ_state()->illegal_records[7].number_present;
         goc::core::Order setup;
         setup.kind = goc::core::OrderKind::SetUpBusiness;
-        setup.dest_col = target->fine_col;
-        setup.dest_row = target->fine_row;
+        setup.dest_col = centre->fine_col;
+        setup.dest_row = centre->fine_row;
+        setup.front_col = target->fine_col;
+        setup.front_row = target->fine_row;
         setup.setup_mode = 2;
         setup.bkind = 7;
         setup.money = lsh.setup_cost;
         run_order(*w, thug, setup);
-        EXPECT(target->premises.has_value());
-        if (target->premises) {
-            EXPECT_EQ(static_cast<int>(target->premises->ill_type), 7);
-            EXPECT_EQ(static_cast<int>(target->premises->status), 4);
+        EXPECT(centre->premises.has_value());
+        if (centre->premises) {
+            EXPECT_EQ(static_cast<int>(centre->premises->ill_type), 7);
+            EXPECT_EQ(static_cast<int>(centre->premises->status), 4);
         }
         EXPECT_EQ(w->econ_state()->illegal_records[7].number_present, np0 + 64);
     }
@@ -185,15 +209,15 @@ GOC_TEST(bizops_buy_run_and_setup) {
         b3.dest_col = lot->fine_col;
         b3.dest_row = lot->fine_row;
         b3.setup_mode = 3;
-        b3.bkind = 96;   // Restaurant
+        b3.bkind = 16;   // Cafe (size 1; S37: a size-3 row builds only its line, 0x556110 case 3)
         b3.money = 1000;
         const std::int32_t np_legal =
-            w->econ_state()->records[96].number_present;
+            w->econ_state()->records[16].number_present;
         run_order(*w, thug, b3);
         EXPECT_EQ(static_cast<int>(lot->type), 3);
-        EXPECT_EQ(static_cast<int>(lot->biz_kind), 96);
+        EXPECT_EQ(static_cast<int>(lot->biz_kind), 16);
         EXPECT_EQ(static_cast<int>(lot->runner_gang), g);
-        EXPECT_EQ(w->econ_state()->records[96].number_present, np_legal + 64);
+        EXPECT_EQ(w->econ_state()->records[16].number_present, np_legal + 64);
     }
 }
 
@@ -237,6 +261,8 @@ GOC_TEST(bizops_buy_settles_or_messages) {
         buy.money = 0;   // settle falls back to the charity quote
         const bool failed = run_order_watch_fail(*w, thug, buy);
         EXPECT(!failed);
+        // HUMAN-BUY-SETTLE: posted until the rollover's report (0x4C7DE0 case 6).
+        w->debug_settle_week_buys();
         EXPECT_EQ(static_cast<int>(kitchen->runner_gang), g);
         EXPECT(w->gangs()[gs].cash < cash0);   // the quote was charged
     }
@@ -262,6 +288,8 @@ GOC_TEST(bizops_buy_settles_or_messages) {
         buy.money = 0;   // settle falls back to the warehouse quote
         const bool failed = run_order_watch_fail(*w, thug, buy);
         EXPECT(!failed);
+        // HUMAN-BUY-SETTLE: posted until the rollover's report (0x4C7DE0 case 6).
+        w->debug_settle_week_buys();
         EXPECT_EQ(static_cast<int>(wh->runner_gang), g);
         EXPECT(w->gangs()[gs].cash < cash0);
     }
@@ -313,7 +341,18 @@ GOC_TEST(bizops_buy_settles_or_messages) {
         buy.dest_col = biz->fine_col;
         buy.dest_row = biz->fine_row;
         buy.money = 800;
-        EXPECT(run_order_watch_fail(*w, thug, buy));
+        // HUMAN-BUY-SETTLE: the funds gate is the rollover report's (0x4C7DE0 case 6
+        // L78-L81, +0x514 >= +0x1C, else LABEL_7: the failed report), so the arrival posts
+        // him with no message and the settle reports the failure.
+        EXPECT(!run_order_watch_fail(*w, thug, buy));
+        w->orders().clear_feedback();
+        w->debug_settle_week_buys();
+        bool short_failed = false;
+        for (const auto& fb : w->orders().feedback())
+            if (fb.entity_index == thug && fb.kind == buy.kind &&
+                fb.reason == goc::core::kRefusalNone)
+                short_failed = true;
+        EXPECT(short_failed);
         EXPECT(biz->runner_gang < 0);
     }
 }
@@ -416,7 +455,7 @@ GOC_TEST(bizops_protection_level_and_collect_sweep) {
 // The sweep serves EVERY racket counter of the block's inner 3x3 in
 // one pass from its stand (0x4CD730 ph3's first tick, the timer still at
 // CrimeTime[7]) and then waits that Crime-table time (Crime.xtx row 7, stock
-// 166) out before the order ends - the old port walked to each counter and
+// 166 person updates; S32) out before the order ends - the old port walked to each counter and
 // paused Stop(160) at every one (no 0x40124E(0,160) in this exec).
 GOC_TEST(bizops_collect_one_pass_then_crime_wait_ord10) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -498,7 +537,7 @@ GOC_TEST(bizops_collect_one_pass_then_crime_wait_ord10) {
                 done - ta);
     EXPECT(ta >= 0);
     EXPECT_EQ(ta, tb);                       // one pass: the same tick
-    EXPECT(done - ta >= 160 && done - ta <= 172);   // CrimeTime[7] = 166
+    EXPECT(done - ta >= 328 && done - ta <= 340);   // CrimeTime[7] = 166 person updates, 2 ticks each (0x663EF0 heavy phase; S32)
     EXPECT_EQ(all[thug].fine_col, stand_c);  // no walk to the far counter
     EXPECT_EQ(all[thug].fine_row, stand_r);
 }
@@ -548,7 +587,7 @@ GOC_TEST(bizops_disposal_refusal_contract) {
     EXPECT(w->disposal_gate(biz->fine_col, biz->fine_row, g, true) ==
            DR::NotYours);
     EXPECT(w->book_shutdown(biz->fine_col, biz->fine_row, g) == DR::NotYours);
-    EXPECT_EQ(static_cast<int>(biz->pending_disposal), 0);
+    EXPECT_EQ(static_cast<int>(biz->pending_disposal()), 0);
     biz->racket_gang = -1;
 
     // (2) Ours: both gates open; a booked shut then reports AlreadyShutting
@@ -561,7 +600,7 @@ GOC_TEST(bizops_disposal_refusal_contract) {
            DR::AlreadyShutting);
     EXPECT(w->book_sale(biz->fine_col, biz->fine_row, g) ==
            DR::AlreadyShutting);
-    biz->pending_disposal = 0;
+    biz->order_flags = static_cast<std::uint16_t>(biz->order_flags & ~0x280u);
 
     // (3) A premises master sells never, shuts fine (populate rule d /
     // 0x557AF0's type-2 arm).
@@ -614,7 +653,7 @@ GOC_TEST(bizops_shutdown_settles_at_rollover) {
 
     EXPECT(w->book_shutdown(fc, fr, g) ==
            goc::core::World::DisposalRefusal::Ok);
-    EXPECT_EQ(static_cast<int>(biz->pending_disposal), 1);
+    EXPECT_EQ(static_cast<int>(biz->pending_disposal()), 1);
     const long long sales0 = w->telemetry().sales;
     w->set_ticks_per_week(400);
     const std::uint32_t wk0 = w->week();
@@ -627,7 +666,7 @@ GOC_TEST(bizops_shutdown_settles_at_rollover) {
     EXPECT_EQ(static_cast<int>(after->type), 1);            // razed to a Lot
     EXPECT_EQ(static_cast<int>(after->runner_gang), g);     // gang keeps land
     EXPECT_EQ(static_cast<int>(after->closed_weeks), 4);    // churn cooldown
-    EXPECT_EQ(static_cast<int>(after->pending_disposal), 0);
+    EXPECT_EQ(static_cast<int>(after->pending_disposal()), 0);
     EXPECT(!after->premises);
     EXPECT_EQ(illrec.number_present,
               ill_np0 < 96 ? 32 : ill_np0 - 64);            // -64 floor 32
@@ -660,11 +699,20 @@ GOC_TEST(bizops_sale_settles_at_rollover) {
     const std::uint16_t fc = biz->fine_col, fr = biz->fine_row;
     biz->runner_gang = static_cast<std::int8_t>(g);
     biz->occupied = 1;
+    // W2 (main's approval): Gang_SellCell 0x6D8E60 (L81-L85) sells only with a class-28
+    // occupier of the seller's gang: a live member is stationed as the runner.
+    for (std::size_t i = 0; i < w->entities().all().size(); ++i) {
+        const auto& p = w->entities().all()[i];
+        if (p.kind == goc::core::EntityKind::Person && p.alive && p.gang == g) {
+            biz->runner_entity = static_cast<std::uint32_t>(i) + 1;
+            break;
+        }
+    }
     const int quote = w->sale_value_at(fc, fr);
     EXPECT(quote > 0);
     EXPECT(w->book_sale(fc, fr, g) ==
            goc::core::World::DisposalRefusal::Ok);
-    EXPECT_EQ(static_cast<int>(biz->pending_disposal), 2);
+    EXPECT_EQ(static_cast<int>(biz->pending_disposal()), 2);
 
     w->set_ticks_per_week(400);
     const std::uint32_t wk0 = w->week();
@@ -678,7 +726,7 @@ GOC_TEST(bizops_sale_settles_at_rollover) {
     EXPECT_EQ(static_cast<int>(after->runner_gang), -1);  // civilian again
     EXPECT_EQ(after->runner_entity, 0u);
     EXPECT_EQ(static_cast<int>(after->occupied), 1);      // fresh keeper
-    EXPECT_EQ(static_cast<int>(after->pending_disposal), 0);
+    EXPECT_EQ(static_cast<int>(after->pending_disposal()), 0);
     EXPECT_EQ(w->telemetry().sales, 1ll);
     // The banked amount rides the +0x4F8 sales lane of the finance
     // snapshot (the settle recomputes the value AFTER the final money
@@ -693,11 +741,14 @@ GOC_TEST(bizops_sale_settles_at_rollover) {
     }
 }
 
-// W19-8 (setup_protection §5 / 7.5): the 0x6272B0 daily
-// racket-tier attitude drift {0:-16, 1:-8, 2:0, 3:+2, 4:+10}, folded x7
-// into the weekly master tick (the §7 production precedent): a harsh
-// level-4 racket breeds +70 hostility per week toward the racket gang;
-// a light level-1 touch calms the shopkeeper by 56.
+// W19-8 (setup_protection §5 / 7.5): the racket-tier attitude drift
+// {0:-16, 1:-8, 2:0, 3:+2, 4:+10} toward the racket gang, booked ONCE a week by the
+// business master's weekly cell tick 0x6272B0 (cell vt+0x18, called only from the
+// rollover's block walk 0x557A40; S36 / main's ruling replaced the old x7 "daily" fold).
+// Both keepers are the grid's first two business masters, inside priest 16281's
+// +/-50 cells, so the same rollover's opinion spread 0x4692D0 then pulls each toward
+// the priest's g0 hostility 47 by (47 - h) / 10, truncated toward zero as C does:
+// level 4: 100 + 10 = 110, then -6 -> 104; level 1: 100 - 8 = 92, then -4 -> 88.
 GOC_TEST(bizops_racket_attitude_drift_ladder) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = scene1();
@@ -730,8 +781,8 @@ GOC_TEST(bizops_racket_attitude_drift_ladder) {
     std::printf("  level-4 hostility 100 -> %d, level-1 100 -> %d\n",
                 static_cast<int>(harsh->occ_hostility[0]),
                 static_cast<int>(light->occ_hostility[0]));
-    EXPECT_EQ(static_cast<int>(harsh->occ_hostility[0]), 170);   // +7*10
-    EXPECT_EQ(static_cast<int>(light->occ_hostility[0]), 44);    // -7*8
+    EXPECT_EQ(static_cast<int>(harsh->occ_hostility[0]), 104);   // +10, then 0x4692D0 -6
+    EXPECT_EQ(static_cast<int>(light->occ_hostility[0]), 88);    // -8, then 0x4692D0 -4
 }
 
 // Sack (panel widget 408, 0x686870): the stationed manager leaves the gang

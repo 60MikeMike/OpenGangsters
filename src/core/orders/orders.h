@@ -6,6 +6,7 @@
 // live (they drive the movement core), the rest are queued as data.
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <deque>
 #include <optional>
@@ -53,11 +54,34 @@ enum OrderFlags : std::uint16_t {
     kOrderRouteAlt = 1u << 3,
     kOrderPlanned = 1u << 4,
     kOrderReport = 1u << 5,
+    // ESCORT-CAPTIVE-FBI-LIST: a recode mark, not a retail bit. The ArrestEscort is
+    // the F.B.I. detail's goal 32 (the raid squad's, 0x585CB0), whose deliveries (0x583DC0
+    // case 3 at the station, 0x580360 at the F.B.I. weekly) append the captive to the force's
+    // +0xF8 list; Order::money then holds the detail's +0xBC case (a crime serial, 0 = none).
+    kOrderFbiDetail = 1u << 6,
     kOrderAutoIssued = 1u << 7,
     kOrderNoDistract = 1u << 8,
     kOrderWeeklyRepeat = 1u << 9,
     kOrderPhaseMask = 0x7C00,   // bits 10-14: exec phase machine state
 };
+
+// S18 / C9: the phase an order ends on when retail's man would still be
+// running it at the weekly reset (0x4C3AA0 deletes the schedule unreported, so the done
+// path 0x4C5D70 -> 0x495770 and the debrief's settle 0x49B700 never run for it).
+inline constexpr std::uint8_t kOrderPhaseUnreported = 31;
+
+// A Kill whose pursuit goal (0x5DF4C0 for a gang hunter; its
+// twin 0x5DE990) is in its search phase (goal
+// +0x1C == 1, L217-L269): bar to bar, asking. The order's blob A holds the bars picked
+// (order +0x28, 0x60BA00), the slot's chase cell the walk point.
+inline constexpr std::uint8_t kOrderPhaseKillSearch = 5;
+
+// KILL-PARTY-PICKUP (capture C30): retail's phase 4 of the Kill exec 0x4D6E40's person
+// arm. Phase 3 sets it before the entry 0x665A90 (@0x4D7930); whoever holds the order when the
+// entry is over (the intruder, or the man of his party who took a copy of it, 0x4C8450) strikes
+// 0x4E0220 on his next exec (@0x4D7947). The recode's phase 4 is its done marker, so the strike
+// phase takes an unused number.
+inline constexpr std::uint8_t kOrderPhaseKillStrike = 6;
 
 // Order-refusal reason codes (PlayOrderRefusedSpeech 0x5BBEE0):
 // resource refusals -1..-12 mapped to the Samples\{Male|Female}\*.wav barks.
@@ -122,6 +146,8 @@ struct OrderArea {
         if ((i >> 3) < bits.size())
             bits[i >> 3] = static_cast<std::uint8_t>(bits[i >> 3] & ~(0x80u >> (i & 7)));
     }
+    // 0x411F40: every bit cleared, the size kept.
+    void clear_all() { std::fill(bits.begin(), bits.end(), std::uint8_t{0}); }
     int count() const {
         int n = 0;
         for (const std::uint8_t b : bits)
@@ -159,6 +185,22 @@ struct Order {
     // bkind = the economics/illegal type row.
     std::uint8_t setup_mode = 3;
     std::uint8_t bkind = 0;
+    // UI-SETUP-B (2) (.1): an illegal set-up's front, the
+    // record's +70 / +72 (0x6937D0 L426-L435 writes the AI's host there, the
+    // book 0x69DAB0's pick). 0x4CD2E0 case 2 copies +70..+75 into the new
+    // premises cell's +86..+91 (the tile record, CellPremises::tile_col /
+    // tile_row). 0xFFFF = none. GOCS v77 tail.
+    std::uint16_t front_col = 0xFFFF;
+    std::uint16_t front_row = 0xFFFF;
+    // DOOR-ANCHOR-B: the GoTo exec 0x4CB870's in-place 0x607530 conversion of a
+    // built destination (L176-L192 / L208-L215), the point 0x4C5810 decides the car
+    // against and walks to. 0xFFFF = not converted yet, 0xFFFE = scanned, no door (the
+    // walk keeps 0x564060's own door arm). Kept through the car fetch and the ride.
+    // GOCS v83 tail (the order book).
+    std::uint16_t door_col = 0xFFFF;
+    std::uint16_t door_row = 0xFFFF;
+    std::int8_t door_sx = 48;
+    std::int8_t door_sy = 48;
 
     // Exec phase machine state, stored in flags bits 10-14 exactly like the
     // original OTGT (phase 0 = regroup/approach for every multi-phase exec).

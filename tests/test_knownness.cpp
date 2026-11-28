@@ -170,9 +170,11 @@ GOC_TEST(knownness_week0_seeds) {
             if (c.known_to(g)) ++own_assets_known;
         }
     }
-    // W7 know-all civic classes: every one constructs 0xF.
+    // SEED-KNOWN-CENTRE (Y1): the load writes the pack's nibble over the ctors' know-all
+    // bits (0x5241B0): Scene1's municipal cells read 0xF, its warehouses and soup kitchens /
+    // churches 0.
     EXPECT(civic > 0);
-    EXPECT_EQ(civic, civic_known_all);
+    EXPECT_EQ(civic_known_all, 142);
     // W6 install replay: every gang knows 100% of its own assets.
     EXPECT(own_assets > 0);
     EXPECT_EQ(own_assets, own_assets_known);
@@ -443,6 +445,12 @@ GOC_TEST(knownness_extort_flip_clear_and_reveal) {
     o.kind = goc::core::OrderKind::ExtortBusiness;
     o.dest_col = c->fine_col;
     o.dest_row = c->fine_row;
+    // 0x526570 (vt+0xB4) reveals the shop only: the block centre keeps its bit.
+    const Cell* bc0 = w->grid()->at((c->fine_col / 5u) * 5u + 2u,
+                                    (c->fine_row / 5u) * 5u + 2u);
+    if (bc0 && (bc0->master_col != 0xFFFF || bc0->master_row != 0xFFFF))
+        bc0 = w->grid()->at(bc0->master_col, bc0->master_row);
+    const bool centre_known_before = bc0 && bc0->known_to(human);
     w->orders().assign(u, o);
     bool done = false;
     for (int slice = 0; slice < 60 && !done; ++slice) {
@@ -453,15 +461,9 @@ GOC_TEST(knownness_extort_flip_clear_and_reveal) {
     EXPECT_EQ(c->racket_gang, human);          // the racket flipped
     EXPECT(c->known_to(human));                // install arm reveals
     EXPECT(!c->known_to(rival));               // teardown arm clears (W6)
-    // Marker install reveals the block-centre cell too (@005260EA).
-    const Cell* bc = w->grid()->at((c->fine_col / 5u) * 5u + 2u,
-                                   (c->fine_row / 5u) * 5u + 2u);
-    if (bc && bc->type >= 1 && bc->type <= 11) {
-        const Cell* bm = bc;
-        if (bc->master_col != 0xFFFF || bc->master_row != 0xFFFF)
-            bm = w->grid()->at(bc->master_col, bc->master_row);
-        EXPECT(bm->known_to(human));
-    }
+    // 0x526570 (cell vt+0xB4, @0x4DDB2B / @0x4DDDC4) reveals only the shop; the
+    // block-centre reveal (@0x5260EA) is 0x525710's class-30 occupier arm.
+    if (bc0 && bc0 != c) EXPECT_EQ(bc0->known_to(human), centre_known_before);
 }
 
 // ---- W6: premises install/teardown + no-decay ------------------------------

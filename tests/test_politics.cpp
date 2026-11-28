@@ -14,6 +14,7 @@
 #include "core/fire/fire_system.h"
 #include "core/sim/election.h"
 #include "core/sim/world.h"
+#include "hire_helper.h"
 #include "data/codec/dat_codec.h"
 #include "test_framework.h"
 #include "world_tables.h"
@@ -515,6 +516,9 @@ GOC_TEST(politics_election_gate_pacing_45wk_soak) {
     w->set_suspicion_table(suspicion_table_for_tests());
     wire_app_combat_tables(*w);     // the game the app runs
     wire_app_chargen_table(*w);     // and the men it hires
+    wire_app_crime_table(*w);       // and its CrimeTime
+    wire_app_economics_table(*w);   // and its Economics
+    wire_app_people_bank(*w);       // and its people bank's strides
     const int gate = 100;           // Constants[120] (stock + shipped file)
 
     int premature_campaigns = 0;
@@ -579,9 +583,20 @@ GOC_TEST(politics_election_gate_pacing_45wk_soak) {
     // stranded the rivals' collectors. With it fixed week 10 reads 183,
     // inside the range it had before, so 181..211 is back. Week 14 read 173 there, under its
     // range; the AI recruits' skill scale (06e82ff6) put it at 192, inside. No range moved.
-    EXPECT(crossed_week >= 2 && crossed_week <= 4);
-    EXPECT(blocks_w10 >= 181 && blocks_w10 <= 211);
-    EXPECT(blocks_w14 >= 183 && blocks_w14 <= 213);
+    // 2026-11-13, re-centred on the coordinator's ruling at the same width (30):
+    // week 10 181..211 (centre 196, set around its 183 reading)
+    // and week 14 183..213 (centre 198, around S10's 192 after 06e82ff6) become 149..179
+    // each. Retail now has a fourth run:  held 163-164 blocks for the
+    // best rival (g2) at every rollover into counters 8-12, 164 into counter 10, so retail's
+    // week-10 spread is 163-227 (C8 164, 197 / 172 / 227) and week 14 157-195. Both
+    // readings went 150 / 150 to 164 / 164 with Consolidate 0x4B0C40 / 0x607530 (3cc28854,
+    // retail-read), inside those spreads; the readings are taken at a week's first tick,
+    // C8's "into counter" point.
+    // 2026-11-16, (on main's ruling): the three ranges above, crossing weeks
+    // 2..4 and best rival weeks 10 / 14 149..179, unchanged, are held on the median of 9
+    // RNG streams by q1_idle_scene1_pacing_median_of_streams (test_lane_q1.cpp). This soak
+    // is that test's stream 0; one game moves +/-15 blocks between streams (.2),
+    // so it prints its reading and keeps the rules below.
     if (w->week() >= 45) {
         // Pacing: growth keeps compounding into the late game (the
         // documented 40+-week horizon needs a live curve, not a stall).
@@ -704,6 +719,17 @@ GOC_TEST(politics_mayor_crackdown_channels) {
     // The factory roll 0x4C2FD0 lands on the first running tick; run it first.
     w->advance(0.0);
     w->mayor_sentiment().hostility[2] = 160;
+    // Set-up only: g2's week is kept out of the step, so the subject (no
+    // weekly aging) is measured alone. Its opening plan holds task 58's Kill on
+    // its own accountant at its HQ (0x73ED70), whose debrief on
+    // the surviving target (0x49B700 case 0x1A -> 0x4D79E0, a2 = 50) runs the
+    // cascade's claims arm (@0x4DE734..0x4DE790): +4 * 50 / 100 = 2 to every gang
+    // claiming the block, g2 among them.
+    // The week's orders wait in the musters' captured lists, so those go too (the
+    // MeetingSystem has no per-gang clear: every gang's musters are dropped).
+    for (std::size_t i = 0; i < w->entities().all().size(); ++i)
+        if (w->entities().all()[i].gang == 2) w->orders().clear(i);
+    w->meetings().clear();
     step_week(*w);
     const int held = w->mayor_sentiment().hostility[2];
     std::printf("  weekly persistence: 160 -> %d\n", held);
@@ -915,9 +941,37 @@ GOC_TEST(politics_soup_kitchen_buy_and_weekly_sink) {
     kitchen->kind_code = 7;
     kitchen->cls = goc::core::CellClass::Variant7;
     kitchen->land_value = 58;   // band 3
+    kitchen->vacant = false;   // a fresh charity object (0x523FD0 clears +0x28 bit 4)
     EXPECT_EQ(grid.charity_subkind(kitchen->fine_col, kitchen->fine_row), 0);
+    // VACANT-B (2): the Buy exec's phase-1 test 0x609F40 (0x4CC470 @0x4CC587).
+    // The kitchen is built on a Scene1 Lot, a block centre and not a type-2 office, so the
+    // centre arm (L144-L179) takes it only through an inner-ring cell that the gang runs
+    // (vt+0x58) or protects (vt+0x60) and that passes 0x609CF0; with none it returns 0 and
+    // the order ends. The human protects the ring building (the racket word +0x30 sits on
+    // its master; a part forwards vt+0x58 / vt+0x60 to +0x6C: 0x6B7AB0 / 0x6B7AD0). The
+    // door test is World::debug_site_has_door (0x609CF0 with no draw: the centre arm's own
+    // test on the held cell), which re-anchors the CivilianDirector's grid first; scene1()
+    // returns a moved World whose systems point at the old grid until its first tick
+    // (World::reanchor_systems).
+    goc::core::Cell* held = nullptr;
+    for (int v = 1; v < 4 && !held; ++v)
+        for (int i = 1; i < 4 && !held; ++i) {
+            if (v == 2 && i == 2) continue;
+            goc::core::Cell* rc = grid.at_mutable(
+                static_cast<std::uint32_t>(kitchen->fine_col / 5 * 5 + i),
+                static_cast<std::uint32_t>(kitchen->fine_row / 5 * 5 + v));
+            if (rc && rc->master_col == 0xFFFF && rc->master_row == 0xFFFF &&
+                (rc->type == 3 || rc->type == 9) && rc->runner_gang < 0 &&
+                rc->racket_gang < 0 &&
+                w->debug_site_has_door(rc->fine_col, rc->fine_row))
+                held = rc;
+        }
+    EXPECT(held != nullptr);
+    if (!held) return;
+    held->racket_gang = static_cast<std::int8_t>(human);
     church->type = 7;
     church->cls = goc::core::CellClass::Variant7;
+    church->vacant = false;    // 0x523FD0 clears +0x28 bit 4
     if (church_part) {
         church_part->type = 7;
         church_part->cls = goc::core::CellClass::Variant7;
@@ -959,7 +1013,15 @@ GOC_TEST(politics_soup_kitchen_buy_and_weekly_sink) {
     o.dest_row = kitchen->fine_row;
     w->orders().clear(buyer);
     w->orders().assign(buyer, o);
-    for (int t = 0; t < 200 && kitchen->runner_gang < 0; ++t) w->advance(0.002);
+    // HUMAN-BUY-SETTLE: the buyer stands posted at phase 4 (0x4CC470 @0x4CC7D2 /
+    // @0x4CC8A4) until the rollover's report settles him (0x4C7DE0 case 6 @0x4C7EDB ->
+    // 0x4CC8F0); the walk stops at the post and the settle runs.
+    const auto posted = [&] {
+        const goc::core::Order* cur = w->orders().queue(buyer)->current();
+        return cur && cur->phase() == 4;
+    };
+    for (int t = 0; t < 200 && kitchen->runner_gang < 0 && !posted(); ++t) w->advance(0.002);
+    w->debug_settle_week_buys();
     EXPECT_EQ(static_cast<int>(kitchen->runner_gang),
               static_cast<int>(human));
     EXPECT_EQ(static_cast<long long>(cash0 - w->gangs()[human].cash),
@@ -1223,33 +1285,18 @@ GOC_TEST(politics_specialist_hire_and_prisoner_actions) {
         if (w->gangs()[g].human) { human = g; break; }
     w->debug_set_gang_cash(human, 50000);
 
-    // --- Specialist market: churn until both rows appear ---------------------
-    int guard = 0;
-    auto has_tag = [&](std::uint8_t t) {
-        for (const auto& c : w->hire_pool())
-            if (c.tag == t) return true;
-        return false;
-    };
-    while ((!has_tag(26) || !has_tag(27)) && ++guard < 64)
-        w->debug_refresh_hire_pool();
-    EXPECT(has_tag(26));
-    EXPECT(has_tag(27));
-    if (!has_tag(26) || !has_tag(27)) return;
-
+    // --- Specialist hire (through the register; the rolled
+    // pool and its two "both rows appear" checks are retired with it) ---------
     // Hire the accountant candidate; the gang slot fills.
     const std::uint32_t acc0 = w->gangs()[human].accountant_index1;
-    for (std::size_t i = 0; i < w->hire_pool().size(); ++i)
-        if (w->hire_pool()[i].tag == 26) { EXPECT(w->hire(i)); break; }
+    EXPECT(goctest::hire_test_man(*w, 26) != SIZE_MAX);
     const std::uint32_t acc1 = w->gangs()[human].accountant_index1;
     EXPECT(acc1 != 0);
     EXPECT(acc1 != acc0);
     EXPECT_EQ(static_cast<int>(w->entities().all()[acc1 - 1].raw_tag), 26);
     // Recruiting a second sacks the first.
-    guard = 0;
-    while (!has_tag(26) && ++guard < 64) w->debug_refresh_hire_pool();
-    if (has_tag(26)) {
-        for (std::size_t i = 0; i < w->hire_pool().size(); ++i)
-            if (w->hire_pool()[i].tag == 26) { EXPECT(w->hire(i)); break; }
+    {
+        EXPECT(goctest::hire_test_man(*w, 26) != SIZE_MAX);
         const std::uint32_t acc2 = w->gangs()[human].accountant_index1;
         EXPECT(acc2 != 0 && acc2 != acc1);
         EXPECT_EQ(w->entities().all()[acc1 - 1].gang, -1);   // sacked

@@ -296,9 +296,22 @@ GOC_TEST(sweep24_authored_spy_cohort) {
             if (wp.set()) ++set_wps;
     }
     EXPECT(set_wps > 0);
-    // The cohort is the store's load-time tail: nothing after it.
-    if (!sp.empty())
-        EXPECT_EQ(static_cast<std::size_t>(sp.back().entity_index), all.size() - 1);
+    // S25 re-pin on main's ruling (the spy-cohort ruling, brief S25 step 1): the spies are one
+    // contiguous load cohort in authored order. Retail's scenario loader 0x450F80 reads
+    // section 5's L2 spies (ctor 0x630B30 via 0x40924B @0x45346E, list city+0x144) before
+    // L5's hoods (0x45C670 @0x453AAC) and L6's free men (0x434960 @0x453BC8), so since
+    // c5939650 the only load cohort after the spies is section 5's free men (source 0xF8).
+    // The old pin read the spies as the store's tail, which they were only while the
+    // recode built no free men.
+    for (std::size_t i = 1; i < sp.size(); ++i)
+        EXPECT_EQ(static_cast<std::size_t>(sp[i].entity_index),
+                  static_cast<std::size_t>(sp[0].entity_index) + i);
+    if (!sp.empty()) {
+        for (std::size_t i = static_cast<std::size_t>(sp.back().entity_index) + 1; i < all.size();
+             ++i)
+            EXPECT_EQ(static_cast<int>(all[i].source_section),
+                      static_cast<int>(goc::core::World::kFreeMenSource));
+    }
 }
 
 // 0x631190: waypoint slot table[row][g] = gang g's HQ front (its office's

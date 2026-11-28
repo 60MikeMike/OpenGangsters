@@ -32,6 +32,7 @@
 //    (§3.3 rebuild quirk; 17_lot_dev §6-6).
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 
@@ -99,6 +100,49 @@ bool demolish_for_shutdown(CityGrid& grid, data::EconState& st, std::size_t ci,
 bool build_business_on_lot(CityGrid& grid, data::EconState& st, std::size_t ci,
                            int kind, IRng& rng,
                            const AppearanceRegistry* reg = nullptr);
+
+// UI-SETUP-B (2): a type-2 premises cell razed at the weekly pass
+// becomes a Lot the gang keeps, on the 4-week cooldown (0x557AF0's common tail:
+// SetOwner @0x558B1B, SetTimer(4) @0x558C1F, the crime
+// rubble). RAID-RAZE-LINK (.2): a raid reaches 0x557AF0
+// through 0x584940's window bit 0x80 and the per-block pass 0x557A40
+// (World::weekly_raze_pass calls this after remove_premises). Only a
+// cell on the churn log (one the settle converted); false otherwise or when
+// the cell is not an empty type-2.
+bool raze_premises_cell(CityGrid& grid, std::size_t ci, int keep_gang);
+
+// UI-SETUP-B (3) (.2): the Set Up order's legal build,
+// 0x556110 case 3 on the Lot at cell index `ci`: an industrial kind (>=
+// grp1start) takes the inner 3x3 (the 0x552170 / 0x551600 ring, every inner cell
+// destroyed); otherwise by the record's size: 1 the business on the Lot, 3 the
+// line along the anchor's ring side (0x552910), 8 / 9 the landmark of the inner
+// ring (0x5534A0 / 0x5532D0 / 0x553670); each built cell gets the works stanza,
+// and the block's zone follows (49 / 50 / 55, else commercial 15..18). Returns
+// false when retail would build nothing it can hand back (not a Lot, a bad kind,
+// a size or row the book never offers). `anchor_master` = the master of the
+// anchor cell when that cell ends type 3 (0x4CD2E0 case 3 installs the builder
+// there), else SIZE_MAX.
+bool build_legal_order(CityGrid& grid, data::EconState& st, std::size_t ci, int kind,
+                       IRng& rng, const AppearanceRegistry* reg, std::size_t* anchor_master);
+
+// S40 (.3): 0x556110 case 6, the warehouse Set Up on the Lot at `ci`: the
+// block's inner 3x3 become nine fresh type-6 cells, zone 10, NP[grp4start] += 64, each
+// with the first warehouse row's works stanza; `anchor` = the (1, 1) cell 0x4CD2E0
+// case 6 installs the builder on. False when `ci` is not a Lot.
+bool build_warehouse_order(CityGrid& grid, data::EconState& st, std::size_t ci, IRng& rng,
+                           const AppearanceRegistry* reg, std::size_t* anchor);
+// S40 (.7): the churn's size-3 build, 0x54FA60 case 3, from the corner Lot
+// (col, row) of block `blk` (col, row in {1, 3}): the clockwise line of the ring, else
+// the counter-clockwise one, when all three cells are Lots on the anchor's timer; then
+// 0x552910 (place_line) and the commercial zone step. False when no line qualifies or
+// the kind has no 0x552910 look.
+bool churn_line_build(CityGrid& grid, data::EconState& st, std::size_t blk, int col, int row,
+                      int kind, IRng& rng, const AppearanceRegistry* reg);
+// S40: 0x556110 case 7, the charity Set Up: the Lot at `ci` becomes a type-7 cell of
+// sub-kind `sub` (0 soup kitchen / 1 church / 2 orphanage) with the charity row's works
+// stanza; zone 15..18 when outside. False when `ci` is not a Lot.
+bool build_charity_order(CityGrid& grid, data::EconState& st, std::size_t ci, int sub,
+                         IRng& rng, const AppearanceRegistry* reg);
 
 // One weekly churn pass over every block (§3): Lot timer decrements, then
 // the per-cell switch in engine order — Lots develop, premises cells run

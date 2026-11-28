@@ -17,6 +17,7 @@
 #include "game/session.h"
 #include "game/ui/biz_popup.h"
 #include "game/ui/book/book_faces.h"
+#include "game/ui/book/gang_page.h"
 #include "game/ui/book_layout.h"
 #include "game/ui/book_map.h"
 #include "game/ui/book_tables.h"
@@ -52,7 +53,9 @@ bool BookScreen::quit_chord(ActionFrame& act) {
         return false;
     act.consume(Action::BookQuitChord);
     act.consume(Action::Cancel);
-    return !ui::book::clipboard_has_keyboard(bx_.st);
+    return !ui::book::clipboard_has_keyboard(bx_.st) &&
+           !ui::book::team_line_has_keyboard(bx_.st) &&
+           !ui::book::save_name_has_keyboard(bx_.st);
 }
 
 // The Esc ladder's book layers, moved verbatim (the dispatch lives
@@ -148,7 +151,13 @@ void BookScreen::key_input(FrameContext& frame, ActionFrame& act,
         // section keys and chords here, the team and C / H / V / W keys below.
         // Read once for the frame (the Return that gives the keyboard back
         // is the last key the box takes).
-        const bool typing = ui::book::clipboard_has_keyboard(clip);
+        // UI-TEAMNAME: the card's team-name line is the same kind of edit box.
+        ui::book::team_line_sync(bx_, page_space(fb.w, fb.h).hi);
+        ui::book::pay_clip_sync(bx_);   // UI-PAYCLIP (U11.3)
+        // U13 (UI-SAVENAME): the vault's save-name edit too.
+        const bool typing = ui::book::clipboard_has_keyboard(clip) ||
+                            ui::book::team_line_has_keyboard(clip) ||
+                            ui::book::save_name_has_keyboard(clip);
         for (const ActionEvent& e : act.events()) {
             if (!(e.ctx & kCtxBookPage) || typing) continue;
             bool hitk = true;
@@ -292,7 +301,29 @@ void BookScreen::key_input(FrameContext& frame, ActionFrame& act,
             }
         }
         ui::book::clipboard_track(bx_);
-        if (typing) {
+        if (typing && ui::book::save_name_has_keyboard(clip)) {
+            // U13: the save-name edit's keys (the same 0x5FAAF0 edit).
+            ui::book::save_name_type(clip, in.text);
+            if (in.backspace) ui::book::save_name_backspace(clip);
+            // U17 (UI-SAVENAME-B): the caret keys and Delete.
+            for (const platform::Key k : in.keys) {
+                ui::book::EditKey ek{};
+                if (ui::book::edit_key_from(k, ek)) ui::book::save_name_key(clip, ek);
+            }
+            if (in.enter) clip.save_name_focus = false;
+        } else if (typing && ui::book::team_line_has_keyboard(clip)) {
+            // UI-TEAMNAME: the line's keys (the 0x5FAAF0 edit, as the box's).
+            const bool hi_rung = page_space(fb.w, fb.h).hi;
+            ui::book::team_line_type(bx_, in.text, hi_rung);
+            if (in.backspace) ui::book::team_line_backspace(bx_);
+            // U15 (UI-TEAMNAME-B): the caret keys 0x83 / 0x84 / 0x80 / 0x85;
+            // U17: and 0x89 Delete (platform::Key::Delete).
+            for (const platform::Key k : in.keys) {
+                ui::book::EditKey ek{};
+                if (ui::book::edit_key_from(k, ek)) ui::book::team_line_key(bx_, ek, hi_rung);
+            }
+            if (in.enter) clip.team_focus = false;
+        } else if (typing) {
             ui::book::clipboard_type(bx_, in.text, page_space(fb.w, fb.h).hi);
             // The edit box's Backspace (0x5FAAF0 case 8).
             if (in.backspace) ui::book::clipboard_backspace(bx_);
@@ -392,6 +423,10 @@ void BookScreen::input(FrameContext& frame, platform::InputFrame& in,
     UiCues& ui_cues = bx_.cues;
     const present::Framebuffer& fb = frame.fb;
     drag_latch.step(in.lmb_down, in.mouse_x, in.mouse_y);
+    // UI-TEAMNAME: commit on a switch / leave; U17: the refill is cut to the
+    // rung's capacity (0x5FB5F0).
+    ui::book::team_line_sync(bx_, page_space(fb.w, fb.h).hi);
+    ui::book::pay_clip_sync(bx_);    // UI-PAYCLIP (U11.3): likewise
     // (8): the armed area pick's band (0x754E30 L548-597).
     if (clip.open && !clip.news && !clip.saveload && !book_confirm.active &&
         map.band_step(page_space(fb.w, fb.h), drag_latch.press_x(),
@@ -496,10 +531,8 @@ void BookScreen::input(FrameContext& frame, platform::InputFrame& in,
                         drag.code = ui::kDragHireRow;
                         drag.pool_row = pi;
                         drag.ghost_frame = 0;
-                        drag.ghost_seed = name_seed(
-                            world.hire_pool()
-                                [static_cast<std::size_t>(pi)]
-                                    .name);
+                        drag.ghost_seed =   // A listed person
+                            all_d[static_cast<std::size_t>(pi)].id + 1;
                     } else {
                         const std::size_t ei =
                             rows_d[static_cast<std::size_t>(i)];
@@ -695,6 +728,8 @@ void BookScreen::spine_hover_step(const FrameContext& frame,
                                   BizHover& spine_hover) const {
     const BookState& clip = bx_.st;
     const present::Framebuffer& fb = frame.fb;
+    // U13 (U8-TIP): the book's clock for the tooltip (0x42B600 reads GetTickCount).
+    if (dt > 0.0) bx_.st.clock_ms += static_cast<std::uint32_t>(dt * 1000.0 + 0.5);
     int shov = 0;
     if (clip.open && !clip.news && !clip.saveload &&
         clip.left_mode == BookLeft::Gang) {

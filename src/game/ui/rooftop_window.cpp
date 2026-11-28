@@ -34,6 +34,13 @@ void RooftopWindow::open(const core::CityGrid& grid, int world_x, int world_y,
                          int fbw, int fbh, int S, bool flash) {
     const int s = std::max(1, S);
     const int cw = fbw / s - kFrameW, ch = fbh / s - kFrameH;
+    // A new window (ctor 0x7534F0 -> base 0x736DA0): this[54] = 0,
+    // this[58] = 0. A re-centre of the open window (vt+0x74
+    // 0x754180: 105, the watch strip's 100) keeps its cycle.
+    if (!active_) {
+        blink_ = 0;
+        blink_left_ = -1.0;
+    }
     active_ = true;
     fp_armed_ = false;   // 0x754180: this[74] = 0, this[75] = -1
     fp_x0_ = -1;
@@ -66,6 +73,12 @@ void RooftopWindow::centre_world(int fbw, int fbh, int S, int& wx,
 void RooftopWindow::tick(const core::CityGrid& grid, double dt, float mx,
                          float my, bool rmb, int fbw, int fbh, int S) {
     if (!active_) return;
+    // 0x754E30 runs 0x7368C0 first; its L55-62 colour cycle.
+    blink_left_ -= dt;
+    if (blink_left_ < 0.0) {
+        blink_left_ = 0.4;
+        blink_ = blink_ == 0 ? 1 : 0;
+    }
     const int s = std::max(1, S);
     const int cw = fbw / s - kFrameW, ch = fbh / s - kFrameH;
     last_cw_ = cw;
@@ -158,6 +171,8 @@ void RooftopWindow::draw(present::Framebuffer& fb, int S,
     f.fl_y0 = fl_y0_;
     f.fl_x1 = fl_x1_;
     f.fl_y1 = fl_y1_;
+    f.flash_colour = blink_ == 0 ? present::RooftopFrame::kMarkerColour0
+                                 : present::RooftopFrame::kMarkerColour1;
     const RooftopView view(grid, art);
     if (s == 1) {
         view.render(fb, kOriginX, kOriginY + kStripH, cw, ch - kStripH, f,

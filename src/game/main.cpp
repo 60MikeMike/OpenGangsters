@@ -122,6 +122,7 @@ int main(int argc, char** argv) {
         const std::filesystem::path data = goc::game::user_data_dir();
         std::error_code ec;
         if (!data.empty()) {
+            goc::game::adopt_legacy_data_dir(data);
             std::filesystem::create_directories(data, ec);
             if (!ec) std::filesystem::current_path(data, ec);
         }

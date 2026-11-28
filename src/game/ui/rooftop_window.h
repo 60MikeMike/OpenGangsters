@@ -98,6 +98,12 @@ private:
     int fl_x0_ = 0, fl_y0_ = 0, fl_x1_ = 0, fl_y1_ = 0;
     int phase_ = 0;
     double phase_t_ = 0.0;
+    // The base window's 400 ms colour cycle (0x7368C0, run first by
+    // the update 0x754E30): this[54] 0 / 1 -> palette 177 / 182, the deadline
+    // this[58] as seconds left (0 at the ctor 0x736DA0, so the first update
+    // steps it). The flash rect reads it.
+    int blink_ = 0;
+    double blink_left_ = -1.0;
     bool dragging_ = false;
     float drag_x_ = 0.0f, drag_y_ = 0.0f;
     int last_cw_ = 0, last_ch_ = 0;

@@ -1,8 +1,13 @@
 #include "game/ui/book/book_paint.h"
 
+#include <algorithm>
+#include <cstdint>
 #include <cstdio>
+#include <sstream>
+#include <string>
 #include <vector>
 
+#include "game/spr_font.h"
 #include "game/ui/scaled_blit.h"
 
 namespace goc::game::ui::book {
@@ -100,6 +105,75 @@ void BookPaint::textB(const B& b, const std::string& t,
                       assets::Rgba ink) const {
     if (assets.ui_font)
         assets.ui_font->draw(out, ps.BX(b), ps.BY(b) + text_dy(), t, ink, ps.ts);
+}
+
+}  // namespace goc::game::ui::book
+
+namespace goc::game::ui::book {
+
+void draw_tip_surface(present::Framebuffer& out, const SprFont& f,
+                      const assets::Palette& pal, int x, int y,
+                      const std::string& text, float s) {
+    // The paragraphs (U17: '\n' hard breaks) and their words.
+    std::vector<std::vector<std::string>> paras;
+    std::size_t nwords = 0;
+    {
+        std::istringstream ps(text);
+        for (std::string line; std::getline(ps, line);) {
+            std::istringstream is(line);
+            std::vector<std::string> words;
+            for (std::string w; is >> w;) words.push_back(w);
+            nwords += words.size();
+            paras.push_back(std::move(words));
+        }
+    }
+    if (nwords == 0) return;
+    const auto wrap = [&](int width) {
+        std::vector<std::string> lines;
+        for (const std::vector<std::string>& words : paras) {
+            std::string cur;
+            for (const std::string& w : words) {
+                const std::string t = cur.empty() ? w : cur + " " + w;
+                if (!cur.empty() && f.text_width(t) > width) {
+                    lines.push_back(cur);
+                    cur = w;
+                } else {
+                    cur = t;
+                }
+            }
+            lines.push_back(cur);
+        }
+        return lines;
+    };
+    int ww = f.text_width(text);
+    if (nwords > 1) {
+        ww = 54;
+        while (wrap(ww).size() > 2 && ww < 640) ww += 10;
+    }
+    const std::vector<std::string> lines = wrap(ww);
+    const int lh = f.line_height();
+    const int w = static_cast<int>(static_cast<float>(ww + 4) * s);
+    const int h = static_cast<int>(static_cast<float>(lh * static_cast<int>(lines.size()) + 4) * s);
+    x = std::clamp(x, 0, std::max(0, out.w - w));
+    y = std::clamp(y, 0, std::max(0, out.h - h));
+    const auto put = [&](int px, int py, std::uint8_t c) {
+        if (px >= 0 && py >= 0 && px < out.w && py < out.h)
+            out.px[static_cast<std::size_t>(py) * out.w + px] = pal[c];
+    };
+    for (int r = 0; r < h; ++r)
+        for (int c = 0; c < w; ++c) {
+            std::uint8_t ink = 247;
+            if (r == 0) ink = 251;
+            else if (r == h - 1) ink = 213;
+            else if (c == 0) ink = 213;
+            else if (c == w - 1) ink = 251;
+            put(x + c, y + r, ink);
+        }
+    const int pad = static_cast<int>(2.0f * s);
+    for (std::size_t i = 0; i < lines.size(); ++i)
+        f.draw(out, x + pad,
+               y + pad + static_cast<int>(static_cast<float>(lh * static_cast<int>(i)) * s),
+               lines[i], pal[9], s);
 }
 
 }  // namespace goc::game::ui::book

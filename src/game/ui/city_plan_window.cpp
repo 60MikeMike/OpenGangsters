@@ -29,6 +29,13 @@ void CityPlanWindow::open(const core::CityGrid& grid, int world_x,
     const int cw = fbw / s - kFrameW, ch = fbh / s - kFrameH;
     last_cw_ = cw;
     last_ch_ = ch;
+    // A new window (ctor 0x4EAD90 -> base 0x736DA0: this[54] = 0,
+    // this[58] = 0). A re-centre of the open plan (vt+0x74 0x4EBB10) keeps
+    // its cycle.
+    if (!active_) {
+        blink_ = 0;
+        blink_left_ = -1.0;
+    }
     active_ = true;
     fp_armed_ = false;   // 0x4EBB10: this[74] = 0, this[75] = -1
     fp_x0_ = -1;
@@ -77,6 +84,13 @@ void CityPlanWindow::toggle_footprint(bool rooftop) {
 void CityPlanWindow::tick(const core::CityGrid& grid, double dt, float mx,
                           float my, bool rmb, int fbw, int fbh, int S) {
     if (!active_) return;
+    // 0x4EC770 runs 0x7368C0 first (L38); its L55-62 colour cycle
+    // (this[57] = -1 ends the two-entry list, so it alternates 1 / 0).
+    blink_left_ -= dt;
+    if (blink_left_ < 0.0) {
+        blink_left_ = 0.4;
+        blink_ = blink_ == 0 ? 1 : 0;
+    }
     const int s = std::max(1, S);
     const int cw = fbw / s - kFrameW, ch = fbh / s - kFrameH;
     last_cw_ = cw;
@@ -191,6 +205,8 @@ void CityPlanWindow::draw(present::Framebuffer& fb, int S,
     f.fl_y0 = fl_y0_;
     f.fl_x1 = fl_x1_;
     f.fl_y1 = fl_y1_;
+    f.flash_colour = blink_ == 0 ? CityPlanView::kFlashColour
+                                 : CityPlanView::kFlashColour1;
     const CityPlanView view(grid, art);
     // Design-px render (+ the label), then the nearest-neighbour S upscale.
     present::Framebuffer& out = s == 1 ? fb : scratch_;

@@ -31,9 +31,9 @@
 
 namespace goc::game::ui::book {
 
-// Cached composed portrait for a stable seed (entities: id+1; hire
-// candidates: name_seed of the name). nullptr without the heads catalog or
-// for an empty composition; the cache keeps the 24 most recent.
+// Cached composed portrait for a stable seed (entities: id+1; a loaded news
+// lead's subject_name: name_seed of the name). nullptr without the heads
+// catalog or for an empty composition; the cache keeps the 24 most recent.
 const assets::Sprite* cached_portrait(BookState& st, const AppAssets& a,
                                       std::uint32_t seed);
 // The 0x53D690 outfit class of a person kind (+0x0A) — the
@@ -48,13 +48,15 @@ assets::Appearance person_appearance(const assets::HeadsCatalog& cat,
 const assets::Sprite* person_portrait(BookState& st, const AppAssets& a,
                                       const core::Entity& e,
                                       std::uint32_t seed_bias = 0);
-// The hire-candidate portrait seed: FNV-1a over the name, low bit set.
 // The portrait seed bias of the world as it is NOW (the section-2
 // header word +20, city+0x16E0; 0 without a grid). Read at use: the shell
 // used to capture it once from the boot scene, so every later session's
 // faces were seeded with the first scene's word.
 std::uint32_t face_seed_bias(const core::World& w);
 
+// The portrait seed of a name with no entity: FNV-1a over the name, low bit
+// set. Its one caller is the newspaper's lead photo for a pre- save's
+// subject_name (the rolled pool's candidate; the sim no longer writes it).
 std::uint32_t name_seed(const std::string& n);
 
 }  // namespace goc::game::ui::book

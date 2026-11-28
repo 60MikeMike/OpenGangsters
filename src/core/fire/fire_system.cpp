@@ -4,12 +4,13 @@
 
 #include "core/combat/choreo.h"
 #include "core/economy/economy.h"
+#include "core/entity/person_class.h"   // CLASS30-READERS
+#include "core/map/gang_host.h"   // S41: vacate_cell (0x525710 null arm)
 #include "core/move/movement.h"   // The city+0x94C/+0x955 facings
 #include "core/orders/order_system.h"   // CivicSentiment channels
 #include "core/police/justice.h"
-#include "core/sim/gang.h"   // gang_hostility_direct
+#include "core/sim/gang.h"   // GangDef (the 0x4DE430 gang-host arm)
 #include "core/sim/sim_log.h"
-#include "core/sim/telegrams.h"   // Msg_Dead blast broadcast
 
 namespace goc::core {
 namespace {
@@ -338,14 +339,17 @@ void FireSystem::street_molotov(const FireContext& ctx, const Projectile& p,
     be.civilians = ctx.civilians;
     auto& all = ctx.entities->all_mutable();
     for (int pass = 0; pass < 9; ++pass)
-        for (Entity& e : all) {
+        for (std::size_t i = 0; i < all.size(); ++i) {
+            Entity& e = all[i];
             if (e.kind != EntityKind::Person || e.raw_tag < 0x10) continue;
             if (e.fine_col != p.col || e.fine_row != p.row) continue;
             const int dx = 96 * static_cast<int>(e.fine_col) + e.sub_x - px;
             const int dy = 96 * static_cast<int>(e.fine_row) + e.sub_y - py;
             if ((dx < 0 ? -dx : dx) >= 40 || (dy < 0 ? -dy : dy) >= 40)
                 continue;
-            set_on_fire(e, be, rng);
+            // SQUAD-HEAD-FALL: no door is the vt+0x30 at once (0x5DC080 @0x5DC203).
+            if (set_on_fire(e, be, rng) && !e.burning && ctx.fallen)
+                ctx.fallen->push_back(static_cast<std::uint32_t>(i) + 1);
         }
 }
 
@@ -368,7 +372,10 @@ void FireSystem::street_bomb(const FireContext& ctx, const Projectile& p,
             int wx = 0, wy = 0;
             if (ctx.movement)
                 ctx.movement->walk_dir(i, wx, wy);
-            person_die_drift(e, ctx.grid, wx, wy, rng);
+            // SQUAD-HEAD-FALL: the walk's vt+0x30 (0x722610 @0x722710) is a gang head's
+            // team arm too (0x4C7700 / 0x496FF0); World runs it after the tick.
+            if (person_die_drift(e, ctx.grid, wx, wy, rng) && ctx.fallen)
+                ctx.fallen->push_back(static_cast<std::uint32_t>(i) + 1);
         }
 }
 
@@ -619,6 +626,9 @@ long long FireSystem::apply_damage(const FireContext& ctx, Cell& master,
         // Municipal twin (0x6FD9D0): state by kind, works are always 1 week.
         master.works_state = static_cast<std::uint8_t>(state);
         master.works_weeks = 1;
+        // FLAG-100: every vt+0x84 twin clears the operational bit and sets
+        // the window bit (`flags & 0xFEFF | 0x40`).
+        master.order_flags = static_cast<std::uint16_t>((master.order_flags & ~0x100u) | 0x40u);
         return 0;
     }
 
@@ -656,6 +666,7 @@ long long FireSystem::apply_damage(const FireContext& ctx, Cell& master,
         // stand-in that also suspended the bill.)
         master.premises->status = static_cast<std::uint8_t>(state);
         master.premises->count = static_cast<std::uint8_t>(weeks);
+        master.order_flags = static_cast<std::uint16_t>((master.order_flags & ~0x100u) | 0x40u);   // FLAG-100 (0x6EE290)
         return v > 0 ? v : 0;
     }
 
@@ -679,6 +690,7 @@ long long FireSystem::apply_damage(const FireContext& ctx, Cell& master,
         master.works_weeks = static_cast<std::uint8_t>(weeks);
         master.works_state = static_cast<std::uint8_t>(state);
         master.works_marked = false;
+        master.order_flags = static_cast<std::uint16_t>((master.order_flags & ~0x100u) | 0x40u);   // FLAG-100 (0x627F90)
         // Repair bill: value 6/5 * mm * skill * roll / 63000, max-updated
         // into the works pool the weekly tick drains from the owner gang.
         long long bill = 0;
@@ -713,6 +725,82 @@ long long FireSystem::apply_damage(const FireContext& ctx, Cell& master,
         // outright — no bill, a ClosedShell buy target.)
         return bill > 0 ? bill : 0;
     }
+    // FLAG-100: the warehouse twin 0x52D0B0 (vt+0x84 of each type-6 cell) and the
+    // soup kitchen's 0x55EFC0 (a charity whose +0x44 subkind is not 0 takes the base 0x525570
+    // instead, below). r = the record's size byte (+64) of city[626] (grp4, the
+    // warehouse row) / city[628] (grp5, the first charity row). State by kind (bomb 3,
+    // molotov 2, else 1: here a bomb's m is 3, not the business twin's 4), flags
+    // `& 0xFEFF | 0x40`; the weeks: a class-30 occupier (the gang hosts it, no manager) draws
+    // rand(0x307) / rand(0x1E2) and adds r10 * m' * roll * (skill + 63) / 102400 (m' = 4 for a
+    // bomb), any other occupier adds (63 * r10 * m + skill) / 630 with no draw; weeks = count
+    // + add + 1, capped 5 / 8 / 10 by r. The repair pool (+0x6C / +0x4C) is max-updated with
+    // quote * mm * skill * roll / 63000 (rand(0x308) / rand(0x1E3); mm 1 / 3 / 10), the quote
+    // 0x5271C0(6, 0) for the warehouse and 0x5271C0(2, 0) (the illegal kind-0 quote, as the
+    // code passes it) for the kitchen.
+    if ((master.type == 6 || (master.type == 7 && ctx.grid &&
+                              ctx.grid->charity_subkind(master.fine_col, master.fine_row) == 0)) &&
+        ctx.econ && ctx.economy) {
+        const bool wh = master.type == 6;
+        const int row = static_cast<int>(wh ? ctx.econ->group_starts[4] : ctx.econ->group_starts[5]);
+        if (row < 0 || static_cast<std::size_t>(row) >= ctx.econ->records.size()) return 0;
+        const int r = ctx.econ->records[static_cast<std::size_t>(row)].size;
+        const int r10 = r <= 1 ? 10 : (r <= 3 ? 15 : 20);
+        const int mw = (fire_kind == 1) ? 3 : (fire_kind == 2 ? 2 : 1);
+        master.works_state = static_cast<std::uint8_t>(mw);
+        master.order_flags = static_cast<std::uint16_t>((master.order_flags & ~0x100u) | 0x40u);
+        const bool command_hosted = master.runner_gang >= 0 && master.runner_entity == 0;
+        long long add = 0;
+        if (command_hosted) {
+            const int m4 = mw == 3 ? 4 : mw;
+            add = static_cast<long long>(r10) * m4 * roll_80_100(rng) * (skill + 63) /
+                  102400;   // rand 0x307 / 0x1E2
+        } else {
+            add = (63LL * r10 * mw + skill) / 630;
+        }
+        int weeks = master.works_weeks + static_cast<int>(add) + 1;
+        const int cap = r == 1 ? 5 : (r > 3 ? 10 : 8);
+        if (weeks > cap) weeks = cap;
+        master.works_weeks = static_cast<std::uint8_t>(weeks);
+        master.works_marked = false;
+        const int quote = wh ? ctx.economy->quote_order_money(6, 0, master.land_value)
+                             : ctx.economy->quote_order_money(2, 0, master.land_value);
+        const int mm = mw == 2 ? 3 : (mw >= 3 ? 10 : 1);
+        const long long v = static_cast<long long>(quote) * mm * skill * roll_80_100(rng) /
+                            63000;   // rand 0x308 / 0x1E3
+        if (v > 0 && static_cast<std::uint32_t>(v) > master.works_pool)
+            master.works_pool = static_cast<std::uint32_t>(v);
+        return v > 0 ? v : 0;
+    }
+    // The base twin 0x525570 (vt+0x84 of the Lot 0x77F710 and the type-10 class
+    // 0x7801B0), which 0x55EFC0 hands a charity whose +0x44 subkind is not 0 (the church /
+    // orphanage, L17-L18). The state rises to the kind's (bomb 3, molotov 2, else 1: `< 3`,
+    // `< 2`, `== 0` tests, never lowered), the raw +0x38 takes `| 0x200 & ~0x800` (the flag
+    // word's `| 0x40 & ~0x100`); a class-30 occupier (the gang hosts it, no manager) draws
+    // rand(0x1DA) and adds 10 * m' * roll * (skill + 63) / 102400 (m' = 4 for a bomb), any
+    // other occupier adds (skill + 630 * m) / 630; weeks = count + add + 1, capped 5. No
+    // pool. (VACANT-B 3): the Lot (vtable 0x77F710) and the type-10 class (0x7801B0)
+    // have 0x525570 as their own vt+0x84 (both vtables' slot +0x84 = thunk 0x402955), so the
+    // twin runs on them too; their weekly vt+0x18 is the base 0x527640 for every occupier,
+    // whose +0x35 stanza counts the weeks down (works_tick_cell).
+    if (master.type == 1 || master.type == 10 ||
+        (master.type == 7 && ctx.grid &&
+         ctx.grid->charity_subkind(master.fine_col, master.fine_row) > 0)) {
+        const int ks = (fire_kind == 1) ? 3 : (fire_kind == 2 ? 2 : 1);
+        if (master.works_state < ks) master.works_state = static_cast<std::uint8_t>(ks);
+        master.order_flags = static_cast<std::uint16_t>((master.order_flags & ~0x100u) | 0x40u);
+        const bool command_hosted = master.runner_gang >= 0 && master.runner_entity == 0;
+        long long add = 0;
+        if (command_hosted) {
+            const int m4 = ks == 3 ? 4 : ks;
+            add = 10LL * m4 * roll_80_100(rng) * (skill + 63) / 102400;   // rand 0x1DA
+        } else {
+            add = (static_cast<long long>(skill) + 630LL * ks) / 630;
+        }
+        int weeks = master.works_weeks + static_cast<int>(add) + 1;
+        if (weeks > 5) weeks = 5;
+        master.works_weeks = static_cast<std::uint8_t>(weeks);
+        return 0;
+    }
     // Lots/roads/other: no works machine — street damage only.
     return 0;
 }
@@ -723,9 +811,12 @@ long long FireSystem::apply_damage(const FireContext& ctx, Cell& master,
 // the police melee byte +0x70 (@0x524C2A / 0x524C34), the field ranks
 // 28/29/31 Stealth +0xB0 (@0x524C3E), everyone else the flat 32
 // (@0x524C1E). An occupant with defence >= skill + power survives.
-static int blast_defence(const Entity& p) {
-    if (p.raw_tag >= 17 && p.raw_tag <= 20) return p.police_stats[0];
-    if (p.raw_tag == 28 || p.raw_tag == 29 || p.raw_tag == 31) return p.stealth;
+// CLASS30-READERS: the table lists class 30 (the gang's command object, the
+// recode's raw_tag-31 boss) under "default, cases 21-27,30": `cls` is the class
+// byte person_class() reads, so the boss takes the flat 32.
+static int blast_defence(const Entity& p, int cls) {
+    if (cls >= 17 && cls <= 20) return p.police_stats[0];
+    if (field_class(cls)) return p.stealth;
     return 32;
 }
 
@@ -734,12 +825,14 @@ static int blast_defence(const Entity& p) {
 // (@0x524CBC) and FBI seniors 20 (@0x524D17) always, field ranks 28/31 of
 // ANOTHER gang (the gang-code compare @0x524D70); constables, FBI juniors,
 // hoods and the rest simply survive (jump table @0x524CB5 default).
-static bool tough_reacts(const Entity& p, const Entity* perp) {
-    if (!perp || !(perp->raw_tag == 28 || perp->raw_tag == 29 ||
-                   perp->raw_tag == 31))
-        return false;
-    if (p.raw_tag == 18 || p.raw_tag == 20) return true;
-    if (p.raw_tag == 28 || p.raw_tag == 31) return p.gang != perp->gang;
+// CLASS30-READERS: `cls` / `perp_cls` are the class bytes. The perpetrator test
+// compares 1Ch / 1Fh / 1Dh (@0x524C8B-@0x524C9B), never 1Eh, so a boss's blast
+// draws no reaction; and the occupant table @0x524CB5 takes cases 28 / 31 to
+// 0x524D70, class 30 surviving with none ("default, cases 19,21-27,29,30").
+static bool tough_reacts(const Entity& p, int cls, const Entity* perp, int perp_cls) {
+    if (!perp || !field_class(perp_cls)) return false;
+    if (cls == 18 || cls == 20) return true;
+    if (cls == 28 || cls == 31) return p.gang != perp->gang;
     return false;
 }
 
@@ -805,18 +898,24 @@ void FireSystem::cell_violence_event(const FireContext& ctx, std::uint16_t col,
                 perp_index1);
     }
 
-    // Blast parameters (13 §2.2): power 40 bomb / 10 molotov / -63 torch;
-    // perp skill byte — the Arson (+0xAC) / Explosives (+0xB1) HOODREC bytes
-    // are not modeled on the recode Entity, so everyone rolls the original's
-    // non-crew default 32 (wire the real bytes here when entities carry them).
+    // Blast parameters (13 §2.2): power 40 bomb / 10 molotov / -63 torch.
+    // S41 (main's ruling): the perp's skill byte, read only for a perp of class 28 / 31 /
+    // 29 (the +0x0A tests @0x5248CB / @0x524921 / @0x524958), else the 32 default:
+    // kind 1 +0xB1 Explosives (@0x524932), kind 2 +0xAC Arson (@0x524969), any other kind
+    // +0xAD (@0x5248DC, the HOODREC Fists slot). Entity::skills_aux carries the three
+    // ([3] +0xB1, [0] +0xAC, [1] +0xAD). The same byte feeds the damage hook.
     const int power = (fire_kind == 1) ? 40 : (fire_kind == 2 ? 10 : -63);
-    const int skill = 32;
-
-    // The perp's gang for the hostility event feed.
-    int perp_gang = -1;
-    if (ctx.entities && perp_index1 > 0 &&
-        perp_index1 <= ctx.entities->size())
-        perp_gang = ctx.entities->all()[perp_index1 - 1].gang;
+    int skill = 32;
+    if (ctx.entities && perp_index1 > 0 && perp_index1 <= ctx.entities->size()) {
+        const Entity& pe = ctx.entities->all()[perp_index1 - 1];
+        // Merge 36: by person_class, so the class-30 boss takes the 32 default as
+        // the 1Ch / 1Fh / 1Dh compares leave him out.
+        const GangCommands* pcmd = ctx.justice ? ctx.justice->gang_commands() : nullptr;
+        const int pcls = person_class(pe, perp_index1, pcmd);
+        if (pe.kind == EntityKind::Person && (pcls == 28 || pcls == 31 || pcls == 29))
+            skill = fire_kind == 1 ? pe.skills_aux[3]
+                                   : (fire_kind == 2 ? pe.skills_aux[0] : pe.skills_aux[1]);
+    }
 
     // Occupant sweep (power > 0 only), every person (class >= 0x10)
     // standing on the struck cell is tested against skill + power — the
@@ -831,6 +930,8 @@ void FireSystem::cell_violence_event(const FireContext& ctx, std::uint16_t col,
             (perp_index1 > 0 && perp_index1 <= blast_all.size())
                 ? &blast_all[perp_index1 - 1]
                 : nullptr;
+        const GangCommands* commands = ctx.justice ? ctx.justice->gang_commands() : nullptr;
+        const int perp_cls = perp_e ? person_class(*perp_e, perp_index1, commands) : 0;
         for (std::size_t bi = 0; bi < blast_all.size(); ++bi) {
             Entity& e = blast_all[bi];
             if (e.kind != EntityKind::Person || !e.on_map()) continue;
@@ -845,8 +946,9 @@ void FireSystem::cell_violence_event(const FireContext& ctx, std::uint16_t col,
                 if (!pc || !footprint_member(*master, *pc)) continue;
             }
             if (!e.alive) continue;
-            if (blast_defence(e) >= skill + power) {
-                if (ctx.dressing && tough_reacts(e, perp_e)) {
+            const int cls = person_class(e, static_cast<std::uint32_t>(bi) + 1, commands);
+            if (blast_defence(e, cls) >= skill + power) {
+                if (ctx.dressing && tough_reacts(e, cls, perp_e, perp_cls)) {
                     WorksDressingEvent ev;
                     ev.kind = WorksDressingEvent::Kind::ToughReaction;
                     ev.person_index1 = static_cast<std::uint32_t>(bi) + 1;
@@ -860,13 +962,19 @@ void FireSystem::cell_violence_event(const FireContext& ctx, std::uint16_t col,
             // the alive state now and runs burning out of the door until
             // the goal-9 timer or a wall drops him (choreo tick_burning);
             // no door = the body falls here. The recode keeps its kill
-            // bookkeeping (stats, credit, Msg_Dead, +33) at this record.
+            // bookkeeping (stats) at this record. BURN-DEATH-KILL
+            // Msg_Dead is not sent here - 0x524820 sends none; it is
+            // the Die's (0x496FF0 L614) or the fall's end's (0x5D2740 L1713),
+            // so OrderSystem::book_die sends it when the run ends (or at once,
+            // no door: World's fallen drain) or kill_strike when he is struck.
             {
                 BurnEnv be;
                 be.grid = ctx.grid;
                 be.movement = ctx.movement;
                 be.civilians = ctx.civilians;
-                set_on_fire(e, be, rng);
+                // SQUAD-HEAD-FALL: no door is the vt+0x30 at once (0x5DC080 @0x5DC203).
+                if (set_on_fire(e, be, rng) && !e.burning && ctx.fallen)
+                    ctx.fallen->push_back(static_cast<std::uint32_t>(bi) + 1);
             }
             ++stats_.deaths;
             if (ctx.telemetry) {
@@ -878,25 +986,9 @@ void FireSystem::cell_violence_event(const FireContext& ctx, std::uint16_t col,
                 sim_log("kill: blast at (%u,%u) took tag-%u of gang %d",
                         struck->fine_col, struck->fine_row, e.raw_tag, e.gang);
             }
-            // W19-3: every blast death credits the bomber's gang (the
-            // gang+1232 HoF counter; unknown/civic perps carry no credit).
-            if (ctx.gang_kills && perp_gang >= 0 && perp_gang < 4)
-                ++(*ctx.gang_kills)[static_cast<std::size_t>(perp_gang)];
-            // Blast deaths broadcast Msg_Dead (0x480530) like
-            // the combat kills; the builder applies the human/mute gates.
-            if (ctx.telegrams) {
-                TelegramRawEvent ev;
-                ev.kind = TelegramKind::Dead;
-                ev.reporter_index1 = static_cast<std::uint32_t>(bi) + 1;
-                ctx.telegrams->push_raw(ev);
-            }
-            // A made man dying in the blast is a combat death — the
-            // +33 kill event (kill path).
-            if (ctx.gangs && e.gang >= 0 &&
-                ((e.raw_tag >= 26 && e.raw_tag <= 31) ||
-                 e.source_section == 0xFF))
-                gang_hostility_direct(*ctx.gangs, e.gang, perp_gang, 33,
-                                      "blast kill");
+            // KILL-CREDIT (the user's ruling 2026-11-27): no kill
+            // credit (retail's +0x4D0 has no in-play writer) and no +33 - 0x524820 makes no
+            // 0x40524A / 0x6DF6E0 call (its one vt+0x68 call @0x52489C pushes nothing).
         }
     }
 
@@ -933,7 +1025,19 @@ void FireSystem::cell_violence_event(const FireContext& ctx, std::uint16_t col,
     // Registered occupier / extortion marker (cell+0x2C): defense default 32.
     // skill + power beats it -> the marker burns with the building; the
     // racket claim riding on it is destroyed too (city+0x27C unlink).
-    if (master->occupied && skill + power > 32) {
+    // S41 (SHOP-VACATE): a class-15 keeper (no gang host on the cell) is removed through
+    // his vt+8 = 0x5A3830, which detaches him from the cell (vt+0xAC(0) -> 0x525710 with a
+    // null occupier): the shop falls vacant, every gang's known bit clears and it is closed
+    // 4 weeks (vacate_cell). The other arm below is the recode's older reduction.
+    const bool keeper15 =
+        master->runner_gang < 0 &&
+        !(master->premises && master->premises->ill_type <= 14 &&
+          master->premises->owner_gang >= 0);
+    if (master->occupied && skill + power > 32 && keeper15) {
+        vacate_cell(*ctx.grid, *master);
+        ++stats_.deaths;
+        ++stats_.markers_destroyed;
+    } else if (master->occupied && skill + power > 32) {
         master->occupied = 0;
         if (master->racket_gang >= 0) {
             // teardown: the racket marker dies with the keeper —
@@ -1015,15 +1119,9 @@ void FireSystem::cell_violence_event(const FireContext& ctx, std::uint16_t col,
     if (fire_kind == 2) struck->fire_flags |= 4;
     if (fire_kind != 3 && struck != master) master->fire_flags |= struck->fire_flags;
 
-    // Explosion/fire alert (kinds 1/2): police converge on the perpetrator
-    // through the same alert queue witnessed crimes use (0x40466F ping).
-    if (fire_kind != 3 && ctx.justice && perp_index1 > 0) {
-        CrimeAlert al;
-        al.col = struck->fine_col;
-        al.row = struck->fine_row;
-        al.perp_index1 = perp_index1;
-        ctx.justice->alerts().push_back(al);
-    }
+    // S22: no police alert. The recode queued one here for kinds 1 / 2,
+    // citing the 0x40466F ping; that thunk is 0x6ABC40 Sound_PlaySample46At (the sample at the
+    // cell), and no constable is sent.
 }
 
 // ---- the violence attitude cascade (0x4DE430) ------------------------
@@ -1202,6 +1300,16 @@ void FireSystem::violence_cascade(const FireContext& ctx, int perp_gang,
                         static_cast<std::uint32_t>(bx * 5 + sx),
                         static_cast<std::uint32_t>(by * 5 + sy));
                     if (!c || c->type < 1 || c->type > 10) continue;
+                    // S36 (C18b.1 writer 2): a type-3/9 PART cell answers for its
+                    // master - the 0x781260 part's vt+0x20 / vt+0xA8 / vt+0xB0
+                    // (0x6B79A0 / 0x6B7880 / 0x6B78B0) all forward to +0x6C, the
+                    // master - so the master's keeper books once per walked cell of
+                    // his shop (C18b keeper A: +16 twice in counters 10 and 12).
+                    if ((c->type == 3 || c->type == 9) &&
+                        (c->master_col != 0xFFFF || c->master_row != 0xFFFF)) {
+                        c = ctx.grid->at_mutable(c->master_col, c->master_row);
+                        if (!c || c->type < 1 || c->type > 10) continue;
+                    }
                     // vt+0xA8 class 15: a civilian keeper (no gang host).
                     if (!c->occupied || c->runner_gang >= 0) continue;
                     if (c->premises && c->premises->ill_type <= 14 &&
@@ -1277,8 +1385,6 @@ void FireSystem::convert_to_ruins(const FireContext& ctx, Cell& master) {
     }
 
     const std::uint8_t burn_weeks = master.works_weeks;
-    const std::uint8_t burn_state = master.works_state;
-    const std::uint8_t burn_flags = master.fire_flags;
     const std::int8_t land_owner = master.runner_gang;   // gang keeps the land
 
     const std::size_t blk =
@@ -1308,8 +1414,14 @@ void FireSystem::convert_to_ruins(const FireContext& ctx, Cell& master) {
         c.biz_stock_stolen = 0;
         c.biz_stock_cfeit = 0;
         c.biz_prot_demand = 0;
+        // W2 (item 2): 0x527640's state-3 arm runs the master's vt+0xF0 first, whose tail
+        // vt+0xAC(0) reaches 0x526570's teardown: the racket owner's claim -1 (@0x5265E4).
+        // The ruins skipped it, so a burnt racketed shop leaked its claim.
+        if (c.racket_gang >= 0)
+            grid.step_block_claim(c.fine_col, c.fine_row, c.racket_gang, -1);
         c.racket_gang = -1;
         c.racket_level = 0;
+        c.order_flags = 0x100;         // W2: each new Lot's vt+0x8C(256) (0x557AF0 L1061 / L1096)
         c.runner_gang = land_owner;    // 0x557AF0 SetOwner(gang)
         c.runner_entity = 0;
         c.occupied = 0;
@@ -1324,12 +1436,17 @@ void FireSystem::convert_to_ruins(const FireContext& ctx, Cell& master) {
         c.biz_backlog = 0;
         c.premises.reset();
         c.closed_weeks = 4;            // rubble churn cooldown (vt+0xBC(4))
-        c.works_weeks = burn_weeks;    // the fire keeps burning on the rubble
-        c.works_state = burn_state;
+        // Each new Lot (0x523FD0) is a copy of the old cell at its slot (0x527A40:
+        // the +0x08 byte, +0x34 / +0x35, +0x38 & 7, +0x40 bit 0), then vt+0x8C(256),
+        // vt+0xD8(1), the owner's install and closure 4; a part's Lot also takes the master's
+        // count (vt+0xC4(master vt+0xC0), L1068-L1069), the master's keeps its own. So the
+        // master's Lot keeps its burn state (after this week's decrement) and a part's keeps
+        // its own (the parts forward the works slots to the master, so it holds none). Was:
+        // every Lot took the master's state, flags and the marked bit.
+        c.works_weeks = burn_weeks;
         c.works_funded = false;
-        c.works_marked = true;
         c.works_pool = 0;
-        c.fire_flags = burn_flags;
+        set_vacant(c, true);
         // Ruins look: the stack collapses to the ground stump (the original
         // deep-copies + masks to the slab; the recode renderer has no slab
         // grids, so the truncation IS the rubble silhouette).
@@ -1354,6 +1471,8 @@ void FireSystem::weekly_pre_works(const FireContext& ctx, IRng& rng) {
     if (!ctx.grid) return;
     CityGrid& grid = *ctx.grid;
     completing_.clear();
+    ruining_.clear();
+    tearing_.clear();
     stats_.spreads = 0;
     stats_.ruins = 0;
     stats_.rerolls = 0;
@@ -1409,21 +1528,71 @@ void FireSystem::weekly_pre_works(const FireContext& ctx, IRng& rng) {
             }
         }
 
-        // Ruins conversion (weekly works-visual guard + 0x557AF0): a blazing
-        // structure with NO gang running it collapses; gang-run properties
-        // rebuild instead (the 0x6272B0 gang-run stanza has no destroy path).
-        // Type 8 is excluded by the guard; type 1 is already rubble (the
-        // fire keeps burning down on the converted Lots).
-        if (master.works_state == 3 && master.type != 8 && master.type != 1 &&
-            master.runner_gang < 0) {
-            convert_to_ruins(ctx, master);
+        // Ruins: a blazing structure with NO gang running it collapses; gang-run
+        // properties rebuild instead (the 0x6272B0 gang-run stanza has no destroy path).
+        // Retail razes it in the same rollover's block pass: 0x527640's state-3 arm marks it
+        // (weekly_ruins_mark, after the racket stanza) before its count decrement, and
+        // 0x557A40 razes it after the weekly (weekly_ruins_raze). Recorded here, before the
+        // works pass moves the state; it takes no completion re-roll.
+        if (ruin_due(master)) {
+            ruining_.push_back(idx);
             continue;
         }
+        // (VACANT-B 4): the same state-3 arm on a Lot or a type-10 cell, whose
+        // weekly is 0x527640 whatever the occupier: the teardown and 0x80 (weekly_ruins_mark),
+        // but no raze (0x557AF0 has no type-1 / type-10 arm), so the count runs on and the
+        // completion re-roll follows as for any state-3 master.
+        if (base_teardown_due(master)) tearing_.push_back(idx);
 
         // State-3 masters completing this week re-roll after the works pass.
         if (master.works_state == 3 && master.works_weeks == 1)
             completing_.push_back(idx);
     }
+}
+
+void FireSystem::weekly_ruins_mark(const FireContext& ctx) {
+    if (!ctx.grid) return;
+    CityGrid& grid = *ctx.grid;
+    for (const std::uint32_t idx : ruining_) {
+        if (idx >= grid.cells().size()) continue;
+        Cell& m = grid.cells_mutable()[idx];
+        // vt+0xF0 (0x6277B0 / 0x52C960 / 0x55EDF0 / 0x6ED390: the gang list unlinks, then
+        // 0x527900 = vt+0xAC(0)), then `vt+0x8C(vt+0x88 | 0x80)` (0x527640 L58-L64).
+        // RUINS-KNOWN-BITS (main's ruling): 0x525710 returns at once on an unchanged
+        // occupier (@0x525742), so with no occupier (no keeper, no runner) vt+0xAC(0) does
+        // nothing and the known bits, the closure count and the vacant flag stay; 0x557A40's
+        // raze copies them.
+        if (m.runner_gang >= 0 || m.runner_entity != 0 || m.occupied != 0) vacate_cell(grid, m);
+        m.order_flags = static_cast<std::uint16_t>(m.order_flags | 0x80u);
+    }
+    // (VACANT-B 4): 0x527640 L58-L64 on a Lot / type-10 master: vt+0xF0 = 0x527900
+    // (vt+0xAC(0) alone, no list unlink: 0x525710's null arm, so an owned Lot loses its
+    // owner, its known bits and its racket and takes the closure 4) and `| 0x80`, which the
+    // block pass's 0x557AF0 then leaves (no arm for the type): the Lot keeps 0x80.
+    // 0x525710 returns at once when the new occupier is the one it holds (@0x525742 `cmp
+    // eax, esi; jz` past every arm), so on a Lot with no occupier vt+0xAC(0) does nothing:
+    // no closure re-arm, the known bits stay. Only the week that takes an occupier off runs
+    // the null arm; 0x80 is 0x527640's own write, every week.
+    for (const std::uint32_t idx : tearing_) {
+        if (idx >= grid.cells().size()) continue;
+        Cell& m = grid.cells_mutable()[idx];
+        if (m.runner_gang >= 0 || m.runner_entity != 0 || m.occupied != 0) vacate_cell(grid, m);
+        m.order_flags = static_cast<std::uint16_t>(m.order_flags | 0x80u);
+    }
+    tearing_.clear();
+}
+
+void FireSystem::weekly_ruins_raze(const FireContext& ctx) {
+    if (!ctx.grid) return;
+    CityGrid& grid = *ctx.grid;
+    for (const std::uint32_t idx : ruining_) {
+        if (idx >= grid.cells().size()) continue;
+        Cell& m = grid.cells_mutable()[idx];
+        if ((m.order_flags & 0x80u) == 0) continue;
+        if (m.master_col != 0xFFFF || m.master_row != 0xFFFF) continue;
+        convert_to_ruins(ctx, m);
+    }
+    ruining_.clear();
 }
 
 void FireSystem::weekly_post_works(const FireContext& ctx, IRng& rng) {

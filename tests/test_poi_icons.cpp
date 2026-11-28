@@ -202,9 +202,12 @@ GOC_TEST(civic_kind_block_centre_census) {
             }
         for (int k = 0; k < 14; ++k) EXPECT_EQ(got[k], w.counts[k]);
         EXPECT_EQ(stray, 0);
-        // Non-municipal cells never carry a sub-kind.
-        for (const goc::core::Cell& c : grid->cells())
-            if (c.type != 8) EXPECT_EQ(c.civic_kind, 0xFFu);
+        // Only municipal (type 8) and charity (type 7: 0x55E810's +0x44, 0x55EBD0) cells carry a
+        // sub-kind; a charity's is one of 0x55EBD0's three.
+        for (const goc::core::Cell& c : grid->cells()) {
+            if (c.type != 8 && c.type != 7) EXPECT_EQ(c.civic_kind, 0xFFu);
+            if (c.type == 7) EXPECT(c.civic_kind <= 2u);
+        }
     }
 }
 
