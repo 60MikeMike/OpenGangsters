@@ -1,4 +1,4 @@
-// (feature UI-WATCHSTRIP): the street view's Order Box
+// (feature): the street view's Order Box
 // and the watch windows' strip 101-104. "U10".
 #include <algorithm>
 #include <cstddef>
@@ -222,8 +222,8 @@ GOC_TEST(u10_order_box_open_position_rules) {
     EXPECT(!b.open());
 }
 
-// 0x70BC00 L44-103: x in [x+4, x+26], six 22-px bands from y+4 (413 Kill ..
-// 418 Cancel), the Tooltips captions 50..55; 0x709380 L757-778's modes.
+// 0x70BC00: x in [x+4, x+26], six 22-px bands from y+4 (413 Kill ..
+// 418 Cancel), the Tooltips captions 50..55; 0x709380 the modes.
 GOC_TEST(u10_order_box_hit_bands_and_captions) {
     OrderBox b;
     EXPECT_EQ(b.hit(10.0f, 10.0f, 1), 0);   // closed: nothing
@@ -269,7 +269,7 @@ GOC_TEST(u10_order_box_assets) {
     EXPECT(b.w() >= 4 + 22);
 }
 
-// 0x708470 L353-388: a press on one of your men selects him (0x70C0D0) and
+// 0x708470: a press on one of your men selects him (0x70C0D0) and
 // opens the box at the press (0x70DA90(1)); he is the armed verbs' actor.
 GOC_TEST(u10_select_man_opens_box_at_the_press) {
     StreetRig r("u10_open");
@@ -315,8 +315,8 @@ GOC_TEST(u10_press_on_a_stranger_opens_no_box) {
     EXPECT_EQ(r.street.street_selection(), SIZE_MAX);
 }
 
-// Each mode button arms exactly what its hotkey arms (0x709380 L757-776 vs
-// the raw keys L417-447: both write this[120] = 0..3).
+// Each mode button arms exactly what its hotkey arms (0x709380 vs
+// the raw keys: both write this[120] = 0..3).
 GOC_TEST(u10_box_buttons_arm_the_hotkey_modes) {
     StreetRig r("u10_arm");
     if (skip(r)) return;
@@ -350,7 +350,7 @@ GOC_TEST(u10_box_buttons_arm_the_hotkey_modes) {
               0);
 }
 
-// 417 Flee = mode 4 = the End key: 0x709380 L640-643 issues the stop on the
+// 417 Flee = mode 4 = the End key: 0x709380 issues the stop on the
 // selection and closes the box (0x4092B9 + 0x70DA90(0)).
 GOC_TEST(u10_box_flee_is_the_end_key_stop) {
     StreetRig r("u10_flee");
@@ -443,7 +443,7 @@ GOC_TEST(u10_armed_issue_disarms_and_closes_box_deny_stays) {
     EXPECT(r.book.cues.rows.empty());
 }
 
-// 0x7074E0 L107-127: fr 4 at the box, and the armed mode's face (fr 38+m)
+// 0x7074E0: fr 4 at the box, and the armed mode's face (fr 38+m)
 // at (x + 4, y + 4 + 22 m); nothing outside the box rect moves.
 GOC_TEST(u10_box_draw_base_and_lit_face) {
     StreetRig r("u10_draw");
@@ -647,7 +647,7 @@ GOC_TEST(u10_watch_wait_refuses_arrested_and_dead) {
     EXPECT(!r.w().orders().wait_hold(m));
 }
 
-// L55-56: a policeman (gang 15; the recode's tags 17-20) holds without the
+// a policeman (gang 15; the recode's tags 17-20) holds without the
 // telegram.
 GOC_TEST(u10_watch_wait_no_telegram_for_police) {
     SimRig r("u10_waitcop");

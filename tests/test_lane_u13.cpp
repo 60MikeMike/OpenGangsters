@@ -66,7 +66,7 @@ bool laid_out(const BookRig& r, const PageSpace& ps, int id) {
 // ---- Item 3: the hood sheet's money clip (0x417EB0 / 0x416B20) ------------------
 
 // 'p' (112) toggles the hood clip on the sheet's hood: his wage staged (0x417EB0(1)),
-// spinners 162 / 163 (+140 / +154) step it (0x5E6C20 L383-L398), the close commits
+// spinners 162 / 163 (+140 / +154) step it (0x5E6C20), the close commits
 // (0x416B20(1) -> 0x67FE60 -> 0x40355D).
 GOC_TEST(u13_hood_clip_opens_steps_and_commits) {
     BookRig r("u13hc");
@@ -154,7 +154,7 @@ GOC_TEST(u13_hood_clip_closes_with_the_sheet) {
     EXPECT_EQ(static_cast<int>(r.world.entities().all()[c.hood].wage), 55);
 }
 
-// ---- Item 2: UI-SAVENAME (0x703E70 / 0x703F80 / 0x703730) ----------------------
+// ---- Item 2: (0x703E70 / 0x703F80 / 0x703730) ----------------------
 
 // 0x703F80's "%s\\%s.0%i" with the 1-based slot, the trailing-space trim, and the
 // edit's 12-character capacity (record +1024).
@@ -288,7 +288,7 @@ GOC_TEST(u13_savename_legacy_slot_lists_loads_and_renames) {
     fs::remove(legacy, ec);
 }
 
-// ---- Item 5: U8-TIP (Tooltip_Update 0x42B600) ------------------------------------
+// ---- Item 5: (Tooltip_Update 0x42B600) ------------------------------------
 
 // A new id shows after 1000 ms at the anchor of the update that showed it; a tip left
 // stays up for the same wait; inside the 500 ms after a close a change is at once

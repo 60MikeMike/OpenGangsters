@@ -1,4 +1,4 @@
-// The AI weekly's team binding (0x6D4690 L173-L438).
+// The AI weekly's team binding (0x6D4690).
 //
 // Retail's weekly planner runs ONE 0x4917D0 week per team. The week's orders
 // (each GangOrder from the 0x6751F0 factory: +4 = the creating GangTask's
@@ -10,7 +10,7 @@
 // promoted to its lieutenant (0x6D5870), the rest are drafted (0x6D55E0).
 //
 // These are the pure parts; World::ai_bind_week (world.cpp) runs them and
-// the per-team week (L714-L901).
+// the per-team week.
 #pragma once
 
 #include <array>
@@ -35,7 +35,7 @@ struct AiGroup {
     int start = 0;               // +0x30
     int crew = 0;                // +0x34, the merge's running crew
     std::vector<std::size_t> items;   // +8, indices into the item list
-    int wanted = 0;              // +0x28 (clamped to 10 by the caller, L189-L190)
+    int wanted = 0;              // +0x28 (clamped to 10 by the caller)
     int largest = 0;             // +0x2A
     std::uint16_t criteria = 0;  // +0x2C, skill bits for the picks
     std::vector<std::size_t> men;     // the team: men[0] the promoted lieutenant
@@ -59,7 +59,7 @@ void ai_size_group(AiGroup& g, const std::vector<AiPlanItem>& items);
 std::size_t ai_pick_man(const std::vector<AiPoolMan>& pool, std::uint16_t criteria,
                         bool promote);
 
-// 0x6D4690 L249-L438: binds the pool to the (sorted, sized, clamped) groups.
+// 0x6D4690: binds the pool to the (sorted, sized, clamped) groups.
 void ai_assign_men(std::vector<AiGroup>& groups, std::vector<AiPoolMan> pool);
 
 }  // namespace goc::core

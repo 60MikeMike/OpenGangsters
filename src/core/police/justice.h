@@ -4,7 +4,7 @@
 // by crime SERIAL at city+0x6F20: interrogation -> adjourn -> trial -> verdict
 // over ~9-13 weeks) -> the exact verdict inequality (04 §6.4) -> convicts
 // removed from gang, then PERMANENTLY world-removed two court passes later
-// (0x485030 stage 3, COURT-STAGE3; 04 §6.5:
+// (0x485030 stage 3; 04 §6.5:
 // there is no sentence-length countdown in the original; the Crime.xtx
 // `sentence` column is only a raid/AI weight).
 //
@@ -151,11 +151,11 @@ struct JusticeWeekly {
     int tax_filings = 0;       // row-37 crimes filed from held accountants
     int street_wanted = 0;     // FBI street-flagging wanted writes
     int squad_solved = 0;      // Police crimes solved by their squad (0x7425E0)
-    int fbi_solved = 0;        // FBI-DETAIL-ROLL: F.B.I. crimes solved by their detail (0x580360)
+    int fbi_solved = 0;        // F.B.I. crimes solved by their detail (0x580360)
     bool human_boss_convicted = false;   // human tag-31 guilty verdict
     int human_boss_sentence = 0;   // sentence/10 clamp 1..52 (outcome pick
                                    // only — no jail term exists, 04 §11.1)
-    // Pipeline instrumentation (QA round-2): filings since the last
+    // Pipeline instrumentation: filings since the last
     // weekly + the end-of-pass docket/custody snapshot, so the always-on
     // `justice:` digest line can expose stage starvation at a glance.
     int filed = 0;             // crimes filed since the last weekly tick
@@ -168,7 +168,7 @@ struct JusticeWeekly {
     int in_custody = 0;        // persons banked at the stations right now
     int judges = 0;            // live bench (tag 21 / tag 22) — court opens
     int attorneys = 0;         // need one of each (04 §5 state 4)
-    // RAID-RECLASS stage 3: the F.B.I. custody walk 0x4F4340 (prisoner_pass).
+    // Stage 3: the F.B.I. custody walk 0x4F4340 (prisoner_pass).
     // fbi_walked: every man it took, whose current goal +0x54 it deleted (the World drops
     // his current order); fbi_sent_home: the ones it moved to their +720 (vt+4 = 0x5D1E50,
     // a setPos), which the World re-seats on the map.
@@ -202,10 +202,10 @@ public:
     void set_crime_table(const data::CrimeTable* t) { crimes_table_ = t; }
     void set_constants(const data::GameConstants* c) { constants_ = c; }
     // The city grid the FBI docket dispatch reads for the kind >= 44
-    // racket branch (0x4F5AE0 L178-197: the crime cell's GetType and its
+    // racket branch (0x4F5AE0: the crime cell's GetType and its
     // vt+0xA8 occupier). The World re-binds it before each weekly pass.
     void set_grid(const CityGrid* g) { grid_ = g; }
-    // CLASS30-READERS: each gang's command object (entity index + 1; the World's
+    // Each gang's command object (entity index + 1; the World's
     // boss latches), retail's class 30, which the recode spawns as raw_tag 31.
     void set_gang_commands(const std::array<std::uint32_t, 4>& c) { commands_ = c; }
     const std::array<std::uint32_t, 4>* gang_commands() const { return &commands_; }
@@ -220,7 +220,7 @@ public:
     };
     std::vector<NewsArrest>& news_arrests() { return news_arrests_; }
     const std::vector<NewsArrest>& news_arrests() const { return news_arrests_; }
-    // RAID-RECLASS stage 3: the F.B.I.'s custody list (+0xB0, the detail's
+    // Stage 3: the F.B.I.'s custody list (+0xB0, the detail's
     // +0x8C + 0xF8), entity index + 1 in list order. 0x585CB0's tag-30 arm appends the held
     // command (unless he is on it); the F.B.I. weekly 0x4F4340 walks it (prisoner_pass).
     // GOCS v100.
@@ -254,7 +254,7 @@ public:
                              std::uint16_t col, std::uint16_t row,
                              const CityGrid* grid, IRng& rng);
 
-    // THE weekly justice pass, in the original's order (02 §6 steps 25-26; SK01-ORDER):
+    // THE weekly justice pass, in the original's order (02 §6 steps 25-26):
     //   PoliceForce_Weekly 0x56D5E0: favor blend -> the squads' weeklies (0x7425E0) ->
     //   prisoner walk -> docket pass (dedupe / grace / court pipeline 0x723FC0) ->
     //   FBI_Weekly 0x4F4340: custody walk + docket pass -> raid planner 0x4F5AE0
@@ -266,7 +266,7 @@ public:
                               std::vector<struct GangDef>* gangs, IRng& rng);
 
     // The FBI gang-suspicion engine 0x4F5860, once per gang 0..3 —
-    // retail runs it after the four finance cores (0x65FA00 L483-489, i.e.
+    // retail runs it after the four finance cores (0x65FA00, i.e.
     // after the FBI weekly), so the World calls it after the justice weekly:
     // the op it arms is consumed by NEXT week's leader-raid step and the
     // pressure it writes feeds next week's investigation roll. `week` = the
@@ -283,7 +283,7 @@ public:
     // Custody insert (0x580360 / 0x40829C): solve open crimes naming this
     // suspect — including duplicates naming the same person (0x578A30
     // cross-match, 04 §11.6).
-    // CONSTABLE-CUFF-SOLVE: no executor calls it any more. Retail's cuffs and
+    // No executor calls it any more. Retail's cuffs and
     // station banks solve nothing (0x746950 case 3, 0x583DC0 case 3); a police crime is
     // solved only by its investigation squad's weekly roll (police_investigation_weekly,
     // 0x7425E0). It stays as the fixtures' solve, and like both retail solves it refills
@@ -292,10 +292,10 @@ public:
     // the half of the custody insert alone: the type-9 press record 0x438C80 on the
     // person's lowest-state crime, police docket (0x578A30) first, then the F.B.I.'s
     // (0x4F7FC0), deduped by person. Returns that crime's serial (0 = none names him). The
-    // raid's tag-30 arm (0x585CB0 L452-L462) books it with no crime solved.
+    // raid's tag-30 arm (0x585CB0) books it with no crime solved.
     std::uint32_t book_press_arrest(std::uint32_t suspect_index1);
-    // ESCORT-CAPTIVE-FBI-LIST: the three pieces of the F.B.I. detail's weekly
-    // delivery 0x580360 (L201-L286). police_docket_crime is 0x578A30 alone (thunk 0x40466A,
+    // The three pieces of the F.B.I. detail's weekly
+    // delivery 0x580360. police_docket_crime is 0x578A30 alone (thunk 0x40466A,
     // ecx = the police, city +0x29C): the police docket's crime naming the person, the lowest
     // state first, no state filter; its serial, 0 = none. add_case_suspect is 0x723A10 (thunk
     // 0x402815) on the crime with that serial: below 10 suspects the person is appended (no
@@ -303,7 +303,7 @@ public:
     // a serial no record holds any more adds nothing. book_press_record is 0x438C80 (thunk
     // 0x40486D) on a given crime, deduped by person like book_press_arrest.
     std::uint32_t police_docket_crime(std::uint32_t person_index1) const;
-    // ESCORT-CUFF-SOLVE: 0x4F7FC0 (thunk 0x402DA6, ecx = the F.B.I., its docket
+    // 0x4F7FC0 (thunk 0x402DA6, ecx = the F.B.I., its docket
     // +0x138), the F.B.I. docket's twin of 0x578A30: the crime naming the person, the lowest
     // state first (strict <, so the first of that state in list order), no state filter; its
     // serial, 0 = none. The detail's station bank 0x583DC0 case 3 books its press record.
@@ -330,13 +330,13 @@ public:
     // not pending.
     bool assign_investigator(std::uint32_t serial, int skill);
 
-    // CONSTABLE-CUFF-SOLVE: the crime's +0x28 byte as the ctor 0x722DF0 seeds it
+    // The crime's +0x28 byte as the ctor 0x722DF0 seeds it
     // and 0x724750 (thunk 0x401C8A) refills it: the Crime row's investigation column
     // (game + 5880 + 32 * kind + 0x0F). CrimeEvent::grace carries +0x28 in every state; 4
     // when no Crime table is installed (the World-less default file_crime already uses).
     int crime_window(int order_type) const;
 
-    // CRIME-KIND-WEEKLY-SKIP: the crime weekly 0x723DA0's kind switch (+0x06; the
+    // The crime weekly 0x723DA0's kind switch (+0x06; the
     // jumptable @0x723DC3-@0x723DEF). True for the kinds it hands 0x723FC0 (the case pipeline
     // and the +0x28 countdown): 0, 3-29, 31-37, 41 and 44-60. The others (1 guard business,
     // 2 own business, 30 wait, 38 employ police, 39 go straight, 40 run for office, 42 go back
@@ -413,7 +413,7 @@ private:
     std::vector<CrimeEvent> crimes_;
     std::vector<CourtCase> court_cases_;
     std::vector<NewsArrest> news_arrests_;   // (GOCS v55)
-    std::vector<std::uint32_t> fbi_custody_;   // RAID-RECLASS stage 3 (GOCS v100)
+    std::vector<std::uint32_t> fbi_custody_;   // Stage 3 (GOCS v100)
     std::vector<CrimeAlert> alerts_;
     std::uint32_t next_serial_ = 1;
     // Digest inputs: filings between weekly ticks (consumed + reset
@@ -431,18 +431,18 @@ private:
     void favor_blend();
     void prisoner_pass(EntityStore& entities, std::vector<GangDef>* gangs,
                        JusticeWeekly& out);
-    // RAID-RECLASS stage 3: the F.B.I. weekly 0x4F4340's custody walk (+0xB0).
+    // Stage 3: the F.B.I. weekly 0x4F4340's custody walk (+0xB0).
     void fbi_custody_walk(EntityStore& entities, std::vector<GangDef>* gangs,
                           JusticeWeekly& out);
     void docket_pass(EntityStore& entities, std::uint8_t owner,
                      JusticeWeekly& out, IRng& rng);
-    // WANTED-REACH: 0x724DD0's arm for a crime deleted in state 3 (thunk 0x40381E,
+    // 0x724DD0's arm for a crime deleted in state 3 (thunk 0x40381E,
     // both dockets' "Crime deleted"): its suspects' wanted bit 0x40 cleared.
     void release_dropped_suspects(const CrimeEvent& c, EntityStore& entities);
-    // CONSTABLE-CUFF-SOLVE: the police investigation squad's weekly 0x7425E0, its
+    // The police investigation squad's weekly 0x7425E0, its
     // goal-33 arm (@0x742FE4-@0x74325F), over the police docket's Investigating crimes.
     void police_investigation_weekly(EntityStore& entities, JusticeWeekly& out, IRng& rng);
-    // FBI-DETAIL-ROLL: the F.B.I. detail's weekly 0x580360, its crime arm (LABEL_154,
+    // The F.B.I. detail's weekly 0x580360, its crime arm (LABEL_154,
     // @0x580DC4-@0x581002), over the F.B.I. docket's Investigating crimes.
     void fbi_investigation_weekly(EntityStore& entities, JusticeWeekly& out, IRng& rng);
     void court_pipeline(CrimeEvent& c, EntityStore& entities, IRng& rng,

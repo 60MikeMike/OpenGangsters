@@ -1,5 +1,5 @@
 // T17 medium-map POI/icon frame semantics (bank inventory + the
-// wave-6 art lane's IDA adjudication of the three retail draw sites
+// art lane's IDA adjudication of the three retail draw sites
 // 0x4EE5B0 city-plan / 0x756FE0 rooftop / 0x4A9F60 squad-watch).
 //
 // Banks (probed, frame counts verified against the install):
@@ -15,7 +15,7 @@
 //   * units: known gang person -> ring fr game+0x214[gang] (0-3); police
 //     kinds 0x11/0x12/0x21 -> ring fr 4; FBI kinds 0x13/0x14/0x22 -> ring
 //     fr 6; spotted-but-unidentified gang -> ring fr 5; anonymous persons ->
-//     dot fr 7 + (entityId & 15) (0x4A9F60 L484-601 / 0x756FE0 L943-1062).
+//     dot fr 7 + (entityId & 15) (0x4A9F60 0x756FE0).
 //     NOTE this corrects the older "16 team colours" reading: the
 //     shipped fr 7-22 art is 4 warm tones x4 repeats keyed off the entity ID
 //     (crowd variety), NOT a per-team ramp — teams are the RINGS.

@@ -1,10 +1,10 @@
-// (wave 45, 2026-11-26): BURNING-STRIKE - a strike on a burning man ends him ('s
+// (2026-11-26): a strike on a burning man ends him (the
 // read, E4). Every person Die takes a live or a burning man: the gate
-// `state & 0x38000000` is 0 or 0x20000000 (class 31 0x496FF0 L108-L110, class 28 0x4C7700
-// L74-L75, the hood 0x4C0150 L28-L29, the base 0x5DB940 L47-L48). The strike 0x4E0220 calls its
+// `state & 0x38000000` is 0 or 0x20000000 (class 31 0x496FF0, class 28 0x4C7700
+// the hood 0x4C0150, the base 0x5DB940). The strike 0x4E0220 calls its
 // target's vt+0x30 with no test of its own (@0x4E0288), so a burning head struck by a Kill at its
 // strike phase dies there and his first live man takes his order and team (0x4C8450). The Kill
-// exec's phase 1 (0x4D6E40 L294-L316) ends the order over a target whose state is set, and files
+// exec's phase 1 (0x4D6E40) ends the order over a target whose state is set, and files
 // Msg_OrderFailed (0x40818E) unless that state is the dead 0x10000000 or the falling 0x08000000:
 // a burning target fails the order, it does not complete it.
 #include <algorithm>
@@ -228,7 +228,7 @@ GOC_TEST(e4_struck_burning_head_dies_and_hands_his_order_and_team_on) {
     }
 }
 
-// The strike on a burning man with no squad (a hood: 0x4C0150's gate L28-L29 takes 0x20000000)
+// The strike on a burning man with no squad (a hood: 0x4C0150's gate takes 0x20000000)
 // ends him too; the strike's Kill is then done.
 GOC_TEST(e4_struck_burning_hood_dies) {
     if (!e4_install()) { std::printf("  (skipped: no install)\n"); return; }
@@ -278,7 +278,7 @@ GOC_TEST(e4_struck_burning_hood_dies) {
     EXPECT(so == nullptr || so->kind != OrderKind::KillPerson);   // the Kill is over
 }
 
-// A Kill on a man who is burning (0x4D6E40 phase 1, L294-L316): the order ends with
+// A Kill on a man who is burning (0x4D6E40 phase 1): the order ends with
 // Msg_OrderFailed (the state 0x20000000 is neither the dead 0x10000000 nor the falling
 // 0x08000000), not as a completion over a body. Before the port the recode's `!alive` arm
 // completed it with no feedback.

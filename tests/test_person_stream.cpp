@@ -155,7 +155,7 @@ GOC_TEST(ord15_unarmed_kill_retypes_to_assault) {
     for (const std::uint8_t code : {std::uint8_t{0}, std::uint8_t{9}}) {
         all[a].weapon = code;
         // The target stands unseen in his gang's HQ, and a Kill
-        // on such a man now ends at the door (0x5DE990 L121-L216).
+        // on such a man now ends at the door (0x5DE990).
         // One of gang 0 has just seen him (person +0x5C + gang), so the armed Kill
         // still walks in and this test reads the weapon switch it is about.
         all[b].seen_cooldown[0] = 166;
@@ -300,7 +300,7 @@ GOC_TEST(econ6_weekly_floor_raises_demand_to_wage) {
     // (main's approval): the floor and ratchet run once, in the reset 0x460300
     // (run_weekly_crew_morale); the person upkeep no longer repeats them.
     w->debug_run_weekly_crew_morale();
-    EXPECT_EQ(static_cast<int>(all[a].wage_demand), 300);   // L131-133
+    EXPECT_EQ(static_cast<int>(all[a].wage_demand), 300);
     all[a].wage_demand = 400;
     w->debug_run_weekly_crew_morale();   // The reset 0x460300
     EXPECT_EQ(static_cast<int>(all[a].wage_demand), 400);   // only rises

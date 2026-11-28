@@ -1,11 +1,11 @@
 // / pins: the map views' icon strips (game/ui/world_strip.h).
-// Style 1 = the STREET VIEW strip (window type 2, the recode's iso view;
-//): the press switch 0x709380, captions 0x70BC00 tooltip_request
+// Style 1 = the STREET VIEW strip (window type 2, the recode's iso view;)
+// : the press switch 0x709380, captions 0x70BC00 tooltip_request
 // (id-61), faces 0x736FA0 / 0x737990 (fr id-91, 104 none), help topics
-// 0x709220. Style 2 = the ROOFTOP VIEW strip (window type 1; kept for
-//): faces 0x736FA0 L333-378, help topics 0x754800 (vtable+0x78 —
+// 0x709220. Style 2 = the ROOFTOP VIEW strip (window type 1; kept for)
+// : faces 0x736FA0, help topics 0x754800 (vtable+0x78 —
 // NOT a command sink), captions 0x756DB0 tooltip_request
-// (id-80), the press routing 0x754E30 L404-539.
+// (id-80), the press routing 0x754E30.
 #include "game/app_assets.h"
 #include "game/frame_context.h"
 #include "game/ui/area_band.h"
@@ -47,7 +47,7 @@ GOC_TEST(world_strip_slot_pick) {
     EXPECT_EQ(WorldStripWindow::last_art_id(kRt), 119);
 }
 
-// The style-1 tables (0x736FA0 L331-338, 0x70BC00 L34, 0x709220).
+// The style-1 tables (0x736FA0, 0x70BC00 L34, 0x709220).
 GOC_TEST(world_strip_street_style1_tables) {
     // Faces: value id-90 for 100..109, 104 none -> fr 9..18.
     EXPECT_EQ(WorldStripWindow::pressed_frame(kSt, 100), 9);
@@ -82,7 +82,7 @@ GOC_TEST(world_strip_street_style1_tables) {
     EXPECT_EQ(WorldStripWindow::help_topic(kSt, 413), 50);
     EXPECT_EQ(WorldStripWindow::help_topic(kSt, 418), 55);
     EXPECT_EQ(WorldStripWindow::help_topic(kSt, 419), 0);
-    // Actions (0x709380 L691-735; 102/106/107 documented no-ops).
+    // Actions (0x709380; 102/106/107 documented no-ops).
     // 103 opens the Rooftop view (0x707B80).
     EXPECT(WorldStripWindow::action_for(kSt, 103) == StripAction::Rooftop);
     EXPECT(WorldStripWindow::action_for(kSt, 100) == StripAction::Pause);
@@ -91,7 +91,7 @@ GOC_TEST(world_strip_street_style1_tables) {
     EXPECT(WorldStripWindow::action_for(kSt, 108) == StripAction::Flip);
     EXPECT(WorldStripWindow::action_for(kSt, 109) ==
            StripAction::RemoveBuildings);
-    // 102 opens the City Plan (0x707B80 L34-59).
+    // 102 opens the City Plan (0x707B80).
     EXPECT(WorldStripWindow::action_for(kSt, 102) == StripAction::CityPlan);
     // 106 the type-8 tagged list, 107 clear the watch windows.
     EXPECT(WorldStripWindow::action_for(kSt, 106) == StripAction::TaggedList);
@@ -167,7 +167,7 @@ GOC_TEST(world_strip_street_press_routing) {
     EXPECT_EQ(w.state.hover, 0);
 }
 
-// The Remove Buildings keep rule (0x5C7430 L396-397): core
+// The Remove Buildings keep rule (0x5C7430): core
 // sub-cells keep 0 levels (ground + cap = 1 drawn), edges keep 1 (2 drawn),
 // clamped to count-2; without it the ring + feather rule is unchanged.
 GOC_TEST(world_strip_remove_buildings_cut_keep) {
@@ -231,7 +231,7 @@ GOC_TEST(world_strip_caption_rows) {
     EXPECT(WorldStripWindow::action_for(kRt, 105) == StripAction::CentreHq);
     for (int id = 108; id <= 117; ++id)
         EXPECT(WorldStripWindow::action_for(kRt, id) == StripAction::Layer);
-    // The Rooftop's 102 opens the City Plan (0x753DD0 L52-76).
+    // The Rooftop's 102 opens the City Plan (0x753DD0).
     EXPECT(WorldStripWindow::action_for(kRt, 102) == StripAction::CityPlan);
     EXPECT(WorldStripWindow::action_for(kRt, 106) == StripAction::TaggedList);
     EXPECT(WorldStripWindow::action_for(kRt, 107) == StripAction::ClearWatch);

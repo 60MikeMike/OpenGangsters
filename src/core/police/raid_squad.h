@@ -28,8 +28,8 @@
 //   semantics: travelling officers finish their walk legs, the weekly
 //   upkeep re-rosters them (the auto-Stand orphan sweep below), and the
 //   untriggered raid re-arms at the next weekly heat check.
-// - The two escort exec bodies (0x583DC0/0x5844A0, skimmed-medium in
-//) are stood in by the existing ArrestEscort executor — the
+// - The two escort exec bodies (0x583DC0/0x5844A0, skimmed-medium in)
+//   are stood in by the existing ArrestEscort executor — the
 //   custody chain the suite already pins.
 #pragma once
 
@@ -43,7 +43,7 @@ namespace goc::core {
 
 enum class RaidSquadPhase : std::uint8_t {
     Travel = 0,    // walking to the site (early arrivals Stand and wait)
-    // Assembled: the Raid order's phase 3 (RAID-TICK; X6.1: the squad is
+    // Assembled: the Raid order's phase 3 (X6.1: the squad is
     // the FBI detail 0x4F6ED0 builds, so its tick is 0x584940). The world
     // seam starts it (notify 22 + sound 12), `ticks` ages as the +8 dwell
     // (CrimeTime[0x15]) and the site work (0x584940's tail, then 0x585CB0)
@@ -76,7 +76,7 @@ struct RaidSquad {
     // aboard flags already round-trip in the v13 order/entity layers).
     std::uint32_t car_index1 = 0;
     bool riding = false;
-    // ESCORT-CAPTIVE-FBI-LIST: the detail's +0xBC, the F.B.I. docket crime its raid
+    // The detail's +0xBC, the F.B.I. docket crime its raid
     // answers (0x4F6ED0 @0x4F719B stores its argument: the planner's state-4 racket crime
     // 0x4F5AE0 L205, or the laundering / fencing crime 0x4F6220 files @0x4F654D just before).
     // A crime serial; 0 = none. The escort order carries it into 0x580360's delivery. GOCS v102.
@@ -103,7 +103,7 @@ public:
 
     // The phase pump (cadence: a squad steps when
     // `(stagger + (tick >> 1)) & 0xF == 0`; the watchdog ages every call in
-    // scaled units — the SG4-02 lesson). Travel: arrival bookkeeping (GoTo
+    // scaled units — the lesson). Travel: arrival bookkeeping (GoTo
     // done -> Stand + arrived) and the assembled/watchdog promotion to
     // Execute. Return: disband when every live member is home, escorting,
     // or the watchdog expires. The EXECUTE step itself is the World's
@@ -132,7 +132,7 @@ public:
     // GOCS v20 serialization surface (the squad-registry rider): the id
     // fountain and the stagger-gate clock ride the save so a loaded
     // registry resumes on the exact pump phase (in-session and
-    // fresh-process loads agree — the QA4- contract).
+    // fresh-process loads agree — the contract).
     std::uint32_t next_id() const { return next_id_; }
     std::uint64_t pump_tick() const { return pump_tick_; }
     void restore(std::vector<RaidSquad>&& squads, std::uint32_t next_id,

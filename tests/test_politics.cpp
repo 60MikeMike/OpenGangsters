@@ -454,7 +454,7 @@ GOC_TEST(flow5_outcome_precedence_and_flow15_conviction_coin_flip) {
 // batch <= 10 orders/week; election cost divisor
 // Constants[121] = 4).
 //
-// SG4-03 RE-PIN LEDGER (the expected curve is a per-binary pin — drift
+// RE-PIN LEDGER (the expected curve is a per-binary pin — drift
 // here means the sim changed, adjudicate before re-pinning):
 // - v0.13.41's quoted 99 @ wk45 ("crossing ~wk 46-50") never reproduced:
 //   deterministic sim => that curve came from the lane's private
@@ -462,7 +462,7 @@ GOC_TEST(flow5_outcome_precedence_and_flow15_conviction_coin_flip) {
 // - v0.13.42 certified binary (round-4 soak lane, gate45_soak.log):
 //   29/35/40/48/58/68/76/85/90 at wks 5..45, gate NOT crossed (projected
 //   ~wk 50-55 scripted / wk 60+ live, behind the wk-55 idle-human fuse).
-// - v0.13.42+ (round-5 sim lane, post SG4-02): the muster/collect/wander
+// - v0.13.42+ (round-5 sim lane, post): the muster/collect/wander
 //   fixes put the AI crews back on their frontier, and the curve is
 //   29/42/64/74/89/98/108/114/120 at wks 5..45 — **gate crossed wk 33**,
 //   campaign entry fires inside the horizon (twice-run identical). The
@@ -470,12 +470,12 @@ GOC_TEST(flow5_outcome_precedence_and_flow15_conviction_coin_flip) {
 //   wk 52 vs the wk-55 fuse) but stays war/fuse-fragile — the authored
 //   high-claims scenario (test_sg4.cpp) is the deterministic exercise
 //   vehicle, and GOC_SOAK_HUMAN_FLOAT covers longer live watches.
-// - THIS HEAD (v0.13.205, C1TO1-1/3 soak-class revival after the 99-version
+// - THIS HEAD (v0.13.205, soak-class revival after the 99-version
 //   dormancy): 29/42/67/83/94/105/118/124/136 at wks 5..45 — gate crossed
 //   wk 28, w20 83, premature campaigns 0 (twice-run identical). ADJUDICATED
 //   timing-legitimate: every discipline/pacing property held (gate, window,
 //   compounding); only the wk-45 magnitude drifted +16 over the 99
-//   certified wave-12..21 versions (extort/racket-attitude/AI economy
+//   certified..21 versions (extort/racket-attitude/AI economy
 //   waves), tripping the old [105,135] ceiling by ONE. Band re-pinned
 //   around the current curve; the certified-regression floor (wk45 90 /
 //   no crossing) still trips.
@@ -595,7 +595,7 @@ GOC_TEST(politics_election_gate_pacing_45wk_soak) {
     // 2026-11-16, (on main's ruling): the three ranges above, crossing weeks
     // 2..4 and best rival weeks 10 / 14 149..179, unchanged, are held on the median of 9
     // RNG streams by q1_idle_scene1_pacing_median_of_streams (test_lane_q1.cpp). This soak
-    // is that test's stream 0; one game moves +/-15 blocks between streams (.2),
+    // is that test's stream 0; one game moves +/-15 blocks between streams,
     // so it prints its reading and keeps the rules below.
     if (w->week() >= 45) {
         // Pacing: growth keeps compounding into the late game (the
@@ -943,9 +943,9 @@ GOC_TEST(politics_soup_kitchen_buy_and_weekly_sink) {
     kitchen->land_value = 58;   // band 3
     kitchen->vacant = false;   // a fresh charity object (0x523FD0 clears +0x28 bit 4)
     EXPECT_EQ(grid.charity_subkind(kitchen->fine_col, kitchen->fine_row), 0);
-    // VACANT-B (2): the Buy exec's phase-1 test 0x609F40 (0x4CC470 @0x4CC587).
+    // (2): the Buy exec's phase-1 test 0x609F40 (0x4CC470 @0x4CC587).
     // The kitchen is built on a Scene1 Lot, a block centre and not a type-2 office, so the
-    // centre arm (L144-L179) takes it only through an inner-ring cell that the gang runs
+    // centre arm takes it only through an inner-ring cell that the gang runs
     // (vt+0x58) or protects (vt+0x60) and that passes 0x609CF0; with none it returns 0 and
     // the order ends. The human protects the ring building (the racket word +0x30 sits on
     // its master; a part forwards vt+0x58 / vt+0x60 to +0x6C: 0x6B7AB0 / 0x6B7AD0). The
@@ -1013,7 +1013,7 @@ GOC_TEST(politics_soup_kitchen_buy_and_weekly_sink) {
     o.dest_row = kitchen->fine_row;
     w->orders().clear(buyer);
     w->orders().assign(buyer, o);
-    // HUMAN-BUY-SETTLE: the buyer stands posted at phase 4 (0x4CC470 @0x4CC7D2 /
+    // The buyer stands posted at phase 4 (0x4CC470 @0x4CC7D2 /
     // @0x4CC8A4) until the rollover's report settles him (0x4C7DE0 case 6 @0x4C7EDB ->
     // 0x4CC8F0); the walk stops at the post and the settle runs.
     const auto posted = [&] {
@@ -1059,7 +1059,7 @@ GOC_TEST(politics_soup_kitchen_buy_and_weekly_sink) {
     EXPECT(w->last_week().running_costs >= wk_cost);
 }
 
-// (wave 12): the player politics verbs — Go Straight's
+// The player politics verbs — Go Straight's
 // retail gates, Run for Office entry, Evade Tax / Audit, Employ Police,
 // named bribes, and the snitch info buy.
 GOC_TEST(politics_player_verbs_gates_and_effects) {
@@ -1146,7 +1146,7 @@ GOC_TEST(politics_player_verbs_gates_and_effects) {
     EXPECT(w->bribe_official(human, goc::core::World::BribeTarget::Mayor));
     EXPECT_EQ(static_cast<int>(w->mayor_sentiment().hostility[human]), 100);
 
-    // --- Snitch buy (wave-13 Q3: the count machine) -----------------------------
+    // --- Snitch buy (Q3: the count machine) -----------------------------
     std::size_t rival = SIZE_MAX;
     for (std::size_t g = 0; g < w->gangs().size() && g < 4; ++g)
         if (g != human && w->gangs()[g].active) { rival = g; break; }
@@ -1346,7 +1346,7 @@ GOC_TEST(politics_specialist_hire_and_prisoner_actions) {
         w->orders().abductions_mutable().push_back(ab);
     }
     // Every record is evaluated weekly, the human gang's too (0x6CFB30
-    // L698-699 has no split), and 743 reads what he said (0x4AFAD0).
+    // has no split), and 743 reads what he said (0x4AFAD0).
     EXPECT(w->set_prisoner_action(0, goc::core::kPrisonerInterrogate, human));
     EXPECT(!w->orders().abductions()[0].read);   // not talked yet: nothing happens
     w->debug_run_weekly_knowledge();

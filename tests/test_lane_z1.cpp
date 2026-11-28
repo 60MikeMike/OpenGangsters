@@ -1,4 +1,4 @@
-// (wave 40, 2026-11-22): AI-BUY-SETTLE - the AI Buy settles at the rollover.
+// (2026-11-22): the AI Buy settles at the rollover.
 // (reads V4.1, Y1.2; capture C24.1).
 #include <algorithm>
 #include <cstddef>
@@ -107,11 +107,11 @@ void z1_roll(World& w) {
 
 }  // namespace
 
-// AI-BUY-SETTLE (occupied shop): 0x4CC470 phase 3 on a keeper's shop no gang holds posts the
+// (occupied shop): 0x4CC470 phase 3 on a keeper's shop no gang holds posts the
 // buyer (+0x150 |= 1, @0x4CC7D2), sets phase 4 and the done bit, and its done branch stands
 // him on 0x565C30(1, 0) with the order alive (@0x4CC8A4). The settle 0x4CC8F0 comes at the
 // rollover from his own report, 0x4C7DE0 case 6 (@0x4C7EDB) in his lieutenant's 0x49B700
-// walk; types 3 / 9 install the settler (vt+0xAC, L274-L281). C24.1: (106,101)'s buyer,
+// walk; types 3 / 9 install the settler (vt+0xAC). C24.1: (106,101)'s buyer,
 // head 19386, settled through 0x4C7EE0 at the next rollover. Red before Z1: the recode
 // settled on arrival (the shop was g's and the order gone before the rollover).
 GOC_TEST(z1_ai_buyer_stands_posted_until_the_rollover) {
@@ -174,10 +174,10 @@ GOC_TEST(z1_ai_buyer_stands_posted_until_the_rollover) {
     EXPECT_EQ(shop->runner_entity, static_cast<std::uint32_t>(man) + 1);
 }
 
-// AI-BUY-SETTLE (vacant site): on a Lot the exec plants Stop(0, 500) (@0x4CC7DD); when it
+// (vacant site): on a Lot the exec plants Stop(0, 500) (@0x4CC7DD); when it
 // ends, the done path 0x4C5D70 updates the order's record on the lieutenant's +0x258 book
 // (0x495770), which 0x49B700 case 6 (@0x49B8B5, ecx = the lieutenant) settles at the
-// rollover: the raze arm installs the command (L319-L328). C24.1: (107,102) was settled by
+// rollover: the raze arm installs the command. C24.1: (107,102) was settled by
 // lieutenant 16267 through 0x49B8BA at the c9 rollover, a counter after the c8 plant. The
 // book is saved (GOCS v95): a save between the stand and the rollover settles on load.
 // Red before Z1: the Lot was g's on arrival.
@@ -206,9 +206,9 @@ GOC_TEST(z1_ai_lot_buy_waits_on_the_book_until_the_rollover) {
     EXPECT(lot != nullptr);
     if (!lot) return;
     const std::size_t li = grid->cell_index_of(*lot);
-    // VACANT-B (2): 0x4CC470 phase 1 runs 0x609F40 on the Lot (@0x4CC574-@0x4CC587).
+    // (2): 0x4CC470 phase 1 runs 0x609F40 on the Lot (@0x4CC574-@0x4CC587).
     // Every Scene1 Lot is a block centre with no door of its own (0x60DB50 fails: its four
-    // neighbours are ring buildings), so the Lot arm (L55-L91) takes it only through an
+    // neighbours are ring buildings), so the Lot arm takes it only through an
     // inner-ring cell with a door that the gang runs (vt+0x58) or protects (vt+0x60); with
     // none it returns 0 and the order ends with no stand. The gang protects the ring
     // building: the racket word (+0x30) sits on its master (a part forwards vt+0x58 /

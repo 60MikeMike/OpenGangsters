@@ -158,7 +158,7 @@ void SpreadChrome::layout_tail(const PageSpace& ps, WidgetList& wl) const {
     // Each left page's handler has its own arms, and a page
     // with none lays none out (a press in the gutter there reached the gang
     // page's arms, and over the City Maps spread it took the map's press):
-    //  - gang 0x5E5E70 L104-153: all three, as above;
+    //  - gang 0x5E5E70: all three, as above;
     //  - Accountant 0x5E84B0: 740 only (+15184 = 1, his vehicles; lit ->
     //    setMode(0,1));
     //  - Lawyer 0x5E8D70: 740 only (+15184 = 2, the lawyer's vehicles; lit ->
@@ -217,8 +217,8 @@ void SpreadChrome::layout_tail(const PageSpace& ps, WidgetList& wl) const {
     // (LieutRight fr123/124 at (599,427)), hit test 0x58F100 -> widget
     // 400; every view's dispatcher turns 400 into the week request (+17048
     // = 4), and update 0x5E4500 case 4 raises "Begin the Working Week?"
-    // (0x406631 -> 0x5EE370) — the commit waits behind that confirm
-    // (wave-11 R1). The Organizer exists only between weeks in retail; the
+    // (0x406631 -> 0x5EE370) — the commit waits behind that confirm.
+    // The Organizer exists only between weeks in retail; the
     // recode's mid-week book keeps the curls' context return / close.
     if (bx_.app.world.planning())
         wl.add(kHitStreetsId, page_widget(ps, ui::kCurlBotHit), [this] {
@@ -251,8 +251,8 @@ void SpreadChrome::layout_tail(const PageSpace& ps, WidgetList& wl) const {
     wl.add(kCurlId, page_widget(ps, ui::kCurlBotHit), curl);
     // Roster spine tabs (ids 709-716): only rows that exist are live ids.
     // And only where the strip is drawn. Retail has an arm for
-    // them in the gang handler 0x5E5E70 (L619-626 -> 0x5EE200, +316) and the
-    // Resources handler 0x5E98F0 (L287-297, +15172) alone: the accountant
+    // them in the gang handler 0x5E5E70 (> 0x5EE200, +316) and the
+    // Resources handler 0x5E98F0 (+15172) alone: the accountant
     // 0x5E84B0, the lawyer 0x5E8D70, the City Maps 0x5E52D0 and the graphs
     // 0x5EB900 have none, and on Diplomacy 0x5ECBA0 ids 709-713 are that
     // page's own gang tabs (+17076). Laid out on every left page, a press in
@@ -537,7 +537,7 @@ void SpreadChrome::draw_spread(const BookPaint& p) const {
                               ui::kCatColX + ui::kCatSlotX, ui::kRepItemY6[t]);
             }
     }
-    // Spine plate + bookmark clips (W-A, -row-1): the
+    // Spine plate + bookmark clips (row-1): the
     // capsule base fr0 carries the three PLAIN circles (the ref4 idle
     // look); a red-ring lit face fr1+i draws ONLY while that clip's
     // section is open (ref3: one ring). The old unconditional loop
@@ -585,7 +585,7 @@ void SpreadChrome::draw_confirm(const BookPaint& p) const {
                  Rgba{74, 58, 30, 255});
     if (ui_font) {
         // Greedy word wrap into the plaque width; each line drawn
-        // CENTRED in the plaque (P3). Corpus note: the
+        // CENTRED in the plaque. Corpus note: the
         // retail type-14 dialog left-anchors its wrapped text
         // (0x6A3380 draws at cursor+margin, space-justify only
         // when a line nearly fills), but its window HUGS the
@@ -664,7 +664,7 @@ void SpreadChrome::draw_curl_hint(const BookPaint& p, float mx,
     // not read).
     BookState& st = bx_.st;
     const int shown = tip_step(st, 0, 0, 0);
-    // U17 (TIP-CHIPS): on the Tooltip's own surface (0x42B0B0) at the anchor
+    // U17: on the Tooltip's own surface (0x42B0B0) at the anchor
     // the curl's button record gave when it showed (post_tips).
     if (shown != 0 && shown == st.tip_shown.id &&
         st.tip_shown.style == BookState::kTipCurl && pal) {
@@ -729,7 +729,7 @@ void SpreadChrome::post_tips(const BookPaint& p, float mx, float my) const {
                             ? tooltips[ht]
                             : std::string("HIT THE STREETS!");
         }
-        // U17 (TIP-CHIPS): the curls are button records of the right-page
+        // U17: the curls are button records of the right-page
         // common table: +350 the bottom (640 (599,427), 800 (747,555); id 400's
         // record, tooltip 109) and +364 the top (640 (598,0), 800 (748,0);
         // tooltip 108). 0x62A6C0 anchors the tip at (x + 5, y - 10); the
@@ -742,8 +742,8 @@ void SpreadChrome::post_tips(const BookPaint& p, float mx, float my) const {
         tip_post(clip, bot ? kTipCurlBotId : kTipCurlTopId, ps.BX(at), ps.BY(at),
                  std::move(curl_hint), BookState::kTipCurl);
     }
-    // UX8-05: the roster tab's identity tip (0x58EFD0 gives a hovered roster
-    // tab a text tip through 0x4081D9). U17 (TIP-CHIPS): its text and anchor
+    // The roster tab's identity tip (0x58EFD0 gives a hovered roster
+    // tab a text tip through 0x4081D9). U17: its text and anchor
     // are retail's (roster_tab_tip, roster_tab_anchor).
     const BizHover& spine_hover = sh_.spine_hover;
     if (spine_hover.id > 0 && !clip.news && !clip.saveload &&
@@ -829,7 +829,7 @@ void SpreadChrome::draw_overlays(const BookPaint& p, float mx,
             hy += lh + 2;
         }
     }
-    // UX8-05: the spine-tab identity tooltip (the popup caption plate style)
+    // The spine-tab identity tooltip (the popup caption plate style)
     // names the hovered roster tab's member in the telegram form so the tabs
     // read as PEOPLE without clicking.
     // U15: and the gang page's hover hints - the book's Tooltip (posted by
@@ -838,7 +838,7 @@ void SpreadChrome::draw_overlays(const BookPaint& p, float mx,
     if (clip.verb_tip.shown != 0 && clip.verb_tip.shown == clip.tip_shown.id &&
         clip.tip_shown.style == BookState::kTipPlate && !clip.news && !clip.saveload &&
         !drag.active() && pal) {
-        // U17 (TIP-CHIPS): the Tooltip's own surface (0x42B0B0) in place of
+        // U17: the Tooltip's own surface (0x42B0B0) in place of
         // the recode's caption plate.
         const SprFont* cf =
             tip_font ? &*tip_font : (ui_font ? &*ui_font : nullptr);

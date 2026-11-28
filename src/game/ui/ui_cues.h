@@ -3,7 +3,7 @@
 // interface, so a module's click paths stay unit-testable without an audio
 // device (tests record the cues; the app plays them on the device).
 //
-// (R59 A-06): the cues carry NO per-call gain. Retail binds the three
+// The cues carry NO per-call gain. Retail binds the three
 // raws to static DirectSound buffers at the sound-manager load tail
 // (0x6A57B0: Click -> mgr+0x27E0, NotValid -> +0x27E2, IncommingMessage ->
 // +0x27E4) and gives each ONE volume there — SetSoundParams 0x733A10 with

@@ -12,7 +12,7 @@
 // be an IsoView render minified to 32/480 - every building sprite reduced to
 // speckle, a map mode retail never draws here. The page now renders the two
 // retail views at their own design pixels, so its coordinates are RETAIL WORLD
-// px: flat, 96 per fine cell, 480 per block (the 0x414BA0 L131-138 scroll
+// px: flat, 96 per fine cell, 480 per block (the 0x414BA0 scroll
 // hand-over, 96*hq + 48). The whole-city overview rung and the world-viewport
 // rect, both recode extensions, are gone with the iso page.
 //
@@ -85,7 +85,7 @@ inline int book_pick_zoom_step(goc::game::StageTargetClass tc, int level) {
     return -1;
 }
 
-// Cursor-anchored zoom recentre (wave-22 wheel QoL): keep the world point
+// Cursor-anchored zoom recentre (wheel QoL): keep the world point
 // under the cursor stationary across a scale change — the modern wheel
 // contract (the zoom strip's centre-held step stays for its buttons).
 // off_px = the cursor's offset from the page-map centre in cache px;
@@ -96,7 +96,7 @@ inline float book_zoom_recentre(float centre, float off_px, float old_scale,
     return centre + off_px * (1.0f / old_scale - 1.0f / new_scale);
 }
 
-// Armed-MISS grading below Rooftop (wave-22): a stage attempt that found
+// Armed-MISS grading below Rooftop: a stage attempt that found
 // no valid target at City Plan zooms IN to Rooftop centred on the pick
 // (the two-stage shape) instead of deny-beeping — a City-Plan fine
 // cell is ~6 px, so a miss there is aim noise, not a target claim. The
@@ -106,7 +106,7 @@ inline bool book_miss_navigates(int level, bool intel_deny) {
     return level < 2 && !intel_deny;
 }
 
-// Building-pick snap radius in fine cells (wave-22): Rooftop picks snap
+// Building-pick snap radius in fine cells: Rooftop picks snap
 // to the nearest valid cell within 2 (a street-pixel miss along a
 // business edge stages the business — the person-pick <=6 snap
 // precedent, the "areas that are or possess valid targets"); lower
@@ -124,7 +124,7 @@ inline int book_backout_step(bool order_pending, bool target_staged) {
     return 0;
 }
 
-// Armed-HOVER liveness (the wave-22 cursor/click agreement — the stuck-deny
+// Armed-HOVER liveness (the cursor/click agreement — the stuck-deny
 // report): the deny cursor shows ONLY where the armed click would actually
 // refuse. The click machine (the app map-pick + the helpers above) ACTS —
 // stages, zoom-grades, miss-navigates, or edge-snaps — everywhere else, and

@@ -8,7 +8,7 @@
 #include <cstdio>
 
 #include "core/economy/economy.h"
-#include "core/entity/person_class.h"   // CLASS30-READERS
+#include "core/entity/person_class.h"
 #include "core/map/ring_walk.h"   // 0x60AD60, the bar spiral
 #include "core/orders/group_time.h"   // 0x608B00's snap
 #include "core/move/civilian_director.h"   // S34: 0x607530, the Collect's door point
@@ -24,7 +24,7 @@
 namespace goc::core {
 
 namespace {
-// S39 (.2, main's ruling): the destination arm of the route entry 0x564060
+// S39 (main's ruling): the destination arm of the route entry 0x564060
 // (@0x564159 onward). A walk's destination inside a building is moved to the door point of the
 // door scan 0x6071E0 (none found: the master 0x5C4610 and the scan again), so a built
 // destination whose door the scan finds is handed to the walk as it is, and the walk's plan
@@ -49,7 +49,7 @@ bool leg_reached(const MovementSystem& movement, std::size_t index, const Entity
            movement.goto_arrived(index);
 }
 
-// WATCH-SCATTER: 0x60B040(pos, r) (thunk 0x4033A5). Each try draws x then y as
+// 0x60B040(pos, r) (thunk 0x4033A5). Each try draws x then y as
 // pos + rand(0x11) % (2r) - r, clamped to 0..199 / 0..159, and takes the first type 1..11
 // cell that passes 0x609CF0 (0x408C33 = CivilianDirector::site_gate, its own rand % 4),
 // moved to its master (0x408AEE), sub bytes (48, 48) (@this[2] = 0x3030). Fifty tries
@@ -110,7 +110,7 @@ const char* order_name(OrderKind k) {
         case OrderKind::Explore: return "Explore";
         case OrderKind::WorkAtBusiness: return "Work at business";
         case OrderKind::Patrol: return "Patrol";
-        // 0x0F adjudicated RECRUIT this wave (UX8-01/SG8-03): OrderFailed
+        // 0x0F adjudicated RECRUIT this wave: OrderFailed
         // canonical 0xF "recruit"; status 0xF "Recruiting"; the
         // 0x4CF0A0 body is the offer/pool-insert machine (orders.h note).
         case OrderKind::Recruit: return "Recruit";
@@ -155,7 +155,7 @@ void OrderSystem::bind(EntityStore& entities, bool preserve) {
         under_fire_.clear();   // stale attack events don't either
         result_log_.clear();   // A fresh scene's log is empty
         seen_rival_log_.clear();
-        buy_book_.clear();         // AI-BUY-SETTLE: a fresh scene's book is empty
+        buy_book_.clear();         // A fresh scene's book is empty
         fight_emitters_.clear();   // (transient)
         combat_cues_.clear();
         // A fresh scene starts the person-update alternator and
@@ -234,7 +234,7 @@ const OrderSystem::Slot* OrderSystem::slot_for(std::size_t entity_index) const {
 // 0x437DC0 then walks the log for a type 0/7 node of the same order and
 // merges, else appends; it returns first for a reporter whose gang pointer
 // +0x74 is null (the g < 0 test).
-// (NIBBLES-40): 0x6DE6D0, the reporter's command's handler (0x6D9CA0 runs it after
+// 0x6DE6D0, the reporter's command's handler (0x6D9CA0 runs it after
 // the log's 0x437DC0; this = the command, this[248] its gang g):
 //  - kinds 0x15 / 0x19 / 0x1B / 0x1C (Raid, Bomb, Smash Up, Torch) with code 1: the order's
 //    cell (+16 / +18), type 1..10, takes vt+0xA4(g, 0) (a part forwards to its master,
@@ -335,7 +335,7 @@ void OrderSystem::draw_prisoner_told(Abduction& ab, EntityStore& entities) {
     const Entity& captive = all[ab.captive_index1 - 1];
     const int bg = captor.gang, vg = captive.gang;
     if (bg < 0 || bg > 3 || vg < 0 || vg > 3 || bg == vg) return;
-    // CLASS30-READERS: the jumptable @0x4D5785 takes cases 28 and 31 to the record
+    // The jumptable @0x4D5785 takes cases 28 and 31 to the record
     // (0x4D5A1B); class 30, the boss (raw_tag 31 here), is a default case (0x4D59FD).
     if (captive.raw_tag != 26 && captive.raw_tag != 27 && captive.raw_tag != 28 &&
         captive.raw_tag != 31)
@@ -475,7 +475,7 @@ void OrderSystem::assign(std::size_t entity_index, const Order& o_in) {
 // drops the order zeroed the scratch, so a Stop, the weekly recall of an AI
 // exporter on the road, or a new order set over it made the contraband
 // vanish. The cases go back to the gang's depot FRESH pool, as the
-// executor's own failure arm returns them ('s refund branch).
+// executor's own failure arm returns them (the refund branch).
 void OrderSystem::refund_export_load(Slot& s) {
     if (s.served_mask == 0) return;
     const Order* ex = nullptr;
@@ -626,7 +626,7 @@ bool OrderSystem::wait_hold(std::size_t entity_index) {
     EntityStore* store = live_store();
     if (!s || !watch_verb_ok(store, entity_index)) return false;
     const Order* cur = s->q.current();
-    // 0x4DC130 L32-35: a man already on a kind-0x1E order is left alone
+    // 0x4DC130: a man already on a kind-0x1E order is left alone
     // (0x487EF0 case 15 sends him to 0x4DC2E0 instead).
     if (cur && cur->kind == OrderKind::GuardPosition) return false;
     const std::uint8_t prev = cur ? static_cast<std::uint8_t>(cur->kind) : 0;
@@ -640,7 +640,7 @@ bool OrderSystem::wait_hold(std::size_t entity_index) {
     hold.dest_row = e.fine_row;
     s->q.preempt(hold);
     s->leg_active = false;
-    // L55-56: 0x4041EC -> 0x481480 with the held order's kind, gang 15 not.
+    // 0x4041EC -> 0x481480 with the held order's kind, gang 15 not.
     if (!is_police_tag(e))
         telegram_event(TelegramKind::OrderWaiting,
                        static_cast<std::uint32_t>(entity_index) + 1, prev);
@@ -696,7 +696,7 @@ static int occupier_resistance(const Cell& c, int gang) {
             static_cast<int>(c.occ_fear[gang]) + 256) >> 1;
 }
 
-// / KILL-CREDIT (the user's ruling 2026-11-27.2): retail's
+// / (the user's ruling 2026-11-27): retail's
 // one combat +33 is the gunfire kill, the shooter's Update 0x6F22D0 case 3 phase 3
 // (@0x6F2B76-@0x6F2BF6): once the shot roll 0x6F7490 kills, a victim whose +0x24 &
 // 0x38000000 is clear (`clear`: alive, not burning, not held) has the crime report run,
@@ -858,7 +858,7 @@ static void person_cascade(const OrderWorldContext& w, int perp_gang, int a2,
 // @0x5265E4 and +1 for the new @0x52682A - CityGrid::step_block_claim; the
 // plant then finds the block claimed), and the protection tier byte block+0x79+g (stock default 2
 // "Normal") stamped as the cell's racket level
-// (the weekly demand re-accrual and the W19-8 attitude drift key on it).
+// (the weekly demand re-accrual and the attitude drift key on it).
 // The only runtime writers of block+0x68 are the raid (0x4D2250
 // @0x4D2791, -16), the smash (0x4D3290, -8) and the torch (0x4D3AB0 @0x4D3ECD,
 // -16), floored at 0, on the block of the order's site. Retail's Land Value
@@ -876,13 +876,13 @@ static void block_land_value_drop(CityGrid& grid, std::uint32_t col, std::uint32
         }
 }
 
-// (NIBBLES-40): the actor's gang pointer +0x74 is the local command (city+0x210,
+// The actor's gang pointer +0x74 is the local command (city+0x210,
 // the human): the gate of the +0x40 nibble writes of 0x4DD9C0 / 0x4CD730 / 0x4DE030.
 static bool gang_is_local(const OrderWorldContext& w, int g) {
     return w.gangs && g >= 0 && static_cast<std::size_t>(g) < w.gangs->size() &&
            (*w.gangs)[static_cast<std::size_t>(g)].human;
 }
-// 0x4DD9C0 L79-L80 / L142-L143 / L187-L188, 0x4CD730 L205-L207 / L234-L237: a refusal of
+// 0x4DD9C0, 0x4CD730: a refusal of
 // the human's man marks the cell 1 when its nibble is 0 (a mark already there is kept).
 static void mark_local_refusal(const OrderWorldContext& w, Cell& c, int g) {
     if (gang_is_local(w, g) && gang_nibble(c, g) == 0) set_gang_nibble(c, g, 1);
@@ -950,13 +950,13 @@ bool OrderSystem::execute_extort(std::size_t perp_index, EntityStore& entities,
         const int my_claims = world_.grid->claimed_blocks(g);
         const int their_claims = world_.grid->claimed_blocks(c->racket_gang);
         if (!(me + their_claims + 20 < them + my_claims)) {
-            mark_local_refusal(world_, *c, g);   // Y3: 0x4DD9C0 L142-L143
+            mark_local_refusal(world_, *c, g);   // Y3: 0x4DD9C0
             return false;
         }
     }
     const int resistance = occupier_resistance(*c, g);
     if (resistance >= intimidation + 108) {
-        mark_local_refusal(world_, *c, g);   // Y3: 0x4DD9C0 L79-L80 / L187-L188
+        mark_local_refusal(world_, *c, g);   // Y3: 0x4DD9C0
         // Roll failed: the attempt is discovered — the extortion crime files
         // only when the occupier's channel toward this gang runs hot
         // (sub_407BBC > 200 on the 0x4DD9C0 fail path; occ_hostility proxies
@@ -975,7 +975,7 @@ bool OrderSystem::execute_extort(std::size_t perp_index, EntityStore& entities,
     // retail +0x52C window has no writer (the old echo was invented).
     // The racket-owner write-back (cell vt+0xB4 @0x4DDB2B / @0x4DDDC4):
     // teardown + install, the spiral-claim plant and the tier stamp.
-    // Y3: the human's win writes vt+0xA4(g, 0) first (0x4DD9C0 L108-L109 / L166-L167); the
+    // Y3: the human's win writes vt+0xA4(g, 0) first (0x4DD9C0); the
     // setter's own write (0x526570 L167) follows in install_racket for any gang.
     if (gang_is_local(world_, g)) set_gang_nibble(*c, g, 0);
     install_racket(world_, *c, g, "extorted");
@@ -1031,7 +1031,7 @@ bool OrderSystem::execute_extort(std::size_t perp_index, EntityStore& entities,
 // assign; the exec machine is ph0 arm/route -> ph1 target-lost/LOS checks ->
 // ph2 approach -> ph3 strike window (crime 26 on the confirm) -> ph4 done.
 // Chase + cadence-released shots resolve via the ported fire formula;
-// wound class 3/4 kills the target. Indoors (KILL-PARTY-PICKUP): the entry
+// wound class 3/4 kills the target. Indoors: the entry
 // 0x665A90 with the hunter's party, then kOrderPhaseKillStrike (retail's
 // phase 4) strikes on the holder's next exec.
 bool OrderSystem::execute_kill(Slot& s, Entity& e, Order& o,
@@ -1050,13 +1050,13 @@ bool OrderSystem::execute_kill(Slot& s, Entity& e, Order& o,
         o.set_phase(4);
         return true;
     }
-    // KILL-PARTY-PICKUP (capture C30): phase 4 of 0x4D6E40's person arm, set
+    // (capture C30): phase 4 of 0x4D6E40's person arm, set
     // before the entry 0x665A90 (by the intruder, or carried by the copy 0x4C8450 gave
     // the man who took his order): the strike on the target, with no test of where he
     // is or whether he still stands (@0x4D7947: 0x4E0220, then phase 2).
     if (o.phase() == kOrderPhaseKillStrike)
         return kill_strike(s, e, o, *target, ti1, entities, rng);
-    // BURNING-STRIKE: 0x4D6E40 phase 1, person arm (L294-L316): a target whose
+    // 0x4D6E40 phase 1, person arm: a target whose
     // state & 0x38000000 is set ends the order (the done bit); Msg_OrderFailed (0x40818E)
     // goes out unless that state is the dead 0x10000000 or the falling 0x08000000 (L316).
     // A burning target (0x20000000) is not dead: the order fails, as a held one does
@@ -1087,7 +1087,7 @@ bool OrderSystem::execute_kill(Slot& s, Entity& e, Order& o,
     // it; the app never runs tables-less (game/session.cpp wires the hit tables).
     if (!world_.combat) return true;   // no tables: complete
     if (o.phase() == 0) {
-        // 0x4D6E40 phase 0 (04D/004D6E40.txt L229-291; disasm
+        // 0x4D6E40 phase 0 (04D/004D6E40.txt; disasm
         // 0x4D72D0 `mov al,[edi+0C4h]`, 12-case table 0x4D72E7): weapon
         // codes 1/2/3/9/10 shoot; 0, 4-8, 11 and default retype the order
         // `order+0x10 = 0x18` (AssaultPerson, 0x4D73F2) — a Kill without a
@@ -1115,11 +1115,11 @@ bool OrderSystem::execute_kill(Slot& s, Entity& e, Order& o,
     // defenders resolution. A doorstep that never comes (sealed interior)
     // falls back to the original's approach-fail completion.
     if (!movement.walkable(target->fine_col, target->fine_row)) {
-        // Who may walk in. 0x4D6E40 phase 1 (L293-L356)
+        // Who may walk in. 0x4D6E40 phase 1
         // takes this branch only when the target's cell is type 1..11
         // (0x6064C0) AND is the hunter's own cell, and the pursuit goal 6
-        // (0x5DE990 L121-L216) brings him to an indoor man's cell at once only
-        // when (0x5DF4C0 L191-L219 the same: the twin a gang hunter runs)
+        // (0x5DE990) brings him to an indoor man's cell at once only
+        // when (0x5DF4C0 the same: the twin a gang hunter runs)
         //   (i)   the hunter is police or of no gang (the `v45 == 15` arm), or
         //         the target is no gang person (0x712D30: class outside 26..31);
         //   (ii)  the target is class 30, his gang's leader;
@@ -1130,7 +1130,7 @@ bool OrderSystem::execute_kill(Slot& s, Entity& e, Order& o,
         //         person ticks (person +0x5C + gang = Entity::seen_cooldown,
         //         written at the same store 0x6F66E0 -> vt+0x98).
         // Any other gang person (an accountant, a lawyer, a lieutenant, a hood
-        // who keeps indoors) puts the goal in its search phase (L205-L216),
+        // who keeps indoors) puts the goal in its search phase,
         // which kill_search ports: bar to bar (0x4E2130 ->
         // 0x60B950, type-3 cells whose vt+0x12C is 57 or 91), asking about him
         // there (0x4E1F00); a lead, the gang's sighting or standing in his cell
@@ -1145,7 +1145,7 @@ bool OrderSystem::execute_kill(Slot& s, Entity& e, Order& o,
         // lawyer (retail plants both: 0x73ED70, 0x73F0F0 have no self test)
         // landed, where retail's accountants stand to week 12.
         if (o.phase() == 1) {
-            // (2) (.3, S35.1): 0x5DF4C0 L123-L135 (0x5DE990 L121-L137 the
+            // (2) (S35.1): 0x5DF4C0 (0x5DE990 the
             // same) runs ahead of the phase switch on every call: a hunter whose cell is the
             // man's cell (+4 / +6 against the man's +4 / +6) in a building (0x4080C6 =
             // 0x6064C0) sets the goal's phase 4 at once, whatever the walk-in cases say. C15
@@ -1180,7 +1180,7 @@ bool OrderSystem::execute_kill(Slot& s, Entity& e, Order& o,
                 sim_log("kill: g%d #%zu searches for tag-%u #%u (0x5DF4C0 phase 1)", e.gang,
                         s.entity_index, static_cast<unsigned>(target->raw_tag), ti1);
                 // Phase 1, the search (L215). It never ends by itself: the
-                // weekly reset 0x460300 L63-L67 deletes the order unreported (S18 /
+                // weekly reset 0x460300 deletes the order unreported (S18 /
                 // C9: World::run_weekly_crew_morale clears the queue), so the debrief
                 // 0x49B700 never reaches its 0x1A arm. No feedback here.
                 o.set_phase(kOrderPhaseKillSearch);
@@ -1204,7 +1204,7 @@ bool OrderSystem::execute_kill(Slot& s, Entity& e, Order& o,
             }
             return false;   // still walking in
         }
-        // KILL-PARTY-PICKUP: 0x4D6E40 phase 3 (@0x4D7930) sets phase 4, then enters.
+        // 0x4D6E40 phase 3 (@0x4D7930) sets phase 4, then enters.
         o.set_phase(kOrderPhaseKillStrike);
         return resolve_enter_building(s, e, o, *target, entities, rng);
     }
@@ -1287,9 +1287,9 @@ bool OrderSystem::execute_kill(Slot& s, Entity& e, Order& o,
             movement.ensure_agent(s.entity_index);
             if (!movement.order_goto(s.entity_index, tc, tr))
                 return true;   // shooter cannot move (indoors, sealed)
-            // S32 (.4): the pursuit runs. Kill's goal 6 walks to the target with
+            // S32: the pursuit runs. Kill's goal 6 walks to the target with
             // speed byte 1 (Run): 0x5DF4C0 L215 / L241 / L257 / L274 / L298 / L310 / L326 / L333
-            // / L479 pass 1 to 0x407068 = 0x564060, which hands it to 0x565120 as the Walk
+            // L479 pass 1 to 0x407068 = 0x564060, which hands it to 0x565120 as the Walk
             // goals' +0x10 speed byte (L135, L194, L256, L315); its twin 0x5DE990 calls
             // 0x5E03A0(pos, 1) -> 0x407068(..., 1, 0). Only 0x5DF4C0 L155 (back from mode 4)
             // walks.
@@ -1312,7 +1312,7 @@ bool OrderSystem::execute_kill(Slot& s, Entity& e, Order& o,
 //    115; ANY other cell (businesses included) -> 105. Then
 //    E -= max(+0xB0 over the attacking side) - 32 (the max starts at 0).
 //    +0xB0 is the recode's `stealth`.
-//  * KILL-PARTY-PICKUP (capture C30): the attacking
+//  * (capture C30): the attacking
 //    side is the intruder (0x40385F on him, since his +0x54 order is set)
 //    and then each live man of his +0x114 list in list order (state &
 //    0x38000000 == 0, the walk ahead of LABEL_40) - his party fights too.
@@ -1380,7 +1380,7 @@ bool OrderSystem::resolve_enter_building(Slot& s, Entity& e, Order& o,
     if (kind2)
         entry = (master->premises && master->premises->ill_type == 10) ? 125
                                                                       : 115;
-    // KILL-PARTY-PICKUP: the attacking list (0x40385F): the intruder, then
+    // The attacking list (0x40385F): the intruder, then
     // his live +0x114 men in list order.
     std::vector<std::size_t> attackers;
     attackers.push_back(s.entity_index);
@@ -1415,7 +1415,7 @@ bool OrderSystem::resolve_enter_building(Slot& s, Entity& e, Order& o,
         if (d.kind != EntityKind::Person) return false;
         if (std::find(attackers.begin(), attackers.end(), i) != attackers.end())
             return false;
-        // RAID-RECLASS stage 3: 0x665A90 tests the defenders' life state
+        // Stage 3: 0x665A90 tests the defenders' life state
         // (+0x24 & 0x38000000) alone; a command held standing defends.
         if (!d.alive || !d.on_map() || d.custody || (d.arrested && !d.held_standing))
             return false;
@@ -1508,8 +1508,8 @@ bool OrderSystem::resolve_enter_building(Slot& s, Entity& e, Order& o,
                         d.gang, d.raw_tag, static_cast<unsigned>(di) + 1u, atk_skill,
                         def_skill, entry, static_cast<unsigned>(a.source_section));
             }
-            // KILL-CREDIT: no credit and no +33 here - 0x665A90 makes no
-            // 0x40524A / 0x6DF6E0 call (.2).
+            // No credit and no +33 here - 0x665A90 makes no
+            // 0x40524A / 0x6DF6E0 call.
             telegram_event(TelegramKind::Dead, static_cast<std::uint32_t>(ai) + 1);
             bool promoted = false;
             const std::size_t heir = hand_over_team(ai, entities, &promoted);
@@ -1556,7 +1556,7 @@ bool OrderSystem::resolve_enter_building(Slot& s, Entity& e, Order& o,
     return false;
 }
 
-// KILL-PARTY-PICKUP (capture C30): a head's fall hands
+// (capture C30): a head's fall hands
 // his order and his team on - the team arm of the class-31 vt+0x30 0x496FF0
 // and of the class-28 0x4C7700. The first man of his +0x114 list with state &
 // 0x38000000 == 0 is the heir; a hood (class 29) is re-made a class-28 head
@@ -1639,7 +1639,7 @@ std::size_t OrderSystem::hand_over_team(std::size_t dead_index, EntityStore& ent
     return heir;
 }
 
-// KILL-PARTY-PICKUP: 0x4D6E40 phase 4 (person arm, @0x4D7947): the strike
+// 0x4D6E40 phase 4 (person arm, @0x4D7947): the strike
 // 0x4E0220 (thunk 0x408C2E) on the target wherever he is - the NoPlease bark
 // rand % 3 + 45 at the striker, the target's vt+0x30, the crime report vt+0x144
 // (0x4DB700), the ricochet - then phase 2 (@0x4D78C0): the target's state is
@@ -1652,16 +1652,16 @@ bool OrderSystem::kill_strike(Slot& s, Entity& e, Order& o, Entity& target,
     // Sound_PlayCombatOneShot cat 6 (ricochet 45) at the striker,
     // after the local-gang NoPlease bark rand%3+45.
     push_combat_cue(6, e, s.entity_index, /*bark=*/true);
-    // BURNING-STRIKE: 0x4E0220 calls the target's vt+0x30 with no test of its
+    // 0x4E0220 calls the target's vt+0x30 with no test of its
     // own (@0x4E0288), and every person Die takes a live or a burning man: the gate
-    // `state & 0x38000000` is 0 or 0x20000000 (class 31 0x496FF0 L108-L110, class 28
-    // 0x4C7700 L74-L75, the hood 0x4C0150 L28-L29, the base 0x5DB940 L47-L48). The Die
+    // `state & 0x38000000` is 0 or 0x20000000 (class 31 0x496FF0, class 28
+    // 0x4C7700, the hood 0x4C0150, the base 0x5DB940). The Die
     // writes 0x10000000 over the burning bit (0x496FF0 L609, mask 0xC7FFFFFF), so the
     // burning run is over and a head's team arm runs. A held man (custody) or one
     // already falling / dead is refused by the gate. The strike's bookkeeping below is
     // the same for both, as retail's strike path is.
-    // BURN-DEATH-KILL: a man set on fire by a building blast was booked at the
-    // ignition (FireSystem's 0x43AB60 record, 0x524820 L386); his Die files no second record (0x43AB60 L39-L46 skips a booked man), so
+    // A man set on fire by a building blast was booked at the
+    // ignition (FireSystem's 0x43AB60 record, 0x524820 L386); his Die files no second record (0x43AB60 skips a booked man), so
     // the strike counts him no second time. His Msg_Dead is the Die's (0x496FF0 L614 / the
     // fall's end 0x5D2740 L1713; the blast sends none), so it is sent here.
     if ((target.alive || target.burning) && !target.custody) {
@@ -1687,12 +1687,12 @@ bool OrderSystem::kill_strike(Slot& s, Entity& e, Order& o, Entity& target,
                     e.raw_tag, static_cast<unsigned>(s.entity_index) + 1u, target.gang,
                     target.raw_tag, target_index1, mc, mr);
         }
-        // KILL-CREDIT: no credit and no +33 - the strike 0x4E0220 runs the Die,
-        // the crime report and the effect only (.2).
+        // No credit and no +33 - the strike 0x4E0220 runs the Die,
+        // the crime report and the effect only.
         telegram_event(TelegramKind::Dead, target_index1);
-        // SQUAD-HEAD-FALL: 0x4E0220 runs the target's vt+0x30 (@0x4E0288) before the
+        // 0x4E0220 runs the target's vt+0x30 (@0x4E0288) before the
         // crime report vt+0x144: a struck head hands his order and team on, a burning
-        // one too (BURNING-STRIKE).
+        // one too.
         hand_over_team(target_index1 - 1, entities, nullptr);
     }
     if (world_.justice)
@@ -1712,14 +1712,14 @@ bool OrderSystem::death_booked(std::uint32_t index1) const {
     return false;
 }
 
-// BURN-DEATH-KILL: see the header. The recode's burning run and the
+// See the header. The recode's burning run and the
 // no-door set-on-fire end in the body at once (choreo burn_death, action 13), so
 // the bookkeeping retail does at the end of the Die's fall (0x5DB940 pushes goal 4,
 // 0x5D2740 case 4) runs at the Die here (named). The kill counter and the record go
 // together (SimTelemetry::count_kill), so a man the blast booked is not counted twice.
 void OrderSystem::book_die(std::size_t dead_index, bool death_book) {
     const std::uint32_t index1 = static_cast<std::uint32_t>(dead_index) + 1u;
-    // Msg_Dead 0x480530 (0x496FF0 L613-L614 / 0x5D2740 L1712-L1713). The gang != 15 and
+    // Msg_Dead 0x480530 (0x496FF0 0x5D2740). The gang != 15 and
     // 0x712D30 (class 26..31) gates sit in the builder's human-inbox gate: a man of no
     // gang never reports to the human.
     telegram_event(TelegramKind::Dead, index1);
@@ -1800,7 +1800,7 @@ int OrderSystem::fire_defender_class(const Entity& target, IRng& rng, bool comma
     // (one RNG draw, order exact). The old port gave 26/27/30 the
     // Stealth dodge. Runtime hires carry their real class tag (29 hood /
     // 26 accountant / 27 lawyer), so no source-0xFF special case applies.
-    // CLASS30-READERS: the jumptable @0x5168B3 lists class 30 under its default
+    // The jumptable @0x5168B3 lists class 30 under its default
     // case (0x5168BA); the recode's boss is raw_tag 31, so `command` names him.
     if (command) return civilian_class(rng);
     if (target.raw_tag == 17 || target.raw_tag == 19)
@@ -1814,7 +1814,7 @@ int OrderSystem::cc_defender_class(const Entity& target, IRng& rng, bool command
     // Close-combat defender switch (0x465150 @0x4651EF): 17/19 the melee
     // byte (+0x70 >> 5) + 1, 28/29/31 (Stealth >> 3) + 1, everyone else
     // rng()&3 + 1. The old port gave the police arm to sergeants /
-    // FBI seniors (18/20) and the Stealth arm to 26/27/30. CLASS30-READERS: the
+    // FBI seniors (18/20) and the Stealth arm to 26/27/30. The
     // jumptable @0x4651D4 sends class 30 (the boss, raw_tag 31 here) to 0x4651DB.
     if (command) return civilian_class(rng);
     if (target.raw_tag == 17 || target.raw_tag == 19)
@@ -1909,9 +1909,9 @@ bool OrderSystem::release_shot(Slot& s, Entity& e, const ShooterKit& kit,
     telegram_event(TelegramKind::Dead, target_index1);   // Msg_Dead 0x480530
     // The gunfire kill's +33 (0x6F22D0 @0x6F2BE1). A police shooter (gang -1; retail's
     // 0x516A70 / FBI 0x425A90 Updates never reach 0x6F22D0) books nothing. No kill credit:
-    // KILL-CREDIT.1.
+    // .
     kill_hostility_event(world_, target, clear, e.gang);
-    // SQUAD-HEAD-FALL: the fire goal runs the target's vt+0x30 once the roll kills
+    // The fire goal runs the target's vt+0x30 once the roll kills
     // (0x516A70 @0x517328, after 0x404FD9 = 0x516860): a head shot in the street
     // hands his order and team to his first live man (0x4C7700 / 0x496FF0).
     if (target_index1 > 0) hand_over_team(target_index1 - 1, entities, nullptr);
@@ -1934,7 +1934,7 @@ void OrderSystem::apply_reactions(EntityStore& entities) {
         if (attacker_i >= all.size() || victim_i >= all.size()) continue;
         Entity& atk = all[attacker_i];
         // Candidate validity (vtbl+0x44 analog): alive, still on the map,
-        // not already cuffed. RAID-RECLASS stage 3: a gang man's vt+0x44
+        // not already cuffed. Stage 3: a gang man's vt+0x44
         // 0x6F6660 tests the life state (+0x24 & 0x38000000) alone, not +0x84 bit 0x80:
         // a command held standing is a candidate.
         if (!atk.on_map() || (atk.arrested && !atk.held_standing)) continue;
@@ -2013,9 +2013,9 @@ int door_distance(const MovementSystem& movement, int col, int row, int* door_co
 
 }  // namespace
 
-// DOOR-ANCHOR-B (.3). The raid 0x4D2250 (L70-L91), the smash 0x4D3290
-// (L70-L84), the torch 0x4D3AB0 (L75-L89), the bomb 0x4D2950 (L71-L85) and the
-// intimidate exec's site arm 0x4D1200 (L140-L177) share one approach:
+// . The raid 0x4D2250, the smash 0x4D3290
+//The torch 0x4D3AB0, the bomb 0x4D2950 and the
+// intimidate exec's site arm 0x4D1200 share one approach:
 // - phase 0: when 0x6064C0 reads the dest inside a building, they convert it in place with
 //   0x607530 (gang = +0x84 & 0x1F), call 0x4C5810 (the car decision, else the walk to it,
 //   0x568870) and restore +0x14;
@@ -2121,7 +2121,7 @@ int OrderSystem::business_door_leg(Slot& s, Entity& e, Order& o, MovementSystem&
     }
     movement.cancel_goto(s.entity_index);
     if (arm == kLegThrow) {
-        // The throw arm's phase 1 (0x4D3AB0 L346-L377, 0x4D3290 / 0x4D2950 the same): an
+        // The throw arm's phase 1 (0x4D3AB0, 0x4D3290 / 0x4D2950 the same): an
         // officer watching his own position (0x403F44(this + 1)) holds him on Stop(0, 166)
         // and the test runs again; else the face, the throw and phase 2.
         if (world_.police_watch_at &&
@@ -2211,17 +2211,17 @@ bool OrderSystem::chase_target(Slot& s, const Entity& me, const Entity& target,
 //
 // The pursuit goal (the goal's phase byte +0x1C, its stored cell +0x10) puts a gang hunter
 // whose man is none of the walk-in cases (execute_kill) in phase 1, the search.
-// (1) (.3, S35.1): 0x5DE910 (thunk 0x406E2E) sends kinds 0x0F / 0x14 / 0x18 /
+// (1) (S35.1): 0x5DE910 (thunk 0x406E2E) sends kinds 0x0F / 0x14 / 0x18 /
 // 0x1A / 0x1D to 0x5DE990 when vt+0xE4 (0x4E23F0, man +0x154 on the gangster vtables) is
 // non-zero and to its twin 0x5DF4C0 (thunk 0x40788D) when it is zero. Every gang hunter
 // C15 caught read +0x154 == 0 and ran 0x5DF4C0 (622 phase lines, none for 0x5DE990), so
-// the port follows 0x5DF4C0 (search L221-L279, the same phase 0 / 1 / 2 / 4 logic and the
-// same 0x4E2130 / 0x4E1F00 / 0x60B950 calls as 0x5DE990 L217-L269) and takes its walk
+// the port follows 0x5DF4C0 (search, the same phase 0 / 1 / 2 / 4 logic and the
+// same 0x4E2130 / 0x4E1F00 / 0x60B950 calls as 0x5DE990) and takes its walk
 // where the twins differ: 0x407068(this + 4, point, 1, 0) = 0x564060 at speed byte 1
 // (L232 / L248 after 0x40124E(0, 80), L265), where 0x5DE990 calls 0x408F7B = 0x5E03A0 (the
 // run bit is S33's commit, carried on lane/s34; this file's walks here are its base). The line
 // numbers below are 0x5DE990's, as S31 wrote them. Retail runs the goal on a class 18 / 20
-// / 28 / 31 person (the L66-L73 switch: a team's order runs on its head.1);
+// / 28 / 31 person (the switch: a team's order runs on its head);
 // the recode's executor is the man given the order (its solo-actor reduction, as
 // resolve_enter_building's).
 
@@ -2237,14 +2237,14 @@ const Cell* search_object(const CityGrid* grid, int c, int r) {
     return x;
 }
 
-// 0x60B900 / 0x60BA00 L19-L25: a bar is a type-3 object whose vt+0x12C kind is 57 or 91
+// 0x60B900 / 0x60BA00: a bar is a type-3 object whose vt+0x12C kind is 57 or 91
 // (Economics rows 57 Gym and 91 Pool hall).
 bool search_bar(const CityGrid* grid, int c, int r) {
     const Cell* m = search_object(grid, c, r);
     return m && m->type == 3 && (m->biz_kind == 57 || m->biz_kind == 91);
 }
 
-// 0x4E2130 L26-L27 / 0x4E1F00 L52-L53: a type-2 object whose +0x54 is 10 (an HQ). The
+// 0x4E2130 0x4E1F00: a type-2 object whose +0x54 is 10 (an HQ). The
 // recode's runtime premises ride on their front cell (resolve_enter_building's kind-2 rule).
 bool search_hq(const CityGrid* grid, int c, int r) {
     const Cell* m = search_object(grid, c, r);
@@ -2311,10 +2311,10 @@ void OrderSystem::kill_search_point(const Entity& e, int col, int row, int sub_x
         const int dyp = 96 * (static_cast<int>(man->fine_row) - row) - sub_y + man->sub_y;
         const int dist = static_cast<int>(std::sqrt(static_cast<double>(dxp * dxp + dyp * dyp)));
         const int d = dist / 96;
-        // L26-L30: the exact cell is not offered for a class-30 man or one in an HQ.
+        // the exact cell is not offered for a class-30 man or one in an HQ.
         const bool exact = man->raw_tag != 30 && !search_hq(grid, man->fine_col, man->fine_row);
         if (d < 15 && exact) {
-            // L38-L41: his own cell, snapped when it is not a building.
+            // his own cell, snapped when it is not a building.
             pc = man->fine_col;
             pr = man->fine_row;
             if (!search_building(grid, pc, pr)) (void)snap_walkable(pc, pr, env);
@@ -2341,13 +2341,13 @@ void OrderSystem::kill_search_point(const Entity& e, int col, int row, int sub_x
 int OrderSystem::kill_search_ask(const Entity& e, int col, int row, const Entity& man,
                                  const EntityStore& entities) const {
     const CityGrid* grid = world_.grid;
-    if (!search_bar(grid, col, row)) return 0;   // L33-L36
-    // L29 / L76-L97: the max Intimidation (+0xB2) of the asker and his team list +0x114;
+    if (!search_bar(grid, col, row)) return 0;
+    // L29: the max Intimidation (+0xB2) of the asker and his team list +0x114;
     // the recode's executor is solo (as resolve_enter_building's stealth max).
     const int skill = e.intimidation;
-    // L44-L50: a gang person (0x712D30, class 26..31) brings his faction; class 28 / 29 /
+    // a gang person (0x712D30, class 26..31) brings his faction; class 28 / 29 /
     // 31 hide by Stealth (+0xB0) >> 2. Anyone else is faction 15.
-    // CLASS30-READERS: 0x4E1F00 compares 1Dh / 1Ch / 1Fh (@0x4E2023-@0x4E202B), so the
+    // 0x4E1F00 compares 1Dh / 1Ch / 1Fh (@0x4E2023-@0x4E202B), so the
     // boss (class 30; raw_tag 31 here) hides 0, and @0x4E205A (cmp al, 1Eh) withholds
     // his exact cell.
     const int cls = person_class(man, index1_in(man, entities.all()), world_.gang_command);
@@ -2356,10 +2356,10 @@ int OrderSystem::kill_search_ask(const Entity& e, int col, int row, const Entity
         if (man.gang >= 0 && man.gang < 4) g = man.gang;
         if (field_class(cls)) hide = man.stealth >> 2;
     }
-    // L51-L56: the exact cell is not given for a class-30 man or one in an HQ.
+    // the exact cell is not given for a class-30 man or one in an HQ.
     const bool exact = cls != 30 && !search_hq(grid, man.fine_col, man.fine_row);
     const int hg = (e.gang >= 0 && e.gang < 4) ? e.gang : 15;
-    // L57-L74: the occupants of HIS cell's object (0x61EF40 / 0x61EF60 on the object
+    // the occupants of HIS cell's object (0x61EF40 / 0x61EF60 on the object
     // 0x664D50 returns for +4 / +6 of the man, ecx = edi @0x4E207A) who are class 29 of
     // faction 15: v = skill + (res(his faction) - res(the asker's)) / 8 - hide, res the
     // occupant's 0x5A4400 ((hostility - fear + 256) >> 1; 128 for faction 15).
@@ -2392,7 +2392,7 @@ bool OrderSystem::kill_search(Slot& s, Entity& e, Order& o, const Entity& target
         s.wait_ticks = 0;
         return false;
     };
-    // L121-L122, L141-L148: the hunter's gang has slotted him (person +0x5C + gang, the
+    // the hunter's gang has slotted him (person +0x5C + gang, the
     // 166-tick sighting): phase 2 at his cell. The recode's phase 2 walks to where he is.
     if (e.gang >= 0 && e.gang < 4 && target.seen_cooldown[static_cast<std::size_t>(e.gang)] != 0)
         return to_phase2();
@@ -2407,7 +2407,7 @@ bool OrderSystem::kill_search(Slot& s, Entity& e, Order& o, const Entity& target
         return std::max(std::abs(c - static_cast<int>(e.fine_col)),
                         std::abs(r - static_cast<int>(e.fine_row))) <= door;
     };
-    // L123-L137 (0x5DF4C0 L123-L135): he stands in the man's cell and it is a building
+    // (0x5DF4C0): he stands in the man's cell and it is a building
     // (0x6064C0): phase 4, the way in (the recode's phase 2 indoor branch resolves the entry
     // on his door cell). Retail tests it on every call, before the phase switch: the exact
     // cell ((2)), and the recode's walkers, which stop on a building's door cell,
@@ -2419,13 +2419,13 @@ bool OrderSystem::kill_search(Slot& s, Entity& e, Order& o, const Entity& target
               search_object(grid, target.fine_col, target.fine_row) &&
           at_point(target.fine_col, target.fine_row))))
         return to_phase2();
-    if (walking) return false;   // L218-L219: the walk goal runs
+    if (walking) return false;   // the walk goal runs
     if (s.leg_active && have_point) {
         if (movement.goto_done(idx) && !movement.goto_arrived(idx) &&
             !search_bar(grid, s.chase_col, s.chase_row)) {
             // The walk to his cell gave up (no route to it): the approach fails and the
-            // order ends, the recode's shape for every person chase (chase_target,
-            //) so a hunter does not plan the same walk for ever.
+            // order ends, the recode's shape for every person chase (chase_target,)
+            // so a hunter does not plan the same walk for ever.
             s.leg_active = false;
             push_feedback(s.entity_index, o.kind, kRefusalNone);
             o.set_phase(4);
@@ -2446,17 +2446,17 @@ bool OrderSystem::kill_search(Slot& s, Entity& e, Order& o, const Entity& target
     }
     int pc = hc, pr = hr;
     if (!at_bar) {
-        kill_search_point(e, hc, hr, hsx, hsy, &target, o, movement, pc, pr);   // L223-L227
+        kill_search_point(e, hc, hr, hsx, hsy, &target, o, movement, pc, pr);
     } else {
-        switch (kill_search_ask(e, hc, hr, target, entities)) {   // L230-L262
-            case 0:   // L237-L242: the next bar from here
+        switch (kill_search_ask(e, hc, hr, target, entities)) {
+            case 0:   // the next bar from here
                 kill_search_point(e, hc, hr, hsx, hsy, nullptr, o, movement, pc, pr);
                 break;
-            case 1:   // L243-L255: a closer point; not a bar (his own cell) -> phase 2
+            case 1:   // a closer point; not a bar (his own cell) -> phase 2
                 kill_search_point(e, hc, hr, hsx, hsy, &target, o, movement, pc, pr);
                 if (!search_bar(grid, pc, pr)) return to_phase2();
                 break;
-            default:   // 2, L256-L261: his cell, phase 2
+            default:   // 2: his cell, phase 2
                 return to_phase2();
         }
     }
@@ -2511,7 +2511,7 @@ bool home_door_cell(const MovementSystem& movement, int from_col, int from_row, 
     return any;
 }
 
-// RAID-CREW-HOLD: the F.B.I. detail's captive whose crew is held with him, a class
+// The F.B.I. detail's captive whose crew is held with him, a class
 // 28 / 31 (0x4D9FB0 / 0x49A530 LABEL_102 and the two deliveries' `class byte == 28 || 31`
 // tests, 0x583DC0 @0x584334 / 0x580360 L202). The recode's class 30 (the gang command) is
 // never the escorted captive (raid_hold_command), so the raw tag says it.
@@ -2536,7 +2536,7 @@ std::vector<std::uint32_t> detail_crew(const std::vector<Entity>& all, const Ent
 // 0x4C5F70, the captive's vt+0xD0 (class 28 vtable 0x77EF60 + 0xD0 and class 31 0x77E848 +
 // 0xD0 both = 0x404DA4): every man of his +0x114 list whose order (+0x54) is not of kind 4
 // has as top goal a wait-forever Stop, a Tail over one, a goal 0xC or a goal 0xD with +8 == 0
-// at phase 7 (L17-L79; a man with no top goal fails). The submit gave each held man a walk
+// at phase 7 (a man with no top goal fails). The submit gave each held man a walk
 // (0x564060) over a goal 12 (0x565790(0, 12000, detail)), so he is gathered once that walk is
 // over, arrived or not; the recode's walk is his directed goto. A man the submit did not hold
 // under this escort has no recode goal to read and passes (reduction, named).
@@ -2576,19 +2576,19 @@ bool OrderSystem::execute_arrest(Slot& s, Entity& e, const Order& o,
             target->arrested = true;
             target->escort_officer = static_cast<std::uint32_t>(s.entity_index) + 1;
             movement.cancel_goto(o.target_index1 - 1);
-            // CANCEL-GOTO-REVIEW: 0x4616D0 empties the suspect's goal stack
+            // 0x4616D0 empties the suspect's goal stack
             // (0x407FD1) before it pushes the follow, and the step is the walk goal's
-            // (0x5D2740 L605-L610): he stops where he stands, not at his leg's end.
+            // (0x5D2740): he stops where he stands, not at his leg's end.
             movement.halt_walk(*target, o.target_index1 - 1, rng);
             // A hold, so the release gives him back the state he
             // had (MovementSystem::hold); a plain set_controlled(true) left
             // every released man uncontrolled, a civilian among them.
             movement.hold(o.target_index1 - 1);
-            // ESCORT-CUFF-SOLVE: the F.B.I. detail books nothing at the cuff and
+            // The F.B.I. detail books nothing at the cuff and
             // solves nothing anywhere: its goal 32 books the F.B.I. docket's press record at
             // the station (0x583DC0 case 3 @0x5843B8-@0x5843D8, the bank below), and neither
             // it nor the submit (0x4D9FB0 LABEL_102) touches a crime's state.
-            // CONSTABLE-CUFF-SOLVE: nor does the street escort. Retail's class 17
+            // Nor does the street escort. Retail's class 17
             // has no bank of its own; the police escort is the tag-18 squad's goal 32
             // (0x746950), whose station bank (case 3, below) appends him and books the police
             // docket's press record, and a police crime is solved only by its investigation
@@ -2651,19 +2651,19 @@ bool OrderSystem::execute_arrest(Slot& s, Entity& e, const Order& o,
         target->custody = true;
         target->escort_officer = 0;
         movement.set_controlled(o.target_index1 - 1, false);
-        // ESCORT-CAPTIVE-FBI-LIST: the F.B.I. detail's goal 32 at the station
+        // The F.B.I. detail's goal 32 at the station
         // (0x583DC0 case 3, @0x58436A / @0x5843A4) appends its captive to the force's +0xF8
         // list (0x40829C = 0x434960, which skips a man already on it), the F.B.I.'s +0xB0
         // (JusticeSystem::fbi_custody), so the F.B.I. weekly 0x4F4340 decides his release
         // and the police pass leaves him alone. The on-the-spot bank (the recode's CHOICE
         // for a walk home that never arrives) stands in for the same delivery.
-        // RAID-CREW-HOLD: for a class 28 / 31 captive every man of his +0x114 list
+        // For a class 28 / 31 captive every man of his +0x114 list
         // goes on first (@0x584371-@0x58438A), then he (@0x5843A4) and his +0xA4 := 0
         // (@0x5843AE; the recode's escort_officer, cleared above). The recode's custody is
         // the +0xF8 append's mapping, so each crew man appended is in custody (off the map)
         // and out of the escort's hold; retail moves none of them here (no setPos), so he
         // keeps the cell he stood on.
-        // ESCORT-CUFF-SOLVE: then the F.B.I. docket's crime naming the captive
+        // Then the F.B.I. docket's crime naming the captive
         // (0x402DA6 = 0x4F7FC0, @0x5843C7, ecx = the detail's +0x8C) gets the type-9 press
         // record (0x40486D = 0x438C80, @0x5843D8); no crime is solved, no suspect added.
         if ((o.flags & kOrderFbiDetail) != 0 && world_.justice) {
@@ -2689,7 +2689,7 @@ bool OrderSystem::execute_arrest(Slot& s, Entity& e, const Order& o,
             world_.justice->book_press_record(
                 o.target_index1, world_.justice->fbi_docket_crime(o.target_index1));
         } else if (world_.justice) {
-            // CONSTABLE-CUFF-SOLVE: the police escort's bank, the tag-18 squad's
+            // The police escort's bank, the tag-18 squad's
             // goal 32 at the station (0x746950 case 3, from the station-cell test @0x746EC3):
             // him onto the police's list (0x40829C @0x746F4B, a class 28 / 31 at @0x746F85;
             // the recode's custody, set above), then the police docket's crime naming him
@@ -2736,7 +2736,7 @@ bool OrderSystem::execute_arrest(Slot& s, Entity& e, const Order& o,
             return bank(false);   // no cell to walk home to: on the spot
         s.leg_active = true;
     } else if (movement.goto_done(s.entity_index)) {
-        // RAID-CREW-HOLD: at the station a class 28 / 31 captive also needs his own
+        // At the station a class 28 / 31 captive also needs his own
         // vt+0xD0 (0x4C5F70, his crew gathered, @0x58433F-@0x58434B); until then the detail
         // stands there (the default case) and asks again next tick.
         if (movement.goto_arrived(s.entity_index)) {
@@ -2757,7 +2757,7 @@ bool OrderSystem::execute_arrest(Slot& s, Entity& e, const Order& o,
     return false;
 }
 
-// ESCORT-CAPTIVE-FBI-LIST: 0x580360 L201-L286, the head of the F.B.I. detail's
+// 0x580360, the head of the F.B.I. detail's
 // weekly (vt+0x50 of the detail vtable 0x77FD68, thunk 0x405939), which 0x4F4340 runs over
 // the F.B.I.'s +0x70 details after its +0xD0 records and before its +0xB0 custody walk. With
 // a captive (+0xB8):
@@ -2779,7 +2779,7 @@ bool OrderSystem::execute_arrest(Slot& s, Entity& e, const Order& o,
 // approach to a man retail's detail already holds (0x4D9FB0 LABEL_102 sets his bit 0x80 at the
 // submit), so he is delivered as well and is held (arrested) from then on.
 // Reductions (named): the walk is the officers' slot order, not the +0x70 list order; a
-// captive (or a crew man, RAID-CREW-HOLD) with neither a case nor a police crime keeps bit
+// captive (or a crew man) with neither a case nor a police crime keeps bit
 // 0x80 in retail, while the recode's escort upkeep frees him once the escort is
 // gone; the Arrested telegram and the arrest count go with the delivery, as with the
 // recode's station bank (retail sends "I've been arrested!" at the submit).
@@ -2795,13 +2795,13 @@ void OrderSystem::fbi_detail_weekly(MovementSystem& movement, EntityStore& entit
         Entity& t = all[t1 - 1];
         if (t.kind != EntityKind::Person || !t.alive || t.custody) continue;
         const std::uint32_t case_serial = static_cast<std::uint32_t>(o->money);
-        // RAID-CREW-HOLD: his +0x114 list as it stands; the recode's clear() below
+        // His +0x114 list as it stands; the recode's clear() below
         // dissolves it, retail's goal delete (@0x58041E) does not.
         const std::vector<std::uint32_t> crew =
             detail_crew_head(t) ? detail_crew(all, t) : std::vector<std::uint32_t>{};
         clear(t1 - 1);
         movement.cancel_goto(t1 - 1);
-        // RAID-CREW-HOLD: a class 28 / 31's +0x114 men first (@0x5804D7-@0x5805AB),
+        // A class 28 / 31's +0x114 men first (@0x5804D7-@0x5805AB),
         // each as he is: with the case, onto the +0xF8 list (@0x580510), 0x723A10(case, him)
         // (@0x58051E, ecx = +0xBC), the press record on the case (@0x580537) and the setPos to
         // the station point (@0x580542); without, the police docket's crime naming him
@@ -2865,7 +2865,7 @@ void OrderSystem::fbi_detail_weekly(MovementSystem& movement, EntityStore& entit
     }
 }
 
-// RAID-CREW-HOLD: 0x4D9FB0 (class 28, vt+0x104 of 0x77EF60) / 0x49A530 (class 31,
+// 0x4D9FB0 (class 28, vt+0x104 of 0x77EF60) / 0x49A530 (class 31,
 // vt+0x104 of 0x77E848) at LABEL_102, after the submit (score above 128). The first crew loop
 // (@0x4DA61C-@0x4DA647: +0x84 |= 0x80 and 0x4039D6 = 0x6F8D70 on each +0x114 man) is the
 // World's (raid_hold_crew). This is the second (@0x4DA727-@0x4DA81E): per man, his +0x68 :=
@@ -2908,7 +2908,7 @@ int OrderSystem::hold_detail_crew(std::size_t officer, std::uint32_t head_index1
             if (movement.order_goto(mi, dc, dr)) continue;
         }
         // No walk to the spot (no agent, no cell near it): the emptied goal stack leaves him
-        // standing where he is (CANCEL-GOTO-REVIEW's halt), his goal 12 on top.
+        // standing where he is (the halt), his goal 12 on top.
         movement.halt_walk(m, mi, rng);
     }
     return taken;
@@ -2922,7 +2922,7 @@ bool OrderSystem::execute_shoot(Slot& s, Entity& e, const Order& o,
     if (!world_.combat) return true;
     std::uint32_t ti1 = 0;
     Entity* target = find_target(o, entities, &ti1);
-    // SHOOT-ONMAP (.1, W4.4): goal 3 of the hood tick 0x6F22D0 tests its target's
+    // Goal 3 of the hood tick 0x6F22D0 tests its target's
     // +0x24 & 0x38000000 (dead / held) and vt+0x44 (0x6F6660: alive, the deltas, the line);
     // nothing reads the car (vt+0xA4), so a rider at his boarding Pos (M1.2) stays a target.
     // Reductions: the test runs every tick, not on 0x6F22D0's every-8 cadence, and a dead
@@ -2957,7 +2957,7 @@ bool OrderSystem::execute_shoot(Slot& s, Entity& e, const Order& o,
 // attitude cascade + the vt+0x6C gang-hostility +16, then complete), and
 // the close-combat blow 0x465C20 only lowers the victim's STAMINA nibble
 // (desc+8 bits 10-13: `v16 = rand % row[3] + 1; stamina <= v16 ? 0 :
-// stamina - v16`), never the death latch. The W19-2 Cart.xtx wound
+// stamina - v16`), never the death latch. The Cart.xtx wound
 // accumulator (Slot::cc_wounds, >= 3 kills — un-anchored, and never reset
 // so every landed assault from a hood's third on was fatal) is
 // retired with it; the recode carries no stamina model, so the Cart
@@ -3037,7 +3037,7 @@ bool OrderSystem::execute_assault_bout(Slot& s, Entity& e, Order& o, MovementSys
     }
     switch (o.phase()) {
         case 0:
-            // L262-281: a leader out with his men ((+0x150 & 0xC) != 0, the squad state
+            // a leader out with his men ((+0x150 & 0xC) != 0, the squad state
             // of 0x4C3DD0; the recode reads a non-empty squad) clears +0xB8 bit 1 on
             // himself and each of them, so they fight in their own sets.
             if (!e.squad.empty()) {
@@ -3056,7 +3056,7 @@ bool OrderSystem::execute_assault_bout(Slot& s, Entity& e, Order& o, MovementSys
                 return true;
             }
             if (world_.grid) {
-                // L289-L352: a target inside a building completes the order with
+                // a target inside a building completes the order with
                 // no fight (captured on the police HQ and a c32 indoors).
                 const Cell* c = world_.grid->at(target->fine_col, target->fine_row);
                 if (c && c->type >= 1 && c->type <= 11) {
@@ -3066,7 +3066,7 @@ bool OrderSystem::execute_assault_bout(Slot& s, Entity& e, Order& o, MovementSys
             }
             // The retries of results 0 and 2 run at the old path's cadence.
             if (cooling(s.fire_cooldown)) return false;
-            // L452-470: 0x4E02E0, the attacker's side outnumbered: the bark, the report,
+            // 0x4E02E0, the attacker's side outnumbered: the bark, the report,
             // and the order is over.
             if (!bout_side_matches(s.entity_index, ti1 - 1)) {
                 push_feedback(s.entity_index, o.kind, kRefusalNone);
@@ -3078,7 +3078,7 @@ bool OrderSystem::execute_assault_bout(Slot& s, Entity& e, Order& o, MovementSys
                 // (vt+0x148, vt+0x14C), unarmed 0x4010D7 and chase again. Retail
                 // can chase a shooter for ever; the existing 8-round bail ends it.
                 // The phase reset and the bail are the ASSAULT's
-                // (0x4D6060 L502-521: the Shoot goal goes on top, then the
+                // (0x4D6060: the Shoot goal goes on top, then the
                 // order's flags &= 0xFFFF83FF), so both come before the push.
                 // engage() preempts this very queue: after it `o` names the
                 // Shoot, and the reset and the bail used to land on that.
@@ -3195,8 +3195,8 @@ bool OrderSystem::execute_kidnap(Slot& s, Entity& e, Order& o,
         debrief(target);
         return true;
     }
-    // Retail's custody step (0x4D45B0 phase 6, 04D/004D45B0.txt
-    // L942-963) registers the prisoner only while the victim is held by THIS
+    // Retail's custody step (0x4D45B0 phase 6, 04D/004D45B0.txt)
+    // registers the prisoner only while the victim is held by THIS
     // captor (+0x84 & 0x80 and & 0x80000, +0xA4 == the captor); anything
     // else is LABEL_246: the order's done bit, nobody registered, no
     // Msg_OrderFailed. The home leg and the registration did not look: a
@@ -3265,7 +3265,7 @@ bool OrderSystem::execute_kidnap(Slot& s, Entity& e, Order& o,
             }
             // OnSeized (victim vtbl+0x130): gang ranks and police resist
             // (outcome 2 -> fight); civilians follow (outcome 1).
-            // CLASS30-READERS: the command's vt+0x130 is 0x462DB0 (vtable off_781428),
+            // The command's vt+0x130 is 0x462DB0 (vtable off_781428),
             // which takes him along and returns 1, a civilian's answer; 28 / 31's is
             // 0x4E13F0. The recode's boss is raw_tag 31, so he is named here.
             const bool victim_command = is_gang_command(*target, ti1, world_.gang_command);
@@ -3277,15 +3277,15 @@ bool OrderSystem::execute_kidnap(Slot& s, Entity& e, Order& o,
                 (target->raw_tag == 28 || target->raw_tag == 29 || target->raw_tag == 31);
             if (resists && hood_victim && bout_ready()) {
                 // The gang classes' OnSeized is 0x4E13F0.
-                //  - The exec first (0x4D45B0 L277-300): 0x4E02E0(captor, victim) false,
+                //  - The exec first (0x4D45B0): 0x4E02E0(captor, victim) false,
                 //    the captor's side is outnumbered: the bark and the order fails.
                 //  - No captor, he or one of his men, known to the victim's gang
                 //    (0x461600, +0x84 bits 8-11), or the victim's side no match for the
                 //    captor's (0x4E02E0 the other way round): he submits, result 1.
                 //  - Else a victim with a gun shoots, result 2: an armed captor shoots
-                //    back, an unarmed one reports the failure (L528-548).
+                //    back, an unarmed one reports the failure.
                 //  - Else result 3: he brawls the captor (0x4E0C90), the captor the
-                //    victim's head or goal 13 on himself (L575-600), and the grab goes
+                //    victim's head or goal 13 on himself, and the grab goes
                 //    back to ph0.
                 // Equal sides brawl again on every return and neither function ends
                 // that; the recode's 8-round bail does, so the order always ends. The
@@ -3361,9 +3361,9 @@ bool OrderSystem::execute_kidnap(Slot& s, Entity& e, Order& o,
             target->arrested = true;
             target->escort_officer = my_index1;
             movement.cancel_goto(ti1 - 1);
-            // CANCEL-GOTO-REVIEW: the seized victim's vt+0x130 (0x462DB0 /
+            // The seized victim's vt+0x130 (0x462DB0 /
             // 0x462EF0) empties his goal stack (0x407FD1); the step is the walk goal's
-            // (0x5D2740 L605-L610), so he stops where he stands.
+            // (0x5D2740), so he stops where he stands.
             movement.halt_walk(*target, ti1 - 1, rng);
             movement.hold(ti1 - 1);
             abductions_.push_back({my_index1, ti1});
@@ -3393,7 +3393,7 @@ bool OrderSystem::execute_kidnap(Slot& s, Entity& e, Order& o,
                 // An interior seize leaves the captor on an unwalkable
                 // cell — step out through the pavement ring first (the
                 // bomb-plant leave-leg precedent) so the home leg routes.
-                // S39 (.2): unless the door scan finds the building's
+                // S39: unless the door scan finds the building's
                 // door, which the walk's plan leaves by (MovementSystem::door_start).
                 if (!movement.walkable(e.fine_col, e.fine_row) &&
                     !movement.door_start(e.fine_col, e.fine_row)) {
@@ -3417,7 +3417,7 @@ bool OrderSystem::execute_kidnap(Slot& s, Entity& e, Order& o,
                 }
                 movement.ensure_agent(s.entity_index);
                 // Retail registers the prisoner (0x4D45B0 phase 6,
-                // 04D/004D45B0.txt L942-963) only with the captor and the
+                // 04D/004D45B0.txt) only with the captor and the
                 // victim both on the gang's hideout cell (gang +720 / +722);
                 // a walk that ended anywhere else is LABEL_246: the done bit
                 // and nobody registered. The leg went to the hideout cell
@@ -3497,7 +3497,8 @@ bool OrderSystem::execute_kidnap(Slot& s, Entity& e, Order& o,
         }
         case 4:
         case 5:
-            // Legacy-resume arms (a pre-W21 save mid-handover): finish the
+            // Legacy-resume arms (an earlier save mid-handover): finish
+            // the
             // old model's release so those files complete gracefully.
             release_captive(target, ti1);
             debrief(target);
@@ -3535,8 +3536,8 @@ bool OrderSystem::execute_guard(Slot& s, Entity& e, const Order& o,
     // sets +12 |= 1 and empties its sub-goal stack, 0x5631B0) ends here at
     // its next step. Nothing else sets the bit on a guard order.
     if (o.flags & kOrderDone) {
-        // CANCEL-GOTO-REVIEW: that 0x5631B0 took the step with the walk goal
-        // (0x5D2740 L605-L610): a guard released on his way to the post stands there.
+        // That 0x5631B0 took the step with the walk goal
+        // (0x5D2740): a guard released on his way to the post stands there.
         if (s.leg_active) {
             movement.cancel_goto(s.entity_index);
             movement.halt_walk(e, s.entity_index, rng);
@@ -3570,8 +3571,8 @@ bool OrderSystem::execute_guard(Slot& s, Entity& e, const Order& o,
                                      std::abs(tr - static_cast<int>(gr))))
               : 1;
     if (here > reach) {
-        // Retail's Guard, phase 1 (0x4CBD00, 04C/004CBD00.txt
-        // L84-150): the route goal has ended; when the arrival test (0x609F40
+        // Retail's Guard, phase 1 (0x4CBD00, 04C/004CBD00.txt)
+        // : the route goal has ended; when the arrival test (0x609F40
         // through thunk 0x4046A6) fails he barks (samples 4 / 5),
         // Msg_OrderFailed goes out (0x40818E, order flags & 0xA0) and the
         // order's done bit is set. A leg that gave up was ordered again on
@@ -3675,12 +3676,12 @@ bool OrderSystem::police_post_idle(std::size_t head, const EntityStore& entities
 // (a street cell's walkable quadrant; at most 25 rolls inside 0..95), and
 // the cross axis keeps the byte he walks on. That is how each man ends 0..24
 // sub from the head (C13 s3: 6531 at (82,33) beside his head's (82,49)).
-// LANE-CHAIN (.4): with the head and the man both on the post
+// With the head and the man both on the post
 // cell, the copy is retail's lane chain: the head's 0x565120 goals, 0x565E40's prefix
 // route from the man to the first of them, 0x562990 on every goal, then 0x563670's
 // drop / merge / corner cut (MovementSystem::lane_copy), and the man walks those goals
-// from the hand-off (0x747F90 hands the goal list over; vt+0x80 starts it). W4 (W4.1): a
-// man off the post cell (or under a head off it) copies the same way, his prefix
+// from the hand-off (0x747F90 hands the goal list over; vt+0x80 starts it). a man off the
+// post cell (or under a head off it) copies the same way, his prefix
 // being 0x564060's long route (0x5642C0 -> 0x563DB0 -> 0x564850) and every goal rolled
 // (MovementSystem::lane_far); he walks retail's goals, not the ped router's planned path.
 void OrderSystem::police_post_hand_off(std::size_t head, const Order& o, bool walk,
@@ -3696,7 +3697,7 @@ void OrderSystem::police_post_hand_off(std::size_t head, const Order& o, bool wa
     const std::vector<MovementSystem::LaneGoal> squad =
         head_in ? MovementSystem::lane_route(hd.sub_x, hd.sub_y, o.dest_sub_x, o.dest_sub_y)
                 : std::vector<MovementSystem::LaneGoal>{};
-    // W4 (.1): the same goals in world px, for a man off the post cell. A head off
+    // The same goals in world px, for a man off the post cell. A head off
     // the cell routes by 0x564060's long arm (route_goals; his own walk is that route, planned
     // with his first re-plan count). REDUCTION: when his plan fell back to the BFS (ped_path
     // refused the route) the men still copy the router's goals.
@@ -3746,7 +3747,7 @@ void OrderSystem::police_post_hand_off(std::size_t head, const Order& o, bool wa
             } else if (!squad_far.empty() &&
                        movement.lane_far(m, me.fine_col, me.fine_row, me.sub_x, me.sub_y,
                                          squad_far, rng, lane)) {
-                // W4: 0x565E40's prefix is 0x564060's long route to the squad's first goal;
+                // 0x565E40's prefix is 0x564060's long route to the squad's first goal;
                 // 0x562990 rolls each of its goals and the squad's, 0x563670 cuts them.
                 chain = true;
                 c.dest_sub_x = lane.back().sx;
@@ -3771,17 +3772,17 @@ void OrderSystem::police_post_hand_off(std::size_t head, const Order& o, bool wa
         }
         if (ms->leg_active) {
             movement.cancel_goto(m);
-            // STOP-PUSH-WALK: the goal-less copy replaces his walk. 0x747F90 copies
+            // The goal-less copy replaces his walk. 0x747F90 copies
             // the head's order onto him by 0x40145B = 0x568CF0, which deletes his goal list
             // (+0x5C loop) and clones the head's; the head's holds only the Stop(0, 12000)
             // 0x747290 pushed on an empty list (0x743CE0 runs the exec only when 0x4033EB
-            // finds no goal, L112-L117), so 0x565E40 finds no Walk goal to prefix. The step is
-            // the walk goal's own (0x5D2740 L605-L610): he stands where he is.
+            // finds no goal), so 0x565E40 finds no Walk goal to prefix. The step is
+            // the walk goal's own (0x5D2740): he stands where he is.
             if (!walk) movement.halt_walk(entities.all_mutable()[m], m, rng);
         }
         reset_slot(*ms);
         ms->q.assign(c);
-        // LANE-CHAIN: the copied goals run from the hand-off.
+        // The copied goals run from the hand-off.
         if (chain && !lane.empty()) {
             movement.ensure_agent(m);
             if (movement.order_goto(m, o.dest_col, o.dest_row)) {
@@ -3867,7 +3868,7 @@ void OrderSystem::execute_police_post(Slot& s, Entity& e, Order& o, MovementSyst
             s.leg_active = false;
             if (!there && movement.order_goto(s.entity_index, o.dest_col, o.dest_row)) {
                 movement.set_dest_sub(s.entity_index, o.dest_sub_x, o.dest_sub_y);
-                // LANE-CHAIN: on the post cell the head walks 0x565120's goals (the minor
+                // On the post cell the head walks 0x565120's goals (the minor
                 // axis first; X5.4: the recode took y first).
                 if (e.fine_col == o.dest_col && e.fine_row == o.dest_row)
                     movement.set_lane(s.entity_index,
@@ -3977,8 +3978,8 @@ bool OrderSystem::execute_sabotage(Slot& s, Entity& e, Order& o,
         return true;
     }
 
-    // DOOR-ANCHOR-B: the raid 0x4D2250 and the smash's walk-in arm 0x4D3290 (flags
-    // bit2 set, L64-L84) approach by phase 0's 0x607530 point and 0x4C5810, phase 1's
+    // The raid 0x4D2250 and the smash's walk-in arm 0x4D3290 (flags
+    // bit2 set) approach by phase 0's 0x607530 point and 0x4C5810, phase 1's
     // 0x609F40 && 0x4DD1B0, the smash's also !0x403F44 (0x4C6A10, police at the site); the
     // smash's throw arm (bit2 clear) by 0x402333 = 0x60B5C0's street point and its own
     // phase 1 (Stop(0, 166) while watched; business_door_leg). A dest with no door keeps
@@ -4029,7 +4030,7 @@ bool OrderSystem::execute_sabotage(Slot& s, Entity& e, Order& o,
         case OrderKind::Raid: {
             // Retail loot roll (0x626620): weekly profit scaled by the
             // raider's BUSINESS byte (+0xAF -> the recode's stealth, the
-            // same positional mapping as the runner pct in)
+            // same positional mapping as the runner pct)
             // — profit·skill/126 + profit/2, never the accumulated till.
             // Bounded haul; the till funds it so money conserves (the
             // city till can also be smaller than the roll).
@@ -4156,7 +4157,7 @@ bool OrderSystem::run_throw_goal(Slot& s, const Entity& e, const Order& o,
 // The planted fuse lives on the projectile; the blast damage arrives via
 // FireSystem::cell_violence_event when it burns down / lands. Bomb stock: the gang's +0x340
 // word, kOrderBombSlot (S28: it read slot 4, which no retail word fills; 0x4D2950 @0x4D2CE1).
-// NOT PORTED: 0x4D2950 L176-L178 / L302-L304 decrement the head's (+0xC0) +0x198 when
+// NOT PORTED: 0x4D2950 decrement the head's (+0xC0) +0x198 when
 // head+0x198 > 0 or gang+0x340 > 0, and never the gang word; the recode decrements the gang
 // word.
 bool OrderSystem::execute_bomb(Slot& s, Entity& e, Order& o,
@@ -4199,10 +4200,10 @@ bool OrderSystem::execute_bomb(Slot& s, Entity& e, Order& o,
 
     switch (o.phase()) {
         case 0: {
-            // Fresh machine: clear stale slot scratch. W4 (.2): only on the
+            // Fresh machine: clear stale slot scratch. only on the
             // approach's first update (no point converted yet, no walk in hand). The throw
             // arm's phase 1 holds Stop(0, 166) on this word while an officer watches him
-            // (0x4D2950 L318-L328: 0x403F44(this + 2), the 2 / 3 bark, 0x40124E(0, 166); the
+            // (0x4D2950: 0x403F44(this + 2), the 2 / 3 bark, 0x40124E(0, 166); the
             // phase runs again only once vt+0xD0 finds the goal stack empty, so the Stop is
             // counted down first). Clearing it every update re-tested the watch each update.
             if (o.door_col == 0xFFFF && !s.leg_active) s.wait_ticks = 0;
@@ -4213,7 +4214,7 @@ bool OrderSystem::execute_bomb(Slot& s, Entity& e, Order& o,
                 return true;
             }
             if (!plant_mode) {
-                // DOOR-ANCHOR-B: the throw arm (flags bit2 clear, 0x4D2950 L352-L354)
+                // The throw arm (flags bit2 clear, 0x4D2950)
                 // walks to 0x402333 = 0x60B5C0's street point across the building's edge
                 // (0x4C5810), and its phase 1 holds on Stop(0, 166) while an officer watches
                 // him (0x403F44(this + 1); business_door_leg). A dest with no such point keeps
@@ -4234,7 +4235,7 @@ bool OrderSystem::execute_bomb(Slot& s, Entity& e, Order& o,
                 s.wait_ticks = 32;
                 o.set_phase(2);
             } else {
-                // DOOR-ANCHOR-B: the walk-in arm (flags bit2, 0x4D2950 L65-L85)
+                // The walk-in arm (flags bit2, 0x4D2950)
                 // approaches by 0x607530's point and 0x4C5810, then 0x609F40 && 0x4DD1B0 &&
                 // !0x403F44 (0x4C6A10, police at the site; business_door_leg). A dest with no
                 // door keeps the recode's leg (the site's door cell, as the chase
@@ -4425,9 +4426,9 @@ bool OrderSystem::execute_torch(Slot& s, Entity& e, Order& o,
         case 0: {
             if (!plant_mode) {
                 // Throw arm: the route to 0x402333 = 0x60B5C0's street point across the
-                // building's edge (DOOR-ANCHOR-B; 0x4D3AB0 L396-L403), its phase 1
-                // holding on Stop(0, 166) while an officer watches him (0x403F44(this + 1),
-                // L346-L377), then Stop(32) + face the site (ph1) before the Throw push (ph4).
+                // building's edge (0x4D3AB0), its phase 1
+                // holding on Stop(0, 166) while an officer watches him (0x403F44(this + 1),),
+                // then Stop(32) + face the site (ph1) before the Throw push (ph4).
                 // A dest with no such point keeps the recode's stand-off route.
                 const int leg = business_door_leg(s, e, o, movement, entities, rng, kLegThrow);
                 if (leg == 0) return false;
@@ -4446,7 +4447,7 @@ bool OrderSystem::execute_torch(Slot& s, Entity& e, Order& o,
                 o.set_phase(4);
                 return false;
             }
-            // DOOR-ANCHOR-B: the plant arm (flags bit2, 0x4D3AB0 L69-L89)
+            // The plant arm (flags bit2, 0x4D3AB0)
             // approaches by 0x607530's point and 0x4C5810, then 0x609F40 && 0x4DD1B0 &&
             // !0x403F44 (0x4C6A10, police at the site; business_door_leg). A dest with no door
             // keeps the recode's leg.
@@ -4778,7 +4779,7 @@ bool OrderSystem::execute_bribe(Slot& s, Entity& e, Order& o,
     }
 }
 
-// EMPLOY-POLICE-AREA (.5, U15.7, X5.3): the lawyer's Employ Police
+// (U15.7, X5.3): the lawyer's Employ Police
 // order on page 0x1A's block area. Retail splits it in two:
 // - the order tick 0x75FFF0, run when his goal stack is empty: ph0 sets the
 //   dest to 0x760560 (below) and travels (0x75EC00); ph1 enlists the order's
@@ -4798,9 +4799,9 @@ bool OrderSystem::execute_bribe(Slot& s, Entity& e, Order& o,
 // tag-17 / 18 man found (retail rolls a constable up to his squad +0x88 and
 // enlists the squad's +152 men with it); 0x51B610's +148 mask has no writer
 // on any recode path and is taken clear; the consenting squad's own walk to
-// the lawyer and its 12000 wait (0x74A090) are not ported (.2); the barks (13,
+// the lawyer and its 12000 wait (0x74A090) are not ported; the barks (13,
 // 66, 49..51; local gang only) ride take_employ_police_barks (V2.2); the vt+0x5C notify and the +68
-// nibble that skips one search in 16 are not modeled. W3: a refusal that files
+// nibble that skips one search in 16 are not modeled. A refusal that files
 // the crime marks the officer (0x5A4780, tip_marks).
 // CHOICE: an officer gone before the enlist sends the order back to ph0.
 bool OrderSystem::execute_employ_police_area(Slot& s, Entity& e, Order& o,
@@ -4817,14 +4818,14 @@ bool OrderSystem::execute_employ_police_area(Slot& s, Entity& e, Order& o,
                               static_cast<int>(off.attitude_fear[G]);
             if (block > static_cast<int>(e.intelligence)) {   // 0x74A090 refuses
                 person_add_hostility(off, g, 16);
-                // V2.2: 0x75E0E0 L116-L131, 0x401F32(13, +0x28 & 1, 66, 0) at the lawyer.
+                // V2.2: 0x75E0E0, 0x401F32(13, +0x28 & 1, 66, 0) at the lawyer.
                 push_employ_police_bark(s.entity_index, e, 13, 66);
                 if (off.attitude_crime[G] > 200 && world_.justice) {
                     world_.justice->file_tipped_crime(
                         static_cast<int>(OrderKind::BribePerson), entities, s.entity_index,
                         static_cast<std::uint32_t>(oi) + 1, off.fine_col, off.fine_row,
                         world_.grid, rng);
-                    // W3: then 0x4062A3 = 0x5A4780 on the officer (ecx = him, 0x75E2DE):
+                    // Then 0x4062A3 = 0x5A4780 on the officer (ecx = him, 0x75E2DE):
                     // his +0x24 bit 0x100000 << g, the tip mark (S40's tip_marks). Retail
                     // sets it after the 0x7615F0 file with no test of the record.
                     off.tip_marks |= static_cast<std::uint8_t>(1u << static_cast<unsigned>(g));
@@ -4834,15 +4835,15 @@ bool OrderSystem::execute_employ_police_area(Slot& s, Entity& e, Order& o,
             o.target_id = off.id;
             o.target_index1 = static_cast<std::uint32_t>(oi) + 1;
             o.set_phase(1);
-            // V2.2: 0x75E0E0 L103-L112, 0x401F32(13, +0x28 & 1) at the lawyer.
+            // V2.2: 0x75E0E0, 0x401F32(13, +0x28 & 1) at the lawyer.
             push_employ_police_bark(s.entity_index, e, 13, 0);
             movement.cancel_goto(s.entity_index);
             s.leg_active = false;
             s.wait_ticks = static_cast<std::uint16_t>(rng.next_u32() % 160u + 160u);
             s.hold_ticks = 1;   // the run to him is on top of the wait
-            // STOP-PUSH-WALK: 0x75E0E0 empties his goal list (0x407FD1, L98) before
+            // 0x75E0E0 empties his goal list (0x407FD1, L98) before
             // it pushes the wait and the run, so no walk resumes under them; the step was the
-            // walk goal's own (0x5D2740 L605-L610), and the run starts from where he stands.
+            // walk goal's own (0x5D2740), and the run starts from where he stands.
             movement.halt_walk(e, s.entity_index, rng);
             return true;
         }
@@ -4874,13 +4875,13 @@ bool OrderSystem::execute_employ_police_area(Slot& s, Entity& e, Order& o,
         world_.politics->employed_police[static_cast<std::size_t>(g)] =
             static_cast<std::int32_t>(e.payroll.size());
     o.set_phase(0);
-    // V2.2: 0x75FFF0 ph1 L45-L60, 0x401F32(49 + rand() % 3, +0x28 & 1) at the lawyer.
+    // V2.2: 0x75FFF0 ph1, 0x401F32(49 + rand() % 3, +0x28 & 1) at the lawyer.
     push_employ_police_bark(s.entity_index, e, 49, 0);
     s.leg_active = false;
     return true;
 }
 
-// EMPLOY-POLICE-SQUAD (.2): the Employ Police barks play only when the lawyer's
+// The Employ Police barks play only when the lawyer's
 // gang (+0x74) is the local gang (city+0x210, the human); the consumer resolves the voice
 // (+0x28 bit 0) and rolls the enlist's CRT rand() % 3.
 void OrderSystem::push_employ_police_bark(std::size_t lawyer, const Entity& e,
@@ -4986,7 +4987,7 @@ std::size_t OrderSystem::employ_police_search(const Entity& e, int g,
 //     tier-2 kind), ph1/ph2 approach, ph3 the roll against the person
 //     (@0x4D1A1C) with the squad's summed intimidation.
 //   SITE target (no person: the order names an area of cells): the area
-//     machine (W4): each building of the area in turn (0x4D8950), the roll
+//     machine: each building of the area in turn (0x4D8950), the roll
 //     against the cell's occupier (vt+0xA8 @0x4D1E81, the roll @0x4D1E94) -
 //     the only road to the class-15 keeper arm (a shop's keeper is a CELL
 //     occupier in the recode, never an entity). A cell outside types 1..10
@@ -5007,7 +5008,7 @@ bool OrderSystem::execute_intimidate(Slot& s, Entity& e, Order& o,
         return s.wait_ticks == 0;
     };
     if (o.target_index1 == 0 && o.target_id == 0 && o.dest_col != 0xFFFF) {
-        // W4 (.5): the site arm (0x4D1200 L136-L310, the order with no target +0x1C)
+        // The site arm (0x4D1200, the order with no target +0x1C)
         // is an area machine, as the Extort's:
         // - phase 0 moves +0x14 to 0x403143 = 0x4D8950 (the nearest candidate of the order's
         //   area in growing rings around the man; 0x4D8EA0 case 0x13: a type 3 / 9 cell with a
@@ -5224,10 +5225,10 @@ bool OrderSystem::resolve_intimidation(Slot& s, Entity& e, const Order& o,
         }
         push_feedback(s.entity_index, o.kind, kRefusalNone);
         // A resisting keeper's shop (types 1..10) flags |= 4
-        // (@0x4DE0F8 arm, L92-104).
+        // (@0x4DE0F8 arm).
         if (cls == 15 && keeper && keeper->type >= 1 && keeper->type <= 10) {
             keeper->order_flags |= 4;
-            // Y3 (NIBBLES-40): the human's resisted man marks the shop 2 (L104-L108).
+            // Y3: the human's resisted man marks the shop 2.
             if (gang_is_local(world_, g)) set_gang_nibble(*keeper, g, 2);
         }
         return false;   // result 0
@@ -5236,12 +5237,12 @@ bool OrderSystem::resolve_intimidation(Slot& s, Entity& e, const Order& o,
         case 15: {
             if (!keeper || !gang_ok) return true;
             if (keeper->racket_gang >= 0 && keeper->racket_gang != g) {
-                keeper->order_flags |= 4;   // (L141-145)
-                // Y3: the human's man on a rival's racket marks the shop 2 (L146-L148).
+                keeper->order_flags |= 4;
+                // Y3: the human's man on a rival's racket marks the shop 2.
                 if (gang_is_local(world_, g)) set_gang_nibble(*keeper, g, 2);
                 return true;   // a rival's racket: no effect (result 1)
             }
-            keeper->order_flags |= 0x10;    // (L132-135)
+            keeper->order_flags |= 0x10;
             const auto G = static_cast<std::size_t>(g);
             const int h = static_cast<int>(keeper->occ_hostility[G]) - 32;
             const int f = static_cast<int>(keeper->occ_fear[G]) + 32;
@@ -5293,7 +5294,7 @@ bool OrderSystem::resolve_intimidation(Slot& s, Entity& e, const Order& o,
             return true;   // result 1
         default:
             // The victim's home cell (+0x3E/+0x3F, types 1..10)
-            // flags |= 4 (L172-183).
+            // flags |= 4.
             if (victim && victim->has_home && world_.grid) {
                 Cell* hc = world_.grid->at_mutable(victim->home_col, victim->home_row);
                 if (hc && (hc->master_col != 0xFFFF || hc->master_row != 0xFFFF))
@@ -5424,9 +5425,9 @@ bool OrderSystem::execute_collect(Slot& s, Entity& e, Order& o,
                 else
                     world_.telemetry->count_collect_serve(take);
             }
-            if (refused) mark_local_refusal(world_, *c, e.gang);   // Y3: 0x4CD730 L205-L207
+            if (refused) mark_local_refusal(world_, *c, e.gang);   // Y3: 0x4CD730
             else if (gang_is_local(world_, e.gang))
-                set_gang_nibble(*c, e.gang, 0);   // Y3: 0x4CD730 L188-L193
+                set_gang_nibble(*c, e.gang, 0);   // Y3: 0x4CD730
             if (refused) {
                 // The till-short arm (v21 < 0, 0x4CD730 ~l.191-213:
                 // cell flags |= 8 + the human marker) books NO attitude -
@@ -5449,7 +5450,7 @@ bool OrderSystem::execute_collect(Slot& s, Entity& e, Order& o,
             return true;
         }
         c->order_flags |= 8;
-        mark_local_refusal(world_, *c, e.gang);   // Y3: 0x4CD730 L234-L237
+        mark_local_refusal(world_, *c, e.gang);   // Y3: 0x4CD730
         // The else arm (a hot keeper at resistance >= 180, or a counter
         // without a class-15 keeper): refused outright, unserved; a live
         // occupier takes vt+0x6C(gang, 16) @0x4CDBEE — the keeper's
@@ -5484,7 +5485,7 @@ bool OrderSystem::execute_collect(Slot& s, Entity& e, Order& o,
                               o.dest_col, o.dest_row);
                 return true;
             }
-            // S34 (.1 / C16.3 / S34): ph0 walks to the block's door. A
+            // S34 (C16.3 / S34): ph0 walks to the block's door. A
             // building target (0x6064C0) moves R+0x14 to its door point
             // (0x607530 = CivilianDirector::gang_door: the first side with a door
             // onto pavement, the point just outside it); 0x4C5810 pushes the walk
@@ -5615,7 +5616,7 @@ bool OrderSystem::execute_collect(Slot& s, Entity& e, Order& o,
 }
 
 // Watch/scout (0x0C kind 12 — goal dispatcher case 12 ->
-// PersonGoal_WatchScoutStep 0x4CE760, Round-3 W2/W3): the scout
+// PersonGoal_WatchScoutStep 0x4CE760, Round-3): the scout
 // works the destination BLOCK cell-by-cell behind a per-order visited
 // plane (retail: the BitGrid inline at order+0x38 — per-ORDER bookkeeping,
 // NOT gang grid D; recode: Slot::served_mask over the 25 block sub-cells,
@@ -5627,7 +5628,7 @@ bool OrderSystem::execute_collect(Slot& s, Entity& e, Order& o,
 //   next), ph2 enters, ph3 waits the CrimeTime[0xC] word (city+0x16F8 + 32 * kind)
 //   and reveals:
 //     * the walker's OWN cell, types 1..11;
-//     * W3 rival-HQ front-door spot check (0x4C63E0, called ONLY from this step):
+//     * rival-HQ front-door spot check (0x4C63E0, called ONLY from this step):
 //       the current block's centre master must be a TYPE-2 Building, the walker
 //       must stand at its authored ANCHOR/front-door cell (the +0x56 tile record:
 //       +86 == *a2 && +88 == a2[1], an exact match), and the gate is authored
@@ -5638,7 +5639,7 @@ bool OrderSystem::execute_collect(Slot& s, Entity& e, Order& o,
 //       as case 2's reveal takes it). The old Chebyshev <= 1 widening of
 //       the walker's own cell named an HQ to a scout who only worked a building
 //       beside its front.
-// The order completes when no candidate is left. EXPLORE-DRAW: the one draw is
+// The order completes when no candidate is left. The one draw is
 // 0x609CF0's rand(0x13) % 4 in the candidate search (area_candidate case 0xC).
 namespace {
 constexpr std::uint16_t kWatchStepTicks = 120;
@@ -5667,10 +5668,10 @@ bool OrderSystem::execute_explore(Slot& s, Entity& e, Order& o,
         // Own cell (GetType(cellAt(pos)) in 1..11) with the
         // occupier-identity rider (a scouted building names its installed runner
         // to the scout's gang). Through the tracked writer so a fresh flip feeds
-        // the UX10-01(c) toast.
+        // the toast.
         mark_occupier_identity(
             reveal_tracked(e.fine_col, e.fine_row, e.gang), e.gang);
-        // W3 rival-HQ front-door check (0x4C63E0): the walker stands on the HQ's
+        // Rival-HQ front-door check (0x4C63E0): the walker stands on the HQ's
         // front cell itself (+0x56 / +0x58 == his position, the cell he came to).
         Cell* bc = block_hq();
         if (!bc) return;
@@ -5703,7 +5704,7 @@ bool OrderSystem::execute_explore(Slot& s, Entity& e, Order& o,
             // Indoor scouts step out via the pavement ring first (the civilian
             // director's exit model, same snippet as the walk-family executor:
             // chase_target cannot path from an unwalkable start cell).
-            // S39 (.2): unless the door scan finds the building's door,
+            // S39: unless the door scan finds the building's door,
             // which the walk's plan leaves by (MovementSystem::door_start).
             if (!movement.walkable(e.fine_col, e.fine_row) &&
                 !movement.door_start(e.fine_col, e.fine_row)) {
@@ -5738,7 +5739,7 @@ bool OrderSystem::execute_explore(Slot& s, Entity& e, Order& o,
             }
             // ph0: dest := the nearest candidate (0x4D8950 over 0x4D8EA0 kind 0xC:
             // an unknown building of the area); none -> ph4, done.
-            // EXPLORE-DRAW: the search passes the scout's movement and the exec's rng, so
+            // The search passes the scout's movement and the exec's rng, so
             // case 0xC's 0x609CF0 takes its rand(0x13) % 4 on every cell past its front gate.
             std::uint16_t nc = 0, nr = 0;
             explore_skip_ = s.served_mask;
@@ -5750,7 +5751,7 @@ bool OrderSystem::execute_explore(Slot& s, Entity& e, Order& o,
             }
             // 0x609F40: the door of a block-centre type-2 building is its front
             // tile (+0x56 / +0x58). A walker never stands in the HQ itself, so
-            // only the W3 check can name it.
+            // only the check can name it.
             const Cell* tgt = world_.grid->at(nc, nr);
             if (tgt && (tgt->master_col != 0xFFFF || tgt->master_row != 0xFFFF))
                 tgt = world_.grid->at(tgt->master_col, tgt->master_row);
@@ -5817,7 +5818,7 @@ bool OrderSystem::travel_leg(Slot& s, Entity& e, std::uint16_t dc,
     if (here <= 1) {
         movement.cancel_goto(s.entity_index);
         s.leg_active = false;
-        // W1 (0x4DD1B0): a completed leg into the destination reveals
+        // (0x4DD1B0): a completed leg into the destination reveals
         // it to the walker's gang.
         reveal_arrival(e, dc, dr);
         return true;
@@ -5854,7 +5855,7 @@ bool OrderSystem::travel_leg(Slot& s, Entity& e, std::uint16_t dc,
     if (!s.leg_active) {
         // Indoor start: step out via the pavement ring first (the civilian
         // director's exit model — same as the dispatch's business family).
-        // S39 (.2): a building whose door the scan finds is left by that
+        // S39: a building whose door the scan finds is left by that
         // door: the walk's plan sets him down at the door point (0x564060 -> 0x6071E0,
         // MovementSystem::door_start); the ring stays for a building with none.
         if (!movement.walkable(e.fine_col, e.fine_row) &&
@@ -5898,7 +5899,7 @@ bool OrderSystem::travel_leg(Slot& s, Entity& e, std::uint16_t dc,
     return false;
 }
 
-// Recruit (0x0F, exec 0x4CF0A0 — the UX8-01/SG8-03 adjudication; the prior
+// Recruit (0x0F, exec 0x4CF0A0 — the / adjudication; the prior
 // "CombatAtDestination" port is dead, the retail body holds no combat).
 // Retail machine: with a person target (OTGT+24/+28), tail the target and
 // make the OFFER — refusal gate `fear_of_gang (content_get_gang_fear
@@ -5926,10 +5927,10 @@ bool OrderSystem::travel_leg(Slot& s, Entity& e, std::uint16_t dc,
 // (L32, thunk 0x404A16) and +0x7E := +0x9A (L34). So the join stamps the
 // register's pair, demand = the quote and wage = demand, for a free man and
 // a poached one alike. (It drew 24 + 8 * rand(4) for a wage-0 man and kept
-// the demand at 0: the first weekly reset 0x460300 L131-L135 raised the
+// the demand at 0: the first weekly reset 0x460300 raised the
 // demand to the quote, and the man, paid a quarter to two thirds of it,
 // lost 8 to 32 loyalty a week and walked out with his till.) Not stamped here: the
-// register's home (L29-L31) and gun stock add (L36-L60).
+// register's home and gun stock add.
 static void stamp_hire_register(Entity& t) {
     t.age_base = 100;   // S25: L33 (@0x6D8D8B) +0x9D := 100; the joins stamp joined_week
     t.wage_demand = static_cast<std::uint16_t>(wage_quote(t));
@@ -5958,7 +5959,7 @@ bool OrderSystem::execute_recruit(Slot& s, Entity& e, Order& o,
     };
     const int gate = static_cast<int>(e.intelligence) / 2 + 128;   // +0x80
     // S23: an AI gang's accepted man goes on its +0x27C list, the people
-    // up for recruitment (0x4CF0A0 L209-L260 / L730-L866; his faction bits L862), and joins
+    // up for recruitment (0x4CF0A0; his faction bits L862), and joins
     // only when the weekly hire 0x6D7080 takes him (World::ai_recruit), which culls the list
     // and hires under its cap and three clauses. The Recruit order is the list's only
     // writer. 0x4CF0A0 has no human arm, so the human's man
@@ -5971,8 +5972,8 @@ bool OrderSystem::execute_recruit(Slot& s, Entity& e, Order& o,
             : nullptr;
     // His faction bits are the recruiter's once listed, so no other gang's sweep (faction
     // 15 only, L602) and no second offer of mine takes him.
-    // S26: a man the sweep accepts leaves the city's reserve city+0x124 (0x4CF0A0 L632-L720;
-    // the AI's listing and the human's join). The person arm (L209-L260) does not touch it.
+    // S26: a man the sweep accepts leaves the city's reserve city+0x124 (0x4CF0A0;
+    // the AI's listing and the human's join). The person arm does not touch it.
     const auto unreserve = [&](std::uint32_t i1) {
         if (!world_.reserve_list || i1 == 0) return;
         auto& r = *world_.reserve_list;
@@ -6001,7 +6002,7 @@ bool OrderSystem::execute_recruit(Slot& s, Entity& e, Order& o,
             push_feedback(s.entity_index, o.kind, kRefusalNone);
             return true;
         }
-        // The accepted offer, 0x4CF0A0 L348-L350 `+0x84 |= 0x100000;
+        // The accepted offer, 0x4CF0A0 `+0x84 |= 0x100000;
         // &= ~0x200000`: he stays on his old gang's lists and walks out at its next reset
         // (World::run_weekly_crew_morale), and that release reads him as settled again
         // (L106 sets the bit first). CHOICE: the bit is written for a man with a gang only;
@@ -6011,7 +6012,7 @@ bool OrderSystem::execute_recruit(Slot& s, Entity& e, Order& o,
             t->leaving = true;
             t->settled = false;
         }
-        if (list) {   // S23: L209-L260, the list (once)
+        if (list) {   // S23, the list (once)
             if (ti1 != 0 && !listed(ti1)) list->push_back(ti1);
             sim_log("recruit: g%d listed tag-%u at (%u,%u)", my_gang, t->raw_tag,
                     t->fine_col, t->fine_row);
@@ -6023,7 +6024,7 @@ bool OrderSystem::execute_recruit(Slot& s, Entity& e, Order& o,
         // stays clear (L350; no hire path writes it) until his first reset with us.
         t->leaving = false;
         if (world_.week) t->joined_week = *world_.week + 1;
-        stamp_hire_register(*t);   // 0x6D8D10 L26-L34
+        stamp_hire_register(*t);   // 0x6D8D10
         gd.ledger.ai_budget -= t->wage;
         sim_log("recruit: g%d poached tag-%u at (%u,%u) wage %u", my_gang,
                 t->raw_tag, t->fine_col, t->fine_row, t->wage);
@@ -6033,17 +6034,17 @@ bool OrderSystem::execute_recruit(Slot& s, Entity& e, Order& o,
     // ---- destination sweep ------------------------------------------------
     // The offer at a spot (retail ph3, up to five of the building's tag-26/27/29 free men);
     // returns how many took it.
-    // S25: ph3 (0x4CF0A0 L553-L861, 0x4CFA01..) sweeps the occupant chain of the building
+    // S25: ph3 (0x4CF0A0, 0x4CFA01..) sweeps the occupant chain of the building
     // 0x402851 finds at the order's cell (vt+0x20 type 1..10, chain head +0x20, next
     // +0x14), not the cells around it: the recode's building is the cell's master. For each
-    // tag-26 / 27 / 29 man with bits 15 (L586-L592) the offer is refused when
+    // tag-26 / 27 / 29 man with bits 15 the offer is refused when
     //  - his own attitude byte 0x5A2AB0(recruiter's gang) (+0x18 + g, the hostility the
-    //    recode keeps) exceeds the recruiter's Intelligence +0x80 / 2 + 128 (L596-L598);
+    //    recode keeps) exceeds the recruiter's Intelligence +0x80 / 2 + 128;
     //  - he is a tag 29 whose vt+0x110 (top) exceeds (Constants[135] 40 + Intelligence) / 4
-    //    (dword_902908, L600-L604);
+    //    (dword_902908);
     //  - otherwise his vt+0x10C (mean) exceeds 0x6D8B80(gang) + Constants[136] 36
-    //    (dword_902728) or his top exceeds 0x6D8B80(gang) + Constants[137] 45 (dword_902AA8,
-    //    L607-L614).
+    //    (dword_902728) or his top exceeds 0x6D8B80(gang) + Constants[137] 45
+    //    (dword_902AA8,).
     // The 3 x 3 cells and the cell's occupier fear the recode read instead listed men of
     // the businesses next door (an L5 hood beside an L6 cell, the 26 / 27s beside a hood
     // cell) and none of these refusals. CHOICE: the chain's order is the store's.
@@ -6073,7 +6074,7 @@ bool OrderSystem::execute_recruit(Slot& s, Entity& e, Order& o,
         const long long site = building_of(gc, gr);
         const int strength = gang_list_strength_of(entities.all(), my_gang);
         int hired = 0;
-        // L555-L563: no building there (vt+0x20 outside 1..10) and the sweep finds nobody.
+        // no building there (vt+0x20 outside 1..10) and the sweep finds nobody.
         const Cell* spot = world_.grid ? world_.grid->at(gc, gr) : nullptr;
         if (spot && (spot->type < 1 || spot->type > 10)) return 0;
         auto& all = entities.all_mutable();
@@ -6094,11 +6095,11 @@ bool OrderSystem::execute_recruit(Slot& s, Entity& e, Order& o,
             if (host > gate) continue;             // L598: the offer refused
             const int top = person_stat_top(t);
             if (t.raw_tag == 29 && top > (k_int_add + static_cast<int>(e.intelligence)) / 4)
-                continue;                          // L600-L604
+                continue;
             if (person_stat_mean(t) > strength + k_mean_add || top > strength + k_top_add)
-                continue;                          // L607-L614
+                continue;
             if (list) {
-                // S23: L730-L866, appended to my list; no wage and no budget read
+                // S23, appended to my list; no wage and no budget read
                 // here (0x6D7080's hire debits +0x518, L292).
                 list->push_back(i1);
                 unreserve(i1);
@@ -6111,7 +6112,7 @@ bool OrderSystem::execute_recruit(Slot& s, Entity& e, Order& o,
             unreserve(i1);
             t.gang = my_gang;
             if (world_.week) t.joined_week = *world_.week + 1;
-            stamp_hire_register(t);   // 0x6D8D10 L26-L34
+            stamp_hire_register(t);   // 0x6D8D10
             gd.ledger.ai_budget -= t.wage;
             ++hired;
             sim_log("recruit: g%d hired tag-%u at (%u,%u) wage %u",
@@ -6188,7 +6189,7 @@ bool OrderSystem::execute_recruit(Slot& s, Entity& e, Order& o,
     }
 }
 
-// Export goods (0x1F, exec 0x4CB340 — SG8-02; the dispatch-default false
+// Export goods (0x1F, exec 0x4CB340; the dispatch-default false
 // "completed" wire is dead). Retail machine: ph0 gates the staged cell on
 // the WAREHOUSE class (vtbl+32 == 6) and begins travel; ph1 (arrived)
 // attaches the depot supply-contract node for the building
@@ -6348,7 +6349,7 @@ bool OrderSystem::execute_export(Slot& s, Entity& e, Order& o,
 // buyer person becomes the stationed runner (cell attach vtbl+0xAC). Closed
 // premises: the GANG owns the shell, the buyer leaves (spec §1.1).
 //
-// (wave-15): the acceptance set is the SHARED settlement contract
+// The acceptance set is the SHARED settlement contract
 // core::buy_target_class (city_grid.h) — the same predicate the stage gate
 // runs, so a booked order always resolves here. Every refusal arm now
 // reports: plain-fail feedback -> the tick watch's Msg_OrderFailed telegram
@@ -6389,8 +6390,8 @@ void OrderSystem::settle_buy(std::size_t buyer_index, EntityStore& entities,
     // type-7 charity (band+15)*SetupCost/15, type-6 warehouse band arm;
     // business keeps the recode's standing 500 floor).
     // S21: an AI card pays its own word and nothing else. 0x4CC8F0 charges
-    // a2+0x1C (L286-L288, L325-L327) and the debrief 0x49B700 case 6 gates it on the
-    // treasury reaching that word (L157-L160); task 6 / task 3 leave it 0 (0x566900 L28), so
+    // a2+0x1C and the debrief 0x49B700 case 6 gates it on the
+    // treasury reaching that word; task 6 / task 3 leave it 0 (0x566900 L28), so
     // the AI takes the shop for nothing. The quote fallback stays for the book's cards.
     const bool ai_card = (o.flags & kOrderAutoIssued) != 0;
     std::int32_t price = o.money;
@@ -6426,7 +6427,7 @@ void OrderSystem::settle_buy(std::size_t buyer_index, EntityStore& entities,
     }
     gd.cash -= price;
     gd.ledger.setup_paid += price;   // +0x508 lane (0x4CC8F0)
-    // A vacant cell (vt+0xDC, 0x4CC8F0 L78 / L310-L318) takes the vacant arm: the
+    // A vacant cell (vt+0xDC, 0x4CC8F0 L78) takes the vacant arm: the
     // raze 0x557AF0, then vt+0xD8(1) and the command's install on the cell at the master's
     // position (World::buy_vacant). The occupied arms (types 3 / 9 / 6 / 7) install the man.
     // Reduction: without the World hooks the shell is hosted in place, as before.
@@ -6441,7 +6442,7 @@ void OrderSystem::settle_buy(std::size_t buyer_index, EntityStore& entities,
     // owning gang (the 28/31 install arm @00525F97).
     c->known_mask |=
         static_cast<std::uint8_t>(1u << static_cast<unsigned>(e.gang & 3));
-    // (1): 0x4CC8F0 L90-131 (disasm 0x4CCB22-0x4CCB48) — buying a
+    // (1): 0x4CC8F0 (disasm 0x4CCB22-0x4CCB48) — buying a
     // Newspaper (kind 139, vt+0x12C == 0x8B) wins over the city+0x44 org
     // whose office (+0xCC/+0xCE) is this master cell: setHostility(g,
     // (u8)hostility(g) >> 1) and fear(g) -= 64 (clamped at 0). The key
@@ -6480,21 +6481,21 @@ void OrderSystem::settle_buy(std::size_t buyer_index, EntityStore& entities,
     book_lot_news(13, *c, e.gang);   // 0x439050
 }
 
-// AI-BUY-SETTLE (V4.1, C24.1): the rollover's settle of the AI Buys. Retail runs
+// (V4.1, C24.1): the rollover's settle of the AI Buys. Retail runs
 // it inside each lieutenant's weekly 0x48E140, whose first call vt+0x160 = 0x49B700 walks
 // (1) the members +0x1C0, each one's vt+0x160 = 0x4C7DE0 reporting his current order: case 6
 // (@0x4C7EDB) settles through 0x4CC8F0 (thunk 0x408A44) when the order stands at phase 4 and
-// the treasury +0x514 covers the order's +0x1C (L78-L81, else LABEL_7: the failed report);
-// (2) the +0x258 book, whose case 6 (@0x49B8B5, ecx = the lieutenant) takes the same gate
-// (L157-L161). The book is then emptied (0x48E140 L215-L247), and a man's own weekly
-// 0x4C3AA0 deletes his order after the report (L22-L27).
+// the treasury +0x514 covers the order's +0x1C (else LABEL_7: the failed report);
+// (2) the +0x258 book, whose case 6 (@0x49B8B5, ecx = the lieutenant) takes the same gate.
+//The book is then emptied (0x48E140), and a man's own weekly
+// 0x4C3AA0 deletes his order after the report.
 // REDUCTIONS: the member walk is every live gang person holding a Buy, in roster order
 // (an AI order always goes to a bound team man, 0x6D4690 / 0x6DBFE0, so he sits on a
 // lieutenant's +0x1C0; the recode's AI binding keeps no crew link to say whose), then the
 // book in its booking order. A record's lieutenant is the buyer's crew head, else the buyer
 // himself; a record whose lieutenant is gone is dropped (his weekly no longer runs). The
 // settle is settle_buy (its funds gate is the +0x514 >= +0x1C test).
-// HUMAN-BUY-SETTLE: the human's Buys take the same walk (C24.4 saw g0's 0x48E140); his men's
+// The human's Buys take the same walk (C24.4 saw g0's 0x48E140); his men's
 // weekly delete follows it (World::delete_human_week_orders).
 void OrderSystem::settle_week_buys(EntityStore& entities) {
     auto& all = entities.all_mutable();
@@ -6506,7 +6507,7 @@ void OrderSystem::settle_week_buys(EntityStore& entities) {
         if (!o || o->kind != OrderKind::BuyPremises || o->phase() != 4) continue;
         const Order settled = *o;
         settle_buy(s.entity_index, entities, settled);
-        s.q.complete_current();   // 0x4C3AA0 L22-L27: the reported order is deleted
+        s.q.complete_current();   // 0x4C3AA0: the reported order is deleted
         s.leg_active = false;
         s.wait_ticks = 0;
     }
@@ -6565,7 +6566,7 @@ void OrderSystem::settle_deliver(Entity& e, EntityStore& entities,
         return;
     GangDef& gd = (*world_.gangs)[static_cast<std::size_t>(e.gang)];
     // S30: an unset amount takes the quote both of retail's producers stamp (the order
-    // page 0x5B8920 L83-L100 and the AI's Donate task 0x4B35F0 L48): 0x4038DC = 0x55EC80,
+    // page 0x5B8920 and the AI's Donate task 0x4B35F0 L48): 0x4038DC = 0x55EC80,
     // Economy::quote_corner_lot on the target cell's block land value (was a flat $500).
     std::int32_t amount = o.money;
     if (amount <= 0) {
@@ -6654,14 +6655,14 @@ void OrderSystem::settle_setup(std::size_t builder_index,
     }
     bool ok = false;
     if (o.setup_mode == 2) {
-        // UI-SETUP-B (2): 0x4CD2E0 case 2 hands the record's mode / kind to
+        // (2): 0x4CD2E0 case 2 hands the record's mode / kind to
         // 0x556110, which takes the Lot at the destination only (0 = fail),
         // and copies the front (+70) into the new premises cell.
         ok = world_.biz_ops->install_illegal(o.dest_col, o.dest_row, o.bkind, e.gang,
                                              o.money, o.front_col, o.front_row,
                                              builder_index);
     } else if (o.setup_mode == 6 || o.setup_mode == 7) {
-        // S40 (.3): 0x556110 cases 6 / 7 take the kind inside its group
+        // S40: 0x556110 cases 6 / 7 take the kind inside its group
         // (case 6 reads only the first warehouse row; case 7 the charity row
         // grp5start + kind).
         ok = world_.biz_ops->build_civic(o.setup_mode, o.dest_col, o.dest_row, o.bkind,
@@ -6672,8 +6673,8 @@ void OrderSystem::settle_setup(std::size_t builder_index,
         // return 0), so 0x4CD2E0 fails the settle (`if (!v7) return 0`).
         ok = false;
     } else {
-        // Mode 3 (0x556110 case 3): the kind is the Economics row itself (U9,.
-        // 1; modes 6 / 7 count inside their group and settle above).
+        // Mode 3 (0x556110 case 3): the kind is the Economics row itself (U9,
+        // modes 6 / 7 count inside their group and settle above).
         ok = world_.biz_ops->build_legal(o.dest_col, o.dest_row, o.bkind, e.gang, o.money);
     }
     if (!ok) {
@@ -6730,7 +6731,7 @@ void OrderSystem::book_lot_news(std::uint8_t type, const Cell& c, int gang) {
 // nothing was stamped and the order reported completed. An order that names
 // one cell and no area has the 0x5B8DC0 one-block record of that cell
 // (seed_area, at assign), and stamps that block.
-// The demand (0x4C9820 L40-L64): the walk
+// The demand (0x4C9820): the walk
 // visits the block's cells at rows 1..3 x columns 0..3 only (block +20, three
 // rows of four cell pointers, the row stride 20 bytes); a type 3 / 9 cell
 // whose occupier (vt+0xA8) is a class-15 keeper and whose racket (vt+0xB0) is
@@ -6850,7 +6851,7 @@ void OrderSystem::form_squad(std::size_t leader_index,
             continue;
         L.squad.push_back(m1);
         m.squad_leader1 = l1;
-        m.head_index1 = l1;   // ROSTER-LINKS: @0x491362 writes +0xBC
+        m.head_index1 = l1;   // @0x491362 writes +0xBC
     }
     all[leader_index].squad_released = false;
     ls->squad_gen = ls->q.generation();
@@ -6911,7 +6912,7 @@ bool OrderSystem::squad_proceeds(const Entity& actor, const Order& o,
         const Entity& p = all[pi];
         if (p.kind != EntityKind::Person || !p.on_map()) continue;
         if (p.fine_col != col || p.fine_row != row) continue;
-        // CLASS30-READERS: 0x4DD1B0 compares 1Dh / 1Ch / 1Fh (@0x4DD2A1-@0x4DD2A9); the
+        // 0x4DD1B0 compares 1Dh / 1Ch / 1Fh (@0x4DD2A1-@0x4DD2A9); the
         // boss (class 30, the recode's raw_tag 31) is no danger on the cell.
         if (!field_class(person_class(p, static_cast<std::uint32_t>(pi) + 1,
                                       world_.gang_command)))
@@ -6999,7 +7000,7 @@ bool OrderSystem::run_squad_member(Slot& s, Entity& e, MovementSystem& movement,
     const Order* o = s.q.current();
     const Order* lo = ls ? ls->q.current() : nullptr;
     const bool automatic = o && (o->flags & kOrderAutoIssued) != 0;
-    // SQUAD-HEAD-FALL: a burning leader has not fallen yet - his order waits under goal 9
+    // A burning leader has not fallen yet - his order waits under goal 9
     // and his vt+0x30 at the run's end hands it and his men on (hand_over_team).
     if (!L || (!L->alive && !L->burning) || L->custody || !listed || !lo || !automatic) {
         if (listed)
@@ -7157,7 +7158,7 @@ void OrderSystem::seed_area(Order& o) const {
 // 0x4D8EA0 (T:0x408576) — the per-kind area candidate test at fine cell
 // (x,y). Every arm reads blob A and needs 0x609CF0 (a type 1..10 building
 // with a usable door). The cell flag word (vt+0x88/0x8C) is the master's
-// Cell::order_flags. AREA-DOOR-PROBE: the exec's search passes `probe` (its
+// Cell::order_flags. The exec's search passes `probe` (its
 // movement) and its rng; the door probe then runs in full in every arm.
 bool OrderSystem::area_candidate(const Entity& e, Order& o, int x, int y,
                                  const MovementSystem* probe, IRng* rng) {
@@ -7173,7 +7174,7 @@ bool OrderSystem::area_candidate(const Entity& e, Order& o, int x, int y,
     // 0x609CF0 (thunk 0x408C33, ecx = the point): a type 1..10 cell whose flag word
     // (vt+0x88) has neither 0x80 nor 0x400 set and whose works state (vt+0xC8 = 0x5268B0,
     // +0x38 & 7: a fire's damage 1..3, a build 4) is 0; a part forwards both to its master
-    // (0x6B7660 / 0x6B7940). S41 (SHOP-VACATE): so an Extort on a burning shop ends at ph4
+    // (0x6B7660 / 0x6B7940). S41: so an Extort on a burning shop ends at ph4
     // without the 0x4DD9C0 roll (C18d's phase-4 exits on bombed, vacant shops). The flag
     // 0x80 is the booked Shut Down (0x686610: flags & ~0x100 | 0xC0) or a raid (0x584940).
     // No code in the image sets 0x400 (no vt+0x8C write carries it, no raw +0x38
@@ -7181,7 +7182,7 @@ bool OrderSystem::area_candidate(const Entity& e, Order& o, int x, int y,
     // clears it, so the test reads the loaded word.
     const bool door = t >= 1 && t <= 10 && m->works_state == 0 &&
                       (m->order_flags & 0x480) == 0;
-    // AREA-DOOR-PROBE (.4): the rest of 0x609CF0 in 0x4D8EA0's cases 7 / 0xF /
+    // The rest of 0x609CF0 in 0x4D8EA0's cases 7 / 0xF /
     // 0x12 / 0x13 (each calls 0x408C33 with ecx = the point, @0x4D8F49 / @0x4D90F3 /
     // @0x4D915A / @0x4D9203, after its type 3 / 9 test): a block-centre point passes only
     // as a type-2 office (so a type 3 / 9 centre always fails), then rand(0x13) % 4 picks
@@ -7211,7 +7212,7 @@ bool OrderSystem::area_candidate(const Entity& e, Order& o, int x, int y,
             // block-centre point must be a type-2 office and is tested at its front
             // (+0x56 / +0x58); any other centre fails; the building's template must open
             // a door onto a pedestrian street cell (CivilianDirector::site_gate).
-            // EXPLORE-DRAW: its rand(0x13) % 4 start side (0x408D96, the sim stream) is
+            // Its rand(0x13) % 4 start side (0x408D96, the sim stream) is
             // drawn on `rng` past the front gate, as in the other four arms; the side only
             // orders the scan (any side passes), so the draw moves the stream, not the
             // answer.
@@ -7392,7 +7393,7 @@ bool OrderSystem::execute_extort_area(Slot& s, Entity& e, Order& o,
 // goal-stack contract: the interrupted order resumes after it) toward a
 // point 11 cells straight away from the threat (0x4056BE away direction);
 // tick_choreography ends it at 10 cells (960 px) or when the walk stops (a
-// blocked step re-routes and zeroes the timer, L2364-2373). FLEE-SPEED (lane
+// blocked step re-routes and zeroes the timer). (lane
 // M1): the walk steps at retail's speed class 4 (4 px a person update, action
 // 3, MovementSystem::kFleeStepPx / walk_action). Reduction: it walks legs to
 // that point, not retail's straight 0x60A970 heading.
@@ -7451,7 +7452,7 @@ void OrderSystem::tick_choreography(EntityStore& entities, MovementSystem& movem
     std::vector<std::pair<std::size_t, std::size_t>> req;
     req.swap(flee_requests_);
     for (const auto& [v, t] : req) start_flee(v, t, entities, movement);
-    // Person updates ride the heavy phase (every other base tick). CHOREO-PARITY:
+    // Person updates ride the heavy phase (every other base tick).
     // the flee (0x5D2740 case 5) and burning (case 9) goals, the fall and goal 13's bouts are
     // person goals: 0x5D2740 runs from 0x5D26C0 (thunk 0x402A4F, the person vt+0x4C slot at
     // 0x77E744 / 0x77EE4C / 0x77F44C / 0x78040C), the hood's 0x6F22D0 from vt+0x4C too, and
@@ -7462,10 +7463,10 @@ void OrderSystem::tick_choreography(EntityStore& entities, MovementSystem& movem
     choreo_heavy_ = person_update_;
     if (!choreo_heavy_) return;
     auto& all = entities.all_mutable();
-    // SQUAD-HEAD-FALL: a burning man's death is his vt+0x30 (0x5D2740 case 9, @0x5D4D65 /
+    // A burning man's death is his vt+0x30 (0x5D2740 case 9, @0x5D4D65 /
     // @0x5D4DA8 / @0x5D4DB4); 0x496FF0's gate takes the burning state 0x20000000, so a head
     // who burns out hands his order and team on here.
-    // BURN-DEATH-KILL: the Die then books the death (Msg_Dead 0x496FF0 L614 /
+    // The Die then books the death (Msg_Dead 0x496FF0 L614 /
     // the fall's end, the 0x43AB60 record), with no killer to credit.
     std::vector<std::size_t> burnt;
     tick_burning(all, world_.grid, tick_scale_, &burnt);
@@ -7473,9 +7474,9 @@ void OrderSystem::tick_choreography(EntityStore& entities, MovementSystem& movem
         hand_over_team(b, entities, nullptr);
         book_die(b);
     }
-    // . BURN-DEATH-KILL: a fall's end (0x5D2740 case 4) books the death: Msg_Dead
-    // (L1712-L1713) and the record 0x43AB60(this, 2) (L1715-L1716), but on the animSet-12
-    // arm Msg_Dead alone (L892-L915).
+    // . A fall's end (0x5D2740 case 4) books the death: Msg_Dead
+    //and the record 0x43AB60(this, 2), but on the animSet-12
+    // arm Msg_Dead alone.
     std::vector<std::size_t> fell;
     tick_falling(all, tick_scale_, &fell);
     for (const std::size_t f : fell) book_die(f, all[f].anim_set != 12);
@@ -7491,7 +7492,7 @@ void OrderSystem::tick_choreography(EntityStore& entities, MovementSystem& movem
         if (!done) continue;
         if (on_goal && sl) {   // pop the goal (sub_4030D5) -> vt+0x80
             movement.cancel_goto(i);
-            // CANCEL-GOTO-REVIEW: 0x563150 pops the flee goal off the stack
+            // 0x563150 pops the flee goal off the stack
             // 0x5DBF30 emptied under it, and the step is the goal's own (0x5D2740 case 5),
             // so nothing finishes it: he stands where the flee ended.
             movement.halt_walk(e, i, rng);
@@ -7502,7 +7503,7 @@ void OrderSystem::tick_choreography(EntityStore& entities, MovementSystem& movem
     }
 }
 
-// Order_HandBackTarget 0x495770 (049/00495770.txt L41-63),
+// Order_HandBackTarget 0x495770 (049/00495770.txt),
 // ecx = the person's crew head (+0xC0), a3 = the person. Kinds 7 / 18:
 // head +0x180 += person +0x134, person +0x134 := 0, then gang(head)+0x838
 // += head +0x134 (read AFTER the move: the head's own carried till, 0 when
@@ -7537,7 +7538,7 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
     step_fight_emitters();   // The city+0x184 stepper slot
     tick_choreography(entities, movement, rng);
     if (choreo_heavy_) tick_bouts(movement, rng);   // Person updates
-    // The cell order-flag words clear once per week. FLAG-100:
+    // The cell order-flag words clear once per week.
     // retail's clear is 0x663A00 (rollover L760), `flags & 0x1C0` on every type 1..10
     // cell: 0x40 / 0x80 / 0x100 survive (the recode runs it at the order system's first
     // tick of the new week, as before).
@@ -7629,7 +7630,7 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
             const Order* oo = os && os->q.has_current() ? os->q.current() : nullptr;
             live = oo && oo->kind == OrderKind::ArrestEscort &&
                    ((os->phase == 1 && oo->target_index1 == me1) ||
-                    // RAID-CREW-HOLD: a crew man the detail's submit held
+                    // A crew man the detail's submit held
                     // (hold_detail_crew) rides the escort of his head from the submit on,
                     // while he is still on the head's +0x114 list (the deliveries' walk).
                     ((oo->flags & kOrderFbiDetail) != 0 && oo->target_index1 != me1 &&
@@ -7665,9 +7666,9 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
         if (!o) continue;
         if (s.entity_index >= all.size()) { s.q.clear(); continue; }
         Entity& e = all[s.entity_index];
-        // SQUAD-HEAD-FALL: a burning man (life state 4) executes nothing, but his order
+        // A burning man (life state 4) executes nothing, but his order
         // stays: 0x5DC080 pushes goal 9 over his +0x54 order (and makes one when he has
-        // none, L38-L48), and the vt+0x30 at the run's end (0x496FF0 / 0x4C7700, whose gate
+        // none), and the vt+0x30 at the run's end (0x496FF0 / 0x4C7700, whose gate
         // takes the state 0x20000000) still copies it to his heir (0x4C8450). The order
         // goes with the corpse once tick_burning has dropped him.
         if (e.burning) continue;
@@ -7698,14 +7699,14 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
                 gen_shadow_[slot_i] = s.q.generation();
             continue;
         }
-        // S32 (.1): the person-update cadence. Every order exec runs inside a
+        // S32: the person-update cadence. Every order exec runs inside a
         // person's Update, vt+0x4C: Person_Tick 0x4C3DD0 for class 28 (vtable 0x77EF60
         // +0x4C = 0x405FB5) and through 0x496DF0 for class 31 (0x77E848 +0x4C = 0x401A5A,
         // the head's own exec, then his members' vt+0x4C); tag 26 0x4BF5D0 (0x77EC80 +0x4C
         // = 0x407C25), tag 27 0x75E0E0 (0x782568 +0x4C = 0x404660) and the hood's goal
         // runner 0x6F22D0 (0x781878 +0x4C = 0x4066C7) sit in the same slot. 0x663EF0 walks
         // the vt+0x4C lists only while city+0x86F8 is set and clears it; a tick with it
-        // clear only sets it (L322-L830). So the execs, their timers (the order +8 words,
+        // clear only sets it. So the execs, their timers (the order +8 words,
         // less the speed byte per call: waiting / cooling here), the squad members' goal
         // runs and the leader's hold step once per person update, every other tick. Person_Tick
         // runs the goal runner 0x6F22D0 in the same call (L163, L952), so the exec steps on the
@@ -7764,18 +7765,18 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
             case OrderKind::WorkAtBusiness:
             case OrderKind::DeliverMoney:
             case OrderKind::SetUpBusiness: {
-                // (VACANT-B 1): the Buy exec's 500-tick stand on a vacant site
+                // (1): the Buy exec's 500-tick stand on a vacant site
                 // (0x4CC470 phase 3, below). The exec runs on an empty goal stack, so the
                 // done-bit arm (0x4C5D70, the next order) waits for the Stop to pop.
                 if (o->kind == OrderKind::BuyPremises && o->phase() == 4) {
-                    // AI-BUY-SETTLE / HUMAN-BUY-SETTLE: a posted buyer (the done bit, see the
+                    // A posted buyer (the done bit, see the
                     // arrival) stands until the rollover's report settles his order (0x4CC470
                     // @0x4CC8A4: 0x565C30(1, 0) and vt+0x80, the done path never taken).
                     if ((o->flags & kOrderDone) != 0) break;
                     if (waiting(s.wait_ticks)) break;
-                    // AI-BUY-SETTLE / HUMAN-BUY-SETTLE: the vacant site's Stop ends and the
+                    // The vacant site's Stop ends and the
                     // done path 0x4C5D70 runs; its record waits on the lieutenant's +0x258
-                    // book (0x4C5D70 L73-L76 -> 0x495770) for the rollover's walk (0x49B700
+                    // book (0x4C5D70 -> 0x495770) for the rollover's walk (0x49B700
                     // case 6, @0x49B8B5). The exec and the walk are the same for every gang.
                     {
                         const std::uint32_t self1 = static_cast<std::uint32_t>(s.entity_index) + 1;
@@ -7793,7 +7794,7 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
                 if (o->kind == OrderKind::ReturnToBase) {
                     dc = s.anchor_col;
                     dr = s.anchor_row;
-                    // WATCH-SCATTER: the ReturnToBase execs of classes 26 / 27 / 28
+                    // The ReturnToBase execs of classes 26 / 27 / 28
                     // (0x4BF5D0 L457, 0x75E0E0 L526, 0x4CED60 L74) scatter the order's target
                     // +0x14 by 0x60B040(25) at phase 0 when the man's +0x84 holds 0x800000
                     // (a watched AI rival, Entity::watch_scatter), then walk to it; phase 1
@@ -7819,7 +7820,7 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
                     // on the person the gun goes home.
                     e.weapon = 0;
                 }
-                // (wave-15, Buy) extended by the wave-16 partial-effect
+                // (Buy) extended by the partial-effect
                 // probe to the WHOLE family: every kind here either claims
                 // an effect at the destination (Extort/Buy/Run/Deliver/
                 // SetUp) or IS the walk (GoTo/Return/Work) — a leg that
@@ -7841,8 +7842,8 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
                     s.leg_active = false;
                     break;
                 }
-                // DOOR-ANCHOR-B: the GoTo exec 0x4CB870 (phase 0, L176-L192 /
-                // L208-L215, @0x4CBA2B-@0x4CBA7F) converts a destination inside a building
+                // The GoTo exec 0x4CB870 (phase 0,
+                // @0x4CBA2B-@0x4CBA7F) converts a destination inside a building
                 // (0x6064C0) IN PLACE with 0x607530 (CivilianDirector::gang_door, gang =
                 // +0x84 & 0x1F), then 0x4C5810 decides the car against that point and pushes
                 // the walk to it (0x568870 -> 0x564060, which finds no building there), then
@@ -7953,7 +7954,7 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
                     // finds it (walk_to_door); the car's decision above keeps the ring
                     // anchor (CHOICE).
                     int gc = wc, gr = wr;
-                    // DOOR-ANCHOR-B: a converted GoTo walks to its 0x607530 point (REDUCTION:
+                    // A converted GoTo walks to its 0x607530 point (REDUCTION:
                     // the cell, not its sub bytes).
                     if (!door_pt) walk_to_door(movement, dc, dr, gc, gr);
                     if (!movement.order_goto(s.entity_index, gc, gr)) {
@@ -7967,7 +7968,7 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
                     s.leg_active = false;
                     bool stand = false;   // The Buy's 500-tick stand
                     if (!arrived) fail_unsettled("walk gave up");
-                    // VACANT-B (2): 0x4CC470 phase 1 (L71-L134) runs 0x4046A6 = 0x609F40 on the
+                    // (2): 0x4CC470 phase 1 runs 0x4046A6 = 0x609F40 on the
                     // order's position (ecx = order +0x14, a2 = the gang +0x84 & 0x1F,
                     // @0x4CC574-@0x4CC587) when the walk is spent (the exec runs on an empty
                     // goal stack), before 0x40764E = 0x4DD1B0: a site it refuses ends the order
@@ -7981,14 +7982,14 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
                                                          movement, rng)) {
                         fail_unsettled("0x609F40 refused the site");
                     } else if (arrived) {
-                        // W1 (0x4DD1B0): completing the movement leg
+                        // (0x4DD1B0): completing the movement leg
                         // into the order's destination cell reveals it to
                         // the walker's gang — the workhorse writer (goto /
                         // visit / business-call arrivals).
                         reveal_arrival(e, dc, dr);
                         switch (o->kind) {
                             case OrderKind::BuyPremises: {
-                                // (VACANT-B 1): 0x4CC470 phase 3 (L161-L185): on a
+                                // (1): 0x4CC470 phase 3: on a
                                 // site no gang holds (vt+0x58(0..3)), a vacant cell
                                 // (vt+0xDC) plants 0x40124E = 0x565C30(0, 500), a timed
                                 // Stop on the man, where an occupied one sets his +0x150
@@ -8000,7 +8001,7 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
                                     world_.grid ? buy_target_class(*world_.grid, o->dest_col,
                                                                    o->dest_row)
                                                 : BuyTarget::No;
-                                // AI-BUY-SETTLE (V4.1, C24.1) / HUMAN-BUY-SETTLE
+                                // (V4.1, C24.1)
                                 // (C24.4: g0's 0x48E140 runs the same walk): no Buy is settled
                                 // here, the human's included. The exec 0x4CC470 never calls the
                                 // settle: at phase 3 it sets phase 4 (@0x4CC7F7) and the done
@@ -8182,7 +8183,7 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
                 }
                 break;
             case OrderKind::ExportGoods:
-                // 0x4CB340 (SG8-02): the truck-route/unload chain — the
+                // 0x4CB340: the truck-route/unload chain — the
                 // dispatch-default false "completed" wire is gone.
                 if (execute_export(s, e, *o, movement, entities, rng)) {
                     s.leg_active = false;
@@ -8222,7 +8223,7 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
                 break;
             case OrderKind::Explore:
                 // Kind 12 confirmed as the retail watch/scout order
-                // (Round-3 W2) — the area-reveal executor.
+                // (Round-3) — the area-reveal executor.
                 if (execute_explore(s, e, *o, movement, entities, rng)) {
                     s.leg_active = false;
                     s.q.complete_current();
@@ -8330,7 +8331,7 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
                 }
                 break;
             case OrderKind::EmployPolice: {
-                // EMPLOY-POLICE-AREA: an order with page 0x1A's block area
+                // An order with page 0x1A's block area
                 // (OTGT+0x24) is retail's area machine; the named-officer
                 // path below stays for an order that carries none.
                 if (!o->area.empty()) {
@@ -8461,7 +8462,7 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
                 break;
         }
         (void)e;
-        // SG10-01 (wave-10 adjudicated shape (b)
+        // (adjudicated shape (b)
         // mode 0): retail's order pump actively manages idle gang members
         // (ReturnHome re-issue when standing off-home; meeting anchors
         // perturb to walkable cells) — idle men never camp the
@@ -8476,17 +8477,17 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
         // clear every car corridor by construction — lane points 24/72
         // and park bands 44/52 with the footprint across-half 14 never
         // reach within 16 px of a corner. A rad-1..2 stand-clear cell
-        // (courtyard geometry, the SG5-01 meeting idiom) is the fallback
+        // (courtyard geometry, the meeting idiom) is the fallback
         // when the cell has no walkable quadrant at all. Deterministic,
         // no RNG. Shape (a) held-threshold re-berth was RULED OUT as
         // retail-unfaithful: retail journey cars have no pedestrian
-        // interaction at all (the ped-hold is the recode's USER-PED
+        // interaction at all (the ped-hold is the recode's
         // safety), so a drive-side re-berth would extend an invented
         // mechanism instead of porting the retail behavior.
         if (!s.q.has_current() && s.entity_index < all.size()) {
             Entity& idle = all[s.entity_index];
             const auto corner = [](int sub) { return sub < 48 ? 8 : 88; };
-            // RAID-RECLASS stage 3: a command held standing keeps his own goals
+            // Stage 3: a command held standing keeps his own goals
             // (0x4616D0 skips class 30) and stands like a free man.
             if (idle.kind == EntityKind::Person && idle.alive &&
                 idle.on_map() && !idle.aboard && !idle.custody &&
@@ -8519,7 +8520,7 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
                         moved = true;
                     }
                 }
-                // Tier B: no walkable quadrant here — the SG5-01 ring
+                // Tier B: no walkable quadrant here — the ring
                 // step to a stand-clear cell (rare geometry).
                 for (int r = 1; r <= 2 && !moved; ++r)
                     for (int dy = -r; dy <= r && !moved; ++dy)
@@ -8558,7 +8559,7 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
         const bool sender_alive = s.entity_index < all.size() &&
                                   all[s.entity_index].alive;
         // The executor pushed a reactive Shoot over its OWN order
-        // (engage() on its own slot: Assault 0x4D6060 L502-521 and Kidnap
+        // (engage() on its own slot: Assault 0x4D6060 and Kidnap
         // 0x4D45B0, the victim shot and the man shoots back). In retail that
         // is a goal on top of the same order: nothing ended and 0x4C5D70 did
         // not run. Here it is a host order at the front of the queue, so the
@@ -8628,12 +8629,12 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
             // 0x4DBF10 / 0x4E0AB0 / 0x4CB870 handbacks have no separate
             // recode site); bit15 (0x8000) is not carried by the 16-bit
             // recode flags.
-            // / (.4 / S34): kOrderAutoIssued is
+            // kOrderAutoIssued is
             // the recode's planted-order marker, not retail's bit 7. Retail's AI
             // Collect reaches its runner without 0x80: C16's capture read the
             // runners' order words as 0x20, 0x420, 0x1021, ... (never 0x80) and
             // logged 29 hand-ins 0x4C5D70 -> 0x495770 of AI Collects in one week.
-            // S34b (.3): AI Extorts are the same. C18 read the flag word 0 at
+            // S34b: AI Extorts are the same. C18 read the flag word 0 at
             // the bind for every kind-7 and kind-0x12 order and 0x1021 at every
             // Extort's end (51, run by class-28 heads and team records), and 0x495770
             // ran for every ended Extort and Collect, the team record's +0x180 rising by
@@ -8643,7 +8644,7 @@ void OrderSystem::tick(MovementSystem& movement, EntityStore& entities, IRng& rn
             // order with retail's 0x80 (the human's book orders do not set it).
             if (sender_alive) order_target_handback(s.entity_index, kind_before);
             // The same 0x4C5D70 sets +0xB8 bit 1 on him and each of his
-            // men (04C/004C5D70.txt L29-38); goal 13's set pick reads it.
+            // men (04C/004C5D70.txt); goal 13's set pick reads it.
             if (sender_alive) {
                 all[s.entity_index].order_ended = true;
                 const std::vector<std::uint32_t> men = all[s.entity_index].squad;

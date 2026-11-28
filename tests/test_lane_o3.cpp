@@ -1,13 +1,13 @@
-// (wave 43): PLANNER-SITE-PROBE and RING-MASTER-FORWARD.
+//  and.
 //
-// RING-MASTER-FORWARD: the "runs or protects" test of 0x609F40's rings (the Buy exec's
+// The "runs or protects" test of 0x609F40's rings (the Buy exec's
 // phase-1 site test, 0x4CC470 @0x4CC587) and of 0x607530's centre ring is vt+0x58(g) ||
 // vt+0x60(g) on the ring cell. A part (class 0x781260) forwards both to its master (+0x6C:
 // 0x6B7AB0 / 0x6B7AD0), and the racket word is the master's. The block's cell array is
 // column-major (slot = 5 * col + row), so the ring walks column 1 top to
 // bottom, then column 2, then column 3.
 //
-// PLANNER-SITE-PROBE: retail runs the full 0x609F40 (its door scan and the scan's
+// Retail runs the full 0x609F40 (its door scan and the scan's
 // rand(0x13) % 4) inside the AI planners: task 6's site rank 0x692140 on every type-1 /
 // type-3 ring cell (parts too, GetType forwarded), task 15's spiral test 0x690F50 on every
 // type-3 / 9 master it reaches, and task 12's 0x6911E0 on its block-(0, 0) candidates.
@@ -136,7 +136,7 @@ std::vector<Cell*> o3_ring(CityGrid& grid, int fc, int fr, bool column_major) {
 
 }  // namespace
 
-// RING-MASTER-FORWARD: 0x609F40's Lot arm asks vt+0x60(g) || vt+0x58(g) of the ring cell
+// 0x609F40's Lot arm asks vt+0x60(g) || vt+0x58(g) of the ring cell
 // (@0x60A0AA / @0x60A0BA); a part forwards both to its master (0x6B7AD0 / 0x6B7AB0). A racket
 // word written on a part alone (which retail cannot hold: its racket is the master's) is not
 // seen; the master's racket is seen through every part. Red before: the ring read the raw
@@ -193,7 +193,7 @@ GOC_TEST(o3_lot_ring_reads_the_ring_buildings_master) {
     EXPECT_EQ(o3_run_buy(w, g, lot->fine_col, lot->fine_row), g);
 }
 
-// RING-MASTER-FORWARD: 0x607530's centre ring (a centre that is not a type-2 office) walks
+// 0x607530's centre ring (a centre that is not a type-2 office) walks
 // the block's slots column-major (slot = 5 * col + row): column 1 top to bottom,
 // then column 2, then column 3, and takes the first cell the gang runs or protects (a part
 // forwarding to its master) that passes 0x609CF0; 0x408AEE then moves the scan to its
@@ -282,7 +282,7 @@ bool o3_clean_front(const Cell& m) {   // 0x609F40's front gate on the master
 
 }  // namespace
 
-// PLANNER-SITE-PROBE: task 6's site rank 0x692140 walks the ring in block-slot order
+// Task 6's site rank 0x692140 walks the ring in block-slot order
 // (column-major), visits parts (GetType, vt+0x58, vt+0xDC, vt+0x12C forwarded to the master)
 // and runs the full 0x609F40 on every type-1 / type-3 cell's own point (@0x692247 /
 // @0x692299), each with the door scan's rand(0x13) % 4; the site keeps the cell visited, so a
@@ -354,7 +354,7 @@ GOC_TEST(o3_task6_site_rank_probes_each_ring_cell_and_names_the_part) {
     EXPECT_EQ(hr, static_cast<int>(want->fine_row));
 }
 
-// PLANNER-SITE-PROBE: task 15's spiral test 0x690F50 runs the full 0x609F40 on every type-3 /
+// Task 15's spiral test 0x690F50 runs the full 0x609F40 on every type-3 /
 // 9 master it reaches (@0x691074), its rand(0x13) % 4 drawn whether the door scan finds a
 // door or not, before the gang tests; a doorless shop is no candidate, a part draws nothing.
 // Red before: the test was the extort list alone (no door test, no draw).
@@ -406,7 +406,7 @@ GOC_TEST(o3_task15_spiral_test_runs_the_site_probe) {
     EXPECT_EQ(b.draws, 1);
 }
 
-// PLANNER-SITE-PROBE: task 12's candidates (0x6911E0, block (0, 0) alone) run the full
+// Task 12's candidates (0x6911E0, block (0, 0) alone) run the full
 // 0x609F40 on each cell past its tests (@0x6914DA); a doorless type-3 master is no candidate.
 // Red before: the door test was not read.
 GOC_TEST(o3_task12_candidates_run_the_site_probe) {

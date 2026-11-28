@@ -29,7 +29,7 @@ bool old_grid(const ui::PageSpace& ps, float mx, float my, int gx, int gy,
 
 }  // namespace
 
-// ---- the presentation ladder (W-D) ----------------------------------------
+// ---- the presentation ladder ----------------------------------------
 GOC_TEST(page_space_ladder_rungs) {
     // 640x480: the 640 rung at 1:1, no letterbox.
     const ui::PageSpace a = ui::page_space(640, 480);

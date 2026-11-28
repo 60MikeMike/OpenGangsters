@@ -1,4 +1,4 @@
-// Planning-book authored-layout constants + pure state helpers (wave 23).
+// Planning-book authored-layout constants + pure state helpers.
 //
 // Sources: the machine-extracted retail record dumps
 // (et al. — every record carries BOTH
@@ -44,13 +44,13 @@ inline constexpr unsigned spine_plate_fr(bool book_open) {
     return book_open ? 100u : 99u;
 }
 
-// ---- the person card (Team Details Panel, W-B) ----
+// ---- the person card (Team Details Panel) ----
 // The authored plate family (records from view3_layout.txt):
 // - card plate LieutLeft1 fr29 (210x125) at (45,38) — rec 0x7A5AD6 L254:
 //   banner strip + 3-row ruled name box + portrait pane (left) + baked
 //   hat/revolver/truck count-icon band + dial ring + 6th money box.
 // - the member portrait, then the photo slip LieutLeft1 fr1 (77x80 at 640,
-//   100x92 at 800, baked paperclip) OVER it (0x46FD00 L257-258).
+//   100x92 at 800, baked paperclip) OVER it (0x46FD00).
 // - TIME DIAL pieceN LieutLeft1 fr30+state at (216,65) — rec 0x7A5AE6
 //   L260: 13 authored states, fr30 empty .. fr42 full red ("fills with
 //   red as the week is allocated"; the [MSS] §4.1 "portrait
@@ -74,7 +74,7 @@ inline int kCardDigitY = 111;
 inline int kCardMoneyPlateX = 204, kCardMoneyPlateY = 129;
 inline int kCardPayX = 208, kCardPayY = 132, kCardDemandY = 146;
 
-// The time-dial state 0..12 (0x5FF5E0 L320-324, the twin
+// The time-dial state 0..12 (0x5FF5E0, the twin
 // 0x602FE0) from the team's +0x174 GroupTime share t (World::team_time_used):
 // min(12, (13 * ((t << 6) / (weekLen / 60))) >> 6), at least 1 when t != 0;
 // weekLen = city +0x86E4 = 720000 sim-ms. The dial reaches 12 at the
@@ -85,7 +85,7 @@ inline constexpr int card_dial_state(int t, int week_len = 720000) {
     const int s = (13 * ((t << 6) / (week_len / 60))) >> 6;
     return s > 12 ? 12 : (s < 1 ? 1 : s);
 }
-// ---- W-D: the presentation ladder ----------------------------------------
+// ---- the presentation ladder ----------------------------------------
 // Retail model ([MSS] §1.1/§1.4): >= 800x600 loads the Interface\800 set;
 // 1024x768 = the 800 canvas at 1:1 centred at (112,84) under the authored
 // desk surround. The recode generalizes: the hi rung activates when the
@@ -98,7 +98,7 @@ inline constexpr float page_scale_snap(float s8) {
 }
 // (user report, 1920x1080): retail's 1024x768 is a whole COMPOSITION -
 // the 800 canvas at (112,84) inside the 1024x768 desk bitmap ([MSS] §1.4,
-// 0x5FC220 L131-135) - so a bigger window must fit that FRAME, not the canvas:
+// 0x5FC220) - so a bigger window must fit that FRAME, not the canvas:
 // fitting 800x600 to the window height (the old rule, s = 1.8 at 1080p) pushed
 // the desk's top and bottom 84 px off the screen, a 150-px crop at every 16:9
 // size. s >= 1: the frame scale, snapped to an integer within 3% so sizes a
@@ -134,7 +134,7 @@ inline constexpr bool hi_rung_active(int fbw, int fbh) {
     return s8 >= 0.97f;
 }
 
-// ---- W-D: the dual-berth table (640-space / 800-space) -------------------
+// ---- the dual-berth table (640-space / 800-space) -------------------
 // The 800 page set is RE-AUTHORED, not scaled — most berths sit within
 // 1-3 px of the 1.25x design ratio (the PageSpace default map), but a
 // bounded set of structural elements moved. Each B pair below is read
@@ -175,7 +175,7 @@ inline short kRosterPieY8[8] = {82, 147, 211, 276, 341, 406, 471, 536};
 // The person card family.
 inline B kBCardPlate{45, 38, 56, 48};          // LL1 fr29
 // Rec +32 (0x7A5AF..) photo slip and rec +28 portrait xy, read from the
-// table (0x46FD00 L255-258: plate, portrait, slip); the old (53,50)/(66,63) and
+// table (0x46FD00: plate, portrait, slip); the old (53,50)/(66,63) and
 // (47,46)/(58,58) ran the face over the banner, the name rows and the band.
 inline B kBCardSlip{37, 58, 43, 69};           // LL1 fr1 (640 hot 0,-4)
 inline B kBCardPort{47, 62, 59, 73};           // 64 / 80 px portrait
@@ -205,7 +205,7 @@ inline B kBSquadRow0{70, 282, 88, 359};        // 13px/16px pitch
 inline short kSquadRowPitch6 = 13, kSquadRowPitch8 = 16;
 inline B kBDetailPlate{46, 165, 56, 212};      // LL1 fr54
 // The team rows (widgets 121-129, recs +1242 + 20i) and the hood's sheet
-// (0x46FD00 L491-513). Button order + tips, recs +1544..+1600: Send Hood to
+// (0x46FD00). Button order + tips, recs +1544..+1600: Send Hood to
 // Pool, Sack Hood, Kill Hood, Promote Hood, Hood's Pay (the 800 order differs).
 inline B kBTeamRow0{71, 282, 88, 359};
 inline constexpr int kTeamRows = 9, kTeamRowW6 = 164, kTeamRowH6 = 16;

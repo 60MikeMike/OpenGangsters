@@ -1,5 +1,5 @@
-// (wave 38, 2026-11-20): the reactive Shoot's target test (SHOOT-ONMAP), the Employ
-// Police squad side and barks (EMPLOY-POLICE-SQUAD), 0x585CB0's tag-30 arm (RAID-RECLASS).
+// (2026-11-20): the reactive Shoot's target test, the Employ
+// Police squad side and barks, 0x585CB0's tag-30 arm.
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
@@ -91,7 +91,7 @@ bool v2_place_near(World& w, std::size_t i, int c, int r) {
 
 }  // namespace
 
-// SHOOT-ONMAP (.1, W4.4): the reactive Shoot (goal 3 of the hood tick 0x6F22D0)
+// The reactive Shoot (goal 3 of the hood tick 0x6F22D0)
 // tests its target's +0x24 & 0x38000000 (dead / held) and vt+0x44 (0x6F6660: alive, the
 // deltas under 10, the line 0x609200); no test reads the car (vt+0xA4). A rider keeps his
 // boarding Pos (M1.2), so a shooter in range with a line to that cell keeps his Shoot. The
@@ -207,7 +207,7 @@ int v2_gang(const World& w, bool human) {
 
 }  // namespace
 
-// EMPLOY-POLICE-SQUAD, the barks (.2): 0x75E0E0 plays 0x401F32 at the lawyer
+// The barks: 0x75E0E0 plays 0x401F32 at the lawyer
 // (a5 = his +0x28 bit 0) when his gang +0x74 is the local gang city+0x210: the consent
 // accepted, sound 13 alone; refused, 13 with 66 in the second slot (a7 = 0). 0x75FFF0 ph1's
 // enlist plays 49 + rand() % 3 (the CRT rand). A rival gang's lawyer barks nothing. The

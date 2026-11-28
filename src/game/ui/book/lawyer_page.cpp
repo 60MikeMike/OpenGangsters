@@ -25,7 +25,7 @@ using assets::Rgba;
 
 namespace {
 
-// EMPLOY-POLICE-AREA: the job card page 0x1A builds order kind 0x26.
+// The job card page 0x1A builds order kind 0x26.
 constexpr int kEmployPoliceKind = static_cast<int>(core::OrderKind::EmployPolice);
 
 // The lawyer's Employ Police card goes down with the map pick it armed.
@@ -33,7 +33,7 @@ void drop_area_card(BookState& st) {
     if (st.order_pending == kEmployPoliceKind) drop_job_card(st);
 }
 
-// ---- records (table +5104 = 0x7A81F8; view7_8_layout L163-186) ----
+// ---- records (table +5104 = 0x7A81F8; view7_8_layout) ----
 struct LRec {
     B b;
     std::uint16_t f[3];   // normal, lit, disabled
@@ -243,8 +243,8 @@ void LawyerPage::confirm_order() const {
                 bx_.cues.play(UiCue::Invalid);
                 return;
             }
-            // A D.A. with a case marks its witnesses and jurors (0x75F940 L133-201);
-            // without one it is the ordinary favour bribe (L204-212). World rule.
+            // A D.A. with a case marks its witnesses and jurors (0x75F940);
+            // without one it is the ordinary favour bribe. World rule.
             const CmdResult r = bx_.app.cmd.bribe_official(
                 {human32, kOfficials[st.law_pick],
                  st.law_pick_ent != SIZE_MAX ? static_cast<std::uint32_t>(st.law_pick_ent) + 1 : 0u});
@@ -254,7 +254,7 @@ void LawyerPage::confirm_order() const {
             return;
         }
         case 1: {
-            // EMPLOY-POLICE-AREA: 0x5B8DC0 case 0x1A builds a fresh record of
+            // 0x5B8DC0 case 0x1A builds a fresh record of
             // kind 0x26 and copies the picked cells block-reduced into OTGT
             // +0x24; the lawyer runs it (0x75FFF0, whose ring search fills the
             // officer, +28). No pick, no order ("Select territory").
@@ -422,8 +422,8 @@ void LawyerPage::layout(const PageSpace& ps, WidgetList& wl) const {
                        // Clipboard's Dignitaries (0x6C97D0, 0x5BC170 table 12901).
                        clipboard_close(bx_);
                        if (c.law_order == 0) clipboard_open(bx_);
-                       // EMPLOY-POLICE-AREA: 730 opens job card page 0x1A
-                       // (0x5E8D70 L201-L222 -> 0x407680 = 0x5B1D70 case 0x1A),
+                       // 730 opens job card page 0x1A
+                       // (0x5E8D70 -> 0x407680 = 0x5B1D70 case 0x1A),
                        // whose 0x5B6DA0 sends the map children op 0x409: the
                        // cell pick, mode 3 ("Select territory"). Any other
                        // card, or the same one again, takes it down.

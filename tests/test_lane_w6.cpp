@@ -1,7 +1,7 @@
-// (wave 37): the leftovers - the building panel's widget 100 as retail's
+//  's leftovers - the building panel's widget 100 as retail's
 // Commence / Cease Trading (0x686300), the vacant flag (+0x28 bit 4), the ruins conversion
 // and the church / orphanage damage twin 0x525570. The static reads are
-// "W6".
+// " ".
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
@@ -241,7 +241,7 @@ GOC_TEST(w6_census_stock_vacant_flags) {
     }
 }
 
-// SHOP-VACATE (W6): the vacant flag's writers. 0x525710's null arm stores vt+0xD8(1)
+// The vacant flag's writers. 0x525710's null arm stores vt+0xD8(1)
 // (vacate_cell); an install's tail stores vt+0xD8(0) (set_gang_host, a keeper install), which
 // 0x5274F0 forces to 1 on a type-1 Lot; the money tick 0x626DC0 stores 1 on a negative till
 // and leaves the keeper in place.
@@ -286,9 +286,9 @@ GOC_TEST(w6_vacant_flag_writers) {
     EXPECT(broke->occupied != 0);   // the keeper stays
 }
 
-// SHOP-VACATE (W6): 0x4CC8F0's vacant arm (L310-L318). A Buy on a vacant shop razes it through
+// 0x4CC8F0's vacant arm. A Buy on a vacant shop razes it through
 // 0x557AF0 and the buyer's command takes the Lot at the master's position; the shop's closure
-// is not the test (the flag outlasts it). Before W6 the recode's stand-in was closed_weeks: a
+// is not the test (the flag outlasts it). Before the recode's stand-in was closed_weeks: a
 // shop whose 4-week closure had run out was bought whole with the man stationed.
 GOC_TEST(w6_vacant_shop_buy_razes_to_an_owned_lot) {
     if (!w6_install_present()) { std::printf("  (no install - skip)\n"); return; }
@@ -316,7 +316,7 @@ GOC_TEST(w6_vacant_shop_buy_razes_to_an_owned_lot) {
     buy.dest_row = fr;
     buy.money = 800;
     w6_run_order(w, man, buy);
-    // HUMAN-BUY-SETTLE: the vacant stand's record waits on the +0x258 book until the
+    // The vacant stand's record waits on the +0x258 book until the
     // rollover's 0x49B700 case 6 (@0x49B8B5) settles it through 0x4CC8F0's vacant arm.
     w.debug_settle_week_buys();
     std::printf("  buyer %zu gang %d\n", man, g);
@@ -330,7 +330,7 @@ GOC_TEST(w6_vacant_shop_buy_razes_to_an_owned_lot) {
     EXPECT_EQ(static_cast<int>(m->closed_weeks), 4);
 }
 
-// SHOP-VACATE (W6): the quotes. 0x52C8D0 / 0x55EBF0 take their vacant form, 0x626CA0 quotes q
+// The quotes. 0x52C8D0 / 0x55EBF0 take their vacant form, 0x626CA0 quotes q
 // on a vacant cell and 6q / 5 otherwise; the wealth rating 0x6DD2A0 adds them.
 GOC_TEST(w6_vacant_quotes_in_the_wealth_rating) {
     if (!w6_install_present()) { std::printf("  (no install - skip)\n"); return; }
@@ -405,11 +405,11 @@ GOC_TEST(w6_save_keeps_the_vacant_flag_v89) {
     fs::remove(path);
 }
 
-// Ruins (W6): 0x527640's state-3 arm on a civilian master tears it down (vt+0xF0 -> the null
+// Ruins: 0x527640's state-3 arm on a civilian master tears it down (vt+0xF0 -> the null
 // arm: every gang's known bit clears) and sets 0x80; 0x557A40 razes it after the weekly. Each
 // new Lot is a copy of the old cell at its slot (0x527A40): the master's Lot keeps its own
 // burn state and the count after this week's decrement; a part's Lot keeps its own state (none)
-// and takes the master's count. Before W6 every Lot took the master's burn state and the
+// and takes the master's count. Before every Lot took the master's burn state and the
 // master's knowledge survived.
 GOC_TEST(w6_ruins_lots_copy_their_own_cell) {
     if (!w6_install_present()) { std::printf("  (no install - skip)\n"); return; }
@@ -462,9 +462,9 @@ GOC_TEST(w6_ruins_lots_copy_their_own_cell) {
     EXPECT_EQ(static_cast<int>(lm->order_flags), 0x100);
 }
 
-// The church / orphanage base twin 0x525570 (W6): no draw for an occupier that is not class 30:
+// The church / orphanage base twin 0x525570: no draw for an occupier that is not class 30:
 // weeks = count + (skill + 630 * m) / 630 + 1 capped 5, the state never lowered, the flag word
-// `& ~0x100 | 0x40`. Before W6 the strike left a church untouched.
+// `& ~0x100 | 0x40`. Before the strike left a church untouched.
 GOC_TEST(w6_church_damage_twin_0x525570) {
     if (!w6_install_present()) { std::printf("  (no install - skip)\n"); return; }
     World w;
@@ -493,7 +493,7 @@ GOC_TEST(w6_church_damage_twin_0x525570) {
 
 // A charity's body is the Lot pack and three dwords (0x55E810: +0x44, +0x48, +0x4C); +0x44 is
 // the subkind 0x55EBD0 returns (0 soup kitchen, 1 church, 2 orphanage). The loader reads it
-// (W6); before, every stock charity (all single cells) classified as a soup kitchen.
+// before, every stock charity (all single cells) classified as a soup kitchen.
 GOC_TEST(w6_scene1_charities_read_their_subkind) {
     if (!w6_install_present()) { std::printf("  (no install - skip)\n"); return; }
     World w;

@@ -543,7 +543,7 @@ int group_time_check(const GroupTimeTeam& team, const OrderTimeEnv& env,
         const int r = pk.pack(list);
         if (r < 0) return r;
     }
-    // L1158-1189: the used share of the team's person-time.
+    // the used share of the team's person-time.
     long long used = static_cast<long long>(kGroupTimeSlots) * whole_week_crew;
     for (const auto& row : pk.cell)
         for (const Binned* c : row)

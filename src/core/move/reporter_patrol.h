@@ -7,7 +7,7 @@
 // on even values one photograph (raise the camera, action 5; shoot, action 7, whose event
 // frame is the sound row 0x19 62; back to stand), on odd values a step to another spot in the
 // cell. At 1 he walks back to the office. The rollover puts them all back indoors, and
-// removes an org, walkers too, whose own cell isn't a newspaper's master (0x660B70 L127-168):
+// removes an org, walkers too, whose own cell isn't a newspaper's master (0x660B70):
 // seen live, all four of Scene1's go at the first rollover. A generated org stands on one.
 //
 // The walkers are retail's only source of that sound, and have no other sim effect. So their

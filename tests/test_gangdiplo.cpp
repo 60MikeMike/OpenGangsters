@@ -82,8 +82,8 @@ int alive_members(const goc::core::World& w, std::size_t g) {
 }  // namespace
 
 // --- Item 3: sections 6-9 authored diplomacy + treasury detail at load. ---
-// Scene1 ships the scripted three-vs-one opening (probe_gangdiplo.py /
-//): gangs 0-2 mutually Alliance, everyone at War with
+// Scene1 ships the scripted three-vs-one opening (probe_gangdiplo.py /)
+// : gangs 0-2 mutually Alliance, everyone at War with
 // gang 3; g0 armory dwords {2,10,3,3,6,3}; g0 reserve 19415.
 GOC_TEST(gangdiplo_authored_matrix_applied_scene1) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -120,7 +120,7 @@ GOC_TEST(gangdiplo_authored_matrix_applied_scene1) {
     EXPECT_EQ(w->relation(0, 0), 0);
     // Armory budget dwords -> stocks; reserve -> the AI spend cap.
     // S28 (main's approval): the same authored values, on their gun slots. Each word holds
-    // one gun code (the hire 0x6D8D10 L39-L56, the dispatch arming 0x6DBFE0 L905-L960; the
+    // one gun code (the hire 0x6D8D10, the dispatch arming 0x6DBFE0; the
     // loader 0x4474A0 reads them in order @0x4475E2..@0x447669): +0x32C twin pistols,
     // +0x330 pistols, +0x340 the sixth.
     EXPECT_EQ(w->armory(0)[goc::core::World::kArmoryTwinPistols], 2);
@@ -240,7 +240,7 @@ GOC_TEST(gangdiplo_ai5_declaration_writes_own_stance_only) {
     // The ally answers through the pressure matrix, not a forced byte.
     // Three weeks, not two (re-pin): with +0x81E at 0 the first
     // 0x6DD950 pass takes the rising branch, which has no pressure term, so
-    // the answer starts a pass later (0x6DD950 per).
+    // the answer starts a pass later (0x6DD950).
     roll_weeks(*w, 3);
     std::printf("  after 3 weeks: rival stance=%u hostility=%u (was %u/%u)\n",
                 gangs[r].stance[h], gangs[r].hostility[h], r_stance0, r_book0);
@@ -281,7 +281,7 @@ GOC_TEST(gangdiplo_bankrupt_ai_gangs_eliminated_wineliminate) {
     const std::size_t h = human_gang(*w);
     for (std::size_t g = 0; g < w->gangs().size() && g < 4; ++g)
         if (g != h) w->debug_set_gang_cash(g, -50000);
-    // SG5-06-TOMB: the rows toward each dying gang, before the rollover.
+    // The rows toward each dying gang, before the rollover.
     struct Rows {
         std::uint8_t h_snap = 0, g_pending = 0;
         std::array<std::uint8_t, 4> h_window{};
@@ -309,8 +309,8 @@ GOC_TEST(gangdiplo_bankrupt_ai_gangs_eliminated_wineliminate) {
         if (c.premises && c.premises->owner_gang >= 0)
             EXPECT_EQ(c.premises->owner_gang, static_cast<int>(h));
     }
-    // SG5-06-TOMB (main's approval; re-pins SG5-06): retail's elimination writes no
-    // book row. 0x65FA00 L396-L420 runs 0x6D1410 and then clears the enable byte; 0x6D1410's
+    // (main's approval; re-pins): retail's elimination writes no
+    // book row. 0x65FA00 runs 0x6D1410 and then clears the enable byte; 0x6D1410's
     // failing gates go to LABEL_47 -> 0x6E01B0 (the gang's lists, orders and cell ties), which
     // touches no +0x18 book, +0x4BB / +0x4BF stance, +0x52C window or +0x81E snapshot. The
     // rows toward the dead gang come through as they stood; consumers gate on `active`. Pinned
@@ -379,7 +379,7 @@ GOC_TEST(gangdiplo_flow1_mutual_allies_not_live_opponents) {
 // (World::succession_survive): the pool walk releases every man whose loyalty is
 // over Constants[126] (192, @0x6D1C9A), the first successor (heir 0x6D3810) rebuilds
 // the gang's slot, and it takes Block = 100 * its +0x148 / the pool's count v194 of
-// the cash (0x6D1410 L1012-L1184). The gang stays active under a new leader whose
+// the cash (0x6D1410). The gang stays active under a new leader whose
 // profile is the ctor's roll.
 GOC_TEST(gangdiplo_boss_death_succession) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -429,7 +429,7 @@ GOC_TEST(gangdiplo_boss_death_succession) {
                 static_cast<long long>(cash0), static_cast<long long>(gd.cash));
     EXPECT(gd.active);                       // survived under a successor
     EXPECT(gd.cash < cash0);                 // the proportional split cost
-    // Re-pin (main's ruling): retail's share, 0x6D1410 L1012-L1184 (Block =
+    // Re-pin (main's ruling): retail's share, 0x6D1410 (Block =
     // 100 * first successor's +0x148 / v194). This fixture's g2 pool v194 is 17; past the
     // loyalty test @0x6D1C9A (Constants[126] = 192, on the men's authored bytes) the walk
     // keeps 9, the heir among them, so 8 stay on the pool: Block = 100 * 8 / 17 = 47 (the

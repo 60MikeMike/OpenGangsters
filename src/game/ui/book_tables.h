@@ -1,8 +1,8 @@
 // Management-book page modes + the shared layout tables.
 //
 // The book's page-mode ids lived as magic ints (clip.left_mode/right_mode,
-// 84 comparisons + ~45 clip_set_pages literal sites in app.cpp
-//), and its geometry/label tables as
+// 84 comparisons + ~45 clip_set_pages literal sites in app.cpp),
+// and its geometry/label tables as
 // duplicated `static const` literals inside the draw / hover
 // (clip_live_widget) / click copies of the book (the map's §5): both live
 // here now, so every copy reads ONE definition. Values are byte-identical to
@@ -19,9 +19,9 @@ namespace goc::game::ui {
 // Values = the retail setMode mode ints — the recode's former magic
 // clip.left_mode/right_mode ints, unchanged. Restore (1) is the restore-
 // previous TOKEN, not a page: clip_set_pages resolves it from the +284/+288
-// stash (639). TargetMap (4) is the retail target-map child
+// stash. TargetMap (4) is the retail target-map child
 // (0x5E5920/0x5E5C40); the recode has no mode-4 page, but the stash rule
-// skips it like the city map (L645-646), so the id stays named.
+// skips it like the city map, so the id stays named.
 enum class BookLeft : int {
     Restore = 1,
     Map = 2,          // City Maps SECTION: the full-spread map (tab 706)
@@ -50,8 +50,9 @@ enum class BookRight : int {
     Hoods = 5,
     Personnel = 6,
     // The accountant ledger: opened ONLY by the left accountant page's
-    // Finances report 719 (0x5E84B0 psL232-239: setMode(0,7) + +14556=1;
-    //) — tab 701 is (7,2).
+    // Finances report 719 (0x5E84B0 psL232-239: setMode(0,7) +
+    // +14556=1;)
+    // — tab 701 is (7,2).
     Ledger = 7,
     // The Diplomacy person cards (0x478C90); 708 / 165 swap it with the map.
     Diplomacy = 14,
@@ -155,7 +156,7 @@ inline PageRect kVerbBandHit{324, 41, 60, 415};
 inline int kMapStripY[13] = {11,  40,  69,  98,  127, 156, 185,
                                        214, 243, 272, 301, 330, 359};
 // Newspaper page tabs (ids 101-107) at y 95: the strip art orders the icons
-// SECTIONS-FIRST with the mini front page LAST (strip position != news_tab).
+// with the mini front page LAST (strip position != news_tab).
 inline int kNewsTabX[7] = {55, 127, 200, 274, 347, 420, 497};
 // Business popup (factory case 10): the 26x25 BuildingWindow triplet
 // (408 sack / 409 raid / 410 wage) at client x 70/96/122 (y kBizBtnY).

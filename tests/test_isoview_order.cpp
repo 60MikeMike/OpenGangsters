@@ -23,12 +23,12 @@
 //    UNDER mobiles, and standing prop parts order against mobiles by the
 //    shared depth key — prop in front only when its anchor is south of
 //    the mobile's. Track pieces (deck + el-cars) instead stay in front of
-//    every mobile of their band (matrix rows 6 vs 7/8 — see RA2-01).
+//    every mobile of their band (matrix rows 6 vs 7/8).
 //    Locked by synthetic single-cell scenes (deterministic placements,
 //    no traffic dependence).
 //
-// 4. Tag-5/tag-2 style-byte rule (RenderEntry_initFromCell 0x71FDF0,
-//): type-0 cells with style byte (+0x29, `Cell::shape`)
+// 4. Tag-5/tag-2 style-byte rule (RenderEntry_initFromCell 0x71FDF0,)
+//    : type-0 cells with style byte (+0x29, `Cell::shape`)
 //    >= 0x38 — grass/park and river pieces — are tag-2 CONTENT, not
 //    ground: mobiles depth-order against them instead of always painting
 //    on top.
@@ -533,7 +533,7 @@ GOC_TEST(isoview_mobile_prop_shadow_layering) {
     // = tags 7/8 paint first under first-wins) put the TRACK in front of
     // every mobile of its band, wherever the mobile stands — a car south
     // of the trestle clips behind the leg art exactly like one crossing
-    // under the arch (RA2-01 fix: the previous depth-gated merge is gone).
+    // under the arch (fix: the previous depth-gated merge is gone).
     {
         const auto grid_g = rig.make_grid(nullptr, 0, 0, 0xFF, 0, 0);
         const auto grid_t = rig.make_grid(nullptr, 0, 0, 0x00, 5, 5);
@@ -562,7 +562,7 @@ GOC_TEST(isoview_mobile_prop_shadow_layering) {
 }
 
 // ---------------------------------------------------------------------------
-// RA2-01 regression (synthetic): a track piece far NORTH of a mobile must
+// regression (synthetic): a track piece far NORTH of a mobile must
 // not defer the mobile past the content that occludes it. The buggy merge
 // gated every mobile behind the GLOBAL track head by depth
 // (mob.dw <= 96*track_head.d); with any deck piece in-window whose depth
@@ -632,7 +632,7 @@ GOC_TEST(isoview_ra201_far_track_never_defers_mobiles) {
 }
 
 // ---------------------------------------------------------------------------
-// RA2-01 regression (the committed Scene1 repro): goc_render_scene --scene
+// regression (the committed Scene1 repro): goc_render_scene --scene
 // Scene1 --focus 136 70 --ticks 712 painted the ambient car at (135,70)
 // sub (95,24) ON the tenement roof at zoom 1 while zoom 2/4 (correctly)
 // hid it behind the building. The flip key was the northmost VISIBLE deck
@@ -672,7 +672,7 @@ GOC_TEST(isoview_ra201_scene1_ghost_car_repro) {
     world.debug_run_ticks(712);   // the committed repro tick (deterministic)
     // S27 (set-up, on main's ruling): the repro car alone, at its committed position, as
     // the far_track rig builds its car. The live store at tick 712 follows the sim's draw
-    // stream, which moved with e15e9382 (the L5 hoods' errands, 0x6F22D0 L4068-L4093):
+    // stream, which moved with e15e9382 (the L5 hoods' errands, 0x6F22D0):
     // the section-14 van 16579 then stands at (135,69) sub (72,72) on the street behind
     // the hipped roof, correctly drawn above the roofline, inside this padded window.
     goc::core::EntityStore repro_car;
@@ -739,7 +739,7 @@ GOC_TEST(isoview_ra201_scene1_ghost_car_repro) {
 }
 
 // ---------------------------------------------------------------------------
-// RA2-03 regression (round-1 R-14): map-overview zooms (<= ~0.13) showed
+// regression (round-1): map-overview zooms (<= ~0.13) showed
 // full-height dark vertical hairlines with a 96-dest-px period — the
 // half-open world-box blit dropped the sub-pixel interlock of the diamond
 // art, leaving whole dest columns unwritten (background bleed). Fixed by
@@ -801,7 +801,7 @@ GOC_TEST(isoview_ra203_overview_zoom_no_hairlines) {
 }
 
 // ---------------------------------------------------------------------------
-// RA3-02 regression: the SAME edge-texel skip that caused the overview
+// regression: the SAME edge-texel skip that caused the overview
 // hairlines bites at interactive fractional zooms — the half-open dest box's
 // last pixel centre-samples source column floor((floor(sx+w*z)-0.5-sx)/z),
 // which can skip column w-1 whenever z < 1.5, and where the diamond art's

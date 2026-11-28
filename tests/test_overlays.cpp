@@ -228,7 +228,7 @@ GOC_TEST(overlays_reader_ink_spans_ui5b) {
     }
 }
 
-// + (.2, 0x69AE90, 0x735820): the 10 strip slots
+// + (0x69AE90, 0x735820): the 10 strip slots
 // 100-109 sit under the title bar at 24-px steps; 408-411 = 24-px slots of the
 // fr1 nav plate from x 0, 412 eye at w - 48, 413 bin at w - 24, all on the
 // 24-px band below the body.
@@ -683,7 +683,7 @@ GOC_TEST(overlays_watch_windows_slot_search_0x752820) {
     EXPECT(out.b > 480);
 }
 
-// (R59 A-06): every UI raw (Click / NotValid / IncommingMessage) plays
+// Every UI raw (Click / NotValid / IncommingMessage) plays
 // at ONE buffer volume � the load tail 0x6A57B0 SetVolume()s each static
 // buffer to `word [mgr+0x100C]` = Data\Log.dat entry 2000 (mgr+0x6C holds the
 // 10,000-byte curve) = -1432 cB on the shipped curve.

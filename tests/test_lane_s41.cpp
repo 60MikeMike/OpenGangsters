@@ -1,4 +1,4 @@
-// (2026-11-19): SHOP-VACATE, SIM-EXTORT-RESIST, CLAIM-PAIRING, CLAIM-ARMS - what
+// (2026-11-19), what
 // empties a shop, and the occupier setter 0x525710's claim and racket steps.
 #include <algorithm>
 #include <cstdint>
@@ -78,7 +78,7 @@ std::size_t s41_human_hood(const World& w, int min_intimidation) {
 
 }  // namespace
 
-// SHOP-VACATE (1): the head of the business master's weekly cell tick 0x6272B0 (the rollover's
+// (1): the head of the business master's weekly cell tick 0x6272B0 (the rollover's
 // 0x557A40 block walk) tears down an occupier whose +0x24 state is dead (0x10000000 /
 // 0x18000000): vt+0xAC(0) = 0x626F90 -> 0x525710 with a null occupier. A front whose manager
 // died during the week falls vacant: the gang host's claim steps down (the teardown arm), the
@@ -130,7 +130,7 @@ GOC_TEST(s41_dead_manager_leaves_a_vacant_shut_shop) {
     EXPECT_EQ(s41_claim(*grid, *shop, 0), claim_held - 2);
 }
 
-// SHOP-VACATE (1): a blast that kills the keeper (0x524820 step 5: skill + power > 32 on a
+// (1): a blast that kills the keeper (0x524820 step 5: skill + power > 32 on a
 // live class-15 occupier) removes him through his vt+8 = 0x5A3830, which detaches him from
 // the cell (vt+0xAC(0) -> 0x525710's null arm): the racket clears, every gang's known bit
 // clears and the shop is closed 4 weeks. Before S41 the blast cleared the keeper and the
@@ -177,7 +177,7 @@ GOC_TEST(s41_blast_on_a_keeper_shop_vacates_and_shuts_it) {
     EXPECT_EQ(s41_claim(*grid, *shop, 2), claim_held - 1);
 }
 
-// SHOP-VACATE (2): 0x4D8EA0's kind-0x12 arm calls 0x609CF0 on the cell, which refuses a cell
+// (2): 0x4D8EA0's kind-0x12 arm calls 0x609CF0 on the cell, which refuses a cell
 // whose works state (vt+0xC8, +0x38 & 7) is not 0. So an Extort booked on a shop that burns
 // after a blast finds no candidate at ph0 and ends at ph4 without the 0x4DD9C0 roll (C18d: 12
 // of the human's c10-14 orders and 4 of c15-19 ended so, on vacant shops). The same vacant
@@ -241,7 +241,7 @@ GOC_TEST(s41_extort_on_a_burning_shop_ends_without_the_roll) {
     EXPECT_EQ(static_cast<int>(shops[1]->racket_gang), -1);
 }
 
-// Main's ruling (with SHOP-VACATE): 0x524820 reads the perp's skill byte for a perp of class
+// Main's ruling: 0x524820 reads the perp's skill byte for a perp of class
 // 28 / 31 / 29 (the +0x0A compares @0x5248CB / @0x524921 / @0x524958): +0xB1 for a bomb, +0xAC
 // for a molotov and +0xAD for any other kind (@0x5248DC), else 32. A torch (power -63) kills
 // the keeper when +0xAD - 63 > 32: a hood with +0xAD 96 empties the shop, one with 95 does not,
@@ -290,8 +290,8 @@ GOC_TEST(s41_torch_reads_the_perps_fists_byte) {
     EXPECT_EQ(static_cast<int>(shops[2]->occupied), 1);
 }
 
-// CLAIM-ARMS (main's approval): 0x525710's gang install arms end `if (!vt+0x60(g))
-// vt+0xB4(command, 0)` (L637-L650 / L671-L676): a gang that comes to host a cell takes its
+// (main's approval): 0x525710's gang install arms end `if (!vt+0x60(g))
+// vt+0xB4(command, 0)`: a gang that comes to host a cell takes its
 // racket through 0x526570 (the old owner's known bit and claim -1 @0x5265E4, the new owner's
 // claim +1 @0x52682A). A sale installs a fresh keeper (0x6D8E60 -> vt+0xE8 = 0x626FA0 ->
 // vt+0xAC), whose class-15 arm clears the racket (vt+0xB4(0, 0)). Before S41 the install
@@ -327,7 +327,7 @@ GOC_TEST(s41_gang_install_takes_the_racket_and_a_sale_clears_it) {
     EXPECT_EQ(static_cast<int>(shop->known_mask & 0x5), 1);
     EXPECT_EQ(s41_claim(*grid, *shop, 0), g0_before + 2);
     EXPECT_EQ(s41_claim(*grid, *shop, 2), g2_before - 1);
-    // W2 (main's approval): Gang_SellCell 0x6D8E60 (L81-L85) sells only with a class-28
+    // (main's approval): Gang_SellCell 0x6D8E60 sells only with a class-28
     // occupier of the seller's gang: a live member is stationed as the runner.
     for (std::size_t i = 0; i < w.entities().all().size(); ++i) {
         const auto& p = w.entities().all()[i];
@@ -346,7 +346,7 @@ GOC_TEST(s41_gang_install_takes_the_racket_and_a_sale_clears_it) {
     EXPECT_EQ(s41_claim(*grid, *shop, 0), g0_before);
 }
 
-// CLAIM-PAIRING: the Shut Down raze 0x557AF0 tears the master's occupier down through the
+// The Shut Down raze 0x557AF0 tears the master's occupier down through the
 // master's vt+0xF0 (0x6277B0), whose tail 0x527900 = vt+0xAC(0) runs 0x525710's null arm (the
 // host's and the racket's claims -1), then installs the old occupier's command on every new
 // Lot through the Lot's vt+0xAC = 0x525710 (claim +1 and the racket follow-up, +1). A g0
@@ -404,7 +404,7 @@ GOC_TEST(s41_shut_raze_tears_down_and_installs_each_lot) {
     EXPECT(lots_racket >= n);
 }
 
-// CLAIM-PAIRING: raze_premises_cell (S37's raid raze, a CHOICE modelling 0x557AF0's tail) runs
+// raze_premises_cell (S37's raid raze, a CHOICE modelling 0x557AF0's tail) runs
 // the same teardown on the premises cell (vt+0xF0 = 0x6ED390 -> 0x527900 -> 0x6EC830 ->
 // 0x525710's null arm). Razed with no holder, the gang's host and racket claims both step
 // down; before S41 the raze left them on the block.
@@ -441,7 +441,7 @@ GOC_TEST(s41_premises_raze_releases_the_claims) {
     EXPECT_EQ(static_cast<int>(cell->racket_gang), -1);
 }
 
-// SHOP-VACATE (1b): the warehouse weekly 0x52D330 and the charity weekly 0x55F270 open with
+// (1b): the warehouse weekly 0x52D330 and the charity weekly 0x55F270 open with
 // 0x6272B0's test (a dead occupier -> vt+0xAC(0) -> 0x525710's null arm), so a g0 warehouse
 // whose manager died is released at the rollover. Before S41 the warehouse pass dropped the
 // dead runner and kept g0 hosting it.
@@ -481,7 +481,7 @@ GOC_TEST(s41_dead_manager_releases_a_warehouse) {
     EXPECT_EQ(s41_claim(*grid, *wh, 0), b0);
 }
 
-// PRIEST-16281 (C19 item 3): retail's only writer of priest 16281's g1 pair in counters 0-12 was
+// (C19 item 3): retail's only writer of priest 16281's g1 pair in counters 0-12 was
 // a g1 Bribe that succeeded (0x4D0060 -> 0x4DD6A0 @0x4DD772 / @0x4DD799): on a class 15 / 0x18 /
 // 0x19 / 0x23 target hostility[g] := 80 * h / 100 (vt+0x68 = 0x5A2C50, a byte store) and
 // fear[g] := 110 * f / 100 (0x5A42E0, clamped 0..255), g = the briber's +0x84 & 0x1F. C19 read

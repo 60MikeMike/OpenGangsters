@@ -6,13 +6,12 @@
 // and Size-3 builds (sim data: NP += 64, rolled till/scale; with an
 // AppearanceRegistry the develop rolls the full level stack via the
 // 0x726C40 port — masters fresh-roll middles+roof, parts copy the master),
-// §5 Size-8/9 family builders (W20-2: landmark 3x3 estates 31/67/68 with
+// §5 Size-8/9 family builders (landmark 3x3 estates 31/67/68 with
 // zone rewrites 49/50/55, the 0x552170 industrial ring incl. the Radio
 // special + kind zones 4/9/7/rand 11..14, the 9-subcell warehouse stamp
 // with NP -= 512 + zone 10, the residential tenement re-stamp:
 // the 0x552170/0x551600 7-part pattern tables TRANSCRIBED and landed —
-// ring stamper with per-position looks, 9/9 cells incl. the centre part,
-//),
+// ring stamper with per-position looks, 9/9 cells incl. the centre part,),
 // §7 demolition (footprint -> Lots with inherited timer, NP -= 64 floor
 // guard; the ground-stump ruins look), and the §3.4 land-value rescale
 // (data-dead in stock content, kept for parity).
@@ -49,7 +48,7 @@ struct ChurnStats {
     int no_candidate = 0;     // picker returned Empty Land
     int demolitions = 0;      // masters torn back to Lots
     int skipped_large = 0;    // size-8/9 pick with an unclearable inner ring
-    int large_builds = 0;     // W20-2: size-8/9 family builds landed
+    int large_builds = 0;     // Size-8/9 family builds landed
 };
 
 // Per-cell weekly money callbacks threaded into the block walk (World owns
@@ -101,17 +100,17 @@ bool build_business_on_lot(CityGrid& grid, data::EconState& st, std::size_t ci,
                            int kind, IRng& rng,
                            const AppearanceRegistry* reg = nullptr);
 
-// UI-SETUP-B (2): a type-2 premises cell razed at the weekly pass
+// (2): a type-2 premises cell razed at the weekly pass
 // becomes a Lot the gang keeps, on the 4-week cooldown (0x557AF0's common tail:
 // SetOwner @0x558B1B, SetTimer(4) @0x558C1F, the crime
-// rubble). RAID-RAZE-LINK (.2): a raid reaches 0x557AF0
+// rubble). a raid reaches 0x557AF0
 // through 0x584940's window bit 0x80 and the per-block pass 0x557A40
 // (World::weekly_raze_pass calls this after remove_premises). Only a
 // cell on the churn log (one the settle converted); false otherwise or when
 // the cell is not an empty type-2.
 bool raze_premises_cell(CityGrid& grid, std::size_t ci, int keep_gang);
 
-// UI-SETUP-B (3) (.2): the Set Up order's legal build,
+// (3): the Set Up order's legal build,
 // 0x556110 case 3 on the Lot at cell index `ci`: an industrial kind (>=
 // grp1start) takes the inner 3x3 (the 0x552170 / 0x551600 ring, every inner cell
 // destroyed); otherwise by the record's size: 1 the business on the Lot, 3 the
@@ -125,13 +124,13 @@ bool raze_premises_cell(CityGrid& grid, std::size_t ci, int keep_gang);
 bool build_legal_order(CityGrid& grid, data::EconState& st, std::size_t ci, int kind,
                        IRng& rng, const AppearanceRegistry* reg, std::size_t* anchor_master);
 
-// S40 (.3): 0x556110 case 6, the warehouse Set Up on the Lot at `ci`: the
+// S40: 0x556110 case 6, the warehouse Set Up on the Lot at `ci`: the
 // block's inner 3x3 become nine fresh type-6 cells, zone 10, NP[grp4start] += 64, each
 // with the first warehouse row's works stanza; `anchor` = the (1, 1) cell 0x4CD2E0
 // case 6 installs the builder on. False when `ci` is not a Lot.
 bool build_warehouse_order(CityGrid& grid, data::EconState& st, std::size_t ci, IRng& rng,
                            const AppearanceRegistry* reg, std::size_t* anchor);
-// S40 (.7): the churn's size-3 build, 0x54FA60 case 3, from the corner Lot
+// S40: the churn's size-3 build, 0x54FA60 case 3, from the corner Lot
 // (col, row) of block `blk` (col, row in {1, 3}): the clockwise line of the ring, else
 // the counter-clockwise one, when all three cells are Lots on the anchor's timer; then
 // 0x552910 (place_line) and the commercial zone step. False when no line qualifies or

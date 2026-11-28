@@ -35,7 +35,7 @@ public:
     // tests (it never blocks the loop; the decode worker adds <=5 s to the
     // exit join at worst). Dump modes return before the window exists.
     void start(const platform::Vfs& vfs, bool enabled);
-    // R26 (A-03 rider): seed the jukebox from the user's registry keys
+    // R26 (rider): seed the jukebox from the user's registry keys
     // (0x5949C0 defaults: RandomPlay 0 / ContPlay 1 / RepeatPlay 0 /
     // GameAmbient 0 / InterfaceAmbient 0).
     void seed(const Settings& settings);
@@ -52,7 +52,7 @@ public:
     // jukebox (the CD object dword_7C001C). open = 0x704A50, apply =
     // 0x704BA0 (every CD-panel click: the seven registry keys written, a
     // re-pick queued where retail calls 0x515B40(1)), frame = the view's
-    // per-frame tail (0x5EC440 L334-344).
+    // per-frame tail (0x5EC440).
     void open_panel(CdPanel& ui) const { cd_panel_open(jukebox_, ui); }
     void apply_panel(CdPanel& ui, Settings& settings);
     void frame_panel(CdPanel& ui) const { cd_panel_frame(jukebox_, ui); }

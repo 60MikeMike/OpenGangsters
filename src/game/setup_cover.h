@@ -62,7 +62,7 @@ struct SetupSites {
     SiteMask held;   // +0x1DC: the human's occupied buildings, types 1..10
     SiteMask exp;    // +0x35C: the human's warehouses holding stock
     SiteMask buy;    // +0xFC: Buy Premises' sites (0x5AC3ED-0x5AC52E)
-    // U8-INFER (.3): the Ground area pages' planes, the
+    // The Ground area pages' planes, the
     // page bitmaps 0x5B1D70 hands to 0x5AB150 (lit = what the click takes).
     // Each is a set of masters with their footprints (vt+0x70); the scans
     // run over every block's inner 3x3 (cols bx*5+1..+3, rows by*5+1..+3)
@@ -72,7 +72,7 @@ struct SetupSites {
     SiteMask ambush;   // +0x15C (page 23, 0x5AC5E9-0x5AC7DD)
     SiteMask go_to;    // +0x18C (page 12, 0x5ACB9E-0x5ACC18)
     SiteMask explore;  // +0x9C (page 10, 0x5AB69A-0x5AB7DC)
-    // S37 (.3): the other planes 0x5AB220 reads for its strip
+    // S37: the other planes 0x5AB220 reads for its strip
     // covers. Each arm builds its list (+0x564, count +0x560, zeroed at the
     // arm's start) with 0x5AFFC0, which adds a non-null entry once, and every
     // add follows the arm's own mask set, so a list count is 0 whenever its
@@ -81,15 +81,15 @@ struct SetupSites {
     SiteMask collect;  // +0xBC (page 4, Collect Protection; 0x5AB8A5-0x5ABAFB)
     SiteMask guard;    // +0x1AC (page 8, Guard Business; 0x5ACE7F-0x5ACF88)
     SiteMask extort;   // +0xDC (page 15, Extort; 0x5ABDCC-0x5ABF14)
-    // S40 (.1): +0x2AC (page 13, Bribe; 0x5AD... arm ending 0x5ADE8D,
-    // pseudocode L2043-L2258). Not footprint-only: each hit sets the cell's own bit
+    // S40: +0x2AC (page 13, Bribe; 0x5AD... arm ending 0x5ADE8D,
+    // pseudocode). Not footprint-only: each hit sets the cell's own bit
     // (0x405420 on cell+4 / +5) and then, for types 1..10, its footprint (vt+0x70).
     SiteMask bribe;
-    // (SETUP-MASK-DEFAULT): the panel's +0x2E08 after 0x5AAD00 ->
+    // The panel's +0x2E08 after 0x5AAD00 ->
     // 0x411F60 (memset 0xFF over the plane): every cell's bit set. 0x542540
     // stages it for a row whose size class is not 1 / 3 / 8 / 9.
     SiteMask full;
-    // (NIBBLES-40.2): the four page planes that read the cell's
+    // The four page planes that read the cell's
     // +0x40 nibbles (vt+0xA0 = 0x527920). Each is a set of type 1..10 masters the human
     // does not hold (vt+0x5C), lit by the master's own terms (category vt+0x40 = 0x61F870,
     // the occupier vt+0xA8's marks and the nibble, knownness with vt+0x50 / vt+0x54) or by
@@ -115,7 +115,7 @@ bool cell_vacant_held(const core::CityGrid& grid, const std::vector<core::Entity
                       int x, int y, int human);
 
 // 0x5AB500's planes for the human gang (the tail 0x5AF5E0-0x5AF8C7, then
-// 0x5AF9B0, and the U8-INFER page planes). Empty masks when there is no human
+// 0x5AF9B0, and the page planes). Empty masks when there is no human
 // gang. `walk_quads` = the city+0x1220 quadrant rows 0x609060 reads (the
 // MovementSystem's walk_quad_rows, 94 shapes); null leaves Go To's plane
 // empty.
@@ -125,13 +125,13 @@ SetupSites build_setup_sites(const core::CityGrid& grid,
                              const std::array<std::uint8_t, 94>* walk_quads = nullptr,
                              const std::vector<core::NewspaperOrg>* orgs = nullptr);
 
-// U8-INFER: the snapshot plane of a Ground area page's kind (Adjust
+// The snapshot plane of a Ground area page's kind (Adjust
 // Protection 0x05, Patrol 0x0E, Ambush 0x17, Go To 0x00, Explore 0x0C; S37:
 // Collect Protection 0x07, page 4's +0xBC; S40: Run Business 0x02, page 3's
 // +0x19C, and Guard Business 0x01, page 8's +0x1AC); nullptr for every other kind.
 const SiteMask* ground_page_plane(const SetupSites& s, int kind);
 
-// (NIBBLES-40): the plane 0x5B1D70 hands to 0x5AB150 for a target page that reads
+// The plane 0x5B1D70 hands to 0x5AB150 for a target page that reads
 // the +0x40 nibbles: Smash Up 0x1B / Torch 0x1C / Bomb 0x19 -> +0xEC, Assault 0x18 ->
 // +0x1BC, Intimidate 0x13 -> +0x1CC, Kill 0x1A -> +0x31C; nullptr for every other kind.
 const SiteMask* target_page_plane(const SetupSites& s, int kind);
@@ -140,13 +140,13 @@ const SiteMask* target_page_plane(const SetupSites& s, int kind);
 struct StripCover {
     bool setup_covered = true;    // sub+0x36D == 2 (item 1)
     bool export_covered = true;   // sub+0x371 == 2 (item 5)
-    // UI-SETUP-B (4) (.4; 0x5AB25E-0x5AB271): item 0 Buy is 2 when
+    // (4) (0x5AB25E-0x5AB271): item 0 Buy is 2 when
     // the +0xFC mask is empty AND its list count sub+0x58C is 0. The count is
     // the Buy arm's own list (+0x560 is zeroed at 0x5AC3D7 and gets one entry
     // per master the arm sets, 0x5AC4ED-0x5AC500), so it is 0 exactly when the
     // mask is empty.
     bool buy_covered = true;
-    // S37 (.3): the rest of 0x5AB220. The state bytes are eight per
+    // S37: the rest of 0x5AB220. The state bytes are eight per
     // category (sub+0x36C + 8 * cat + item); each is 2 when its plane is
     // empty and its list count is 0 (the count follows the mask, above):
     //  - cat 0: item 2 Run sub+0x36E (+0x19C / +0x5AC, 0x5AB2BA-0x5AB2EB),

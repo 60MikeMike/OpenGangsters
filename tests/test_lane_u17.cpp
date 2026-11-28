@@ -1,14 +1,14 @@
 // (2026-11-18): book, vault, watch and tooltip leftovers.
 //
-//  1. UI-SAVENAME-B: the vault's message-9 handler 0x703630 (panel vt+4 0x5FF120,
+//  1. The vault's message-9 handler 0x703630 (panel vt+4 0x5FF120,
 //     msg 9 arm @0x5FF4DD) sets Accept live after an edit key; the save stem keeps
 //     index 0 (0x703F80); the edit's caret and 0x5FB7A0's charset.
-//  2. UI-TEAMNAME-B: the line's refill cut to the capacity (0x5FB5F0), the charset,
+//  2. The line's refill cut to the capacity (0x5FB5F0), the charset,
 //     the platform Delete key.
-//  3. TIP-CHIPS: the roster tab's text tip (0x58EFD0 "%s \"%s\" %s\n%s"), the
+//  3. The roster tab's text tip (0x58EFD0 "%s \"%s\" %s\n%s"), the
 //     records' anchors (0x62A6C0 / 0x62A940) and Tooltips.dat captions.
-//  4. WATCH-STRIP-B: the band's 0x68E120 line; the title's 0x8D marker.
-//  5. ROSTER-B: a meeting host (retail's 0x160) is no roster row.
+//  4. The band's 0x68E120 line; the title's 0x8D marker.
+//  5. A meeting host (retail's 0x160) is no roster row.
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -50,7 +50,7 @@ bk::BookState save_list_state() {
 
 }  // namespace
 
-// ---- 1. UI-SAVENAME-B ----------------------------------------------------------
+// ---- 1. ----------------------------------------------------------
 
 // Message 9 (Backspace, Delete, a charset character) leaves Accept live; the caret
 // keys and a character outside the charset post nothing (new API: before U17 the
@@ -168,7 +168,7 @@ GOC_TEST(u17_savename_backspace_makes_accept_live_on_the_page) {
     EXPECT(saved == bk::SaveLoadPage::named_slot_path(" ", slot));
 }
 
-// ---- 2. UI-TEAMNAME-B ----------------------------------------------------------
+// ---- 2. ----------------------------------------------------------
 
 // 0x5FB5F0 copies at most the line's capacity, so a long +352 shows cut and is
 // committed cut when the card is left (0x687030); the charset; Delete's key.
@@ -212,7 +212,7 @@ GOC_TEST(u17_team_line_cut_to_capacity_and_charset) {
     EXPECT(!bk::edit_key_from(goc::platform::Key::F1, k));
 }
 
-// ---- 3. TIP-CHIPS ---------------------------------------------------------------
+// ---- 3. ---------------------------------------------------------------
 
 namespace {
 struct U17Book {
@@ -304,7 +304,7 @@ GOC_TEST(u17_tip_roster_tab_text_and_anchor) {
     EXPECT_EQ(t.r.st.verb_tip.ay, ay0);
 }
 
-// ---- 4. WATCH-STRIP-B ------------------------------------------------------------
+// ---- 4. ------------------------------------------------------------
 
 // 0x68E120: no queued count; a person target "F.Surname"; a hood shows his squad
 // leader's order; Collect protection takes no cell suffix (red before U17: the band
@@ -367,7 +367,7 @@ GOC_TEST(u17_watch_band_reads_retail_line) {
     EXPECT(goc::game::ui::watch_title_mark(r.world, e) == " ");
 }
 
-// ---- 5. ROSTER-B --------------------------------------------------------------------
+// ---- 5. --------------------------------------------------------------------
 
 // A meeting host the recode promotes (seat_host: raw_tag 28, class byte 28) is
 // retail's 0x160 (0x5226D0), on no lieutenant list (red before U17: he took a tab);

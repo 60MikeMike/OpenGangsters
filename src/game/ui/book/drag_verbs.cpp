@@ -33,7 +33,7 @@ void DragVerbs::drag_promote_member(std::size_t ent_idx) const {
         std::printf("[drag] promote refused: 8 lieutenants\n");
         return;
     }
-    // UI-PROMOTE (.2): both confirms (0x5EDA60 the pool hood,
+    // Both confirms (0x5EDA60 the pool hood,
     // 0x5EDB40 the team member) read q = 0x460870(31) on the hood (thunk
     // 0x406D48; core::wage_quote_for_class) against d = his demand +0x9A (a
     // s16). q <= d promotes at once (0x40849F / 0x405EF2, no dialog); otherwise
@@ -141,7 +141,7 @@ void DragVerbs::drag_hire_refused(const CmdResult& r) const {
 // §1.3 special): the $50-extra confirm, then hire + promote in one
 // commit. Gate lieutCount<8 like every tab promote.
 // The replace-confirm text when `row` is a tag 26 / 27 whose gang slot is
-// filled (+0x488 / +0x48C, 0x5EDC40 L14-L44); empty otherwise.
+// filled (+0x488 / +0x48C, 0x5EDC40); empty otherwise.
 static const char* replace_prompt(const core::World& world, int row) {
     const int hgi = human_gang_idx(world);
     if (hgi < 0 || row < 0 || static_cast<std::size_t>(row) >= world.entities().size())

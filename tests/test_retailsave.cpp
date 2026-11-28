@@ -240,7 +240,7 @@ GOC_TEST(retailsave_week_import_via_existing_apis) {
     EXPECT_EQ(w.scenario_extras().report.strings.size(), 13u);
 }
 
-// ---- the filed appliers (wave-6 world-state lane) --------------
+// ---- the filed appliers (world-state lane) --------------
 // apply_retail_overlay(): week + RNG reseed (s2 header), ledger rows,
 // latches, and the section-18 graphs history — parity vs the oracle pins.
 GOC_TEST(retailsave_apply_overlay_parity) {

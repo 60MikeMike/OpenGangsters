@@ -171,7 +171,7 @@ GOC_TEST(rev3_load_row_second_press_respects_the_load_gate) {
 // soundtrack indexed its seven-track bank with `id - 2` unchecked. The path:
 // settings InterfaceAmbient=1 / GameAmbient=0, Game Options > CD player, any
 // click (the apply), close the book. Retail's panel open (0x704A50) does not
-// seed the panel's track (+17020), its tail (0x5EC440 L334-344) leaves it
+// seed the panel's track (+17020), its tail (0x5EC440) leaves it
 // alone in that ambient pair, and the apply (0x704BA0) copies it to CD+8
 // unconditionally - so the street's next pick is 1, the data track. Retail's
 // MCI play fails quietly; the recode read tracks[size_t(-1)]. The jukebox
@@ -422,7 +422,7 @@ GOC_TEST(rev1_f6_g11_session_reset_drops_the_old_store) {
 }
 
 // F7: the restart target of a session resumed from a save is the underlying
-// city (W19-5: retail restarts the level, never the snapshot). The cold menu
+// city (retail restarts the level, never the snapshot). The cold menu
 // Continue never set it, so the outcome screen's "R - PLAY THIS CITY AGAIN"
 // and the Game Options "Restart this City" did nothing after it; it now takes
 // this rule (the one Session::start_pick applies to a menu load).

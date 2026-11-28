@@ -1,6 +1,6 @@
-// (wave 41 fix): the specialist latches are per turn. The turn's root walk
+// (fix): the specialist latches are per turn. The turn's root walk
 // 0x677DE0 (thunk 0x4072CF, called by 0x6D4690 @0x6D47B8 on the strategy command+0x344)
-// clears byte +0x49 (task 39 Recruit Lawyer, 0x676D60 L279-L283) and byte +0x4A (task 53
+// clears byte +0x49 (task 39 Recruit Lawyer, 0x676D60) and byte +0x4A (task 53
 // Recruit Accountant, 0x6768D0) before the tree runs (@0x677DF1 / @0x677DF5), so a
 // Recruiting batch the bind dropped is batched again the next week.
 #include <cstdint>
@@ -103,7 +103,7 @@ GOC_TEST(p6_turn_clears_the_specialist_latches) {
 }
 
 // Task 53 with no accountant to hire: the first turn batches the Recruiting orders at the
-// accountancy sites; take them away (the bind dropping them, 0x6D4690 L714-L768) and the
+// accountancy sites; take them away (the bind dropping them, 0x6D4690) and the
 // next turn batches them again. Red at int/41 929350e8: the latch held, nothing re-batched.
 GOC_TEST(p6_dropped_specialist_batch_is_made_again_next_turn) {
     if (!p6_install_present()) { std::printf("  (skipped: no install)\n"); return; }

@@ -1,5 +1,5 @@
-// Illegal-premises INSTANCE tests (A1, oracle
-//): section-2 type-2/4 cells parse as the 0x78
+// Illegal-premises INSTANCE tests (A1, oracle)
+// : section-2 type-2/4 cells parse as the 0x78
 // IllegalPremises slot objects; the World seeds HQ ownership, runs the weekly
 // premises money pass, and installs/removes runtime premises with the exact
 // NumberPresent bookkeeping.

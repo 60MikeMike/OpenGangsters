@@ -1,16 +1,16 @@
 // 102: the CITY PLAN window (retail factory type 0, class 0x4EAD90;
 // ). The views are mutually
 // exclusive full-screen windows:
-//   * the Street view's 102 (0x707B80 L34-59) replaces the street by a City
+//   * the Street view's 102 (0x707B80) replaces the street by a City
 //     Plan centred on the street camera's world point (vt+0x74 0x4EBB10
 //     mode 1: the street footprint flash), carrying the layer word;
-//   * the Rooftop's 102 (0x753DD0 L52-76) replaces the Rooftop by a City
+//   * the Rooftop's 102 (0x753DD0) replaces the Rooftop by a City
 //     Plan centred on the Rooftop's view centre (mode 3: the rooftop
 //     footprint flash);
 //   * Insert (byte_8FCCE2, sc 0xD2) forces 102 in both (0x709380 L402 /
 //     0x754E30 L157);
 //   * on the plan, 103 / Home (sc 0xC7) arm the ROOFTOP footprint and 104 /
-//     PgUp (sc 0xC9) the STREET footprint (0x4EB620 / 0x4EC770 L57-68,
+//     PgUp (sc 0xC9) the STREET footprint (0x4EB620 / 0x4EC770,
 //     this[74] / this[79]); a client press while armed (0x4EB9C0 ->
 //     0x4EB730) opens that view centred on the footprint centre (vt+0x74
 //     mode 4: no flash). The plan has no Space swap.

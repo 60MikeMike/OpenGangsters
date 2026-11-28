@@ -1,5 +1,5 @@
 // The graphs spread (left/right 12 — retail 705 -> setMode(12,12);
-// W-C, ui/graphs_layout.h): GraphScreen1 fr0 = the framed parchment plot
+// ui/graphs_layout.h): GraphScreen1 fr0 = the framed parchment plot
 // canvas + scroll header + four gang legend plaques at (47,39); the ELEVEN
 // authored icon triples at (129+35i,385) pick the seven series (Overall
 // Power, Assets, Territory, Manpower, Gang Loyalty, Crimes,

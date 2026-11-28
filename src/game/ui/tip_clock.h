@@ -1,4 +1,4 @@
-// U13 (U8-TIP.4 / U13): the retail tooltip clock, Tooltip_Update
+// U13: the retail tooltip clock, Tooltip_Update
 // 0x42B600 on an id tip (the 0x42B4C0 setter: the hovered id +0x74 and the
 // caller's anchor +0x78 / +0x7C, the text pointer +0x84 cleared).
 //

@@ -1,4 +1,4 @@
-// W19-1 rail movers (core/move/rail): the s14 baked fleet — 64 tag-8 median
+// Rail movers (core/move/rail): the s14 baked fleet — 64 tag-8 median
 // trams + the tag-9 viaduct train with its 4 runtime tag-10 carriages —
 // MOVES as sim entities. Pins: fleet adoption + carriage spawn, continuous
 // deterministic movement, line confinement, the 0x52B940 station stop,
@@ -10,7 +10,7 @@
 // (0x621020 + the 0x53A520 layout); the viaduct train runs 0x52B940 — top
 // speed 8, a 100-tick dwell, the crawl state, 2..4 carriages at the 132 px
 // pitch and through-runs re-entering from a RANDOM edge (0x52B680), no
-// shuttling. Several W19-1 pins encoded the shuttle model and are re-pinned
+// shuttling. Several pins encoded the shuttle model and are re-pinned
 // below with the finding id.
 #include <algorithm>
 #include <cstdio>
@@ -705,7 +705,7 @@ GOC_TEST(rail_v30_run_state_ladder) {
 }
 
 GOC_TEST(rail_soak_position_deltas_over_weeks) {
-    // The W19-1 charter's soak probe: train fine-position deltas over a
+    // The charter's soak probe: train fine-position deltas over a
     // multi-week window (gated like the other long verifies).
 #if defined(_MSC_VER)
     {

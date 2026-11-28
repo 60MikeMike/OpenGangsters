@@ -40,7 +40,7 @@ struct PersonLabel {
     // trigger; nothing re-reads the names or the glyph while it shows).
     std::string line1, line2;
     // The rect it was last painted at, framebuffer px (0x70E160 stores it
-    // back for the press test of 0x708470 L104-L128); w == 0 = not painted.
+    // back for the press test of 0x708470); w == 0 = not painted.
     int x = 0, y = 0, w = 0, h = 0;
 };
 
@@ -48,7 +48,7 @@ struct PersonLabel {
 inline constexpr double kLabelSeconds = 4.0;
 // 0x70DC10 L200: the drag box stops after 30 hits.
 inline constexpr int kLabelBoxCap = 30;
-// 0x70E160 L48-L49: left = x - (w >> 1), top = y - h - 40, (x, y) the
+// 0x70E160: left = x - (w >> 1), top = y - h - 40, (x, y) the
 // person's map point through 0x7380D0.
 inline constexpr int kLabelLift = 40;
 // 0x7380D0 puts a map point 38 px above the compose's plot line for the

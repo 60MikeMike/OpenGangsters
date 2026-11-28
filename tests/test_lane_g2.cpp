@@ -1,9 +1,9 @@
-// (2026-11-19): ROSTER-B3, a generated city's roster model (main's
+// (2026-11-19), a generated city's roster model (main's
 // ruling A1). Retail's 0x654C50 builds four 0x844 commands (0x6CAB20; 0x6CBE10 rolls each
 // one's person bytes through 0x460640), and 0x6CC190 (thunk 0x407432, a __thiscall on the
 // command) then gives each its roster: the 0x284 v74 on the command's +0xFC with the team
-// name (L246-L330, L413-L440), the 0xCC hood v73 with +0xC0 = v74 on v74's +0x1A0
-// (L456-L492), and crew - 3 more hoods on the pool +0x13C. The recode had merged the
+// name, the 0xCC hood v73 with +0xC0 = v74 on v74's +0x1A0
+//And crew - 3 more hoods on the pool +0x13C. The recode had merged the
 // command and v74 into one tag-31 boss and ranked the 0xCC hood 28.
 #include <array>
 #include <cstdint>
@@ -90,7 +90,7 @@ std::string g2_team_of(const goc::data::NamesDat* names, const Entity& e) {
 }  // namespace
 
 // The book's one tab on a seed-7 city is the lieutenant v74, and its team line reads his
-// team name (0x6CC190 L413-L440: forename + "'s team" / "' team"), not "No name" (the
+// team name (0x6CC190: forename + "'s team" / "' team"), not "No name" (the
 // empty +352 of the 0xCC hood the recode had ranked 28).
 GOC_TEST(g2_seed7_book_tab_reads_the_team_name) {
     goc::core::World w;
@@ -151,7 +151,7 @@ GOC_TEST(g2_seed7_first_hood_is_under_the_lieutenant) {
 // 192, +0x80 = abs(rand) & 0xFF, +0x9A / +0x7E / +0x9D zero) and no skill bytes (the
 // command's +172 is its second base's vtable, 0x6CAB20 this[43] = off_781410: the recode's
 // default, as on the authored boss); his home is
-// the HQ (L230-L236). An AI gang's name is 0x46C010's "<forename initial>. <surname>" of the
+// the HQ. An AI gang's name is 0x46C010's "<forename initial>. <surname>" of the
 // command (+700, from his +2036 / +2050, 0x6CBE10's 0x461A90(15) / 0x461AC0(15)).
 GOC_TEST(g2_seed7_boss_is_the_command) {
     goc::core::World w;
@@ -270,8 +270,8 @@ GOC_TEST(g2_generated_roster_starts_on_its_quote) {
 
 // G2B (C20 capture 2): the roster's attitude rolls and the front host's wage. 0x6F1BE0 /
 // 0x6F1CD0 end with four {hostility := HOOD base + rand % 256, fear := HOOD fear base + rand %
-// 128}; 0x6CC190 then sets v74's and v73's slot dword_9028F0 (Constants 6, 1) to 128 / 128
-// (L266-L267 / L465-L466). The host (0x6566A0 L427-L428: 128 / 128 toward his gang) goes through
+// 128}; 0x6CC190 then sets v74's and v73's slot dword_9028F0 (Constants 6, 1) to 128 / 128.
+//The host (0x6566A0: 128 / 128 toward his gang) goes through
 // the hire register (L441) onto +0x1BC: quote 96, wage == demand, +0x9D 100 (C20: 96 in both
 // sessions). Before, every roster man kept 128 / 128 and the host was unpaid.
 GOC_TEST(g2b_generated_roster_rolls_attitudes_and_pays_the_host) {
@@ -308,7 +308,7 @@ GOC_TEST(g2b_generated_roster_rolls_attitudes_and_pays_the_host) {
     EXPECT_EQ(rolled, men);
 }
 
-// G2B (W5.4, GOCS v88). (a) 0x6CBE10's named arm: the human command takes the New Game blob's
+// G2B (GOCS v88). (a) 0x6CBE10's named arm: the human command takes the New Game blob's
 // gender, ethnic group and name strings (+2036 / +2064 / +2050), +0x3C = +0x3D = +0x70 = 0; the
 // name surfaces read the strings. (b) 0x460640's per-gang draws give each command fear +0x1C =
 // rand % 128 and +0x20 = 0 (0x6DA1B0); 0x6CC190 makes every roster man's identity known to every

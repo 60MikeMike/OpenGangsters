@@ -72,7 +72,7 @@ struct CityGenParams {
                                 // (city+0x25BC — the ECONOMY selector)
     // AI difficulty byte (city+0x25BD) — the GangCommand ctor's personality
     // band selector (0x6CAB20 @0x6CB1DD switches on THIS byte: 0 -> rows
-    // 0-7, 1 -> +8, 2 -> +16, default -> %24; IDA-verified, SG4-04). The
+    // 0-7, 1 -> +8, 2 -> +16, default -> %24; IDA-verified). The
     // recode's 4-value menu scale: 0 Passive / 1 Normal / 2 Aggressive /
     // 3 Random — same mapping as the succession re-roll (world.cpp).
     int ai_difficulty = 1;
@@ -83,13 +83,13 @@ struct CityGenParams {
     // The 0x666CC0 appearance tables for the generated
     // civilians (null / not ready = the legacy rand%400 row).
     const PersonLookTables* person_looks = nullptr;
-    // ROSTER-B3 (GOCS v80): the pre-v80 roster, for a "New City #<seed>" save
+    // (GOCS v80): the pre-v80 roster, for a "New City #<seed>" save
     // stamped below 80 (core::regen_merged_roster). It merged the 0x844 command and the
     // 0x284 v74 into one tag-31 boss, ranked the 0xCC v73 28 with no crew head and named
     // the gang after that boss's team. Off: the command is the boss (tag 31 / class 30),
     // v74 the tag-28 / class-31 lieutenant and v73 a hood under him (0x6CC190).
     bool merged_roster_pre_v80 = false;
-    // G2B (W5.4, GOCS v88): the human command's New Game identity blob (unk_902944, the
+    // G2B (GOCS v88): the human command's New Game identity blob (unk_902944, the
     // Change Details page: forename / nickname / surname strings, the gender bit, the
     // ethnic group), which 0x6CBE10's named arm copies onto slot 0's command. Empty
     // forename and surname = an unnamed blob (the command keeps his rolled bytes).
@@ -97,7 +97,7 @@ struct CityGenParams {
         std::string first, nick, last;
         bool female = false;
         int ethnic = -1;   // -1 = keep the rolled group
-        // V3 (GEN-ROSTER-B, GOCS v91): the blob's face word (a2 + 12; the menu's head id
+        // V3 (GOCS v91): the blob's face word (a2 + 12; the menu's head id
         // and parts, MenuState::face_bits), 0 = none.
         std::uint32_t face = 0;
     } leader;
@@ -106,11 +106,11 @@ struct CityGenParams {
     // 0x4615A0 known bits, no blob identity and the staged garage instead of the starting
     // cars (VictoryInfo::starting_vehicles = -1).
     bool generator_pre_v88 = false;
-    // V3 (GEN-ROSTER-B, GOCS v91): the generator before v91 (core::regen_pre_v91): no roster
+    // V3 (GOCS v91): the generator before v91 (core::regen_pre_v91): no roster
     // man's own 0x460640 draws (their +0x20 stays 0) and no blob face word on the human
     // command.
     bool generator_pre_v91 = false;
-    // Y4 (GEN-ROSTER-B (3), GOCS v93): the generator before v93 (core::regen_pre_v93): each
+    // Y4 ((3), GOCS v93): the generator before v93 (core::regen_pre_v93): each
     // starting car on the recode's lane berth by the HQ, not 0x6161E0's spiral from the HQ
     // position (VictoryInfo::starting_cars_at_hq off).
     bool generator_pre_v93 = false;
@@ -184,8 +184,8 @@ std::optional<CityGenResult> generate_city(
     // Character Generation.xtx: the starting crews roll off it (0x6CC190 ->
     // 0x6F1CD0 / 0x6F1BE0 -> 0x4F2730). Null: the no-table stand-ins.
     const data::CharGenTable* chargen = nullptr,
-    // GEN-OFFICE-PROMINENCE: Crime.xtx and Business Suspicion.xtx, which 0x6EC950
-    // reads when 0x6566A0 L725-L755 makes each gang's office (premises_base_suspicion).
+    // Crime.xtx and Business Suspicion.xtx, which 0x6EC950
+    // reads when 0x6566A0 makes each gang's office (premises_base_suspicion).
     // Either null: the office keeps the stand-in 255 (the generator's old stamp).
     const data::CrimeTable* crime = nullptr, const data::IntTable* business_suspicion = nullptr);
 
@@ -209,7 +209,7 @@ std::uint8_t premises_base_suspicion(const Cell* front, int ill_type, std::uint8
                                      const data::CrimeTable& crime,
                                      const data::IntTable& business_suspicion);
 
-// PREMISES-WEEKLY-RESTAMP: 0x6EC950's two halves, shared with World::premises_suspicion
+// 0x6EC950's two halves, shared with World::premises_suspicion
 // (the runtime installs and the premises weekly 0x6ED000's restamp @0x6ED304).
 // premises_crime_row: the thirteen-case switch on +0x54 (default 44).
 int premises_crime_row(int ill_type);

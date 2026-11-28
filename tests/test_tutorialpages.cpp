@@ -1,5 +1,5 @@
-// Tutorial front-end data contracts (wave-6 tutorial-page lane
-// K1-K7): the Data\Tutorial.xtx menu manifest (loader 0x648500 — same
+// Tutorial front-end data contracts (tutorial-page lane)
+// : the Data\Tutorial.xtx menu manifest (loader 0x648500 — same
 // grammar as Scenario.xtx) and the Tutorials\Tutorial%i.xtx briefing page
 // list (Tutorial_loadOverview 0x64A0E0: `count`, then per page {BMP path,
 // WAV path} — string tokens run to TAB/CR/LF, so the slide names keep

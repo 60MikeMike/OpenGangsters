@@ -1,7 +1,7 @@
 // (sweep 2026-11-11, file E2): file parsers and the platform layer hold up against
 // a damaged or hostile input. Every case here builds its own bytes or files; none needs
 // the install, and none changes what a well-formed game loads or plays. One section per
-// finding, E2-1 to E2-9 (E2-5 is the).
+// finding, to (is the).
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
@@ -41,7 +41,7 @@ namespace fs = std::filesystem;
 using goc::data::Bytes;
 
 // ---------------------------------------------------------------------------
-// E2-1: build_node kept a node with a single child; the decoder then stepped to the
+// build_node kept a node with a single child; the decoder then stepped to the
 // missing side, nodes[size_t(-1)]. Retail's reader 0x6CA7F0 takes any child count too
 // and its decoder would follow the null pointer; the recode refuses the tree.
 GOC_TEST(rev4_e2_1_huffman_node_with_one_child_is_refused) {
@@ -85,7 +85,7 @@ GOC_TEST(rev4_e2_1_huffman_node_with_one_child_is_refused) {
 }
 
 // ---------------------------------------------------------------------------
-// E2-2: rd_goal (type 6) -> rd_goalstack -> rd_goal had no depth limit, so a few
+// rd_goal (type 6) -> rd_goalstack -> rd_goal had no depth limit, so a few
 // megabytes of "01 00 06 ........" ran the stack out (the load menu walks section 15 of
 // every save it lists). rd_orgtree and rd_prop_chain already stop at 64.
 namespace {
@@ -147,7 +147,7 @@ GOC_TEST(rev4_e2_2_section15_goal_stack_depth_is_bounded) {
 }
 
 // ---------------------------------------------------------------------------
-// E2-3: `4 + len <= size` was evaluated in 32 bits, so len >= 0xFFFFFFFC wrapped to a
+// `4 + len <= size` was evaluated in 32 bits, so len >= 0xFFFFFFFC wrapped to a
 // small number, passed, and the NUL scan ran `len` bytes past the section.
 GOC_TEST(rev4_e2_3_retail_save_version_length_cannot_wrap) {
     std::vector<goc::data::Section> secs(2);
@@ -174,7 +174,7 @@ GOC_TEST(rev4_e2_3_retail_save_version_length_cannot_wrap) {
 }
 
 // ---------------------------------------------------------------------------
-// E2-4: load_wav_sound copied nChannels and the sample rate out of the fmt chunk
+// load_wav_sound copied nChannels and the sample rate out of the fmt chunk
 // unchecked. play_panned divides by the channel count; loop_fill's slice is rate * 3 /
 // 20 frames, 0 below 7 Hz, and its refill loop then never ends. Every sample the game
 // ships is PCM mono 22050 Hz 16-bit (220 of 220 files).
@@ -247,7 +247,7 @@ GOC_TEST(rev4_e2_4_wav_with_no_channels_or_a_few_hz_is_refused) {
 }
 
 // ---------------------------------------------------------------------------
-// E2-6: present_frame destroyed its streaming texture before creating the next one and
+// present_frame destroyed its streaming texture before creating the next one and
 // returned on a failed create with the destroyed pointer still stored, so the next
 // frame of the old size drew through it and ~Window destroyed it again. Runs on SDL's
 // dummy video driver with the software renderer (no display needed); the headless
@@ -317,7 +317,7 @@ GOC_TEST(rev4_e2_6_present_frame_recovers_after_a_failed_texture) {
 #endif
 
 // ---------------------------------------------------------------------------
-// E2-7: every PNG written (F12, every dump) reserved the 1 GiB IDAT chunk cap up front.
+// Every PNG written (F12, every dump) reserved the 1 GiB IDAT chunk cap up front.
 // A 16 x 16 image is 1 KB of stream.
 namespace {
 
@@ -388,7 +388,7 @@ GOC_TEST(rev4_e2_7_png_writer_buffer_follows_the_image) {
 }
 
 // ---------------------------------------------------------------------------
-// E2-8: the top-level counts of section 15 and of section 5's lists 1 and 8 were
+// The top-level counts of section 15 and of section 5's lists 1 and 8 were
 // trusted up to 2,000,000 and reserved at once, whatever the payload held (288 MB at
 // 144 bytes a record); a failed section-15 parse then handed the caller the empty
 // vector with that capacity. One test per list, so each shows alone under --filter.
@@ -451,7 +451,7 @@ GOC_TEST(rev4_e2_8_section5_list8_count_is_bounded_by_the_payload) {
 }
 
 // ---------------------------------------------------------------------------
-// E2-9: the case-insensitive scan called filename().string(), which on MSVC throws for a
+// The case-insensitive scan called filename().string(), which on MSVC throws for a
 // name the ANSI code page cannot hold. One such file in a game folder made every lookup
 // of a missing file in that folder throw instead of returning "not found".
 GOC_TEST(rev4_e2_9_vfs_scan_skips_names_the_code_page_cannot_spell) {

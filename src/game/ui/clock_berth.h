@@ -5,7 +5,7 @@
 // h - 0x64 into sub_40175D (bank loader 0x74DE10) —
 // and that clock is the street view's ONLY persistent chrome besides the
 // view itself (the recode-only WEEK/SPEED bar, gang scoreboard and world
-// minimap were removed with C1TO1-6 = REMOVE ALL). Retail draws it 1:1
+// minimap were removed = REMOVE ALL). Retail draws it 1:1
 // at each of its clients (0x74DF90 -> the plain blit 0x6A0820), so the recode
 // passes the chrome tier: scale 1 = retail's anchor at 640 / 800 / 1024; the
 // insets scale on the larger clients where the chrome tier is 2.

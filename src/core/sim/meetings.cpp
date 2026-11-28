@@ -2,12 +2,12 @@
 
 #include <algorithm>
 
-#include "core/entity/person_class.h"   // CLASS30-READERS
+#include "core/entity/person_class.h"
 
 namespace goc::core {
 namespace {
 
-// CLASS30-READERS (inference, no summons anchor): 0x5226D0 sends the command
+// (inference, no summons anchor): 0x5226D0 sends the command
 // object (class 30, the recode's raw_tag-31 boss) to its exits in both arms
 // (@0x522D23-@0x522D34, @0x522839-@0x52284A), so he is never checked in and is
 // not summoned.
@@ -26,10 +26,10 @@ bool gone(const Entity& e) { return !e.alive || e.custody; }
 // 0x5226D0's no-host arms (@0x522D1E): an arriving lieutenant or boss hosts;
 // a hood is promoted first (the lone-hood arm: a booked week order on a
 // leaderless crew turns the first hood into a lieutenant).
-// 0x5226D0 L195-L218 builds a 0x160 object (0x4C3760) copied by
+// 0x5226D0 builds a 0x160 object (0x4C3760) copied by
 // 0x4D9C20: class byte := 28 (type_index), +0xBC := 0, wage and demand copied, no
 // re-quote; so the seat's figure keeps base 50.
-// ROSTER-LINKS: 0x4D9C20's base copy 0x6F8A70 takes +0xC0 (and +0xBC) from the
+// 0x4D9C20's base copy 0x6F8A70 takes +0xC0 (and +0xBC) from the
 // hood before the +0xBC store, so the new head keeps his team (crew_leader_index1).
 void seat_host(Meeting& m, std::uint32_t idx1, Entity& p, int& promotions) {
     if (p.raw_tag != 28 && p.raw_tag != 31) {
@@ -60,7 +60,7 @@ std::uint32_t MeetingSystem::create(int gang, std::uint32_t host_index1,
     m.anchor_col = all[anchor_src - 1].fine_col;
     m.anchor_row = all[anchor_src - 1].fine_row;
     // 0x60BAB0 staging: nudge the anchor onto a walkable cell — and
-    // specifically one CLEAR OF THE ROADWAY (SG5-01 adjudication): retail
+    // specifically one CLEAR OF THE ROADWAY (adjudication): retail
     // crews "cluster on a sidewalk spot Monday morning" (the rendezvous
     // perturbation re-rolls until walkable, and the visible
     // result is a pavement huddle). Retail could seat a muster anywhere
@@ -130,7 +130,7 @@ std::uint32_t MeetingSystem::create(int gang, std::uint32_t host_index1,
         go.kind = OrderKind::GoTo;
         go.flags = kOrderAutoIssued | kOrderNoDistract;
         // Small per-member scatter so the crew clusters, not stacks — the
-        // scatter target must also stand clear of the roadway (SG5-01): a
+        // scatter target must also stand clear of the roadway: a
         // ±1 jitter off a pavement anchor otherwise seats a slice of every
         // 80-man muster ON the adjacent lane cells for the whole
         // quarter-week rendezvous window.
@@ -166,7 +166,7 @@ void MeetingSystem::check_in(Meeting& m, std::uint32_t idx1,
     auto& all = entities.all_mutable();
     if (idx1 == 0 || idx1 > all.size()) return;
     Entity& p = all[idx1 - 1];
-    // CLASS30-READERS: retail's class byte. The command (class 30) leaves list A
+    // Retail's class byte. The command (class 30) leaves list A
     // and takes neither arm's case: no host @0x522D23-@0x522D34 (1Ch hosts, 1Dh is
     // promoted, 1Fh hosts, else 0x522850), a host @0x522839-@0x52284A (1Ch, 1Dh, 1Fh,
     // else out). A lieutenant the recode keeps as raw_tag 28 is class 31 on his
@@ -176,7 +176,7 @@ void MeetingSystem::check_in(Meeting& m, std::uint32_t idx1,
     p.week_order_mode = kModeAtMeeting;
     orders.clear(idx1 - 1);   // stand and wait (order type 4)
     // An arrival standing ON the carriageway steps to the nearest clear
-    // spot before settling in for the wait (SG5-01): check-in fires within
+    // spot before settling in for the wait: check-in fires within
     // cheb 1 of the anchor, so a member whose walk ended on the lane cell
     // beside a kerb anchor otherwise stands mid-road for the rendezvous
     // window (up to a quarter week) — the crowd wall the round-5 soak
@@ -219,7 +219,7 @@ void MeetingSystem::check_in(Meeting& m, std::uint32_t idx1,
     if (idx1 == m.host_index1) { m.arrived.push_back(idx1); return; }
 
     Entity& host = all[m.host_index1 - 1];
-    // ROSTER-LINKS: every link 0x5226D0 writes is +0xBC, the crew head
+    // Every link 0x5226D0 writes is +0xBC, the crew head
     // (head_index1: @0x522A11 / @0x522A7A / @0x522B07 / @0x522B84 / @0x522C46); it only
     // reads +0xC0 (@0x5228B9, @0x522C4C), and 0x6F8B60's copy into a hood keeps +0xC0, so
     // no man's team (crew_leader_index1) changes at a check-in.
@@ -227,7 +227,7 @@ void MeetingSystem::check_in(Meeting& m, std::uint32_t idx1,
         // Lieutenant takeover (0x522B12): the host's team takes the arrival as
         // leader (+0xBC), and the host himself, whatever his class, is rebuilt as a
         // 0xCC hood (0x6F8B60 copy, +0xBC = the arrival) and his old object freed.
-        // CLASS30-READERS: this arm belonged to the recode's raw_tag-31 boss; retail's
+        // This arm belonged to the recode's raw_tag-31 boss; retail's
         // class 31 is the lieutenant record (the recode's raw 28 / type 31).
         for (std::uint32_t a1 : m.arrived) {
             if (a1 == 0 || a1 > all.size()) continue;
@@ -244,7 +244,7 @@ void MeetingSystem::check_in(Meeting& m, std::uint32_t idx1,
     }
     if (cls == 28) {
         // DEMOTION: a second lieutenant at the meeting becomes a hood; his
-        // crew transfers to the host. ROSTER-LINKS: his +0x114 men (the persons whose
+        // crew transfers to the host. His +0x114 men (the persons whose
         // +0xBC names him, head_index1) take +0xBC = the host (0x5226D0 case 28's walk).
         p.raw_tag = 29;
         p.type_index = 29;   // A hood's class byte
@@ -279,7 +279,7 @@ void MeetingSystem::check_in(Meeting& m, std::uint32_t idx1,
 //   treasury +0x514 += till - +0x13C;  till(+0x134) = 0.
 // The person keeps +0x13C (the pocketed skim — Entity::skim_kept, the
 // same week-scoped box the remit zeroes and writes).
-// Remainder (04C/004C3AA0.txt L33-99):
+// Remainder (04C/004C3AA0.txt):
 //   c = cell(home +0x3E/+0x3F); t = c.GetType()
 //   if t in {2,3,9} and c.runner (vt+0xA8) != this: no banking, till kept
 //   d = h - f (the person's own +0x18[g] / +0x1C[g] pair) ...
@@ -352,11 +352,11 @@ void MeetingSystem::finish(Meeting& m, EntityStore& entities,
         const Entity& e = all[idx1 - 1];
         if (e.alive && !e.custody) ++capacity;
     }
-    // U7 (the ORD follow-up): 0x522EA0 L86-L101 walks the queue only when the
+    // U7 (the ORD follow-up): 0x522EA0 walks the queue only when the
     // group holds fewer men than its cached most demanding kind (this[35]) and
     // drops an order whose kind's AUTHORED manpower (Crime.xtx +4, game dword
     // 1471 + 8 * kind) passes the men; a kept order's crew byte is not read
-    // there. The team's schedule rebuild 0x494D50 L440-L444 then cuts a kept
+    // there. The team's schedule rebuild 0x494D50 then cuts a kept
     // order whose crew +17 passes the men to the men (one whose authored
     // manpower passes them is skipped). The recode tested the order's own crew,
     // so a human card booked over the men there (its spinner caps at the team
@@ -419,7 +419,7 @@ void MeetingSystem::finish(Meeting& m, EntityStore& entities,
         // recode's team is the host; his own orders stay his. Reductions: the record stays (no
         // new id), and the promotion sits at the release, after the check-ins (whose
         // second-leader arm would demote a rank-28 arrival).
-        // ROSTER-LINKS: 0x4D9C20 copies +0xC0 (his team, crew_leader_index1, the
+        // 0x4D9C20 copies +0xC0 (his team, crew_leader_index1, the
         // muster's draft) through 0x6F8A70 and stores +0xBC := 0.
         if (ai_meeting && unit1 != m.host_index1) {
             Entity& r = all[unit1 - 1];
@@ -504,7 +504,7 @@ void MeetingSystem::tick(EntityStore& entities, OrderSystem& orders,
     // sides in SCALED units (m.ticks ages by tick_scale below) — a real-
     // tick age against the scaled ticks_per_week let a stuck muster hold
     // its crew (and the week's whole captured order book) for 2.5 weeks
-    // at 10X before releasing (SG4-02 cold-seed starvation feeder).
+    // at 10X before releasing (cold-seed starvation feeder).
     const int watchdog =
         std::max<int>(60, static_cast<int>(ticks_per_week / 4));
 
@@ -516,10 +516,10 @@ void MeetingSystem::tick(EntityStore& entities, OrderSystem& orders,
         // — a transient call counter here diverged the A/B save replays
         // (zero-divergence contract), and an `& 0xF` mask on a
         // tick_scale-strided age never fires for half the ids.
-        // MEETING-CADENCE: one call is one person update (the
+        // One call is one person update (the
         // World calls this on its heavy tick only), two base ticks, so the
         // age steps 2 * tick_scale and keeps its meaning in ticks (the
-        // quarter-week watchdog, the 32-tick check-in). 0x663EF0 L526-L540
+        // quarter-week watchdog, the 32-tick check-in). 0x663EF0
         // fires vt+0x10 when ((obj+0x20 + (city+0x504 >> 1)) & 0xF) == 0 inside
         // the heavy branch: once per 16 person updates, 32 ticks; the lattice
         // fires every 16 calls at speed 1. Reduction kept: retail's counter

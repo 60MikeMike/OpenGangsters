@@ -1,4 +1,4 @@
-// (wave 38): NIBBLES-40, VACANT-B, SETUP-MASK-DEFAULT, CLIP-LISTS.
+// .
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -121,7 +121,7 @@ namespace {
 
 }  // namespace
 
-// ---- SETUP-MASK-DEFAULT: 0x542540's default arm (0x5AAD00 -> 0x411F60) ----------
+// ---- 0x542540's default arm (0x5AAD00 -> 0x411F60) ----------
 
 // 0x542540 runs 0x403260 = 0x5AAD00 (`add ecx, 5Ch`: the panel's +0x2E08) for a row
 // whose size class is not 1 / 3 / 8 / 9, and 0x411F60 memsets that plane with 0xFF:
@@ -169,7 +169,7 @@ GOC_TEST(v1_setup_default_size_sets_every_bit) {
     EXPECT(nm != nullptr && nm->test(W / 2, H / 2));
 }
 
-// ---- CLIP-LISTS: the Clipboard's colour lists 13-16 (0x501C80) -------------------
+// ---- the Clipboard's colour lists 13-16 (0x501C80) -------------------
 
 // 0x501C80 puts each command on his colour list 13 + c when known and not dead (a
 // burning one stays), then the known men of his lists; the accountant and the lawyer
@@ -243,7 +243,7 @@ GOC_TEST(v1_clipboard_colour_lists_are_the_commands_lists) {
     EXPECT(!has(rows_of(), b1 - 1));
 }
 
-// ---- VACANT-B (1): the Buy exec's 500-tick stand (0x4CC470 phase 3) ---------------
+// ---- (1): the Buy exec's 500-tick stand (0x4CC470 phase 3) ---------------
 
 // 0x4CC470 phase 3: on a site no gang holds, a vacant cell (vt+0xDC) plants
 // 0x565C30(0, 500), a timed Stop on the buyer, then phase 4 and the done bit; the done-bit
@@ -278,7 +278,7 @@ GOC_TEST(v1_vacant_buy_stands_500_ticks) {
     w.orders().clear(man);
     w.orders().assign(man, buy);
     int t = 0;
-    // HUMAN-BUY-SETTLE: 0x4CC470 never calls the settle; the arrival sets phase 4
+    // 0x4CC470 never calls the settle; the arrival sets phase 4
     // and the Stop, and the record waits on the +0x258 book for the rollover's walk.
     const auto at_phase4 = [&] {
         const goc::core::Order* c = w.orders().queue(man)->current();
@@ -316,7 +316,7 @@ GOC_TEST(v1_vacant_buy_stands_500_ticks) {
     EXPECT_EQ(static_cast<int>(grid->at(fc, fr)->runner_gang), g);
 }
 
-// ---- VACANT-B (3): the base damage twin 0x525570 on a Lot and a type-10 cell --------
+// ---- (3): the base damage twin 0x525570 on a Lot and a type-10 cell --------
 
 // The Lot (vtable 0x77F710) and the type-10 class (0x7801B0) both carry 0x525570 in their
 // vt+0x84: the state rises to the kind's, the flag word takes `| 0x40 & ~0x100`, and the
@@ -351,7 +351,7 @@ GOC_TEST(v1_lot_and_type10_take_the_damage_twin) {
     }
 }
 
-// ---- VACANT-B (4): 0x527640's state-3 arm on a Lot ----------------------------------
+// ---- (4): 0x527640's state-3 arm on a Lot ----------------------------------
 
 // A Lot's weekly is the base 0x527640 whatever its occupier: at works state 3 its
 // state-3 arm runs vt+0xF0 = 0x527900 (vt+0xAC(0), 0x525710's null arm: the owner, the

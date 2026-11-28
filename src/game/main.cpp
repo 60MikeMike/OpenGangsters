@@ -107,6 +107,21 @@ int main(int argc, char** argv) {
 #ifdef _WIN32
     SetUnhandledExceptionFilter(write_crash_dump);
 #endif
+#if defined(_WIN32) && defined(GOC_GUI_SUBSYSTEM)
+    // A windowed build opens no console. Started from a terminal, it writes to
+    // that terminal's console, so --dump-* output and the log still show;
+    // output redirected to a file or a pipe is left where it was sent.
+    {
+        const HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+        if ((out == nullptr || out == INVALID_HANDLE_VALUE ||
+             GetFileType(out) == FILE_TYPE_UNKNOWN) &&
+            AttachConsole(ATTACH_PARENT_PROCESS)) {
+            FILE* f = nullptr;
+            freopen_s(&f, "CONOUT$", "w", stdout);
+            freopen_s(&f, "CONOUT$", "w", stderr);
+        }
+    }
+#endif
     // Unbuffered stdout: telemetry/log lines survive an external kill or crash
     // when output is redirected (MSVC CRT has no line-buffered mode).
     std::setvbuf(stdout, nullptr, _IONBF, 0);
@@ -199,7 +214,7 @@ int main(int argc, char** argv) {
         } else if (std::strcmp(a, "--dump-portraits") == 0) {
             if (const char* v = next()) cfg.dump_portraits_png = v;
         } else if (std::strcmp(a, "--dump-help") == 0) {
-            cfg.dump_help_topic = parse_int(next(), -1);   // W19-5 reader
+            cfg.dump_help_topic = parse_int(next(), -1);   // reader
         } else if (std::strcmp(a, "--dump-clipboard") == 0) {
             if (const char* v = next()) cfg.dump_clipboard_png = v;
         } else if (std::strcmp(a, "--autoplay") == 0) {

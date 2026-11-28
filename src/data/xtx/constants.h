@@ -1,6 +1,6 @@
 // Data\Constants.txt service — the 138 sequential tuning values the original
 // loads into .data globals at every game-screen init (loader 0x72AED0; full
-// file-order -> global -> consumer map in).
+// file-order -> global -> consumer map).
 // Values are kept positionally (index == file order); the named accessors
 // cover the wired consumers and fall back to the stock value when the file is
 // absent (tests without an install, partial mods).

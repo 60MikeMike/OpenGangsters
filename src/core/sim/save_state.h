@@ -30,22 +30,22 @@
 //         tail missed (justice filed/witnessed pair, defection counters).
 //         Mid-combat saves now replay the echo folds exactly — the
 //         v0.13.27 "one echo-step delta" caveat is RETIRED for v14 files.
-//   [v15] ELIMINATION TOMBSTONES (QA R4 soak SG4-01): per-gang `active`
+//   [v15] ELIMINATION TOMBSTONES (QA R4 soak): per-gang `active`
 //         enable byte + `elim_week`. Every load topology that rebuilds
 //         the scene before applying the snapshot (fresh boot, menu load,
-//         Continue, in-session F9 after QA4) re-actives all
+//         Continue, in-session F9) re-actives all
 //         authored gangs during the scenario parse; without this tail an
 //         eliminated gang resurrected as a one-rollover zombie with a
 //         restamped tombstone week. Dead gangs now stay dead with the
 //         true week across every reload.
 //   [v16] REMIT DIGEST COUNTERS (QA R5 baseline cert): the week-scoped
-//         SG4-02 observability row (collect serves/refusals/take +
+//         observability row (collect serves/refusals/take +
 //         shakedown take) — v0.13.48 grew the counters without a save
 //         tail, so a mid-week in-session F9 zeroed them and the replayed
 //         week's `remit:` digest under-counted the pre-save span (the
 //         only digest delta in an otherwise byte-exact replay). Same
 //         counters-completion shape as the v14 justice/defection tail.
-//   [v17] LIVE MOVEMENT TRANSIENTS (QA R5 SG5-02): the per-journey
+//   [v17] LIVE MOVEMENT TRANSIENTS (QA R5): the per-journey
 //         walk-stall watchdog pin (pin_col/pin_row/pin_since) + ped-block
 //         hold age (held_ticks), and the per-agent kerb-hold flag
 //         (held_now), both in the v13 layers' vector order with
@@ -73,7 +73,7 @@
 //         week's pace is a pure function of (serialized state, explicit
 //         edits).
 //   [v20] PERSON IDENTITY KNOWNNESS + THE POLICE RAID-SQUAD REGISTRY
-//         (wave-9 knownness/orders lane; ledger2 rows 7 + 6 share the
+//         (knownness/orders lane; ledger2 rows 7 + 6 share the
 //         bump — the one-bump lesson, fourth application):
 //         (a) sparse {index1 u32, mask u8} list of every entity with a
 //         non-zero identity_known_mask (the retail person +0x84 bits
@@ -91,26 +91,26 @@
 //         index1), and the wave's later tails (specialist hire tags,
 //         snitch stamps, prisoner actions, 10-slot armory, WeekStat
 //         series, lagged diplomacy snapshot) — see save_state.cpp.
-//   [v23] SNITCH PERSON IDENTITY (wave-13 Q3 — the retail HQ-patrol
+//   [v23] SNITCH PERSON IDENTITY (Q3 — the retail HQ-patrol
 //         informant settled from the corpus): per gang {quality u8
 //         (+0x99, rand%3+1), hostility i16, fear i16}. The per-buy count
 //         fields stay transient (retail recomputes them at page open).
 //         Pre-v23: the fresh scene-build rolls stand (deterministic per
 //         scene; identical across load topologies).
-//   [v24] GENERATION IDENTITY (the wave-13 v0.13.132 filed candidate):
+//   [v24] GENERATION IDENTITY (the v0.13.132 filed candidate):
 //         {u8 leaderLen; char leader[]; u8 garage[4]} in the PEEKABLE
 //         header (after ticksPerWeek, before the gang block) — the human
 //         gang's display name plus the per-gang boot-seeded garage-car
 //         counts, so the "New City #<seed>" regeneration chain (cold
 //         menu-load / Continue / in-session F9) replays the SAVE'S
 //         generation inputs instead of the live session's settings/
-//         leftovers. Closes the wave-13 forward-load caveat (a 21-entity
+//         leftovers. Closes the forward-load caveat (a 21-entity
 //         positional drift between the menu topology — which boots Scene1
 //         first and leaked its stock garage counts 8/9/10/2 into the
 //         generated city's garage seeding — and the CLI topology's min-2
 //         garages). Pre-v24: no identity — regeneration keeps the live
 //         session knobs (the documented caveat semantics).
-//   [v25] BOOKED DISPOSALS + NON-MASTER OWNERSHIP (wave 16 — the panel
+//   [v25] BOOKED DISPOSALS + NON-MASTER OWNERSHIP (the panel
 //         Shut Down / Sell sim backing): sparse tail {u32 idx; u8
 //         pending_disposal; i8 runner_gang; u32 runner_entity} for cells
 //         carrying a booked shut/sell (the retail flag-window bits 7/9,
@@ -119,7 +119,7 @@
 //         bought via the Buy arms; the shut-razed gang-owned Lots).
 //         Pre-v25: no booked disposals; those bindings stay lost exactly
 //         as the writing binaries lost them (documented legacy default).
-//   [v26] RAIL MOVER MID-ROUTE STATE (wave 19 / W19-1): per tag-8 tram
+//   [v26] RAIL MOVER MID-ROUTE STATE: per tag-8 tram
 //         {entity_index u32, authored +388 line byte, shuttle direction
 //         i8} + the viaduct train's 0x52B940 state machine {master
 //         index1, state, speed word, direction, dwell, ramp}. Geometry
@@ -129,7 +129,7 @@
 //         cohort (kRailSource: the stock scenes' spawned carriages / the
 //         generated fleet) when the saved count lacks it — the police-
 //         fleet precedent, so pre-v26 saves keep loading positionally.
-//         W19-2/W19-3 riders (same wave, same dialect — no external
+//         / riders (same wave, same dialect — no external
 //         writers): the 40 Hoods.xtx used flags (the retail s4
 //         hood_used bytes; hires stay consumed across a load), the HoF
 //         scorer feeds (per gang i64 lifetime legal/illegal income —
@@ -142,7 +142,7 @@
 // fresh-world zeros so in-session and fresh-process loads agree;
 // pre-v15: gang enable flags keep the BASE world's values — a scene
 // rebuild re-actives all authored gangs, the legacy resurrection
-// semantics, documented in SG4-01; pre-v16: the remit digest counters
+// semantics, documented; pre-v16: the remit digest counters
 // reset to the fresh-world zeros, same agreement contract as v14;
 // pre-v17: stall pins re-arm and hold ages zero on load — the legacy
 // re-measure semantics, agreement contract unchanged; pre-v18: the
@@ -200,12 +200,12 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
                       SaveView* view_out = nullptr);
 
 // The loader's entity-count refusal diagnostic, composed pure so tests can
-// pin both message forms (QA round-12 F-1). `scene` is the save's HEADER
+// pin both message forms. `scene` is the save's HEADER
 // scene name: the generated form ("New City #<seed>" — the app's new-game
 // title mint, which the regeneration chain parses back) names the probable
 // cause, because a generated city failing the census guard means the city
-// GENERATOR changed between writer and reader (the round-12 repro: pre-W20
-// banks vs the W20 register-F census). Every other scene keeps the wave-13
+// GENERATOR changed between writer and reader (the round-12 repro: earlier
+// banks vs the register-F census). Every other scene keeps the
 // count diagnostic verbatim. Message only — the guard's gate and return
 // path are untouched.
 std::string entity_count_refusal_message(const std::string& scene,
@@ -218,7 +218,7 @@ std::string entity_count_refusal_message(const std::string& scene,
 // slots per frame): a v14 file with a corrupt BODY still lists — the
 // loader's checksum verify refuses it through the failure path.
 // `grid_w_out`/`grid_h_out` (optional) receive the v5+ header's grid
-// dimensions in blocks (0 for pre-v5 files) — the wave-13 F2 surface: a
+// dimensions in blocks (0 for pre-v5 files) — the F2 surface: a
 // cold load regenerates "New City #" scenes with the FIXED retail citygen
 // (40x32, city[178]/[179]; the retail New Game has no map-size
 // input), so a save written under the QA-only --map-w/--map-h override
@@ -262,7 +262,7 @@ struct SaveGenIdentity {
 // and the caller keeps its legacy regeneration knobs.
 bool peek_generation_identity(const std::string& path, SaveGenIdentity* out);
 
-// ROSTER-B3 (GOCS v80): true when the save was written by the pre-v80 city
+// (GOCS v80): true when the save was written by the pre-v80 city
 // generator (the merged boss), whose "New City #<seed>" store the regeneration
 // must rebuild for the positional snapshot to apply (CityGenParams::merged_roster_pre_v80).
 bool regen_merged_roster(const SaveGenIdentity& gi);
@@ -281,7 +281,7 @@ bool regen_pre_v93(const SaveGenIdentity& gi);
 // The GOCS stamp this build writes.
 std::uint32_t current_save_version();
 
-// Standalone integrity probe, no World required (QA4): magic +
+// Standalone integrity probe, no World required: magic +
 // version range + the v14 body-checksum verify — the same gates the loader
 // itself runs before parsing a byte. The app's in-session reload path
 // (F9 / the book's LOAD plate) tears the live scene down and rebuilds it
@@ -291,7 +291,7 @@ std::uint32_t current_save_version();
 // (the same guarantee the loader has for them).
 bool verify_save_state(const std::string& path);
 
-// QA state-hash instrument (SG5-02 diff-driven method, wave 6): named
+// QA state-hash instrument (diff-driven method): named
 // per-layer FNV-1a-64 hashes over the byte spans the WRITER would emit for
 // this world — the "subsystem hashes right after load vs the continuous
 // twin at the same tick" tool. Because the spans are the save's own bytes,

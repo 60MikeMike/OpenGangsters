@@ -25,10 +25,10 @@ WidgetRect news_art_rect(const PageSpace& ps, const AppAssets& a, const B& b,
 
 void NewsPage::layout(const PageSpace& ps, WidgetList& wl) const {
     const AppAssets& art = bx_.app.assets;
-    // Tabs switch pages (menus P2-5: strip position -> page follows the
+    // Tabs switch pages (menus: strip position -> page follows the
     // icon art order — sections at 0..5, the front page last).
     // A section with no story has a disabled (state 2) tab that
-    // takes no click (0x594EA0 L22-24 / 0x59DB60).
+    // takes no click (0x594EA0 0x59DB60).
     for (int i = 0; i < 7; ++i) {
         const int t = i == 6 ? 0 : i + 1;
         if (t != 0 && hooks_.section_pages && hooks_.section_pages(t) == 0)

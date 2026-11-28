@@ -1,6 +1,5 @@
 // The street window's frame and the quit dialog behind its close box
-// (0x735820; 0x738EB0, 0x5A8D00, 0x5A8D40; the capture
-//).
+// (0x735820; 0x738EB0, 0x5A8D00, 0x5A8D40; the capture).
 #include <cstdio>
 #include <filesystem>
 #include <fstream>

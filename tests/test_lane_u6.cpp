@@ -7,7 +7,7 @@
 //  c. A team-row press with no job card: no row under a hood's sheet takes a
 //     press; widget 107 takes the sheet down (0x58F810, 0x5E5E70, 0x417780).
 //  d. The watch window's follow step asks the position of the car this[86]
-//     rides in when its goal is (10, 2) (0x4A9DA0 / 0x4A9380 L69-L81).
+//     rides in when its goal is (10, 2) (0x4A9DA0 / 0x4A9380).
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
@@ -84,7 +84,7 @@ goc::core::Entity u6_person(std::uint8_t tag) {
 // ---- the watch window follows the car this[86] rides in ----------
 
 // 0x4A9DA0: this[86] = a 28 himself, a 29 his +0xBC, a 31 himself when his
-// own +0xC0 head, else his +0xBC, any other tag none. 0x4A9380 L69-L81: the
+// own +0xC0 head, else his +0xBC, any other tag none. 0x4A9380: the
 // position asked is this[86]'s +0x154 car's while this[86] is alive and its
 // goal is (10, 2) (riding hidden); otherwise the watched man's own.
 GOC_TEST(u6_watch_follow_target_rule) {
@@ -230,8 +230,8 @@ GOC_TEST(u6_watch_window_flips_from_the_car_his_leader_rides) {
 
 // ---- a team-row press with no job card ----------------------------
 
-// The no-card row press (0x5E5E70 L628-L640) runs 0x417AF0(1), which sets the
-// row's sheet flag +32 and never clears it; the hit pre-pass 0x58F810 L36-L38
+// The no-card row press (0x5E5E70) runs 0x417AF0(1), which sets the
+// row's sheet flag +32 and never clears it; the hit pre-pass 0x58F810
 // tests the rows only while that flag is down. So with a hood's sheet up no
 // row takes a press - his own or another's - and widget 107 (record
 // 0x7A5F8C, (49,412)) takes the sheet down (0x417780(1)). The recode toggled
@@ -247,7 +247,7 @@ GOC_TEST(u6_team_rows_take_no_press_under_a_hood_sheet) {
     if (hoods.size() < 2) return;
     const PageSpace ps = goc::game::ui::page_space(640, 480);
     const book::GangPage& gang = r.screen->gang;
-    EXPECT(u6_laid_out(gang, ps, book::kSheetBackId));  // 0x58F810 L41-L43, the list shown (rec+62)
+    EXPECT(u6_laid_out(gang, ps, book::kSheetBackId));  // 0x58F810, the list shown (rec+62)
     EXPECT(press(gang, ps, book::kTeamRowId0));
     const std::size_t first = r.st.team_sel;
     EXPECT(first == hoods[0] || first == hoods[1]);
@@ -268,7 +268,7 @@ GOC_TEST(u6_team_rows_take_no_press_under_a_hood_sheet) {
     EXPECT(press(gang, ps, book::kTeamRowId0));
     EXPECT(press(gang, ps, book::kTeamRowId0));
     EXPECT(r.st.order_pref == hoods[0] || r.st.order_pref == hoods[1]);
-    EXPECT(u6_laid_out(gang, ps, book::kSheetBackId));  // 0x58F810 L41-L43, the list shown (rec+62)
+    EXPECT(u6_laid_out(gang, ps, book::kSheetBackId));  // 0x58F810, the list shown (rec+62)
 }
 
 // ---- the job card's people spinner --------------------------------
@@ -340,7 +340,7 @@ GOC_TEST(u6_job_card_crew_spinner_follows_the_team) {
 
 // The book map stands for the City Plan child at the City Plan level and the
 // Rooftop child at the Rooftop level. A plain press (nothing armed, the
-// Lieutenant's Area layer off): City Plan 0x4EC770 L156-168 -> the block's
+// Lieutenant's Area layer off): City Plan 0x4EC770 -> the block's
 // 0x4EC3D0 label for 4 s; Rooftop 0x754420 -> the cell's 0x754570 name chip
 // for 4 s, and a second press on that cell (or on the chip) asks for the
 // business popup 0x752BD0. Nothing scrolls. The recode showed nothing.

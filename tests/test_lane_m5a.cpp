@@ -1,9 +1,9 @@
-// (wave 41): ROSTER-LINKS, stage 1 of RAID-RECLASS. Retail keeps two roster links
+// Stage 1 of. Retail keeps two roster links
 // per man: +0xC0, his team (the class-31 0x284 lieutenant whose pool +0x1A0 he is on;
 // written by the team join 0x48DE90 @0x48DEBF), and +0xBC, his crew head (written by the
 // meeting check-in 0x5226D0 five times, which only reads +0xC0; by the assembly 0x48FF60
 // @0x491362). The recode's crew_leader_index1 took both writes; it is now the +0xC0 team
-// and Entity::head_index1 is +0xBC (GOCS v97)..1 / M5a.
+// and Entity::head_index1 is +0xBC (GOCS v97). M5a.
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>

@@ -446,7 +446,7 @@ GOC_TEST(scensec_tutorial_save_dialect_loads) {
                 "s14 entities=%zu\n", w.gangs().size(), placed);
 }
 
-// --- W20: the s22 AUTHORED OFFICIALS pool (W19-9's "doors" re-adjudicated).
+// --- the s22 AUTHORED OFFICIALS pool (the "doors" re-adjudicated).
 // Section 22's two ACTOR lists are the city's officials pools, not door
 // data: tag-21 = the judges pool (OfficialPerson — ElectionRace_Begin
 // 0x4BCD00 candidates; weekly step-23 replenish to Constants row 1 = 12;
@@ -546,8 +546,8 @@ GOC_TEST(scensec_s22_officials_seeded_in_world) {
 }
 
 // Save-contract ladder: a file whose positional store lacks the cohort (a
-// pre-W20 writer) loads through the count-deficit arm — the cohort is
-// withdrawn and the session keeps the writer's semantics; a W20 file
+// earlier writer) loads through the count-deficit arm — the cohort is
+// withdrawn and the session keeps the writer's semantics; a file
 // round-trips the cohort.
 GOC_TEST(scensec_s22_officials_legacy_deficit_arm) {
     if (!install_present()) { std::printf("  [skip] no install\n"); return; }
@@ -555,7 +555,7 @@ GOC_TEST(scensec_s22_officials_legacy_deficit_arm) {
     if (!s->file_present || !s->decode_ok) return;
 
     // Legacy-shaped writer: a session whose store never had the cohort — a
-    // Scene1 world loaded WITHOUT section 22 (exactly the pre-W20 base
+    // Scene1 world loaded WITHOUT section 22 (exactly the earlier base
     // layout; the erase-after-bind shortcut would desync the system blocks).
     std::vector<goc::data::Section> no_s22;
     for (const auto& sec : s->sections)
@@ -578,7 +578,7 @@ GOC_TEST(scensec_s22_officials_legacy_deficit_arm) {
     std::printf("  legacy load: authored officials after arm = %d\n", off);
     EXPECT_EQ(off, 0);   // withdrawn — the writer's own bench stands
 
-    // W20 round-trip: the cohort persists.
+    // Round-trip: the cohort persists.
     goc::core::World w3;
     if (!w3.load(s->sections)) { EXPECT(false); return; }
     const std::string fresh = goctest::temp_fixture("w20_officials_fresh");
@@ -595,7 +595,7 @@ GOC_TEST(scensec_s22_officials_legacy_deficit_arm) {
     fs::remove(fresh, ec);
 }
 
-// Door-slide retirement (replaces the W20
+// Door-slide retirement (replaces the
 // scensec_door_slide_window_trigger pin): retail has no garage doors -
 // 0x5D8160 is the PEDESTRIAN walk-goal look-ahead,
 // so a flat-cell static ignores a vehicle in the old ±96 "approach window":

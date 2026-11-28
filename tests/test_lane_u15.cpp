@@ -5,11 +5,11 @@
 //       the local gang (SetTarget 0x4A91C0); the style-4 strip stays on every
 //       window (0x752820 -> 0x62EA80(4));
 //     - the skills panel +408 (0x4AB670), toggled by a right press on the
-//       client (0x4A97F0 L174-191);
-//     - a double click on the client centres the main view (L162-170).
+//       client (0x4A97F0);
+//     - a double click on the client centres the main view.
 //  2. The Rooftop: the flash rect's 177 / 182 cycle; no dot for a rider.
 //  3. The book's hint chips on the one Tooltip clock (0x58EFD0 -> 0x42B600).
-//  4. UI-TEAMNAME-B: the team line's caret (0x5FAAF0 / 0x5FA7B0).
+//  4. The team line's caret (0x5FAAF0 / 0x5FA7B0).
 //  5. The autosave's names (0x7041E0).
 #include <cstddef>
 #include <cstdint>
@@ -445,7 +445,7 @@ GOC_TEST(u15_book_hover_hint_waits_for_the_tooltip_clock) {
     t.draw(mx, my, 6000);
     EXPECT_EQ(t.r.st.verb_tip.shown, 119);
 #ifndef U15_RED
-    // U17 re-pin (TIP-CHIPS, main's approval 2026-11-18): the record +2012 (0x7A629C,
+    // U17 re-pin (main's approval 2026-11-18): the record +2012 (0x7A629C,
     // id 119) carries tooltip 146 -> Tooltips.dat row 145 "Orders" (0x62A6C0 -> 0x58EFD0).
     EXPECT(t.r.st.tip_shown.text == "Orders");
 #endif
@@ -490,7 +490,7 @@ GOC_TEST(u15_book_spine_and_curl_tips_share_the_clock) {
            t.r.st.verb_tip.shown == goc::game::ui::book::kTipCurlTopId);
 }
 
-// ---- 4. UI-TEAMNAME-B: the line's caret ---------------------------------------
+// ---- 4. The line's caret ---------------------------------------
 
 // The caret keys, insert / Backspace / Delete at the caret, the blink restart
 // and the pressed column (new API: before U15 the line typed at its end).
@@ -542,7 +542,7 @@ GOC_TEST(u15_team_line_caret_keys_and_click) {
     const std::size_t at = r.st.team_caret;
     bk::team_line_type(r.bx(), "Z", false);
     EXPECT_EQ(r.st.team_caret, at);
-    // The pressed column (0x5FAAF0 L104-123).
+    // The pressed column (0x5FAAF0).
     if (r.assets.ui_font) {
         r.st.team_text = "No name";
         const int w2 = r.assets.ui_font->text_width(std::string("No"), 1.0f);

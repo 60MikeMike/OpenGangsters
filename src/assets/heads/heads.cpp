@@ -68,7 +68,7 @@ std::optional<HeadsCatalog> HeadsCatalog::load(
     cat.head_pal_ = head_pal;
     cat.outfit_pal_ = outfit_pal;
 
-    // File-name table (0x713950 L43-64).
+    // File-name table (0x713950).
     std::uint32_t n = 0;
     if (!c.u32(n) || n > 4096) return std::nullopt;
     cat.files_.resize(n);
@@ -264,7 +264,7 @@ Sprite HeadsCatalog::compose(const Appearance& a, int cell_size,
     };
 
     // The photo style (0x53E090) composes the 8-bit surface: the
-    // index-100 COLORFILL (L182-186), the under layers, the head base +
+    // index-100 COLORFILL, the under layers, the head base +
     // hair / eyes / nose / mouth, the over layers (the same pass order as
     // below), then 0x5D0C30 (L278) remaps the WHOLE surface through
     // byte_7A4D78 and game.pal resolves it (an opaque 64/80 px photo).
@@ -314,7 +314,7 @@ Sprite HeadsCatalog::compose(const Appearance& a, int cell_size,
     blit_part(out, head.faces_file, head.base_frame[3] + vcap(a.eyes, 3), false);
     blit_part(out, head.faces_file, head.base_frame[2] + vcap(a.nose, 2), false);
     blit_part(out, head.faces_file, head.base_frame[5] + vcap(a.mouth, 5), false);
-    // 4. over-layers (variant pick copied from the under roll — L168-180).
+    // 4. over-layers (variant pick copied from the under roll).
     // Photo mode draws them too — the byte-verified 0x53E090 sequence keeps
     // every layer pass; retail's "hatless" property is DATA (the separate
     // Hatless catalog's assemblies), not a composer branch. The over list

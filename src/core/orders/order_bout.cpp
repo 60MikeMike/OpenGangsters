@@ -1,5 +1,5 @@
 // Goal 13, the close-combat exchange. The phase
-// machine is 0x5D2740 L2708-2735 + L3387-3658, the hood arm 0x6F22D0 case 0xD
+// machine is 0x5D2740 the hood arm 0x6F22D0 case 0xD
 // (L4001), the notifies 13/17/18/19 the interact 0x5D6B70, the starters 0x4E0C90
 // (group brawl), 0x4E0620 (a gang person's vt+0xA8), 0x5DE3B0 (everyone else's)
 // and the re-target 0x4E1260. It runs whenever the Cart and hit tables are loaded
@@ -21,7 +21,7 @@ using namespace bout_word;
 
 // The recode's life-state read of the 0x38000000 mask at 0x5D2740 L2716: dead,
 // burning, in custody and off the map all end the fight on the survivor's side.
-// RAID-RECLASS stage 3: the mask carries no +0x84 bit 0x80, so a command the
+// Stage 3: the mask carries no +0x84 bit 0x80, so a command the
 // raid holds standing (arrested, no escort) still fights; the escorted man is frozen.
 bool fighter_valid(const std::vector<Entity>& all, std::uint32_t index1) {
     if (index1 == 0 || index1 > all.size()) return false;
@@ -30,7 +30,7 @@ bool fighter_valid(const std::vector<Entity>& all, std::uint32_t index1) {
            !e.burning;
 }
 
-// CLASS30-READERS: the classes whose vtables carry the gang-person slots (vt+0x80
+// The classes whose vtables carry the gang-person slots (vt+0x80
 // 0x6F65C0, vt+0xA8 0x4E0620, the 0x6F22D0 goal-13 arm). The command object (class
 // 30, vtable off_781428) has the base person's: vt+0xA8 0x5DE3B0, vt+0x80 0x5D7110.
 bool hood_class(const Entity& e, std::uint32_t index1, const GangCommands* cmd) {
@@ -45,7 +45,7 @@ constexpr std::uint16_t kBoutUpdateCap = 2048;
 
 // Recode-only phase: the Stop goal 0x5DE580 pushes while the loser gets up.
 constexpr std::uint8_t kBoutRecover = 9;
-// Phase 7's approach (0x5D2740 L3567-3590): 4 px a person update, stopping 10 px
+// Phase 7's approach (0x5D2740): 4 px a person update, stopping 10 px
 // out. The same stride is used for 0x466240's walk goal, whose real stride is
 // the walk row's (the mover's), which a pinned fighter does not run: reduction.
 constexpr int kBoutStride = 4;
@@ -53,7 +53,7 @@ constexpr int kBoutReach = 10;
 
 // bout_add_px, unless the step would take him off a cell he can walk onto one
 // nobody can (or off the map). Retail's steps carry no such test: phase 7 adds
-// its step raw (0x5D2740 L3572-3590: the add, 0x609A00's carry, the two cells'
+// its step raw (0x5D2740: the add, 0x609A00's carry, the two cells'
 // leave / enter hooks), and the walk goal 2 that 0x466240 pushes was not read.
 // A recode walker cannot leave such a cell again, so the step is refused: the
 // recode's choice. False = he did not move.
@@ -104,7 +104,7 @@ BoutTables OrderSystem::bout_tables(const MovementSystem& m) const {
 }
 
 // vt+0x80 with goal 13 on top: the hood slot 0x6F65C0, then 0x5D7110 case 0xD
-// (05D/005D7110.txt L62-66, L308-373). One draw each call (0x296). In phase 7 with
+// (05D/005D7110.txt). One draw each call (0x296). In phase 7 with
 // an opponent he runs (action 1) in a set picked by class: police and F.B.I. their
 // weapon byte +0x73; a hood set 0 when +0xB8 bit 1 is set (his last order ended,
 // 0x4C5D70), else 11 when Fists <= Knives or she is a woman (+0x28 bit 0), else
@@ -123,7 +123,7 @@ void OrderSystem::bout_refresh(std::size_t i, MovementSystem& movement, IRng& rn
     if (r->phase == 7 && r->opp1 != 0) {
         e.action = 1;
         // 0x5D7110 L315 switches on the class byte: the command (30) takes the
-        // default arm, set 0 (CLASS30-READERS).
+        // default arm, set 0.
         switch (cls) {
             case 17: case 18: case 19: case 20:
                 e.anim_set = e.police_stats[3];
@@ -413,7 +413,7 @@ bool OrderSystem::bout_side_matches(std::size_t self, std::size_t other) const {
     return gun ? 2 * v2 >= v5 : 3 * v2 >= 2 * v5;
 }
 
-// Who answers for this person in a brawl (Assault L530-540): a boss (28) himself,
+// Who answers for this person in a brawl (Assault): a boss (28) himself,
 // a 29 his +0xBC, a 31 himself when he is his own +0xC0 head, else his +0xBC.
 std::uint32_t OrderSystem::bout_head_of(std::uint32_t index1) const {
     const auto& all = world_.store->all();
@@ -627,7 +627,7 @@ void OrderSystem::bout_update(std::size_t i, MovementSystem& movement, IRng& rng
                 return;
             }
         } else if (e.raw_tag == 16) {
-            // 0x5D2740 L3548-3555: the civilian pops, vt+0x80, then vt+0xB8, which
+            // 0x5D2740: the civilian pops, vt+0x80, then vt+0xB8, which
             // gets him up from the row he was left in.
             bout_erase(i, movement);
             (void)rng.next_u32();   // 0x296
@@ -775,7 +775,7 @@ void OrderSystem::bout_update(std::size_t i, MovementSystem& movement, IRng& rng
             const int dy = 96 * (o.fine_row - e.fine_row) + o.sub_y - e.sub_y;
             const int ax = std::abs(dx), ay = std::abs(dy);
             if (ax > kBoutReach || ay > kBoutReach) {
-                // L3567-3590: the heading to him (0x4056BE -> 0x60A970, 0..255) and
+                // the heading to him (0x4056BE -> 0x60A970, 0..255) and
                 // 4 px along it (0x4089C2 / 0x403B98 -> 0x60AC10 / 0x60AC50). The
                 // test after it compares the SIGNED step with the distance left on
                 // each axis and, when the step is the larger, puts him 10 px off on
@@ -801,7 +801,7 @@ void OrderSystem::bout_update(std::size_t i, MovementSystem& movement, IRng& rng
                 }
                 return;
             }
-            // Arrived (L3606-3625). A civilian (16) waits and the other picks first.
+            // Arrived. A civilian (16) waits and the other picks first.
             // Each turns to the other and is refreshed (vt+0x80): they stand.
             const int ow = 96 * o.fine_col + o.sub_x, oh = 96 * o.fine_row + o.sub_y;
             const int mw = 96 * e.fine_col + e.sub_x, mh = 96 * e.fine_row + e.sub_y;

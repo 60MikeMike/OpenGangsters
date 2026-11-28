@@ -1,6 +1,6 @@
-// (wave 36, 2026-11-19): movement leftovers - the flee's speed class (FLEE-SPEED), a
-// riding Kill target's cell (KILL-RIDER-CELL), the chase's door anchor (DOOR-ANCHOR-B) and the
-// in-cell lane chain (LANE-CHAIN).
+// (2026-11-19): movement leftovers - the flee's speed class, a
+// riding Kill target's cell, the chase's door anchor and the
+// in-cell lane chain.
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
@@ -49,8 +49,8 @@ std::vector<Entity>& m1_people(World& w) {
 
 }  // namespace
 
-// FLEE-SPEED (.1): the flee goal 5 that 0x5DBF30 pushes steps 4 px a person update
-// (0x5D2740 case 5 L2350-L2352: 0x60AC10 / 0x60AC50 with a2 = 4, no tickSpeed factor, no
+// The flee goal 5 that 0x5DBF30 pushes steps 4 px a person update
+// (0x5D2740 case 5: 0x60AC10 / 0x60AC50 with a2 = 4, no tickSpeed factor, no
 // jitter draw) and plays action 3 (0x5D7110 case 5). The recode walked it at the Walk row's
 // stride bytes (2 px) as a Walk.
 GOC_TEST(m1_flee_runs_at_speed_class_4) {
@@ -103,7 +103,7 @@ GOC_TEST(m1_flee_runs_at_speed_class_4) {
     EXPECT_EQ(other_act, 0);
 }
 
-// KILL-RIDER-CELL (.2): a rider's Pos is not moved while he is aboard. Goal 10's
+// A rider's Pos is not moved while he is aboard. Goal 10's
 // phase 2 (0x460AE0) only counts and delivers; phase 3 setPos's him at the car. The car's
 // setPos 0x615E80 (vt+4 on the vehicle vtables 0x780560 / 0x780728 / 0x780780) calls 0x7125C0
 // on the car alone, 0x611300's walk of the occupant list +0x28 only drops the dead / held,
@@ -197,7 +197,7 @@ std::size_t m1_ai_lieutenant(World& w) {
 
 }  // namespace
 
-// WATCH-SCATTER (.5): SetTarget 0x4A91C0 L66-L77 sets +0x84 0x800000 only on a
+// SetTarget 0x4A91C0 sets +0x84 0x800000 only on a
 // class 27..31 man of an AI gang other than the local one; 0x4A8C90 clears it on a gang
 // person; the weekly reset 0x460300 (L49) clears it.
 GOC_TEST(m1_watch_scatter_bit_gates) {
@@ -232,7 +232,7 @@ GOC_TEST(m1_watch_scatter_bit_gates) {
     EXPECT(!all[lt].watch_scatter);               // 0x460300 step 1
 }
 
-// WATCH-SCATTER: a watched AI lieutenant's ReturnToBase (0x4CED60 L74) walks to a cell
+// A watched AI lieutenant's ReturnToBase (0x4CED60 L74) walks to a cell
 // 0x60B040(25) picked round his home: a building cell (type 1..11, its master) within 25 cells
 // on each axis (the first 50 tries' radius) other than home, kept on the order (phase 1). An
 // unwatched one walks home.
@@ -275,7 +275,7 @@ GOC_TEST(m1_watched_return_to_base_scatters_its_target) {
     }
 }
 
-// GOCS v81 (WATCH-SCATTER): the bit round-trips; a v79 image (the v81 tail cut, the stamp
+// GOCS v81: the bit round-trips; a v79 image (the v81 tail cut, the stamp
 // set back) loads with nobody holding it.
 GOC_TEST(savestate_v81_lane_m1_watch_scatter_ladder) {
     if (!m1_install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -318,7 +318,7 @@ GOC_TEST(savestate_v81_lane_m1_watch_scatter_ladder) {
     std::filesystem::remove(path);
 }
 
-// DOOR-ANCHOR-B (.3): the GoTo exec 0x4CB870 converts a built destination in place
+// The GoTo exec 0x4CB870 converts a built destination in place
 // with 0x607530 (CivilianDirector::gang_door) before 0x4C5810, which decides the car against
 // that point and walks to it; the point is kept on the order (GOCS v83) through the car's fetch
 // and the ride, and the man ends his walk on it. New fields: this does not build at base.
@@ -402,7 +402,7 @@ GOC_TEST(m1_goto_walks_and_drives_to_its_0x607530_door_point) {
     EXPECT_EQ(static_cast<int>(all[person].fine_row), door_r);
 }
 
-// GOCS v83 (DOOR-ANCHOR-B): a GoTo's converted point round-trips with the order book; a v81
+// GOCS v83: a GoTo's converted point round-trips with the order book; a v81
 // image (the v83 tail cut) loads with none (0xFFFF).
 GOC_TEST(savestate_v83_lane_m1_goto_door_point_ladder) {
     if (!m1_install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -463,7 +463,7 @@ GOC_TEST(savestate_v83_lane_m1_goto_door_point_ladder) {
 
 namespace {
 
-// DOOR-ANCHOR-B, the business execs: run `kind` (with `flags`) by an AI gang man on a business
+// The business execs: run `kind` (with `flags`) by an AI gang man on a business
 // 6..25 cells away whose door the scan finds. Returns the order's converted point and the
 // man's cell on the last tick before the exec left its approach (phase 0 ended or the order
 // completed).
@@ -571,15 +571,15 @@ void m1_expect_door_run(const M1BizRun& r, const char* what) {
 
 }  // namespace
 
-// DOOR-ANCHOR-B: the raid 0x4D2250 walks to 0x607530's point (L70-L80) and acts once its
-// walk is spent and 0x609F40 && 0x4DD1B0 pass (L84-L91). The recode stopped within one cell of
+// The raid 0x4D2250 walks to 0x607530's point and acts once its
+// walk is spent and 0x609F40 && 0x4DD1B0 pass. The recode stopped within one cell of
 // the site's ring anchor (chase_target). New fields: this does not build at base.
 GOC_TEST(m1_raid_walks_to_its_0x607530_door_point) {
     if (!m1_install_present()) { std::printf("  (skipped: no install)\n"); return; }
     m1_expect_door_run(m1_business_run(OrderKind::Raid, 0, false), "raid");
 }
 
-// DOOR-ANCHOR-B: the smash's walk-in arm (flags bit2, 0x4D3290 L64-L84) likewise.
+// The smash's walk-in arm (flags bit2, 0x4D3290) likewise.
 GOC_TEST(m1_smash_walk_in_walks_to_its_0x607530_door_point) {
     if (!m1_install_present()) { std::printf("  (skipped: no install)\n"); return; }
     m1_expect_door_run(m1_business_run(OrderKind::SmashUpBusiness, goc::core::kOrderAreaSmall,
@@ -587,7 +587,7 @@ GOC_TEST(m1_smash_walk_in_walks_to_its_0x607530_door_point) {
                        "smash walk-in");
 }
 
-// DOOR-ANCHOR-B: the torch's plant arm (flags bit2, 0x4D3AB0 L69-L89) likewise.
+// The torch's plant arm (flags bit2, 0x4D3AB0) likewise.
 GOC_TEST(m1_torch_plant_walks_to_its_0x607530_door_point) {
     if (!m1_install_present()) { std::printf("  (skipped: no install)\n"); return; }
     m1_expect_door_run(m1_business_run(OrderKind::TorchBusiness, goc::core::kOrderAreaSmall,
@@ -595,7 +595,7 @@ GOC_TEST(m1_torch_plant_walks_to_its_0x607530_door_point) {
                        "torch plant");
 }
 
-// DOOR-ANCHOR-B: the bomb's walk-in arm (flags bit2, 0x4D2950 L65-L85) likewise.
+// The bomb's walk-in arm (flags bit2, 0x4D2950) likewise.
 GOC_TEST(m1_bomb_plant_walks_to_its_0x607530_door_point) {
     if (!m1_install_present()) { std::printf("  (skipped: no install)\n"); return; }
     m1_expect_door_run(m1_business_run(OrderKind::BombBusiness, goc::core::kOrderAreaSmall, true),
@@ -613,7 +613,7 @@ struct M1ScriptRng final : goc::core::IRng {
 
 }  // namespace
 
-// LANE-CHAIN (.4): C13 s3's member 6531, set down at (68,63) in his post cell, his
+// C13 s3's member 6531, set down at (68,63) in his post cell, his
 // head at (62,47) walking to (82,49). The head's goals are 0x565120's [y -> (62,49), x ->
 // (82,49)] (|dy| 2 <= |dx| 20: y first). The man's copy is 0x565E40's prefix [x -> 62, y -> 49]
 // then the head's two, each rolled by 0x562990. With the rolls 0, -8, -16, 0 the chain merges the
@@ -641,7 +641,7 @@ GOC_TEST(m1_lane_chain_reproduces_c13_member_6531) {
     EXPECT(man[3].sx == 82 && man[3].sy == 33 && man[3].gx == 1 && man[3].gy == 0);
 }
 
-// LANE-CHAIN: the end points C13 s3 read for the other members fit the chain's rule, each axis
+// The end points C13 s3 read for the other members fit the chain's rule, each axis
 // a multiple of 8 within 24 of the head's ((8,24) / (8,48), (89,56) / (81,48), (85,44) / (85,44)),
 // and every chain the rolls can make ends on such a point.
 GOC_TEST(m1_lane_chain_end_offsets_follow_the_rolls) {
@@ -665,7 +665,7 @@ GOC_TEST(m1_lane_chain_end_offsets_follow_the_rolls) {
     }
 }
 
-// GOCS v82 (LANE-CHAIN): a walker's in-cell goals round-trip; a v81 image (the v82 / v83 tails
+// GOCS v82: a walker's in-cell goals round-trip; a v81 image (the v82 / v83 tails
 // cut) loads with none.
 GOC_TEST(savestate_v82_lane_m1_lane_chain_ladder) {
     if (!m1_install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -726,7 +726,7 @@ GOC_TEST(savestate_v82_lane_m1_lane_chain_ladder) {
     std::filesystem::remove(path);
 }
 
-// DOOR-ANCHOR-B: the torch's throw arm (flags bit2 clear, 0x4D3AB0 L396-L403) converts the
+// The torch's throw arm (flags bit2 clear, 0x4D3AB0) converts the
 // dest with 0x402333 = 0x60B5C0, which moves only a block-edge dest (x or y % 5 of 0 / 4) to the
 // street across it; Scene1's businesses stand inside their blocks, so 0x4C5810 walks to the
 // building and 0x564060's arm ends the walk at its door point. The recode stood off within three
@@ -745,7 +745,7 @@ GOC_TEST(m1_torch_throw_walks_to_the_buildings_door) {
     EXPECT(std::max(std::abs(r.at_c - r.dest_c), std::abs(r.at_r - r.dest_r)) <= 2);
 }
 
-// DOOR-ANCHOR-B: !0x403F44 (= 0x4C6A10, police at the site) in the torch plant arm's arrival
+// !0x403F44 (= 0x4C6A10, police at the site) in the torch plant arm's arrival
 // (0x4D3AB0 L89): with a police head stood on the site the arrival fails and the order ends
 // without the man stepping in; without one he steps in (phase 3). The recode never tested it.
 GOC_TEST(m1_torch_plant_fails_with_police_at_the_site) {
@@ -764,7 +764,7 @@ GOC_TEST(m1_torch_plant_fails_with_police_at_the_site) {
     EXPECT(watched.end_c != watched.dest_c || watched.end_r != watched.dest_r);
 }
 
-// DOOR-ANCHOR-B: the intimidate exec's site arm (0x4D1200 L136-L177) walks to 0x607530's point
+// The intimidate exec's site arm (0x4D1200) walks to 0x607530's point
 // and arrives by 0x609F40 && 0x4DD1B0 && !0x403F44. The recode stood within two cells.
 GOC_TEST(m1_intimidate_site_walks_to_its_0x607530_door_point) {
     if (!m1_install_present()) { std::printf("  (skipped: no install)\n"); return; }

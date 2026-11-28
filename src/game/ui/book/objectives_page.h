@@ -1,6 +1,6 @@
 // The objectives text — the 0x704E30 port: the victory-type header (the
 // exact 0x704E30 strings), the current standings sorted descending (one line per
-// gang leader in his gang's colour), then the scenario briefing. :
+// gang leader in his gang's colour), then the scenario briefing.
 // retail has no standalone page; this text fills the Objectives popup (rect @436,
 // SaveLoadPage::draw_objectives) and draw() is reachable only by the dump path.
 // Read-only: no live widgets.
@@ -36,7 +36,7 @@ public:
                  int max_y = 1 << 20) const;
 
     // The briefing text the page prints: the scenario's own (city[8630])
-    // else the manifest description, with the QA7-05 "XXX" placeholder
+    // else the manifest description, with the "XXX" placeholder
     // substituted (a real territory target) or its dead clause excised.
     std::string briefing() const;
 

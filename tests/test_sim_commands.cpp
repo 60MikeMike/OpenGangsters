@@ -208,7 +208,7 @@ GOC_TEST(sim_commands_roster_surgery) {
     };
     // A pool hood promotes under cmd 9: retag 29 -> 28, wage = the quote.
     const bool pool = ent().crew_leader_index1 == 0;
-    // (main's approval): 0x67DC90 L37-L48 stores wage := 0x460870(31), demand :=
+    // (main's approval): 0x67DC90 stores wage := 0x460870(31), demand :=
     // wage, not the confirm's figure.
     const int q31 = goc::core::wage_quote_for_class(ent(), 31);
     EXPECT(sc.promote({u, 77}).ok);
@@ -259,13 +259,13 @@ GOC_TEST(sim_commands_roster_surgery) {
     EXPECT(sc.demote_lieutenant({u}).ok);
     EXPECT(log.ids.back() == CmdId::DemoteLieutenant);
     EXPECT_EQ(static_cast<int>(ent().raw_tag), 29);
-    // The promoted wage is 0x460870(31) (0x67DC90 L37-L48). (main's approval):
-    // the demotion keeps it (0x67D3D0 -> 0x6F8C60 -> 0x4614C0 L30-L40 copies +0x7E / +0x9A).
+    // The promoted wage is 0x460870(31) (0x67DC90). (main's approval):
+    // the demotion keeps it (0x67D3D0 -> 0x6F8C60 -> 0x4614C0 copies +0x7E / +0x9A).
     EXPECT_EQ(static_cast<int>(ent().wage), q31);
     EXPECT_EQ(w->entities().all()[other].crew_leader_index1,
               static_cast<std::uint32_t>(0));
     // Demote-member: a team row back to the pool.
-    // W5 (main's approval): the leader is a page tab, not the boss (0x5FF5E0
+    // (main's approval): the leader is a page tab, not the boss (0x5FF5E0
     // @0x5FF644-@0x5FF66F).
     EXPECT(sc.assign_team({o32, static_cast<std::uint32_t>(
                                     goc::core::command_tabs(*w, h).front())})
@@ -311,7 +311,7 @@ GOC_TEST(sim_commands_hire_returns_new_index) {
     const goc::core::Entity& e = w->entities().all()[r.entity];
     EXPECT_EQ(e.gang, h);
     EXPECT_EQ(static_cast<int>(e.raw_tag), 28);    // cmd 16: a 0x284 class-31 record
-    // 0x6D8D10 L32-L34: wage := demand := the 0x460A20 quote, base 100 for the
+    // 0x6D8D10: wage := demand := the 0x460A20 quote, base 100 for the
     // class-31 record (the "$50 extra" of 0x5EDC40).
     EXPECT_EQ(static_cast<int>(e.wage), goc::core::wage_quote(e));
     EXPECT_EQ(e.wage, e.wage_demand);

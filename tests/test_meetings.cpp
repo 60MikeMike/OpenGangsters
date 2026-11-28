@@ -135,7 +135,7 @@ GOC_TEST(meetings_lone_hood_promotion_and_release) {
               static_cast<int>(goc::core::kModeGoingToMeeting));
 
     // Park the members at the ACTUAL anchor (create may nudge it off the
-    // carriageway, SG5-01) so check-in triggers on the distance test —
+    // carriageway) so check-in triggers on the distance test —
     // this test pins the roster transfer, not the walk.
     {
         const goc::core::Meeting& m = w->meetings().meetings().back();
@@ -476,7 +476,7 @@ GOC_TEST(muster_shortfall_drops_order_and_sets_recruit_flag) {
              q->current()->kind == goc::core::OrderKind::KillPerson));
 }
 
-// SG5-01: musters gather OFF the carriageway. Retail crews cluster "on a
+// Musters gather OFF the carriageway. Retail crews cluster "on a
 // sidewalk spot Monday morning" (the 0x60BAB0 rendezvous
 // perturbation re-rolls until walkable) and retail cars drove through any
 // crowd anyway; the recode's car-side hold turns an on-road muster into a

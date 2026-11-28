@@ -133,7 +133,7 @@ inline constexpr std::uint8_t kHpTabType[3] = {26, 27, 29};
 // +2398 (800: 0x7ABD92 / 0x7ABDA0, 0x7AC738 / 0x7AC746): SP_Res fr7 / 8
 // (up, 27x46) at 640 (584,188) / 800 (723,163) and fr10 / 11 (down) at
 // (584,244) / (723,232), ids 231 / 232, no caption (help / tip 0). A state-2
-// arrow is neither drawn (0x471AD0 L330-336 / 0x473B40 L147-153) nor hit
+// arrow is neither drawn (0x471AD0 0x473B40) nor hit
 // (0x62A6C0): disabled = invisible and dead.
 inline constexpr int kHireUpId = 231;
 inline constexpr int kHireDownId = 232;
@@ -143,14 +143,14 @@ inline constexpr int kHireArrowW = 27, kHireArrowH = 46;
 inline constexpr std::size_t kHireUpFr = 7, kHireDownFr = 10;   // +1 pressed
 // One click scrolls one page of four cards (no key-repeat).
 inline constexpr int kHireScrollStep = 4;
-// The arrow enable rule of the fills 0x601390 (L143-153) / 0x601760
-// (L156-165): up while scroll > 0; down while count - scroll > 4 (HOODS
+// The arrow enable rule of the fills 0x601390 0x601760
+//Up while scroll > 0; down while count - scroll > 4 (HOODS
 // caps the count at its 96-entry sort lists).
 inline bool hire_up_enabled(int scroll) { return scroll > 0; }
 inline bool hire_down_enabled(int scroll, int count) {
     return count - scroll > 4;
 }
-// The release arms (0x5E7990 L88-120 HOODS / 0x5E8140 L69-84 PERSONNEL):
+// The release arms (0x5E7990 HOODS / 0x5E8140 PERSONNEL):
 // up = scroll - 4 floored at 0; down = scroll + 4, and PERSONNEL clamps
 // to count - 4 when that passes the end. The HOODS fill clamps instead
 // (0x601390: scroll >= count steps back by 4).
@@ -220,7 +220,7 @@ public:
     // (mx,my) = the draw pass's pointer (the pressed faces).
     void draw(const BookPaint& p, float mx = -1.0f, float my = -1.0f) const;
 
-    // The per-frame enable ladder (0x5E7990 L19-46 / 0x5E8140): the state
+    // The per-frame enable ladder (0x5E7990 0x5E8140): the state
     // of button `id` for the selected slot — 0 enabled, 2 disabled.
     int button_state(int id) const;
 

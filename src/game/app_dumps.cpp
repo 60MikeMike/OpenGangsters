@@ -131,7 +131,7 @@ MenuDumpPage parse_menu_dump_page(const std::string& token) {
     else if (token == "scenarios1") {
         // R5 verification: first scenario row selected so the description
         // panel renders in the dump. (Row 0 = the first authored scenario
-        // since the wave-11 R2 list purge — the generated-city start moved
+        // since the R2 list purge — the generated-city start moved
         // to the New Game page.)
         d.page = MenuPage::Scenarios;
         d.sel = 0;

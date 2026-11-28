@@ -1,4 +1,4 @@
-// (wave 43 fix lane): RIDER-POOL. A gang man riding a car at the weekly turn is
+// (fix lane). A gang man riding a car at the weekly turn is
 // in the week's pool, as every other team member is.
 //
 // Retail's weekly turn 0x6D6DA0 walks the lieutenant lists +0xFC / +0x11C and the pool
@@ -6,7 +6,7 @@
 // Team, vtable 0x77E848) and 0x4D9720 move every man of his lists (+0x1A0, +0x1C0,
 // +0x114) to the gang's pool +0x13C (the +0x1E0 parked list to +0x15C), and the turn's
 // last loop deletes the +0x54 order of every man on +0x13C (vt+0 (1), +0x54 := 0).
-// 0x6D4690's count of the free men (L222-L236) skips only +0x84 bit 0x40000 (the heat
+// 0x6D4690's count of the free men skips only +0x84 bit 0x40000 (the heat
 // bit). A rider's goal-10 ride is not a state any of them reads. The recode's weekly
 // recall skipped a man aboard ("Riders stay: the driving leg owns them", a July
 // choice) and ai_field_units took only on-map men, so a hood riding at the rollover
@@ -63,7 +63,7 @@ bool in_week_pool(const World& w, std::size_t g, std::size_t i) {
 
 }  // namespace
 
-// RIDER-POOL: a field man of g1, put aboard a car with an auto-issued walk (the AI's
+// A field man of g1, put aboard a car with an auto-issued walk (the AI's
 // order that took him to the car), is in g1's next weekly pool and his order is gone
 // (0x6D6DA0's last loop). Before, the recall left him his order and the pool skipped
 // him while he rode.
@@ -110,8 +110,8 @@ GOC_TEST(p8_rider_is_in_the_weekly_pool) {
 
 // A new game's gang commands start with an empty +0x27C (0x6CAB20). The recode's lists
 // (entity indices of the old store) survived World::load, and the new game's first AI
-// turn released them onto its reserve city+0x124 (0x6D6070 L89-L107): r4_a1 / r4_a2 read
-// a stale man on Scene1's reserve once RIDER-POOL left one listed at game X's end.
+// turn released them onto its reserve city+0x124 (0x6D6070): r4_a1 / r4_a2 read
+// a stale man on Scene1's reserve once left one listed at game X's end.
 GOC_TEST(p8_a_new_game_starts_with_empty_recruit_lists) {
     if (!p8_install_present()) { std::printf("  (skipped: no install)\n"); return; }
     std::ifstream f(fs::path(GOC_GAME_ROOT) / "Scenarios" / "Scene1.dat", std::ios::binary);

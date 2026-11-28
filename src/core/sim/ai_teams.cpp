@@ -8,7 +8,7 @@ std::vector<AiGroup> ai_group_orders(const std::vector<AiPlanItem>& items) {
     std::vector<AiGroup> groups;
     // v31: the crew the order brings. Set only for the kinds below and never
     // reset, so an order of another kind brings the previous order's crew
-    // (0x6D4290 L45-L66: v31 = 0 once, before the walk).
+    // (0x6D4290: v31 = 0 once, before the walk).
     int brings = 0;
     for (std::size_t i = 0; i < items.size(); ++i) {
         const AiPlanItem& it = items[i];
@@ -103,7 +103,7 @@ void ai_assign_men(std::vector<AiGroup>& groups, std::vector<AiPoolMan> pool) {
         pool.erase(pool.begin() + static_cast<std::ptrdiff_t>(k));
         return true;
     };
-    // Pass 1 (L249-L311): each group up to its largest crew.
+    // Pass 1: each group up to its largest crew.
     for (AiGroup& g : groups) {
         if (pool.empty()) break;
         if (g.wanted <= 0) continue;
@@ -114,7 +114,7 @@ void ai_assign_men(std::vector<AiGroup>& groups, std::vector<AiPoolMan> pool) {
             if (g.wanted <= 0) break;
         }
     }
-    // Pass 2 (L312-L380): rounds r = 1, 2, ...; in round r the first r groups
+    // Pass 2: rounds r = 1, 2, ...; in round r the first r groups
     // still wanting men get one each, while any group took one.
     bool gave = true;
     for (int round = 1; !pool.empty() && gave; ++round) {
@@ -129,7 +129,7 @@ void ai_assign_men(std::vector<AiGroup>& groups, std::vector<AiPoolMan> pool) {
             --g.wanted;
         }
     }
-    // Pass 3 (L381-L438): the rest, one a group in turn. (Retail loops for
+    // Pass 3: the rest, one a group in turn. (Retail loops for
     // good here when the week planned no group at all; the recode stops.)
     while (!pool.empty() && !groups.empty())
         for (AiGroup& g : groups) {

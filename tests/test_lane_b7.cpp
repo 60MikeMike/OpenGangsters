@@ -1,6 +1,6 @@
 // (batch 2, 2026-11-04): the orders / combat / police
 // leftovers — (combat choreography) onward, plus the
-// GOCS v44 ladder. ('s pins live in test_group_time.cpp.)
+// GOCS v44 ladder. (the pins live in test_group_time.cpp.)
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>

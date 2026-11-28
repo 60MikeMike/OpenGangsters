@@ -125,7 +125,7 @@ GOC_TEST(bout_event_frame_table_is_6AC6D0) {
     EXPECT(!bout_event_frame(7, 15, 4));
 }
 
-// log L37-38: a miss. w3c28 -> w3c29, move 5, row 2, trigger 0, action 16.
+// log: a miss. w3c28 -> w3c29, move 5, row 2, trigger 0, action 16.
 GOC_TEST(bout_pick_matches_capture_miss) {
     Tables tb;
     if (!tb.load()) { std::printf("  (skipped: no install)\n"); return; }
@@ -149,7 +149,7 @@ GOC_TEST(bout_pick_matches_capture_miss) {
     EXPECT_EQ(orec.word, 0x3C08u);   // his word took his live facing
 }
 
-// log L51-52: a hit clears front and takes hitFront. w3c29 -> w3f28, row 0.
+// log: a hit clears front and takes hitFront. w3c29 -> w3f28, row 0.
 GOC_TEST(bout_pick_matches_capture_hit) {
     Tables tb;
     if (!tb.load()) { std::printf("  (skipped: no install)\n"); return; }
@@ -248,7 +248,7 @@ GOC_TEST(bout_pick_coup_needs_pistol_stamina_one_and_a_hit) {
     EXPECT_EQ(rec.move, 14);
 }
 
-// log L41-42: miss, front, result 1. Word unchanged, action 32.
+// log: miss, front, result 1. Word unchanged, action 32.
 GOC_TEST(bout_apply_matches_capture_res1) {
     Tables tb;
     if (!tb.load()) { std::printf("  (skipped: no install)\n"); return; }
@@ -268,7 +268,7 @@ GOC_TEST(bout_apply_matches_capture_res1) {
     EXPECT_EQ(d.frame, 0);
 }
 
-// log L55-56: hit, res5, the spinning fall. w3f08 -> wbb21, stamina 15 -> 14,
+// log: hit, res5, the spinning fall. w3f08 -> wbb21, stamina 15 -> 14,
 // the word's facing (1+4)&6 = 4, the entity's untouched, the attacker asked to
 // sidestep. The stamina draw is spent and no death happens.
 GOC_TEST(bout_apply_matches_capture_spinning_fall) {
@@ -290,7 +290,7 @@ GOC_TEST(bout_apply_matches_capture_spinning_fall) {
     EXPECT(d.alive);
 }
 
-// log L75-76: hit, res1, stamina 15 -> 14, no sidestep. w3f38 -> w3b39.
+// log: hit, res1, stamina 15 -> 14, no sidestep. w3f38 -> w3b39.
 GOC_TEST(bout_apply_matches_capture_hit_res1) {
     Tables tb;
     if (!tb.load()) { std::printf("  (skipped: no install)\n"); return; }

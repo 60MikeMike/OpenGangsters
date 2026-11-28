@@ -332,7 +332,7 @@ GOC_TEST(u12_cover_is_computed_once_per_planning_phase) {
     press(r.screen->gang, ps, book::kTrayCancelId);
 }
 
-// Main's item 4 (.1; 0x5AB500 @0x5AC3ED-0x5AC52E, 0x5B05E0): the
+// Main's item 4 (0x5AB500 @0x5AC3ED-0x5AC52E, 0x5B05E0): the
 // Buy pick is the phase's +0xFC mask, which holds Lots within reach of the
 // human's blocks. Every Scene1 Lot is a block centre, so a Lot is a Buy site
 // only once the human knows it (0x61F870 case 1: an unknown centre is 8). A
@@ -379,7 +379,7 @@ GOC_TEST(u12_buy_mask_reaches_a_lot_and_the_bought_lot_opens_set_up) {
             EXPECT(!r.st.strip_cover.sites.buy.test(c.fine_col, c.fine_row));
     // The settle (0x4CC8F0's vacant-cell branch; OrderSystem::settle_buy's Lot
     // arm) makes the Lot the gang's.
-    // VACANT-B (2): the Buy exec's phase-1 test 0x609F40 (0x4CC470 @0x4CC587)
+    // (2): the Buy exec's phase-1 test 0x609F40 (0x4CC470 @0x4CC587)
     // takes this doorless centre Lot (0x60DB50 fails) only through an inner-ring cell with
     // a door that h runs (vt+0x58) or protects (vt+0x60); with none it returns 0 and the
     // order ends. h protects the ring building (the racket word +0x30 sits on its master; a
@@ -422,7 +422,7 @@ GOC_TEST(u12_buy_mask_reaches_a_lot_and_the_bought_lot_opens_set_up) {
     r.world.orders().assign(lead, o);
     for (int t = 0; t < 3000 && r.world.orders().queue(lead)->has_current(); ++t)
         r.world.debug_run_ticks(1);
-    // HUMAN-BUY-SETTLE: the Lot stand's record waits on the +0x258 book until the
+    // The Lot stand's record waits on the +0x258 book until the
     // rollover's 0x49B700 case 6 (@0x49B8B5) settles it.
     r.world.debug_settle_week_buys();
     std::printf("  lot (%d,%d) runner %d quote %d\n", lc, lr, lot->runner_gang, q);

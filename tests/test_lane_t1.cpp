@@ -1,5 +1,5 @@
 // Scene1's team names and the person names under them.
-// Retail: capture C13 (.1) read gang 0's team list as 2610 / 16157 / 16158 with
+// Retail: capture C13 read gang 0's team list as 2610 / 16157 / 16158 with
 // +352 "Li Jian's team" / "Elijah's team" / "Norbert's team"; 0x499F80 / 0x495A00 build the
 // default "<forename>'s team" from 0x58DEC0(+0x3C, ethnic, 1, gender).
 #include <algorithm>
@@ -186,7 +186,7 @@ GOC_TEST(t1_savestate_v75_nickname_ladder) {
         std::vector<char> bytes{std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>()};
         std::uint32_t stamp = 0;
         if (bytes.size() >= 8) std::memcpy(&stamp, bytes.data() + 4, 4);
-        EXPECT_EQ(stamp, 103u);   // S38: v78; S40: v79 (tip marks); waves 36-45: v80-v103
+        EXPECT_EQ(stamp, 103u);   // S38: v78; S40: v79 (tip marks); -45: v80-v103
     }
     {
         BookRig r2("t1lad2");

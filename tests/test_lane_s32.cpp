@@ -71,7 +71,7 @@ bool s32_park_near(World& w, std::size_t ent, int tc, int tr) {
 // The Collect exec 0x4CD730 is a case of Person_Tick 0x4C3DD0,
 // the class-28 / class-31 Update (vt+0x4C: 0x77EF60 +0x4C = 0x405FB5 -> 0x4C3DD0; 0x77E848
 // +0x4C = 0x401A5A -> 0x496DF0 -> 0x405FB5). 0x663EF0 walks the vt+0x4C lists only on the
-// heavy phase (city+0x86F8 set, every other tick, L322-L830), so ph3's CrimeTime[7] timer
+// heavy phase (city+0x86F8 set, every other tick), so ph3's CrimeTime[7] timer
 // (order +8, less the speed byte per call, @0x4CDD26 / @0x4CDD4E) counts person updates: 166
 // of them, 332 ticks at speed 1. The tour planner prices it in the same unit (0x5679E0 case 7:
 // CrimeTime[7] + 400 a block, 48 a fine cell on foot; 12,000 = city+0x86E8 = the week).
@@ -137,7 +137,7 @@ GOC_TEST(s32_collect_wait_counts_person_updates) {
     EXPECT(done - served >= 2 * 166 - 4 && done - served <= 2 * 166 + 4);
 }
 
-// S32 (.1): every order exec steps once per person update. The Extort exec
+// S32: every order exec steps once per person update. The Extort exec
 // 0x4D0B10 is another case of Person_Tick 0x4C3DD0 (vt+0x4C, walked by 0x663EF0 only on the
 // heavy phase, city+0x86F8): ph3's word (order +8, CrimeTime[0x12], less the speed byte per
 // call) runs 166 person updates after the roll, 332 ticks at speed 1, before ph0 finds the
@@ -189,9 +189,9 @@ GOC_TEST(s32_extort_dwell_counts_person_updates) {
     EXPECT(done - rolled >= 2 * 166 - 4 && done - rolled <= 2 * 166 + 4);
 }
 
-// / (.1 / S32.3): an AI gang's week re-makes its lieutenants. 0x6D6DA0
+// / (S32.3): an AI gang's week re-makes its lieutenants. 0x6D6DA0
 // releases every lieutenant into a new 0xCC hood (0x6F1AC0 / 0x6F8C60: class byte 29, wage
-// +0x7E and demand +0x9A copied by 0x4614C0); the quota team (0x6D7080 L436-L466 -> 0x48C950 +
+// +0x7E and demand +0x9A copied by 0x4614C0); the quota team (0x6D7080 -> 0x48C950 +
 // 0x499F80) and 0x6D5870's group head take class 31, with no 0x460870 re-quote. So after the
 // first AI week: every quota man is type 31 (one already on the gang's roster with the wage
 // he had), and no AI lieutenant who serves under another head is still type 31.
@@ -223,7 +223,7 @@ GOC_TEST(s32_ai_week_heads_class31_release_class29) {
         for (const std::size_t i : w->debug_ai_week_quota(g)) {
             ++quota;
             if (all[i].type_index == 31) ++quota31;
-            // A man hired at this rollover takes the register's quote (0x6D8D10 L32-L34).
+            // A man hired at this rollover takes the register's quote (0x6D8D10).
             if (i >= wage0.size() || gang0[i] != static_cast<int>(g)) continue;
             ++quota_old;
             // Merge 36 (main's ruling): no 0x460870 re-quote at the team build, but the same
@@ -247,7 +247,7 @@ GOC_TEST(s32_ai_week_heads_class31_release_class29) {
     EXPECT_EQ(stale31, 0);
 }
 
-// S32 (.1), the fix of 6c837f50: Person_Tick 0x4C3DD0 runs the order exec and
+// S32, the fix of 6c837f50: Person_Tick 0x4C3DD0 runs the order exec and
 // the goal runner 0x6F22D0 in the same vt+0x4C call (L163, L952), so an exec steps on the
 // tick the movement steps on. A walking man's position changes on one parity of the tick;
 // an Extort issued on either parity leaves ph0 (its first exec step) on that same parity.
@@ -333,7 +333,7 @@ GOC_TEST(s32_exec_steps_on_the_movement_tick) {
     }
 }
 
-// S32 (.4): a Kill's pursuit runs. Goal 6 walks to the target with the Walk goals'
+// S32: a Kill's pursuit runs. Goal 6 walks to the target with the Walk goals'
 // speed byte 1 (0x5DF4C0 -> 0x407068(..., 1, 0) -> 0x565120 +0x10; the twin 0x5DE990 through
 // 0x5E03A0(pos, 1)). An armed hood given a Kill on a man 20 cells off walks the leg at Run.
 GOC_TEST(s32_kill_pursuit_runs) {

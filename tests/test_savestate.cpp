@@ -52,7 +52,7 @@ bool w15_fixture_requested() {
 #endif
 }
 
-// Parsed scenario sections (QA4- in-session reload test re-runs
+// Parsed scenario sections (in-session reload test re-runs
 // World::load on a LIVE world, so it needs the sections themselves).
 std::optional<std::vector<goc::data::Section>> scene_sections(
     const std::string& scene) {
@@ -128,7 +128,7 @@ void run_ticks(goc::core::World& w, int n) {
     for (int i = 0; i < n; ++i) w.advance(ts);
 }
 
-// ---- wave-15 E9/C39 fixture builder (env-gated; NOT part of the suite) ----
+// ---- E9/C39 fixture builder (env-gated; NOT part of the suite) ----
 // GOC_W15_FIXTURE=1 writes a Scene1 GOCS save staged with the four
 // human-path states the audit could not reach in deterministic windows
 // (E9 live collect/raid/wage + C39 prisoner rows), so the graded raw-click
@@ -540,7 +540,7 @@ GOC_TEST(savestate_week_progress_and_optional_view) {
 }
 
 // =============================================================================
-// GOCS v13 — sim continuity (QA round-2)
+// GOCS v13 — sim continuity
 // =============================================================================
 
 // --- The active order book round-trips exactly ------------------------------
@@ -868,7 +868,7 @@ GOC_TEST(savestate_v12_file_loads_with_documented_defaults) {
 }
 
 // =============================================================================
-// GOCS v14 — hostility window + body checksum + skim_kept (QA round-4 wave)
+// GOCS v14 — hostility window + body checksum + skim_kept (wave)
 // =============================================================================
 
 // --- v14 fields round-trip exactly -------------------------------------------
@@ -1109,7 +1109,7 @@ GOC_TEST(savestate_v14_mid_combat_window_echo_replays) {
     fs::remove(tmp, ec);
 }
 
-// --- QA4- an in-session reload replays like a fresh-process load ------
+// --- an in-session reload replays like a fresh-process load ------
 // The round-4 cert finding: F9 in a LIVE session diverged from the save's
 // true continuation (50/77 digest lines, from a one-cell-shifted kill
 // onward) while a fresh process replayed the same file byte-exact — the
@@ -1207,7 +1207,7 @@ GOC_TEST(savestate_qa4cert1_in_session_reload_matches_fresh) {
     fs::remove(tmp, ec);
 }
 
-// --- QA4- the standalone integrity probe ------------------------------
+// --- the standalone integrity probe ------------------------------
 // verify_save_state gates the in-session reload BEFORE the live scene is
 // torn down: it must accept intact files (any loadable version) and refuse
 // exactly what the loader's own front gates refuse — bad magic, corrupt or
@@ -1258,10 +1258,10 @@ GOC_TEST(savestate_qa4cert1_verify_probe) {
     EXPECT(!goc::core::verify_save_state(tmp));
 }
 
-// --- SG4-01 (GOCS v15): eliminated gangs stay dead through BOTH topologies ---
+// --- (GOCS v15): eliminated gangs stay dead through BOTH topologies ---
 // The round-4 soak finding: GangDef::active/elim_week rode no save version,
 // so every scene-rebuilding load (fresh boot, menu load, Continue, and the
-// QA4- in-session reroute) re-actived eliminated gangs — a zombie
+// in-session reroute) re-actived eliminated gangs — a zombie
 // survived one rollover (blocking WinEliminate, feeding ghost hostility),
 // then re-collapsed with the tombstone restamped to the reload week
 // (soak r4b: "ELIMINATED week 6" vs the true week 5). v15 serializes the
@@ -1301,7 +1301,7 @@ GOC_TEST(savestate_v15_tombstone_survives_both_load_topologies) {
     EXPECT(goc::core::save_world_state(w, "Scene1", tmp));
     run_ticks(w, 200);   // keep the pre-reload session dirty
 
-    // Topology 1 — IN-SESSION (the QA4- route): scenario re-load on
+    // Topology 1 — IN-SESSION (the route): scenario re-load on
     // the same World (re-actives every authored gang), then the snapshot.
     EXPECT(w.load(*secs));
     EXPECT(w.gangs()[victim].active);   // the resurrection hazard, pre-apply
@@ -1353,7 +1353,7 @@ GOC_TEST(savestate_v15_tombstone_survives_both_load_topologies) {
 }
 
 // --- GOCS v16: the remit digest counters ride the save ------------------------
-// QA round-5 baseline cert smoke (j): the SG4-02 observability counters
+// baseline cert smoke (j): the observability counters
 // (v0.13.48) had no save tail, so an in-session F9 mid-week zeroed them and
 // the replayed week's `remit:` digest under-counted the pre-save span — the
 // only line differing in an otherwise byte-exact war-window replay (serves
@@ -1406,7 +1406,7 @@ GOC_TEST(savestate_v16_remit_counters_roundtrip) {
     fs::remove(tmp, ec);
 }
 
-// --- v17: the expansion-window fidelity pin (SG5-02) -------------------
+// --- v17: the expansion-window fidelity pin -------------------
 // THE round-5 class the certified pin set structurally could not see:
 // boundary autosaves and war-window saves replay byte-exact on the broken
 // build, but a save taken MID-WEEK with dense in-flight movement work
@@ -1621,7 +1621,7 @@ GOC_TEST(savestate_v17_expansion_window_replays_continuous) {
 // fixture committed DIFFERENT weeks (a war kill in one leg only, the $2,000
 // g2 cash delta, drafts 0 vs 1) while the halt itself ran zero scheduler
 // ticks — non-tick state fed the commit. Retail's chain is strictly
-// tick-keyed on the frame/wall axis (SG7-01 adjudication, wave-7), so any
+// tick-keyed on the frame/wall axis (adjudication), so any
 // pump/wall sensitivity here is a deviation, never faithful.
 //
 // The pin drives that contract on three axes:
@@ -1636,7 +1636,7 @@ GOC_TEST(savestate_v17_expansion_window_replays_continuous) {
 //      digest + section-hash identical (the bar).
 //   3. IN-SESSION ≡ FRESH: the donor world that wrote the fixture commits
 //      its own copy of the week under yet another pacing and must agree
-//      with every fresh leg (QA4- extended to the planning moment;
+//      with every fresh leg (extended to the planning moment;
 //      hdr_meta excluded — the donor's lifetime tick counter legitimately
 //      differs).
 GOC_TEST(savestate_planning_moment_replay_fidelity) {
@@ -1870,9 +1870,9 @@ GOC_TEST(savestate_v19_speed_level_roundtrip_and_legacy) {
     fs::remove(tmp, ec);
 }
 
-// --- v21 -> v22: the wave-12 tail ladder rung ---------------------------------
-// A v21 file (the newest pre-wave-12 dialect) must load with the documented
-// wave-12 defaults in BOTH topologies: calm mayor channels, no live election
+// --- v21 -> v22: the tail ladder rung ---------------------------------
+// A v21 file (the newest earlier dialect) must load with the documented
+// defaults in BOTH topologies: calm mayor channels, no live election
 // race, re-armed audit/snitch stamps, zero employed-police books, armory
 // rows 6..9 empty, and the lagged diplomacy arrow seeded from the file's own
 // stance matrix — never the pre-load session's live state. The v22 stamp of
@@ -1888,7 +1888,7 @@ GOC_TEST(savestate_v21_file_defaults_wave12_state) {
         if (w->gangs()[g].human) { human = g; break; }
     std::size_t rival = human == 0 ? 1 : 0;
 
-    // Heat every wave-12 surface the v22 tail serializes.
+    // Heat every surface the v22 tail serializes.
     w->mayor_sentiment().hostility[rival] = 200;
     w->mayor_sentiment().counter[human] = 40;
     w->debug_set_gang_cash(human, 500000);
@@ -1914,7 +1914,7 @@ GOC_TEST(savestate_v21_file_defaults_wave12_state) {
     EXPECT(w->employ_police(human));                   // books a precinct
     // S28 (main's approval; the authored words, from 3b6923d3): Scene1's human starts with word
     // 206's rifles on the rifle slot (+0x338, code 1: the loader 0x4474A0 @0x447633, the hire
-    // 0x6D8D10 L39-L56), so the buy adds one to that count, not to 0.
+    // 0x6D8D10), so the buy adds one to that count, not to 0.
     const std::int32_t rifles0 = w->armory(human)[6];
     EXPECT(w->buy_armory(human, 6));                   // an row (rifle)
     // Aggression: the player's own stance byte (every level writes only
@@ -1949,7 +1949,7 @@ GOC_TEST(savestate_v21_file_defaults_wave12_state) {
     }
 
     // v21 restamp, IN-SESSION topology: load into a world whose live
-    // wave-12 state is hot — the file must win with the documented
+    // state is hot — the file must win with the documented
     // defaults, not the session's leftovers.
     EXPECT(restamp_legacy(tmp, 21));
     {
@@ -1993,7 +1993,7 @@ GOC_TEST(savestate_v21_file_defaults_wave12_state) {
     fs::remove(tmp, ec);
 }
 
-// --- v22 -> v23: the wave-13 snitch-identity rung ------------------------------
+// --- v22 -> v23: the snitch-identity rung ------------------------------
 // A v23 file restores the serialized snitch person (quality + attitude
 // channels — observable through quality and the quote's price); a v22
 // restamp of the same bytes keeps the FRESH SCENE-BUILD rolls, which are
@@ -2042,7 +2042,7 @@ GOC_TEST(savestate_v23_snitch_identity_ladder) {
 // --- v23 -> v24: the generation-identity rung -----------------------------------
 // The v24 header carries the GENERATION IDENTITY (the human gang's display
 // name + the per-gang boot-seeded garage-car counts) for the "New City #"
-// regeneration chain (the wave-13 v0.13.132 filed candidate). The rung:
+// regeneration chain (the v0.13.132 filed candidate). The rung:
 // peek reads it from a v24 file; a v23 restamp of the same bytes reports NO
 // identity and still loads through the whole pre-v24 ladder (the header
 // bytes excise cleanly); the deep-legacy v13 rung crosses the checksum
@@ -2118,22 +2118,22 @@ GOC_TEST(savestate_v24_generation_identity_header_ladder) {
     fs::remove(tmp, ec);
 }
 
-// --- W23 (QA round-12 F-1): the entity-count refusal names its cause ---------
+// --- the entity-count refusal names its cause ---------
 // The census guard's diagnostic ("load: REFUSED - entity count saved N vs
 // live M") is CORRECT but opaque when the refused bank is a GENERATED city:
 // there the mismatch means the city GENERATOR changed between writer and
-// reader (the round-12 repro — a pre-W20 "New City #20260737" fixture against
-// the W20 register-F census, saved 3792 vs live 3840), so the message now
+// reader (the round-12 repro — an earlier "New City #20260737" fixture against
+// the register-F census, saved 3792 vs live 3840), so the message now
 // names the cause. The composer is pure (entity_count_refusal_message); this
 // pins BOTH message forms and the prefix discipline, then drives the REAL
 // gate to prove a count mismatch still refuses through the same return path.
 GOC_TEST(savestate_w23_entity_count_refusal_names_generated_cause) {
-    // Generated form: the round-12 F-1 repro numbers, cause named.
+    // Generated form: the round-12 repro numbers, cause named.
     EXPECT_EQ(goc::core::entity_count_refusal_message("New City #20260737",
                                                       3792, 3840),
               std::string("REFUSED - save from an older city generator "
                           "(entity count saved 3792 vs live 3840)"));
-    // Non-generated form: the wave-13 diagnostic, byte-identical.
+    // Non-generated form: the diagnostic, byte-identical.
     EXPECT_EQ(goc::core::entity_count_refusal_message("Scene1", 3796, 3775),
               std::string("REFUSED - entity count saved 3796 vs live 3775"));
     // Prefix discipline: "New City #" classifies at position 0 ONLY — a
@@ -2166,7 +2166,7 @@ GOC_TEST(savestate_w23_entity_count_refusal_names_generated_cause) {
     fs::remove(tmp, ec);
 }
 
-// --- v24 -> v25: booked disposals + non-master ownership (wave 16) -----------
+// --- v24 -> v25: booked disposals + non-master ownership -----------
 // The rung: a v25 file round-trips a booked Shut Down, a booked Sell AND a
 // type-7 soup-kitchen ownership (the v3 biz section never carried type-6/7
 // runner bindings — the Buy arms' latent save hole, healed by the same
@@ -2197,7 +2197,7 @@ GOC_TEST(savestate_v25_disposal_ladder) {
     if (!shut || !sell) return;
     shut->runner_gang = static_cast<std::int8_t>(human);
     sell->runner_gang = static_cast<std::int8_t>(human);
-    // W2 (main's approval): Gang_SellCell 0x6D8E60 (L81-L85) sells only with a class-28
+    // (main's approval): Gang_SellCell 0x6D8E60 sells only with a class-28
     // occupier of the seller's gang: a live member is stationed as the runner.
     for (std::size_t i = 0; i < w->entities().all().size(); ++i) {
         const auto& p = w->entities().all()[i];
@@ -2264,7 +2264,7 @@ GOC_TEST(savestate_v25_disposal_ladder) {
     fs::remove(tmp, ec);
 }
 
-// --- v26 -> v27: kidnap custody flags (wave 21) ----------------------
+// --- v26 -> v27: kidnap custody flags ----------------------
 // The rung: a v27 file round-trips REGISTERED custody (held=true — the
 // retail 0x4D45B0 ph6/7 prisoner record; the kidnap order is complete and
 // the captive persists for the prisoner-choice layer). A v26 restamp of
@@ -2368,7 +2368,7 @@ GOC_TEST(savestate_v29_fbi_suspicion_ladder) {
     const std::string tmp = goctest::temp_fixture("goc_savestate_v29_fbi");
     EXPECT(goc::core::save_world_state(*w, "Scene1", tmp));
     {
-        // The live file is a v37 image ('s v32 rung after C2's v31,
+        // The live file is a v37 image (the v32 rung after C2's v31,
         // then the v33, the v34, the v35, the v36,
         // the v37, the v38, the v39, the v40, the v41,
         // the v42, the v43, the v44, the v45, the v46)
@@ -2378,7 +2378,7 @@ GOC_TEST(savestate_v29_fbi_suspicion_ladder) {
         f.read(hdr, 8);
         std::uint32_t stamp = 0;
         std::memcpy(&stamp, hdr + 4, 4);
-        EXPECT_EQ(stamp, 103u);   // ... B13 v48, B14 v50, B17 v51, B18 v53, RT2 v54, B19 v55, B20 v56, B21 v57, B24 v58, B25 v59, S9 v60, S10 v61, R5 v62, S16 v63 (chief), S23 v64 (+0x27C), S24 v65 (section-5 free men), S26 v66 (city+0x124 reserve), R10 v67 (12 +0x84 bits), R10 v68 (class byte), R10 v69 (+0x9D live), U8 v70 (UI-TEAMNAME +352), T1 v75 (+0x70 nickname; v71-v74), S36 v76 (class-24 anchors), S37 v77 (order fronts), S38 v78 (city+0x64 mints), S40 v79 (tip marks), G2 v80 (generated roster replay), M1 v81-v83 (watch scatter, lane chain, GoTo door), S42 v84 (+0x15C parked), S43 v86 (FLAG-100; v85 unused), W4 v87 (far lane goals), G2B v88 (New Game identity, cars), W6 v89 (vacant flag), V3 v91 (generated roster draws; v90 unused), Y3 v92 (+0x40 nibbles), Y4 v93 (starting car spiral), Z1 v95 (AI buy book; v94 unused), M2 v96 (driverless traffic), M5a v97 (crew head), N1 v98 (raid +0x11C mark), O4 v100 (raid held command + F.B.I. list; v99 unused), T3 v102 (raid squad case +0xBC; v101 unused), E1 v103 (HQ + hideaway; v104 unused)
+        EXPECT_EQ(stamp, 103u);   // ... B13 v48, B14 v50, B17 v51, B18 v53, RT2 v54, B19 v55, B20 v56, B21 v57, B24 v58, B25 v59, S9 v60, S10 v61, R5 v62, S16 v63 (chief), S23 v64 (+0x27C), S24 v65 (section-5 free men), S26 v66 (city+0x124 reserve), R10 v67 (12 +0x84 bits), R10 v68 (class byte), R10 v69 (+0x9D live), U8 v70 (352), T1 v75 (+0x70 nickname; v71-v74), S36 v76 (class-24 anchors), S37 v77 (order fronts), S38 v78 (city+0x64 mints), S40 v79 (tip marks), G2 v80 (generated roster replay), M1 v81-v83 (watch scatter, lane chain, GoTo door), S42 v84 (+0x15C parked), S43 v86 (v85 unused), v87 (far lane goals), G2B v88 (New Game identity, cars), v89 (vacant flag), V3 v91 (generated roster draws; v90 unused), Y3 v92 (+0x40 nibbles), Y4 v93 (starting car spiral), Z1 v95 (AI buy book; v94 unused), M2 v96 (driverless traffic), M5a v97 (crew head), N1 v98 (raid +0x11C mark), O4 v100 (raid held command + F.B.I. list; v99 unused), T3 v102 (raid squad case +0xBC; v101 unused), E1 v103 (HQ + hideaway; v104 unused)
         std::size_t img_n = 0, e28 = 0, e29 = 0, e30 = 0, e31 = 0, e32 = 0,
                     e33 = 0, e34 = 0, e35 = 0, e36 = 0, e37 = 0, e38 = 0,
                     e39 = 0, e40 = 0, e41 = 0, e42 = 0, e43 = 0, e44 = 0, e45 = 0,

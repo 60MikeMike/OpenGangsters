@@ -73,7 +73,7 @@ int s27_moved(const World& w, const std::vector<S27At>& at) {
 
 // S27: in retail all ten section-5 L5 hoods (city+0x64) walk off their
 // file cells during counter 0, each on a kind-0 move of his own (18675 at (150,16) by tick
-// 283,620, heading for (148,11)). The hood Update 0x6F22D0 ends (L4068-L4093): a hood with
+// 283,620, heading for (148,11)). The hood Update 0x6F22D0 ends: a hood with
 // no +0x74 / +0xBC / +0xC0 that is on city+0x64 calls vt+0x84 = 0x5D25A0, the person's
 // errand roll (0x606840, the run bit, 0x6071E0 on a copy, the walk), then the move step
 // 0x405795; a hood on no +0x64 runs only the move step. The recode kept every free man on
@@ -164,7 +164,7 @@ GOC_TEST(s27_l5_wander_survives_a_save) {
 // (sections 6-9: a u32 count, then per vehicle a tag byte, 12 -> a 0x164 van, 13 -> a 0x168 car,
 // deserialized by vt+0x20) and appends every vehicle to the garage list +0x19C (@0x448D9F). So a
 // Scene1 gang starts its first plan with its authored cars on +0x19C, and the binding 0x6D4690
-// (L815-L833) gives a team refused -2 / -3 one of them before it sets the need flag +0x58C. The
+//gives a team refused -2 / -3 one of them before it sets the need flag +0x58C. The
 // recode spawned the cars (DrivingSystem::seed_gang_garages) but left the planner's garage count
 // at 0: every -2 in week 0 set +0x58C, and task 46 (0x4B79B0) bought cars or planted GainMoney
 // {5000} > Extort (g3's week-2 batch, which no retail tree has: C5, C8).

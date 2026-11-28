@@ -110,9 +110,9 @@ enum class CmdId : std::uint16_t {
     SnitchBuy = 0x100D,
     SetPrisonerAction = 0x100E,
     SetPrisonerCursor = 0x1018,
-    SetTeamName = 0x1019,    // UI-TEAMNAME: the gang card's commit 0x687030
-    // WATCH-SCATTER: the watch window's +0x84 0x800000 write on c.unit (payload
-    // StopUnitCmd): SetTarget 0x4A91C0 L66-L77 sets it, the window's 0x4A8C90 clears it.
+    SetTeamName = 0x1019,    // The gang card's commit 0x687030
+    // The watch window's +0x84 0x800000 write on c.unit (payload
+    // StopUnitCmd): SetTarget 0x4A91C0 sets it, the window's 0x4A8C90 clears it.
     // Retail writes the person from the UI (single player, no net command).
     WatchScatterMark = 0x101A,
     WatchScatterClear = 0x101B,
@@ -125,8 +125,8 @@ enum class CmdId : std::uint16_t {
     SetPlanningEnabled = 0x1015,
     EnterPlanning = 0x1016,
     CheatCash = 0x1017,      // "I LOVE HANSON"
-    // -- recode-only QA verbs: the --qa-script evidence ops (game/qa_script;
-    //), never on a player path --------------------------------------
+    // -- recode-only QA verbs: the --qa-script evidence ops (game/qa_script;),
+    //    never on a player path --------------------------------------
     QaIssueOrderNow = 0x10F0,   // simorder: the scripted LIVE issue
     QaStockArmory = 0x10F1,     // simorder bomb: stock the armoury slot first
     QaPlantWorks = 0x10F2,      // simworks: plant a works machine
@@ -158,7 +158,7 @@ constexpr bool is_qa_command(CmdId id) {
 struct CmdResult {
     bool ok = false;
     // Why the command refused: the exact user-visible text where the UI
-    // shows one (the strings the UI printed before), else the
+    // shows one (the strings the UI printed), else the
     // diagnostic the UI logs; empty for a silent refusal (and on ok).
     std::string reason;
     // The retail order-refusal voice the UI plays (core::OrderRefusal,
@@ -273,7 +273,7 @@ public:
     // (so a later duplicate is no longer suppressed by a record the player
     // already threw away).
     void erase_telegram(std::uint32_t id);
-    // The reveal-flip feed (UX10-01(c)), copied out and cleared.
+    // The reveal-flip feed, copied out and cleared.
     std::vector<core::OrderSystem::RevealFlip> take_reveal_flips();
 
     // ---- orders --------------------------------------------------------------
@@ -290,7 +290,7 @@ public:
     CmdResult watch_cancel_order(const StopUnitCmd& c);
     CmdResult watch_wait_continue(const StopUnitCmd& c);
     CmdResult watch_leave_vehicle(const StopUnitCmd& c);
-    // WATCH-SCATTER: World::set_watch_scatter(c.unit, on); refused when the man
+    // World::set_watch_scatter(c.unit, on); refused when the man
     // does not qualify or holds the bit already.
     CmdResult watch_scatter_mark(const StopUnitCmd& c);
     CmdResult watch_scatter_clear(const StopUnitCmd& c);
@@ -387,7 +387,7 @@ public:
     CmdResult set_economy_strength(const SetValueCmd& c);
     CmdResult set_opponents_ai(const SetValueCmd& c);
     CmdResult set_human_gang_name(const SetHumanGangNameCmd& c);
-    // UI-TEAMNAME: a lieutenant's team name (0x687030; World::set_team_name).
+    // A lieutenant's team name (0x687030; World::set_team_name).
     CmdResult set_team_name(const SetTeamNameCmd& c);
     CmdResult set_career_stamp(const SetCareerStampCmd& c);
     CmdResult set_planning_enabled(const SetPlanningEnabledCmd& c);
@@ -402,7 +402,7 @@ public:
     CmdResult qa_stock_armory(const BuyArmoryCmd& c);
     // simworks: plant an active works machine — state 4 new construction,
     // 3 weeks — on the master of fine cell (fc, fr), mirroring the real
-    // state-4 build path's ground-only under-works mask (W19-6: the 537
+    // state-4 build path's ground-only under-works mask (the 537
     // slab cap); a synthetic stand-in for an organic develop/burn so the
     // WEEKLY paper pass has a venue to name. Refuses an off-grid cell.
     CmdResult qa_plant_works(const CellCmd& c);

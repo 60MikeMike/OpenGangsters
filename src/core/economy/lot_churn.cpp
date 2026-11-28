@@ -76,11 +76,11 @@ void to_lot(CityGrid& grid, Cell& c, std::uint8_t inherited_timer) {
     // Each new Lot of the churn demolition 0x550A70 and of the raze 0x557AF0 takes
     // vt+0xD8(1), the vacant flag (forced on a Lot by 0x5274F0 anyway).
     set_vacant(c, true);
-    // A booked shut / sell dies with the building: FLAG-100 the booking's raze
+    // A booked shut / sell dies with the building:  the booking's raze
     // (0x80) and sale (0x200) bits (Cell::pending_disposal()).
     c.order_flags = static_cast<std::uint16_t>(c.order_flags & ~0x280u);
-    // Occupier-attitude channels die with the occupier (SG5-02 root cause
-    // #3, wave 6): the demolished shop's tag-15 keeper is gone, and a later
+    // Occupier-attitude channels die with the occupier (root cause
+    // #3): the demolished shop's tag-15 keeper is gone, and a later
     // develop on this lot opens with a NEW shopkeeper — neutral channels.
     // Leaving the old bytes made the lot carry invisible live state that
     // only MASTER cells serialize: the timeline that kept playing developed
@@ -94,7 +94,7 @@ void to_lot(CityGrid& grid, Cell& c, std::uint8_t inherited_timer) {
     }
     c.occ_tip_marks = 0;   // S40: the keeper's +0x24 marks die with him (0x5A1580)
     c.biz_backlog = 0;
-    // (055/00550A70.txt L130-145): the new Lot is a COPY
+    // (055/00550A70.txt): the new Lot is a COPY
     // of the old cell (0x527A20 -> 0x61FEC0, the 0x7264F0 deep copy of the
     // appearance stack: count, recIds, lifts, +0x0C/+0x0E/+0x10, mask), so
     // the demolished building's whole stack is kept; then 0x7265D0(ls,
@@ -136,7 +136,7 @@ void init_master(CityGrid& grid, data::EconState& st, Cell& c, int kind,
     c.biz_kind = static_cast<std::uint8_t>(kind);
     c.closed_weeks = 0;
     fresh_works(c);
-    // FLAG-100: 0x6268D0 sets the operational bit (`BYTE1(flags) |= 1`).
+    // 0x6268D0 sets the operational bit (`BYTE1(flags) |= 1`).
     c.order_flags = static_cast<std::uint16_t>(c.order_flags | 0x100);
     auto& rec = st.records[static_cast<std::size_t>(kind)];
     rec.number_present += 64;                       // the build-side mutation
@@ -177,8 +177,8 @@ void recolor_zone(CityGrid& grid, std::size_t blk, IRng& rng) {
         grid.set_block_zone(blk, (rng.next_u32() & 3u) + 15u);
 }
 
-// W20-2 — §5 Size 8/9 (@0x5503E6): the landmark / industrial-ring /
-// warehouse / residential block builders (2.4/2.5/12.8; W19-8
+// §5 Size 8/9 (@0x5503E6): the landmark / industrial-ring /
+// warehouse / residential block builders (2.4/2.5/12.8
 // confirmed real-open). The retail builder is a citygen-scale block stamper:
 // clear the inner ring, stamp the family estate, rewrite the zone. Looks
 // come from the same builddef categories the generated-city builders use
@@ -188,7 +188,7 @@ void recolor_zone(CityGrid& grid, std::size_t blk, IRng& rng) {
 // live the old citygen-estate stand-in is retired.
 // Returns false when the inner ring cannot be cleared (a linked part of an
 // outside master / civic cell — the retail entry guard is cell types 1..10).
-// UI-SETUP-B (3): `order` = the Set Up order's industrial arm,
+// (3): `order` = the Set Up order's industrial arm,
 // 0x556110 case 3 with kind >= grp1start (@0x556330-0x5563D8): no
 // clearability test, the nine inner cells are destroyed (vt+0xAC(0), no NP
 // bookkeeping) and the zone set to 58 (`this[25] = 58`) before the family arm.
@@ -306,7 +306,7 @@ bool build_large(CityGrid& grid, data::EconState& st, std::size_t blk,
     // pattern tables are now TRANSCRIBED. Retail builds
     // 9/9 inner cells: master at a ring corner, 7 linked parts walking the
     // ring, and the CENTRE as an 8th linked part (no centre Lot in the
-    // industrial family — the W20-2 estate stand-in kept one). Looks are
+    // industrial family — the estate stand-in kept one). Looks are
     // 0x726C40 rolls (cat, def, middles, attic, master-copy): cat-11 defs
     // 23 (side shed) / 24 (gate) / 25 (wall, master-paired) / 22 (the
     // radio TOWER), cat-3 = the kind's own row, cat-6 def 0 = the open
@@ -390,7 +390,7 @@ bool build_large(CityGrid& grid, data::EconState& st, std::size_t blk,
         } else {
             // Industrial ring 0x552170: rolls in retail order — 0xF6/0xF7
             // discarded, 0x1D4 & 4 = corner base, 0xF8 & 1 = the estate
-            // ATTIC coin (the W20-2 "flip" label corrected), 0x1D5 % 6 =
+            // ATTIC coin (the "flip" label corrected), 0x1D5 % 6 =
             // pattern rerolled while == 1 (pattern 1's table is authored
             // but UNREACHABLE); corner += 2 for patterns 2/3 and kind 139.
             (void)rng.next_u32();
@@ -464,7 +464,7 @@ bool build_large(CityGrid& grid, data::EconState& st, std::size_t blk,
             c.biz_stock_liquor = 0;
             c.biz_stock_stolen = 0;
             c.biz_stock_cfeit = 0;
-            fresh_works(c);   // E1-1 (the crate count and pool start at 0)
+            fresh_works(c);   // (the crate count and pool start at 0)
             if (synth && cat >= 0)
                 generate_level_stack(c, cat, def_id, 1, 0, nullptr, *reg, rng);
             else if (cat < 0) {
@@ -502,7 +502,7 @@ bool build_large(CityGrid& grid, data::EconState& st, std::size_t blk,
     return true;
 }
 
-// ---- UI-SETUP-B (3) (.2): the Set Up order's legal builds,
+// ---- (3): the Set Up order's legal builds,
 // 0x556110 case 3 (a3 = 3). Retail's block array is column-major (this[5 * col +
 // row]); `cell_of(a, b)` below takes (col, row) as retail's (Numerator, v205).
 
@@ -511,7 +511,7 @@ bool build_large(CityGrid& grid, data::EconState& st, std::size_t blk,
 // with the works latch clear (0x529470) the under-works mask 0x7265D0(state ==
 // 3), the latch, funded (0x529420) and SetState(4). The recode's stanza is
 // build_business_on_lot's (the size-1 order build), kept identical here.
-// S40 (.5): the latch is set (0x529450(1) = cell+0x40 bit 0, the
+// S40: the latch is set (0x529450(1) = cell+0x40 bit 0, the
 // recode's works_marked; S37 had left it clear).
 void order_works(Cell& c, int weeks) {
     c.works_weeks = static_cast<std::uint8_t>(weeks > 0 ? weeks : 1);
@@ -761,11 +761,11 @@ bool build_business_on_lot(CityGrid& grid, data::EconState& st, std::size_t ci,
     c.works_weeks = static_cast<std::uint8_t>(t > 0 ? t : 1);
     c.works_state = 4;
     c.works_funded = true;
-    // S40 (.5): the stanza sets the latch (0x529450(1), cell+0x40 bit 0).
+    // S40: the stanza sets the latch (0x529450(1), cell+0x40 bit 0).
     c.works_marked = true;
     c.works_pool = 0;
     c.closed_weeks = 0;
-    // W19-6: the retail ground-only under-works mask for state-4 builds
+    // The retail ground-only under-works mask for state-4 builds
     // (0x556110's ground mask; the deferred I.3 rider) — the
     // renderer now draws the 537 ground back-fill cap for masked levels
     // instead of hiding the stack, so the construction-slab look lands.
@@ -868,7 +868,7 @@ bool build_legal_order(CityGrid& grid, data::EconState& st, std::size_t ci, int 
     return true;
 }
 
-// S40 (.3): 0x556110 case 6 (@0x5575E1), the warehouse Set Up. The Lot at
+// S40: 0x556110 case 6 (@0x5575E1), the warehouse Set Up. The Lot at
 // the destination is the gate (@0x556238); then zone := 10 and, in column order, every
 // cell of the block's inner 3x3 (the flags v187..v195) is torn down (vt+0xAC(0)) and
 // replaced by a fresh 0x70 type-6 cell (ctor 0x52C210): vt+4 (0x52C820: the look
@@ -914,7 +914,7 @@ bool build_warehouse_order(CityGrid& grid, data::EconState& st, std::size_t ci, 
     return true;
 }
 
-// S40 (.3): 0x556110 case 7 (@0x55784D), the charity Set Up: zone 15..18
+// S40: 0x556110 case 7 (@0x55784D), the charity Set Up: zone 15..18
 // when outside (rand(0x1D8) & 3 + 15); the Lot's occupier goes (vt+0xAC(0)); a fresh
 // 0x50 type-7 cell (ctor 0x55E740) takes the sub-kind `sub` (0x55E8B0: +0x44 := sub,
 // the look 0x401384(stack, 7, sub, 2, 2, 0)), type 7, vt+0xC4(weeks = the charity row's
@@ -954,7 +954,7 @@ bool churn_line_build(CityGrid& grid, data::EconState& st, std::size_t blk, int 
                       int kind, IRng& rng, const AppearanceRegistry* reg) {
     const Cell& anchor = grid.cell_at_slot(blk, 5 * row + col);
     const int a = row, b = col;
-    // S40 (.7): 0x54FA60 case 3 (L188-L479). The corner
+    // S40: 0x54FA60 case 3. The corner
     // anchor (col b, row a) picks its ring code - (1,1) 0, (3,1) 2,
     // (3,3) 4, (1,3) 6 - and tries the clockwise line (ring positions
     // code, code + 1, code + 2: dir +1) first, then the counter-
@@ -1050,11 +1050,11 @@ bool demolish_for_shutdown(CityGrid& grid, data::EconState& st, std::size_t ci,
     // while held: the churn's bought-land skip) and take the 4-week churn
     // cooldown (SetTimer(4) @0x558C1F). to_lot handles the occupier
     // eviction / racket teardown / knownness-quirk clears.
-    // UI-SETUP-B (1) (.3 / U16.4): the owner goes back in through
+    // (1) (U16.4): the owner goes back in through
     // the Lot's install, vt+0xAC = 0x525710, whose case 0x1E calls vt+0x94 =
     // 0x5256E0 (set known): the holder knows the Lot. to_lot's teardown arm
     // dropped the bit first (the 0x525710 removal), so it is set again here.
-    // S41 (CLAIM-PAIRING): 0x557AF0 reads the master's occupier (vt+0xA8: class 28 -> its
+    // S41: 0x557AF0 reads the master's occupier (vt+0xA8: class 28 -> its
     // +0x74 command, class 30 -> itself) as the new Lots' owner, then runs the master's
     // vt+0xF0 (0x6277B0 business, 0x52C960 warehouse, 0x55EDF0 charity), whose tail 0x527900
     // = vt+0xAC(0) is 0x525710's null arm on the master (the warehouse / charity vt+0xAC
@@ -1065,7 +1065,7 @@ bool demolish_for_shutdown(CityGrid& grid, data::EconState& st, std::size_t ci,
     vacate_cell(grid, m);
     const auto raze = [&](Cell& c) {
         to_lot(grid, c, /*inherited_timer=*/4);
-        c.order_flags = 0x100;   // FLAG-100: each new Lot's vt+0x8C(256) (L1061 / L1096)
+        c.order_flags = 0x100;   // Each new Lot's vt+0x8C(256) (L1061 / L1096)
         if (keep_gang >= 0) {
             set_gang_host(grid, c, keep_gang);
             if (keep_gang <= 3)
@@ -1092,13 +1092,13 @@ bool raze_premises_cell(CityGrid& grid, std::size_t ci, int keep_gang) {
     if (std::find(log.begin(), log.end(), static_cast<std::uint32_t>(ci)) == log.end())
         return false;
     Cell& c = cells[ci];
-    // S41 (CLAIM-PAIRING): the 0x557AF0 tail this CHOICE models - the premises cell's vt+0xF0
+    // S41: the 0x557AF0 tail this CHOICE models - the premises cell's vt+0xF0
     // (0x6ED390) ends 0x527900 = vt+0xAC(0) (0x6EC830 -> 0x525710's null arm: the host's and
     // the racket's claims -1), and the new Lot takes its holder through 0x525710 (claim +1,
     // the racket follow-up).
     vacate_cell(grid, c);
     to_lot(grid, c, /*inherited_timer=*/4);
-    c.order_flags = 0x100;   // FLAG-100: the new Lot's vt+0x8C(256) (0x557AF0 L1096)
+    c.order_flags = 0x100;   // The new Lot's vt+0x8C(256) (0x557AF0 L1096)
     if (keep_gang >= 0) {
         set_gang_host(grid, c, keep_gang);
         if (keep_gang <= 3)
@@ -1170,11 +1170,11 @@ ChurnStats weekly_lot_churn(CityGrid& grid, data::EconState& st, IRng& rng,
                     recolor_zone(grid, blk, rng);
                     ++out.develops;
                 } else if (sz == 3 && corner) {
-                    // S40 (.7): 0x54FA60 case 3 -> 0x552910.
+                    // S40: 0x54FA60 case 3 -> 0x552910.
                     if (!churn_line_build(grid, st, blk, b, a, kind, rng, reg)) continue;
                     ++out.develops;
                 } else if (sz == 8 || sz == 9) {
-                    // W20-2 (§5 @0x5503E6): the large-block family builders.
+                    // (§5 @0x5503E6): the large-block family builders.
                     if (build_large(grid, st, blk, kind, rng, reg)) {
                         ++out.develops;
                         ++out.large_builds;

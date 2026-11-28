@@ -1,5 +1,5 @@
 // Page-transition fade: the retail palette-ramp fades translated onto the
-// recode's 32-bit composed output (R-11; recode mapping note,
+// recode's 32-bit composed output (recode mapping note,
 // "replace fades with render-target alpha fade").
 //
 // Retail model (blocking loops over IDirectDrawPalette::SetEntries):

@@ -1,4 +1,4 @@
-// CLASS30-READERS: retail's person class byte (+0xA, this[10]) as the recode
+// Retail's person class byte (+0xA, this[10]) as the recode
 // reads it. Retail's classes: 28 the 0x160 head record, 29 the 0xCC hood,
 // 30 the gang's 0x844 command object (the boss: vtable off_781428, the class
 // written @0x6CB196 by 0x6CBE10), 31 the 0x284 lieutenant record (vtable

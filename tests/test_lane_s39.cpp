@@ -1,4 +1,4 @@
-// (2026-11-18): the AI's free pool grows (AI-HIRE), the weekly reset's walk order
+// (2026-11-18): the AI's free pool grows, the weekly reset's walk order
 // Task 6's one plant a kind and g3's HQ door.
 #include <algorithm>
 #include <array>
@@ -102,12 +102,12 @@ GOC_TEST(s39_probe_ai_free_pool_by_week) {
     }
 }
 
-// AI-HIRE (b.5, C18.5, S39): the supply 0x661160 mints its hoods through 0x6F1BE0 ->
+// (b.5, C18.5, S39): the supply 0x661160 mints its hoods through 0x6F1BE0 ->
 // 0x4F2730, which draws the ten skills from the Character Generation table (0..63 in the stock
 // file); retail always has the table loaded and the app wires it in Session::inject_tables. A
 // set-up with no table wired keeps the Entity's 128 on every skill of a minted hood, so his top
 // (max(Int / 4, best skill), 0x6F9620) reads 128 and every Recruit sweep refuses him at
-// 0x4CF0A0 L600-L604 ((40 + the recruiter's Int) / 4, 70-73 for the quota heads): s2's set-up
+// 0x4CF0A0 ((40 + the recruiter's Int) / 4, 70-73 for the quota heads): s2's set-up
 // had none, and its AI free pool stopped growing from week 1 (S34b.5). With the table, the
 // week-1 mints all pass that gate.
 GOC_TEST(s39_minted_hoods_pass_the_recruit_top_gate_with_the_table) {
@@ -136,10 +136,10 @@ GOC_TEST(s39_minted_hoods_pass_the_recruit_top_gate_with_the_table) {
     EXPECT(top_max <= (40 + 243) / 4);   // under the quota heads' gate (Constants[135] 40)
 }
 
-// 0x6CFB30 resets the pool +0x13C (L936-L977) before the
-// lieutenants on +0xFC, each of whom resets his own men (0x48E140 L302-L327) before himself.
+// 0x6CFB30 resets the pool +0x13C before the
+// lieutenants on +0xFC, each of whom resets his own men (0x48E140) before himself.
 // So a crew man who walks out costs the pool men (already walked) nothing this week, where
-// the store's index order walked him first: his release's toll (0x6D87A0 L38-L39, -2 to
+// the store's index order walked him first: his release's toll (0x6D87A0, -2 to
 // every list person) put a pool man of 17 under 16 before his leave test (0x460300 L201).
 GOC_TEST(s39_reset_walks_the_pool_before_the_crews) {
     if (!s39_install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -191,7 +191,7 @@ GOC_TEST(s39_reset_walks_the_pool_before_the_crews) {
     EXPECT_EQ(static_cast<int>(all[victim].loyalty), 15);        // 17, the step 0, then -2
 }
 
-// S39 (.2): a man walking out of g3's HQ (82,67) steps first onto (80,67), the
+// S39: a man walking out of g3's HQ (82,67) steps first onto (80,67), the
 // door point of the door scan 0x6071E0 that the route entry 0x564060 runs on a start inside a
 // building (@0x5640E4): the HQ, a type-2 premises at a block centre, links to its front tile
 // (81,67) (+0x56 / +0x58), whose west door opens onto (80,67). C18.2: 24 of 24 departures from (81,67) straight onto (80,67). The
@@ -370,7 +370,7 @@ GOC_TEST(s39_kill_keeps_a_target_who_boards_a_car) {
     EXPECT(!failed);
 }
 
-// fix39b: a head's +0x180 box is banked in his own weekly 0x48E140 (L262-L290) before its
+// fix39b: a head's +0x180 box is banked in his own weekly 0x48E140 before its
 // tail reaches his base reset 0x460300 (L1312), so the cut's gate (Block > 64 and wage +0x7E <
 // demand +0x9A) reads the demand as it stood before the ratchet. A head paid his demand, whose
 // role figure is more than $20 above it and whose own gang he resents, banks his whole box. The

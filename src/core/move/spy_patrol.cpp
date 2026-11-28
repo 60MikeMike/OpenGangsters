@@ -5,7 +5,7 @@ namespace goc::core {
 
 namespace {
 
-// 0x631190's 32 x 4 slot table (stack init L7-130): row r gives the
+// 0x631190's 32 x 4 slot table (stack init): row r gives the
 // waypoint slot of gangs 0..3 (24 permutations, then rows 0..7 again).
 constexpr std::uint8_t kPerm[32][4] = {
     {0,1,2,3},{0,1,3,2},{0,2,1,3},{0,2,3,1},{0,3,1,2},{0,3,2,1},{1,0,2,3},{1,0,3,2},
@@ -79,7 +79,7 @@ void SpyPatrol::tick(EntityStore& entities, MovementSystem& movement,
             if (s.wait > 0) continue;
             s.phase = 0;
         }
-        // Phase 0: the next set waypoint (L52-74).
+        // Phase 0: the next set waypoint.
         Waypoint dest;
         int tries = 0;
         for (;;) {

@@ -1,4 +1,4 @@
-// (wave 37, 2026-11-20): the last movement / pursuit rows - the bomb throw's Stop(0, 166)
+// (2026-11-20): the last movement / pursuit rows - the bomb throw's Stop(0, 166)
 // hold, the intimidate site arm's area search (0x4D8950), and the reads behind the post squad's
 // long route, the ambient drivers and the shot at a hidden rider.
 #include <algorithm>
@@ -96,8 +96,8 @@ bool w4_pick_business(World& w, const Entity& me, int& dc, int& dr) {
 
 }  // namespace
 
-// W4.2: the bomb's throw arm (flags bit2 clear) holds Stop(0, 166) while an officer
-// watches him at the end of his walk (0x4D2950 L318-L328: 0x403F44(this + 2), then 0x40124E(0,
+// The bomb's throw arm (flags bit2 clear) holds Stop(0, 166) while an officer
+// watches him at the end of his walk (0x4D2950: 0x403F44(this + 2), then 0x40124E(0,
 // 166)); the phase runs again only once the Stop has counted down (vt+0xD0). An officer stands
 // beside him as he arrives and walks away a few ticks into the hold: the man keeps holding for
 // the Stop's length. The recode's case 0 cleared the slot's wait word every update, so the watch
@@ -175,7 +175,7 @@ GOC_TEST(w4_bomb_throw_holds_the_whole_stop_166) {
     EXPECT(released - hold_from >= 40);
 }
 
-// W4.5: the intimidate exec's site arm (no target, 0x4D1200 L136-L310) is an area
+// The intimidate exec's site arm (no target, 0x4D1200) is an area
 // machine: phase 0 takes the nearest candidate of the order's area (0x403143 = 0x4D8950, rings
 // around the man, 0x4D8EA0 case 0x13), walks to it, rolls on its occupier after the phase-3
 // countdown and goes back to phase 0 for the next building (LABEL_152); no candidate left ends the
@@ -371,7 +371,7 @@ struct W4CountRng final : goc::core::IRng {
 
 }  // namespace
 
-// W4.1: 0x747F90 -> 0x565F00 for a post man off the squad's first goal's cell. The
+// 0x747F90 -> 0x565F00 for a post man off the squad's first goal's cell. The
 // prefix 0x565E40 pushes is 0x564060(his Pos6, that goal's Pos6, speed, 0); across cells that is
 // 0x5642C0's route (0x563DB0 -> the crawler 0x564850), whose goals carry +4 = 0, so 0x562990
 // rolls every one of them and every squad goal after them (2 draws a try, at least one try a
@@ -434,7 +434,7 @@ GOC_TEST(w4_lane_far_rolls_each_goal_of_the_long_route) {
     }
 }
 
-// W4.1: the same in the sim. A post man moved off his post cell before the squad's first tick
+// The same in the sim. A post man moved off his post cell before the squad's first tick
 // walks the copied goal list from the hand-off (no planned path: the ped router's legs are not
 // his) and stops in the post cell on a Stand naming his head. The old port gave him one roll per
 // axis and the ped router's planned legs (a path on his walk).
@@ -475,7 +475,7 @@ GOC_TEST(w4_post_man_off_the_cell_walks_the_copied_goals) {
     EXPECT(o != nullptr && o->kind == OrderKind::Stand && o->target_index1 == oc.head + 1);
 }
 
-// W4.1 (GOCS v87): a walker's lane goals carry their cell facts (dc, dr, pass) in the v82 tail's
+// (GOCS v87): a walker's lane goals carry their cell facts (dc, dr, pass) in the v82 tail's
 // goal byte. A v87 image keeps them; the same image stamped v86 reads them as 0 (bit 0 the cut
 // flag alone, as v82..v86 wrote it).
 GOC_TEST(savestate_v87_lane_w4_far_lane_ladder) {
@@ -571,9 +571,9 @@ std::unique_ptr<W4ViolCtx> w4_violence_scene1() {
 
 }  // namespace
 
-// W4.5 (main's ruling on the ord6 pin): 0x4D8EA0 case 0x13 skips a shop whose flag word has 4, 2
-// or 0x10. A first site roll flags the shop (0x10 on the keeper's success, 4 on a resist,
-//), so a second site order on that shop finds no candidate (0x4D8950) and ends with no
+// (main's ruling on the ord6 pin): 0x4D8EA0 case 0x13 skips a shop whose flag word has 4, 2
+// or 0x10. A first site roll flags the shop (0x10 on the keeper's success, 4 on a resist,),
+// so a second site order on that shop finds no candidate (0x4D8950) and ends with no
 // roll until the word clears: the keeper's attitude and the racket stay as the first roll left
 // them. The old one-cell arm rolled again on the same shop.
 GOC_TEST(w4_a_flagged_shop_takes_no_second_site_roll) {

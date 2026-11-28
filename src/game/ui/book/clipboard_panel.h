@@ -55,7 +55,7 @@ using ClipMask = std::array<std::uint8_t, 16>;
 // 0x5BC170 by retail UI verb id; 0 (or an unknown id) = 0x50B660's open mask.
 ClipMask clipboard_verb_mask(int ui_id, int own_colour);
 // U9.3: Recruit's mask by the card's class (0x5BB160 picks +12917 hood, +12933
-// accountant, +12949 lawyer; 0x5BC170 L249-L292).
+// accountant, +12949 lawyer; 0x5BC170).
 ClipMask clipboard_recruit_mask(int cls, int own_colour);
 // The retail UI id of the armed OrderKind (verb_picker.h); 0 = none.
 int clipboard_ui_id(int order_kind);
@@ -76,7 +76,7 @@ void clipboard_close(const BookContext& bx);  // 0x50ED00(0)
 // On Payroll enabled. False, and the panel stays shut, when the list is empty.
 bool clipboard_open_bribed(const BookContext& bx);
 bool clipboard_open_payroll(const BookContext& bx);
-// Those two reports' tab states (0x6004C0 L173-176, +11611 and +10520).
+// Those two reports' tab states (0x6004C0, +11611 and +10520).
 bool clipboard_bribed_any(const BookContext& bx);
 bool clipboard_payroll_any(const BookContext& bx);
 // The list has changed or the order was armed: rebuild what is up.
@@ -112,9 +112,9 @@ void clipboard_backspace(const BookContext& bx);
 inline bool clipboard_has_keyboard(const BookState& st) {
     return st.cb.open && st.cb.focus;
 }
-// Return in the box gives the keyboard back (0x5FAAF0 L43-47: the edit's +272
+// Return in the box gives the keyboard back (0x5FAAF0: the edit's +272
 // and dword_7B3B80 to 0). The Clipboard stays up with its text; a press on the
-// box (kClipSearchId) takes the keyboard again (0x5FAAF0 L97-122).
+// box (kClipSearchId) takes the keyboard again (0x5FAAF0).
 void clipboard_return(const BookContext& bx);
 
 void clipboard_layout(const BookContext& bx, const PageSpace& ps, WidgetList& wl);

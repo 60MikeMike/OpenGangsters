@@ -1,4 +1,4 @@
-// W19-2 generation/combat table parsers — see gen_tables.h for the retail
+// generation/combat table parsers — see gen_tables.h for the retail
 // anchors. Token-stream readers over the XTX-decoded text (comments to EOL
 // stripped), matching the sequential retail loaders.
 #include "data/xtx/gen_tables.h"

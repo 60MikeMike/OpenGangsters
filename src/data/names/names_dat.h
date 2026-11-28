@@ -1,5 +1,5 @@
 // Data\Names\Names.dat — the original name pools (loader 0x58DB50; format
-// verified cursor-exact in). The one
+// verified cursor-exact). The one
 // Huffman+RLE-compressed Data file (same codec as the scenario containers):
 //   u32 groupCount (15 ethnic groups 0..14)
 //   per group: u32 nMale;   nMale   x char[32] (NUL-padded cells)
@@ -44,7 +44,7 @@ public:
     // Deterministic nickname off the SAME seed (an independent hash lane —
     // pick_full_name's forename/surname stay identical): the retail person
     // identity is a first/`nick'/last TRIPLE (0x5FF5E0 name rows; the
-    // Names.dat nickname pool is the authored source). W-B: the
+    // Names.dat nickname pool is the authored source). the
     // person card's three name rows.
     std::string pick_nickname(std::uint32_t seed) const;
 

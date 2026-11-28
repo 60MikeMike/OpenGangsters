@@ -274,7 +274,7 @@ GOC_TEST(rev2_f4_a_generated_city_save_regenerates_with_its_own_inputs) {
     if (!a.started) return;
     EXPECT_EQ(r.world.victory().starting_cash, 9000);
     EXPECT_EQ(r.world.victory().starting_hoods, 9);
-    EXPECT_EQ(r.world.victory().opponents_ai, 2);   // E1-11: the AI level, not the rival count
+    EXPECT_EQ(r.world.victory().opponents_ai, 2);   // The AI level, not the rival count
     SaveSlot slot("goc_r5_f4_newcity");
     EXPECT(goc::core::save_world_state(r.world, s.scene_name, slot.file));
     const auto donor = state_rows(r.world);

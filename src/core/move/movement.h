@@ -43,8 +43,8 @@ public:
     // t8 facing table (city+0x94C, spec §5.4): index (sx+1)*3 + (sy+1).
     static std::uint8_t facing_from_delta(int dx, int dy);
     static std::uint8_t flip_from_delta(int dx, int dy);   // t8f (city+0x955)
-    // The face-a-position quantizer 0x5D7FA0 (thunk 0x407356;
-    //). (dx, dy) = target - me in WORLD px (96 per fine
+    // The face-a-position quantizer 0x5D7FA0 (thunk 0x407356;).
+    // (dx, dy) = target - me in WORLD px (96 per fine
     // cell + the sub bytes); `facings` = the current anim row's facing count
     // (anim table +4: 8, or 16 for the 16-facing rows). 8: the 2:1 octant
     // rule (|dy|/2 > |dx| zeroes dx, then |dx|/2 > |dy| zeroes dy) into
@@ -77,7 +77,7 @@ public:
     void set_seed_store(const EntityStore* store) { seed_store_ = store; }
     const EntityStore* seed_store() const { return seed_store_; }   // test read
     void set_anim_shapes(AnimBankShape shapes) { shapes_ = std::move(shapes); }
-    // Road-crossing interaction (USER-PED): pedestrians hold at the kerb
+    // Road-crossing interaction: pedestrians hold at the kerb
     // while a vehicle occupies/approaches the lane cells they would cross —
     // the retail model (0x5D2740 goal-2 quadrant-boundary checks calling the
     // 0x5DC8C0 approach scan; cars never brake for big-family persons).
@@ -176,7 +176,7 @@ public:
     bool pinned(std::size_t entity_index) const;
     const AnimBankShape& anim_shapes() const { return shapes_; }
     // (I7): the order's run bit (order+12 bit 4 → the Walk goals'
-    // speed byte +0x10 = 1 Run, 0x568870 L60-63) for the CURRENT directed
+    // speed byte +0x10 = 1 Run, 0x568870) for the CURRENT directed
     // walk; order_goto clears it. The civilian errand roll sets it for the
     // 1-in-64 runners (0x5D25A0: rand(0x281) & 0x3F == 0).
     void set_run(std::size_t entity_index, bool run);
@@ -202,7 +202,7 @@ public:
     // (shapes 56..63, attr 0, quadrant row zero) and river water block.
     // See cell_walkable() in movement.cpp for the model + spec cites.
     bool walkable(int fine_col, int fine_row) const;
-    // (PLANNER-5F2F60 (a)): the river course and band bytes (derived
+    // ((a)): the river course and band bytes (derived
     // with the walk cache), shared with the car planners' dispatch.
     const RiverCourse& river_course() const {
         if (!cache_valid_) rebuild_walk_cache();
@@ -210,7 +210,7 @@ public:
     }
     // Walkable AND clear of the vehicle roadway (not a drivable lane/
     // corner/boulevard cell) — a spot where a person can STAND for a long
-    // stretch without meeting traffic. SG5-01: crew musters anchor here.
+    // stretch without meeting traffic. Crew musters anchor here.
     // Retail crews cluster "on a sidewalk spot" (0x60BAB0
     // re-rolls the rendezvous perturbation until walkable), and retail
     // could not deadlock either way because its cars never brake for
@@ -222,7 +222,7 @@ public:
     // A pedestrian-safe position: any cell vehicles cannot drive, or a
     // walk-quadrant of a road cell the section-11 plane marks pavement
     // (lane kerb halves, the corner pavement quadrant, bulbs, alleys).
-    // Public since wave-10: the SG10-01 go-idle re-berth places idle
+    // Public the go-idle re-berth places idle
     // gang standers on pavement-quadrant corners (street cells have no
     // stand-clear CELL to step to — pavement is a quadrant).
     bool ped_safe_at(int col, int row, int sub_x, int sub_y) const;
@@ -254,25 +254,25 @@ public:
     // walk just issued (order_goto clears them). Without them the router's
     // goal ends on a roll onto the destination cell's walkable half.
     void set_dest_sub(std::size_t entity_index, int sub_x, int sub_y);
-    // LANE-CHAIN (.4): one Walk goal inside a cell, its end sub bytes
+    // One Walk goal inside a cell, its end sub bytes
     // (+14 / +15) and its sign bytes (+8 / +9: -1, 0, +1 each; both set = a diagonal goal).
     struct LaneGoal {
         std::int8_t sx = 48, sy = 48;
         std::int8_t gx = 0, gy = 0;
         bool cut = false;   // +4 bit 1 (0x563670's goals; the merge and the cut skip them)
-        // W4 (.1, GOCS v87): a goal of a walk across cells (lane_far) ends in the cell
+        // (GOCS v87): a goal of a walk across cells (lane_far) ends in the cell
         // (dc, dr) from the one the goal before it ended in (-1..1 each), and a pass goal only
         // crosses that cell (its centre band ends it; no stop byte).
         std::int8_t dc = 0, dr = 0;
         bool pass = false;
     };
-    // W4: a Walk goal in one frame of int coordinates (world px = cell * 96 + sub, or a cell's
+    // A Walk goal in one frame of int coordinates (world px = cell * 96 + sub, or a cell's
     // sub bytes): its end and its sign bytes.
     struct WorldGoal {
         int x = 0, y = 0;
         int gx = 0, gy = 0;
         bool cut = false;
-        // M4 (.1): +4 bit 0, 0x565120's a5. 0x564060's connector legs and 0x5642C0's
+        // M4: +4 bit 0, 0x565120's a5. 0x564060's connector legs and 0x5642C0's
         // same-cell leg carry 1; 0x562990 does not roll such a goal and 0x565F00 re-makes it.
         bool flag = false;
     };
@@ -301,7 +301,7 @@ public:
         return lane_chain(mx, my, std::move(l), rng, quad,
                           [](int, int, int, int) { return std::vector<WorldGoal>{}; });
     }
-    // W4 (.1): a post man's copy when he is not on the squad's first goal's cell. The
+    // A post man's copy when he is not on the squad's first goal's cell. The
     // 0x565E40 prefix is 0x564060 from his Pos6 to that goal's (PedRouter: 0x5642C0's same-bank
     // arm 0x563DB0 -> 0x564850, the bridge arm 0x5643A0), the squad's goals follow (world px),
     // and lane_chain rolls and cuts them all; the result is cut into the mover's per-cell lane
@@ -309,7 +309,7 @@ public:
     bool lane_far(std::size_t entity_index, int col, int row, int sx, int sy,
                   const std::vector<WorldGoal>& squad, IRng& rng,
                   std::vector<LaneGoal>& out) const;
-    // W4: the walk-order goals of 0x564060 between two Pos6 on street cells (PedRouter, a6 0)
+    // The walk-order goals of 0x564060 between two Pos6 on street cells (PedRouter, a6 0)
     // in world px, with the path roll's salt of `entity_index` at re-plan count `repath`.
     bool route_goals(std::size_t entity_index, int fc, int fr, int fsx, int fsy, int tc, int tr,
                      int tsx, int tsy, std::uint8_t repath,
@@ -320,7 +320,7 @@ public:
     // Test read: the agent's lane goals (empty when none / no agent).
     std::vector<LaneGoal> lane_of(std::size_t entity_index) const;
     // diagnostic: false = router chains without the lane
-    // subs, the pre- walker.
+    // subs, the earlier walker.
     void set_ped_lanes(bool on) { ped_lanes_ = on; }
     // True when the agent finished (arrived OR gave up); cleared by order_goto.
     bool goto_done(std::size_t entity_index) const;
@@ -353,7 +353,7 @@ public:
     void cancel_goto(std::size_t entity_index);
     // The walk goals go and he stands where he is. Retail's order
     // install empties the goal stack (0x407FD1 = 0x5631B0) and the person's step is the
-    // walk goal's own (0x5D2740 L605-L610), so nothing finishes the step he was on.
+    // walk goal's own (0x5D2740), so nothing finishes the step he was on.
     // cancel_goto alone leaves an undirected walker finishing his leg to the next cell's
     // centre (the wander arm of tick). No-op unless he is walking with no directed walk.
     void halt_walk(Entity& e, std::size_t entity_index, IRng& rng);
@@ -361,7 +361,7 @@ public:
     // (kerb wait / footprint hold). The journey walk watchdog treats a
     // held walker as waiting, not stalled — a busy-junction kerb wait
     // otherwise ate the whole motion-stall budget and aborted the fetch
-    // (the abort-rate regression the USER-PED soak caught).
+    // (the abort-rate regression the soak caught).
     bool crossing_held(std::size_t entity_index) const;
     // The agent is in its Walk mode (retail goal 2 — the street
     // look's look-ahead reads the walk direction goal+8/+9); dx/dy = the
@@ -405,7 +405,7 @@ private:
         bool private_stream = false;   // Rolls on press_rng_
         bool stop_bit = false;     // flags96 bit 7 (tag-12 only)
         // Crossing-held THIS tick (kerb wait / footprint hold). Derived
-        // every heavy tick — and serialized in the GOCS v17 tail (SG5-02):
+        // every heavy tick — and serialized in the GOCS v17 tail:
         // the driving watchdog's pin re-stamp reads it on the LIGHT ticks
         // between heavy movement passes, so the "consumers tolerate one
         // frame of staleness" contract was sim-visible across a load (a
@@ -422,7 +422,7 @@ private:
         // 41 on a built cell, else the cell's +0x29 shape), re-derived on
         // every cell entry (0xFF = not yet), and +0x64 bit 1 — the walk
         // goal's speed byte forced to Run across a boulevard (54) or a
-        // median (37/38), 0x5D2740 L776-L790 (GOCS v46 tail).
+        // median (37/38), 0x5D2740 (GOCS v46 tail).
         std::uint8_t zone = 0xFF;
         bool zone_run = false;
         // Who planned the walk in hand: 0 none / unknown
@@ -436,9 +436,9 @@ private:
         std::int8_t dest_sx = -1, dest_sy = -1;
         // The last goal bytes on each axis (-1 = none yet): the lane the leg
         // in hand keeps on its cross axis, after a sidestep too (the Walk
-        // goal holds the walker on its byte, 0x5D2740 L619-627).
+        // goal holds the walker on its byte, 0x5D2740).
         std::int8_t lane_x = -1, lane_y = -1;
-        // LANE-CHAIN (GOCS v82 tail): the in-cell goals (set_lane), the next one to run, and
+        // (GOCS v82 tail): the in-cell goals (set_lane), the next one to run, and
         // the one in hand's end bytes (-1 = no axis / no lane goal in hand).
         std::vector<LaneGoal> lane;
         std::uint8_t lane_at = 0;
@@ -446,14 +446,14 @@ private:
     };
 
     void start_stand(Entity& e, State& s, IRng& rng) const;
-    // FLEE-SPEED: the walk row a directed leg plays. The flee goal 5 (0x5DBF30, the
+    // The walk row a directed leg plays. The flee goal 5 (0x5DBF30, the
     // recode's auto GoTo while Entity::flee_from1 is set) plays action 3 (Flee: 0x5D7110
     // case 5, +17 = 3); otherwise the Walk goal's speed byte, Run or Walk.
     static std::uint8_t walk_action(const Entity& e, const State& s);
     static bool fleeing(const Entity& e, const State& s) {
         return s.directed && e.flee_from1 != 0;
     }
-    // 0x5D2740 case 5 (L2350-L2352): the flee steps 4 px a person update on its heading
+    // 0x5D2740 case 5: the flee steps 4 px a person update on its heading
     // (0x60AC10 / 0x60AC50 with a2 = 4), the speed class, not the anim's stride bytes.
     static constexpr int kFleeStepPx = 4;
     void start_walk(Entity& e, State& s, int dx, int dy) const;
@@ -479,7 +479,7 @@ private:
     const State* state_for(std::size_t entity_index) const;
     // Consume/replan the BFS path toward the directed destination.
     void pick_directed_step(Entity& e, State& s, IRng& rng) const;
-    // LANE-CHAIN / W4: start the next lane goal, or end the walk after the last.
+    // Start the next lane goal, or end the walk after the last.
     void run_lane_goal(Entity& e, State& s) const;
     // Uniform-FIFO BFS over walkable cells (planner-class match: System B).
     std::vector<std::uint32_t> find_path(int src_col, int src_row,
@@ -563,7 +563,7 @@ private:
     bool crossing_checks_ = true;
 };
 
-// LANE-CHAIN: MovementSystem::lane_copy, 0x565F00 for a man in the squad's cell.
+// MovementSystem::lane_copy, 0x565F00 for a man in the squad's cell.
 template <class Quad>
 std::vector<MovementSystem::LaneGoal> MovementSystem::lane_copy(
     int mx, int my, const std::vector<LaneGoal>& squad, IRng& rng, Quad&& quad) {
@@ -586,7 +586,7 @@ std::vector<MovementSystem::LaneGoal> MovementSystem::lane_copy(
     return out;
 }
 
-// W4 (.1): 0x565F00's passes over a copied goal list in one coordinate frame (world
+// 0x565F00's passes over a copied goal list in one coordinate frame (world
 // px for a man off the post cell, the post cell's sub bytes for one on it): 0x562990 on every
 // goal, then 0x563670.
 template <class Quad, class Leg>
@@ -596,7 +596,7 @@ std::vector<MovementSystem::WorldGoal> MovementSystem::lane_chain(int mx, int my
                                                                   Leg&& leg) {
     // 0x562990 on every unflagged goal (0x564060 passes flag 0 inside a cell, and the crawler
     // 0x564850's goals carry +4 = 0), the point before it the previous goal's end. The roll
-    // moves the end byte inside the goal's own cell (+14 / +15). M4 (.1, 0x565F00
+    // moves the end byte inside the goal's own cell (+14 / +15). M4 (0x565F00
     // 00565F00.txt): a flagged goal (0x564060's connector legs, 0x5642C0's same-cell leg) that
     // is first, or follows an unflagged goal, is replaced by 0x565120 from the point before it
     // to its end (flag 1; none pushed: the goal stays and the point does not move); a flagged

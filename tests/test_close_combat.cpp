@@ -699,7 +699,7 @@ std::size_t find_paid_hood(World& w, int gang) {
 
 // Goal 13 sits on the person's order (vt+0xB0 0x5DE500 reads the top goal of the
 // order's stack, order +0x54), and the weekly person reset 0x460300 deletes that
-// order (L63-L67, @0x46038E) before it sets him in his gang's HQ (L74-L82): the
+// order (@0x46038E) before it sets him in his gang's HQ: the
 // fight ends with it. Before, the record outlived the reset: two rival hoods sent
 // home to HQs 40 rows apart kept walking at each other in phase 7 until the
 // recode's update cap (crew seed 22 of the soak, 2,044 updates).
@@ -743,7 +743,7 @@ GOC_TEST(s20_weekly_reset_ends_a_fight) {
                         [&](const goc::core::BoutRecord& r) { return r.self == a; }));
     EXPECT(std::none_of(w->orders().bouts().begin(), w->orders().bouts().end(),
                         [&](const goc::core::BoutRecord& r) { return r.self == t; }));
-    // He stands at home: 0x460300 L75-L78 (action 2, its row, frame 0).
+    // He stands at home: 0x460300 (action 2, its row, frame 0).
     EXPECT_EQ(static_cast<int>(all[a].fine_col), g0.hq_col);
     EXPECT_EQ(static_cast<int>(all[a].fine_row), g0.hq_row);
     EXPECT_EQ(static_cast<int>(all[a].action), 2);

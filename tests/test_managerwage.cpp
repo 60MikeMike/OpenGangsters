@@ -1,4 +1,4 @@
-// Manager-wage retarget (QA round-4): the building panel's
+// Manager-wage retarget: the building panel's
 // mode-4 page commits the OCCUPIER person's wage (person+0x7E via
 // Order_SetManagerWage 0x686220 -> Person_SetWagePaid 0x4633B0), and the
 // weekly wage bill (Gang_ComputeWeeklyWageBill 0x6D3B20 = gang_finance's

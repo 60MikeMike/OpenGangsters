@@ -217,6 +217,15 @@ add_executable(OpenGangsters
     game/app.cpp)
 target_include_directories(OpenGangsters PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(OpenGangsters PRIVATE goc_core goc_present goc_platform goc_game goc_util)
+# No console window (GOC_GUI_SUBSYSTEM): the Windows subsystem, still entered
+# through main(); main.cpp borrows the parent terminal's console when there is one.
+if(WIN32 AND GOC_GUI_SUBSYSTEM)
+    set_target_properties(OpenGangsters PROPERTIES WIN32_EXECUTABLE ON)
+    target_compile_definitions(OpenGangsters PRIVATE GOC_GUI_SUBSYSTEM=1)
+    if(MSVC)
+        target_link_options(OpenGangsters PRIVATE /ENTRY:mainCRTStartup)
+    endif()
+endif()
 
 # ---- goc_render_scene : headless city->PNG render tool --------------------
 add_executable(goc_render_scene game/render_scene_main.cpp)

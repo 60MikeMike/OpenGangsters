@@ -73,14 +73,14 @@ void MsgReader::enqueue(std::uint8_t type, std::string title,
     inbox.deadline_ms[static_cast<std::size_t>(cat)] = inbox.clock_ms + 5000.0;
     if (!inbox.mute_all && !inbox.filter[cat]) {
         if (!quiet) cues_.play(UiCue::Message);
-        // Message-arrival auto-slam (0x74E470 via 0x481C20 L69-108): the
+        // Message-arrival auto-slam (0x74E470 via 0x481C20): the
         // clock brakes to speed 1 so the player can react. Not in autoplay
         // soaks — they need the fast-forward held.
         if (!app_.cfg.autoplay) app_.cmd.set_speed({0});
     }
 }
 
-// The retail F5-F8 street keys (0x709380 L536-583):
+// The retail F5-F8 street keys (0x709380):
 // plain = Inbox_OpenReaderOnCategory 0x482770(0..3); with Ctrl
 // held = 0x482960 (the category's newest message position) ->
 // centre the street view on it (vtable+116 mode 1).
@@ -225,7 +225,7 @@ void MsgReader::follow_drag(bool lmb_down, float mouse_x, float mouse_y) {
 
 // ---- the reader window ---------------------------------------------------------
 
-// Word wrap for the reader body (client px at the chrome scale). QA7-02:
+// Word wrap for the reader body (client px at the chrome scale).
 // '\n' is a HARD break — the telegram body template is "From: %s\nLocation:
 // %s\nMessage: %s" and the old space-only walk fused the field seams
 // ("SommersLocation:", "AVE'Message:").
@@ -459,7 +459,7 @@ void MsgReader::draw(FrameContext& fc) {
             ty += lh;
         }
     }
-    // The bar (.2, 0x69B070): the pal-102 filler with the counter
+    // The bar (0x69B070): the pal-102 filler with the counter
     // between the plates, fr1 nav plate, fr0 eye + bin plate, then each
     // button's pressed / disabled overlay.
     const int fill_w = kRdW - 48 - 96;
@@ -546,7 +546,7 @@ bool MsgReader::click(FrameContext& fc, float x, float y) {
 
 // ---- the scout-reveal toast ----------------------------------------------------
 
-// UX10-01(c): the reveal toast plaque (chrome-tier scale, the top-right
+// The reveal toast plaque (chrome-tier scale, the top-right
 // berth; the telegram toast it once stacked under is gone). Muted olive accent — subtler than the telegram gold —
 // and no click action.
 void RevealToast::draw(FrameContext& fc) {

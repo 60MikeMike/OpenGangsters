@@ -22,7 +22,7 @@ namespace goc::game::ui {
 using assets::Rgba;
 
 // The follow view's camera focus. Retail's follow step 0x4A9380
-// L113-L135 scrolls to his map point (96 * cell + sub) as the centring
+// scrolls to his map point (96 * cell + sub) as the centring
 // 0x737F20 does, but 48 px further: scrollY = (wy - wx) / 2 - h / 2 - 96
 // (flipped + h / 2 + 192), so through 0x7380D0 his map point sits 48 view px
 // BELOW the client centre in both modes and his body fills the middle. The
@@ -38,7 +38,7 @@ void WatchWindows::follow_focus(const core::Entity& e, bool flipped,
     wy += flipped ? 48.0f : -48.0f;
 }
 
-// The window's own flip (0x4A9380 L80-L111, run by the watch
+// The window's own flip (0x4A9380, run by the watch
 // window's draw 0x4A8D10 every frame in street mode, before the compose
 // takes this[79]). The four neighbours of his cell are asked for a built
 // cell (vt+0x20 != 0; 0x664D50 returns no cell off the map), in this order,
@@ -70,11 +70,11 @@ bool WatchWindows::follow_flip(const core::CityGrid& grid, int col, int row,
 // derives this[86] from the watched object this[82] by its tag byte +10:
 // 28 -> himself, 29 -> his +0xBC (+188), 31 -> himself when his +0xC0
 // (+192) is himself, else his +0xBC; any other tag -> none. 0x4A9380
-// L69-L81 then takes the position of this[86]'s +0x154 (the gangster
+// then takes the position of this[86]'s +0x154 (the gangster
 // class's car slot, 0x4C5810) in place of the watched man's when this[86]
 // is in the normal state ((+0x24 & 0x38000000) == 0), has an order holder
 // (+0x54) and its current goal is (10, phase 2) - riding hidden in the car
-// (0x460AE0 case 2). Both the flip test and the scroll (L121-L143) use it.
+// (0x460AE0 case 2). Both the flip test and the scroll use it.
 // The recode's +0xBC is squad_leader1 and +0xC0 crew_head_of, as
 // OrderSystem::bout_head_of reads them; goal (10, 2) is `aboard` with a
 // bound car.
@@ -100,7 +100,7 @@ std::size_t WatchWindows::follow_target(const std::vector<core::Entity>& all,
     return v.vehicle_index1 - 1;
 }
 
-// The mini map's camera. 0x4A9380's +332 arm (L41-57) reads the
+// The mini map's camera. 0x4A9380's +332 arm reads the
 // same position as the street arm (his, or the car of this[86] while that
 // man rides in it: follow_target) and writes this[68] / this[69] as rooftop
 // map px: 20 * cell + sub / 5 - view / 2, with the view size from vt+0x6C
@@ -113,7 +113,7 @@ void WatchWindows::mini_map_camera(const core::Entity& at, int vw, int vh,
     cam_y = 20 * static_cast<int>(at.fine_row) + at.sub_y / 5 - vh / 2;
 }
 
-// 0x7368C0 L55-62, the base window's colour cycle: past the
+// 0x7368C0, the base window's colour cycle: past the
 // deadline this[58], it is re-armed 400 ms from now and this[54] steps
 // through this[55..] (177, 182) until the -1 stop (this[57]) wraps it to 0.
 void WatchWindows::tick(double dt) {
@@ -135,10 +135,9 @@ void WatchWindows::tick(double dt) {
 //  * no filter layers (no tint chain, event icons, territory planes or
 //    legend) and no flash / footprint tail;
 //  * no medborders ring: every off-map cell is the black COLORFILL
-//    (L237-246);
-//  * the watched man's marker (L606-613): 8x8, 2 px, the cycle colour.
-// The client origin is this[46] / this[47] after the strip (0x4A8D10
-// L34-35), clipped to the client below the strip (this[42..45], top +
+//  * the watched man's marker: 8x8, 2 px, the cycle colour.
+// The client origin is this[46] / this[47] after the strip (0x4A8D10),
+// clipped to the client below the strip (this[42..45], top +
 // this[93]). The map is drawn in design px and scaled by S.
 // Recorded reductions:
 //  * retail's cell loop splits the camera with plain div() (this[89] /
@@ -218,7 +217,7 @@ WatchWindows::StripStates WatchWindows::strip_states(const core::World& world,
     return st;
 }
 
-// SetTarget 0x4A91C0 L51-78. A target whose tag byte is 0x1B..0x1F
+// SetTarget 0x4A91C0. A target whose tag byte is 0x1B..0x1F
 // and whose +0x84 & 0x1F is the local gang (game+1285) gets the band built
 // (0x40538A -> 0x4AB250); any other gets this[93] = 0. Read per frame here
 // (retail settles it at the retarget; a man changes gang only by dying or
@@ -269,7 +268,7 @@ std::vector<std::pair<std::string, std::string>> WatchWindows::skills_lines(
     return out;
 }
 
-// (WATCH-STRIP-B): 0x4A97F0 L37-62 - the class byte +10 in 0x1C..0x1F,
+// 0x4A97F0 the class byte +10 in 0x1C..0x1F,
 // +0x84 bit 0x40 set and bit 0x80 clear, +0x84 & 0x1F the local gang (game+1285)
 // -> +428 := 0x8D, else ' '. The recode: raw_tag, wanted, arrested, the human gang.
 std::string watch_title_mark(const core::World& w, const core::Entity& e) {
@@ -285,7 +284,7 @@ void WatchWindows::draw_band(present::Framebuffer& fbr, int S,
                              int y0, int band_h) const {
     const SprFont* f = assets_.tip_font ? &*assets_.tip_font : nullptr;
     if (f == nullptr || !assets_.pal || band_h <= 0) return;
-    // 0x68E120's line; a leading tab is dropped (L27-28). U17 (WATCH-STRIP-B):
+    // 0x68E120's line; a leading tab is dropped. U17:
     // retail's line (WorldQueries::order_band_text), not the recode's status
     // text with its queued count.
     std::string text = wq_.order_band_text(watched);
@@ -311,7 +310,7 @@ void WatchWindows::draw_band(present::Framebuffer& fbr, int S,
     }
 }
 
-// The skills panel +408 (0x4A8D10 L57-58: the bitmap this[104] at
+// The skills panel +408 (0x4A8D10: the bitmap this[104] at
 // (this[46] + 2, this[47] + 2), after the view). 0x4AB480 / 0x4AB670: width
 // = the widest label + a space (this[103]) + five full stars + 6, height =
 // rows x the tooltip font's height + 6; filled with palette 3, a 2-px frame
@@ -354,7 +353,7 @@ void WatchWindows::draw_skills(present::Framebuffer& fbr, int S,
 }
 
 bool WatchWindows::right_press(const FrameContext& fc, float mx, float my) {
-    // 0x4A97F0 L91-195 on the right button (dword_7B3B74, the
+    // 0x4A97F0 on the right button (dword_7B3B74, the
     // DirectInput button 1 of 0x765760): on its press edge over the client
     // (hit 9; the strip answers 100..104), +408 shuts (freeing the bitmap)
     // or, with +420 set, opens and 0x4AB670 renders the rows. The window is
@@ -412,7 +411,7 @@ bool WatchWindows::route_right(const FrameContext& fc, platform::InputFrame& in)
 
 bool WatchWindows::find_slot(const std::vector<Rect>& outers, int scr_w,
                              int scr_h, Rect& out) {
-    // 0x752820 L63-110: slide the candidate past every overlapping window
+    // 0x752820: slide the candidate past every overlapping window
     // (inclusive edges), dropping 10 px back at x 4 past the screen width.
     Rect c{kFirstL, kFirstT, kFirstR, kFirstB};
     int top = kFirstT, bot = kFirstB;
@@ -465,10 +464,10 @@ bool WatchWindows::open(std::uint32_t ent_index1, int scr_w, int scr_h,
         w.cw = slot.r - slot.l;
         w.ch = slot.b - slot.t;
         wins.push_back(std::move(w));
-        if (scatter_mark) scatter_mark(ent_index1 - 1, true);   // WATCH-SCATTER: SetTarget
+        if (scatter_mark) scatter_mark(ent_index1 - 1, true);   // SetTarget
         return true;
     }
-    // L34-50: the oldest window takes the new person and moves to the end.
+    // the oldest window takes the new person and moves to the end.
     if (!wins.empty()) {
         WatchWin w = std::move(wins.front());
         wins.erase(wins.begin());
@@ -479,7 +478,7 @@ bool WatchWindows::open(std::uint32_t ent_index1, int scr_w, int scr_h,
         w.skills = false;
         w.skills_rows.clear();
         wins.push_back(std::move(w));
-        // WATCH-SCATTER: SetTarget on the new man; the old one keeps his bit (no 0x4A8C90).
+        // SetTarget on the new man; the old one keeps his bit (no 0x4A8C90).
         if (scatter_mark) scatter_mark(ent_index1 - 1, true);
     }
     return false;
@@ -487,7 +486,7 @@ bool WatchWindows::open(std::uint32_t ent_index1, int scr_w, int scr_h,
 
 void WatchWindows::close(std::size_t idx) {
     if (idx >= wins.size()) return;
-    // WATCH-SCATTER: the window's 0x4A8C90 clears the man's +0x84 0x800000.
+    // The window's 0x4A8C90 clears the man's +0x84 0x800000.
     if (scatter_mark && wins[idx].ent_index1 != 0) scatter_mark(wins[idx].ent_index1 - 1, false);
     wins.erase(wins.begin() + static_cast<std::ptrdiff_t>(idx));
 }
@@ -654,8 +653,8 @@ bool WatchWindows::click(FrameContext& fc, float mx, float my) {
         if (code == 9 && sy >= 0.0f && sy < static_cast<float>(kStripH * S)) {
             const int id = 100 + static_cast<int>(sx) / (24 * S);
             if (id == 100 && locate) locate(fw.ent_index1);
-            // 101 'e' Change View: +332 = (+332 == 0) (0x4A97F0
-            // L131-133), on the press, in either mode.
+            // 101 'e' Change View: +332 = (+332 == 0) (0x4A97F0),
+            // on the press, in either mode.
             if (id == 101) fw.mini_map = !fw.mini_map;
             // 102..104 (0x4A97F0 'f' / 'g' / 'h'); a state-2 slot
             // answers 11 in 0x4A90F0 (consumed, no action).
@@ -670,7 +669,7 @@ bool WatchWindows::click(FrameContext& fc, float mx, float my) {
         }
         // A double click on the client (hit 9 with the latch
         // dword_7B3B78) centres the main view on the watched man, the call
-        // 100 makes (0x4A97F0 L162-170).
+        // 100 makes (0x4A97F0).
         if (code == 9 && dbl_ && locate) locate(fw.ent_index1);
         if (code == 400) {
             close(wins.size() - 1);
@@ -809,7 +808,7 @@ void WatchWindows::draw(FrameContext& fc) {
         // The follow view: an IsoView pass into the client target below
         // the strip, centred on the person (the type-6 street viewport).
         const int vw = w.cw * S, vh = (w.ch - kStripH) * S;
-        // The order band (0x4A8D10 L31-35): blitted at the client
+        // The order band (0x4A8D10): blitted at the client
         // origin below the strip, then this[47] += this[93], so the view
         // (either mode) starts under it at its own size, clipped at the
         // client bottom.
@@ -820,7 +819,7 @@ void WatchWindows::draw(FrameContext& fc) {
         const int my0 = cy0 + (kStripH + band_h) * S;
         const int clip_b = cy0 + w.ch * S;
         if (w.mini_map) {
-            // +332 set: 0x4A8D10 L37-41 runs the follow step's map
+            // +332 set: 0x4A8D10 runs the follow step's map
             // arm and 0x4A9F60 in place of the street compose (no flip step,
             // no flip badge).
             draw_mini_map(fbr, S, w, all[follow_target(all, w.ent_index1 - 1)],
@@ -833,7 +832,7 @@ void WatchWindows::draw(FrameContext& fc) {
             w.wfb.px.assign(static_cast<std::size_t>(vw) * vh,
                             Rgba{12, 10, 8, 255});
             // The position asked - his, or his (leader's) car
-            // while that man rides in it (0x4A9DA0 / 0x4A9380 L69-L81).
+            // while that man rides in it (0x4A9DA0 / 0x4A9380).
             const core::Entity& at = all[follow_target(all, w.ent_index1 - 1)];
             // 0x4A9380's flip step comes before the compose.
             if (world_.grid())
@@ -867,14 +866,13 @@ void WatchWindows::draw(FrameContext& fc) {
                         w.wfb.px[static_cast<std::size_t>(yy) * vw + xx];
                 }
             }
-            // The flip badge after the compose (0x4A8D10
-            // L40-47): the view's top-left below the strip, its client width.
+            // The flip badge after the compose (0x4A8D10)
+            // : the view's top-left below the strip, its client width.
             if (w.flipped) draw_flip_badge(fbr, assets_, S, cx0, my0, vw);
         }
-        // The skills panel after the view, in either mode (0x4A8D10
-        // L57-58).
+        // The skills panel after the view, in either mode (0x4A8D10).
         draw_skills(fbr, S, w, cx0, my0, clip_b);
-        // The strip faces 0x4A8D10 L48-63 draws through 0x737990
+        // The strip faces 0x4A8D10 draws through 0x737990
         // (style 4): face c < 105 = fr c-70 at slot c-100, 105..109 = fr
         // c-72 at slot c-105, from the strip origin plus the frame hotspot,
         // clipped to the client. 101 while +332 == 0 (the street

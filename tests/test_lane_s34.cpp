@@ -109,8 +109,8 @@ int s34_median(std::vector<int> v) {
 }  // namespace
 
 // Probe (GOC_S34_PROBE=1; GOC_S34_SPEED=0..4, default 0 = speed 1): every AI Collect of
-// Scene1's week 0, cut at the exec's phase steps, against C16's table (.3,
-// speed 1: walk0 median 694 ticks, 122 a Manhattan cell; walk1 86; dwell 334; block 1,116).
+// Scene1's week 0, cut at the exec's phase steps, against C16's table (speed 1: walk0
+// median 694 ticks, 122 a Manhattan cell; walk1 86; dwell 334; block 1,116).
 GOC_TEST(s34_probe_ai_collect_block_timeline) {
     if (!s34_env("GOC_S34_PROBE")) { std::printf("  (skipped: GOC_S34_PROBE unset)\n"); return; }
     if (!s34_install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -335,9 +335,9 @@ long long s34_run_ai_collect(World& w, std::size_t runner, Cell& shop) {
 
 }  // namespace
 
-// / (.4): retail's AI Collect hands its take in at the order's end.
+// Retail's AI Collect hands its take in at the order's end.
 // 0x4C5D70 calls 0x402040 -> 0x495770 when R+0xC & 0x20, (!0x80 || 0x8000) and the runner's
-// +0xC0 is set (04C/004C5D70.txt L64-L68), with ecx = his +0xC0: kind 7 moves his +0x134 into
+// +0xC0 is set (04C/004C5D70.txt), with ecx = his +0xC0: kind 7 moves his +0x134 into
 // the head's +0x180 and zeroes it. C16's run (counter 4) logged 29 hand-ins, and the runners'
 // order words carry no 0x80 (0x20, 0x420, 0x1021, ...). A hood under a head: his take lands in
 // the head's box. Before S34 the recode's gate read its own kOrderAutoIssued (bit 7) on the
@@ -476,7 +476,7 @@ GOC_TEST(s34_read_ai_lanes_by_week) {
                     s34_median(ill[static_cast<std::size_t>(wk)][3]));
 }
 
-// S34 (.1 / C16.3): the Collect walks to the block's door and in. ph0 moves R+0x14 to
+// S34 (C16.3): the Collect walks to the block's door and in. ph0 moves R+0x14 to
 // the business cell's door point (0x607530) and pushes the walk there; ph1, the walk spent,
 // walks him onto the business cell (0x4C56E0(0)); ph2 is one update; ph3's first call serves.
 // C16's speed-1 cycles: walk to the door median 694 ticks (95 a crossed cell, axis by axis),
@@ -782,7 +782,7 @@ GOC_TEST(s34_ai_release_makes_last_weeks_heads_hoods) {
     EXPECT_EQ(stale, 0);
 }
 
-// S34b (.3): AI Extorts hand in as AI Collects do. C18 read the flag word 0 at the
+// S34b: AI Extorts hand in as AI Collects do. C18 read the flag word 0 at the
 // bind and 0x1021 at the end of every AI Extort (no 0x80), and 0x495770 ran at every Extort's
 // end, the +0xC0 team record's +0x180 rising by the man's +0x134. A hood under a head ends an
 // AI Extort (the planted marker set) holding a till: it lands in the head's box. Before S34b the

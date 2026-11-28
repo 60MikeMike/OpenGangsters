@@ -1,5 +1,5 @@
 // The management book's paint surface — the draw pass's
-// blitters over ONE PageSpace (W-D presentation ladder), moved out of
+// blitters over ONE PageSpace (presentation ladder), moved out of
 // app.cpp's draw_clipboard so the page modules (game/ui/book/*) and the
 // spread chrome paint through the same arithmetic. put / put_hot paint a
 // 640-space berth through the default design map; putB / put_hotB take an
@@ -20,7 +20,7 @@
 
 namespace goc::game::ui::book {
 
-// W-D: the hi-rung bank resolver — swaps a 640 book bank for its 800 twin
+// The hi-rung bank resolver — swaps a 640 book bank for its 800 twin
 // while the hi rung is active. Address-keyed (the call sites keep naming
 // the 640 banks); a missing twin falls back.
 const std::optional<assets::SpriteBank>& book_bank(
@@ -46,7 +46,7 @@ void draw_digits(present::Framebuffer& out, const assets::SpriteBank& bank,
 // lines + 4 tall; fill pal 247, top row 251, bottom row 213, left column 213,
 // right column 251; the text at (2, 2) in pal 9. Clamped to the frame like
 // Tooltip_Update 0x42B600. Sizes in 640-design px times `s`.
-// U17 (TIP-CHIPS): moved here from gang_page for every book tip; a newline is
+// U17: moved here from gang_page for every book tip; a newline is
 // a hard break (the roster tab's two-line text, 0x58EFD0), each paragraph
 // wrapped on its own and counted against the same two lines.
 void draw_tip_surface(present::Framebuffer& out, const SprFont& f,

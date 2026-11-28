@@ -191,7 +191,7 @@ std::optional<IntTable> IntTable::parse(const std::string& text, int expected_co
     // The original grammar opens every table with a lone count line (u32
     // colCount/groupCount) before the 16 fixed rows. Skip exactly ONE leading
     // single-int line — including for 1-column tables: Empty Land Cost's count
-    // line "1" was previously kept as row 0, shifting every band (D14-1).
+    // line "1" was previously kept as row 0, shifting every band.
     bool skipped_count = false;
     while (std::getline(in, line)) {
         if (!is_num_row(line)) continue;

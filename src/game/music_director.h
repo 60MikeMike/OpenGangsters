@@ -1,5 +1,5 @@
-// The CD-audio jukebox: a faithful port of Jukebox_NextTrack (0x515B40,
-//) over streamed files instead of MCI redbook
+// The CD-audio jukebox: a faithful port of Jukebox_NextTrack (0x515B40,)
+// over streamed files instead of MCI redbook
 // ("the recode should ship replacement music and skip
 // MCI entirely" -- the GOG build ships the CD audio as Music\1..7.mp3).
 //
@@ -201,7 +201,7 @@ inline bool cd_panel_apply(MusicDirector& j, CdPanel& ui, CdKeys* keys) {
     return restart;
 }
 
-// The view's per-frame tail (0x5EC440 L334-344): InterfaceAmbient off ->
+// The view's per-frame tail (0x5EC440): InterfaceAmbient off ->
 // the track mirrors the CD object's current track (row re-lit, 2..5);
 // both ambients on -> track 6.
 inline void cd_panel_frame(const MusicDirector& j, CdPanel& ui) {

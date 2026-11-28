@@ -1,7 +1,7 @@
-// (wave 44): TASK3-CANDIDATES.
+// .
 //
 // Task 3 Buy Legal 0x6958E0 (069/006958E0.txt, asm tail @0x695B10..@0x695B67), planted only
-// by task 32 FBI (0x4B1D50 L22-28):
+// by task 32 FBI (0x4B1D50):
 //  - 0x68FDD0: the gang runs more than half of its turf's type-3 cells -> 0;
 //  - 0x68FAD0: no frontier cell -> child 14 {+8 = 4}, run at once, adopted on 1 or 2;
 //  - 0x68FF20: every turf block's blocks within +-2 (block column / row 0 never, each block

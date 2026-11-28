@@ -1,4 +1,4 @@
-// Pedestrian/vehicle road-crossing interaction (USER-PED).
+// Pedestrian/vehicle road-crossing interaction.
 //
 // Retail adjudication (gangsters.exe, IDA decompile — movement.cpp carries
 // the full citation block): PEDESTRIANS WAIT FOR CARS, cars never brake for

@@ -305,7 +305,7 @@ void MenuCatalog::rescan_gocsaves() {
     for (const auto& de :
          std::filesystem::directory_iterator("saves", gec)) {
         if (!de.is_regular_file(gec)) continue;
-        // U13 (UI-SAVENAME): the vault's retail-named slot files
+        // U13: the vault's retail-named slot files
         // (<name>.01 .. <name>.012, 0x703F80) are GOCS files too.
         if (de.path().extension() != ".gocsave" &&
             !is_original_save_ext(de.path().extension().string()))

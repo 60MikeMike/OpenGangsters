@@ -58,7 +58,7 @@ void WeekEndWindow::draw(FrameContext& fc) {
                           ry + (rh - ui_font->line_height(1.5f)) / 2, "OK",
                           Rgba{235, 225, 200, 255}, 1.5f);
     // Hint rides ABOVE the OK row: at 720p the old below-the-button berth
-    // clipped against the panel's bottom border (round-2 P3-1, re-confirmed
+    // clipped against the panel's bottom border (round-2, re-confirmed
     // round 3 crop_hh08_caption).
     ui_font->draw_centred(out, x + (4 + kW / 2) * S,
                           ry - ui_font->line_height(1.0f) - 2 * S,

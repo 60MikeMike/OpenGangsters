@@ -170,7 +170,7 @@ GOC_TEST(s15_world_gets_mobile_entities) {
     EXPECT_EQ(buildings5, 4u);  // section-5 anchors untouched by the s15 merge
 }
 
-// / L1-18 (F17/F22/H17/K21): the stock census of the
+// / (F17/F22/H17/K21): the stock census of the
 // section-15 runtime cohort (tags 16/21/22, routed to live Persons) and of
 // the PCORE flags96 bit 7 suppressed/inside bit (0x610430's +96 bit 0) on
 // the small-family records of sections 14 and 15.

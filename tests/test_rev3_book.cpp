@@ -180,8 +180,8 @@ GOC_TEST(rev3_g2_card_buttons_are_dead_under_a_job_card) {
     EXPECT(r.st.show_skills != skills);
     r.st.show_skills = skills;
     const int wage = r.world.entities().all()[t.lead].wage;
-    // UI-PAYCLIP (main's approval): 'j' opens the money clip (0x5E5E70
-    // 'j', 0x417E40), 160 steps it (0x5E6C20 L371-L390), 'j' again commits
+    // (main's approval): 'j' opens the money clip (0x5E5E70
+    // 'j', 0x417E40), 160 steps it (0x5E6C20), 'j' again commits
     // (0x416A70 -> 0x67FC90).
     EXPECT(press(r.screen->gang, ps, book::kCardBtnId0 + 4));   // Pay: the money clip opens
     EXPECT(press(r.screen->gang, ps, book::kPayClipUpId));        // 160: +1
@@ -196,10 +196,10 @@ GOC_TEST(rev3_g2_card_buttons_are_dead_under_a_job_card) {
     EXPECT(r.confirm.active);
 }
 
-// G3: the hood sheet's Pay acts only while his sheet is up (0x46FD00 L491-513).
-// U13 re-pin (main's approval): retail's Pay 'p' (112, 0x5E5E70 L392-L404) has no
+// G3: the hood sheet's Pay acts only while his sheet is up (0x46FD00).
+// U13 re-pin (main's approval): retail's Pay 'p' (112, 0x5E5E70) has no
 // right-click step; it toggles the hood clip (0x417EB0(1) opens on his +0x7E,
-// 0x416B20(1) -> 0x67FE60 commits; spinners 162 / 163, 0x5E6C20 L383-L398). The
+// 0x416B20(1) -> 0x67FE60 commits; spinners 162 / 163, 0x5E6C20). The
 // "right page 3" arms of those calls are dead (0x414BA0 is the only writer of
 // +280 and no setMode passes 3). The G3 rule now rides the clip: it opens only
 // from the laid-out sheet and closes (commits) the moment the sheet goes.

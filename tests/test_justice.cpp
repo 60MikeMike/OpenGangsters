@@ -148,7 +148,7 @@ GOC_TEST(justice_file_crime_no_wanted_and_pending_persists) {
         EXPECT_EQ(w->justice().crimes().size(), 1u);
     }
 
-    // CONSTABLE-CUFF-SOLVE: a pending crime never ages out of its state, but its
+    // A pending crime never ages out of its state, but its
     // +0x28 byte steps down every weekly (0x723FC0 LABEL_143) and wraps at 0.
     auto& gangs = const_cast<std::vector<goc::core::GangDef>&>(w->gangs());
     const int grace0 = w->justice().crimes()[0].grace;
@@ -246,7 +246,7 @@ GOC_TEST(justice_law1_suspicion_gate_divisors_and_team) {
 // (0x460300 step 5): every person sheds a tenth of the +0x7C word a
 // week, C truncation (a word under 10 never decays), negatives clamp to 0;
 // and the pass runs AFTER the FBI street flagging (retail dispatches the
-// person weeklies after the police/FBI weeklies — 0x65FA00 L462-482).
+// person weeklies after the police/FBI weeklies — 0x65FA00).
 GOC_TEST(justice_law1_weekly_tenth_decay_after_street_pass) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto ct = crime_table();
@@ -383,7 +383,7 @@ GOC_TEST(justice_law2_gang_fbi_suspicion_engine_exact) {
     EXPECT_EQ(static_cast<int>(gangs[3].fbi_suspicion), 7);
 }
 
-// Weekly order (0x65FA00 L465-489): the FBI weekly runs BEFORE the
+// Weekly order (0x65FA00): the FBI weekly runs BEFORE the
 // finance cores and 0x4F5860 after them, so an op armed this week is only
 // consumed by NEXT week's leader-raid step. Every gang starts hot (250 ->
 // 225 after the GangCommand decay): week 1 arms {18, 20} for each gang whose
@@ -457,7 +457,7 @@ GOC_TEST(justice_law2_op_armed_after_justice_raid_next_week) {
 // section-10 tag-34 walk (0x44AB30 -> dept+4): Scene1 156, Scene2 131,
 // Scene10 196 — and it, not the per-gang pressure, keys the state-1
 // street-crime investigation roll `value + zeal + (rand&0x1F) - 255 > 0`
-// (0x4F5AE0 L173-176).
+// (0x4F5AE0).
 GOC_TEST(justice_law15_zeal_authored_and_keys_the_street_roll) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto ct = crime_table();
@@ -528,7 +528,7 @@ GOC_TEST(justice_law15_zeal_authored_and_keys_the_street_roll) {
               static_cast<int>(goc::core::CrimeState::Investigating));
 }
 
-// (0x4F5AE0 L137-147): the FBI flags the RETAINED accountant wanted
+// (0x4F5AE0): the FBI flags the RETAINED accountant wanted
 // when `Crime[37].suspicion (10) x evasion_weeks + zeal > (+0x80 >> 1) + 150`
 // — with skill 100 and Scene1's zeal 156 the bar is 200: four positive ring
 // slots (196) stay clear, five (206) flag him.
@@ -564,7 +564,7 @@ GOC_TEST(justice_law6_accountant_flag_reads_the_evasion_ring) {
     }
 }
 
-// (0x56D5E0 L552-605): an accountant prisoner who is wanted is HELD
+// (0x56D5E0): an accountant prisoner who is wanted is HELD
 // (no "no naming crime" release) and, while his ring holds a positive slot,
 // draws a FRESH pre-solved row-37 filing every week, value = 10 x his
 // positive slots, at the gang HQ; an empty ring files nothing; once not
@@ -605,7 +605,7 @@ GOC_TEST(justice_law6_held_accountant_files_row37_from_the_ring) {
     for (const auto& c : w->justice().crimes())
         if (c.order_type == 37 && c.suspects.front() == a1) {
             EXPECT_EQ(c.suspicion, 30);   // 10 x 3 evasion weeks
-            // SK01-ORDER: the prisoner walk files it (0x56DCC5) before the crime loop
+            // The prisoner walk files it (0x56DCC5) before the crime loop
             // (@0x56E249) of the same weekly, whose case 4 seats the jury and, the accountant
             // held, opens court.
             EXPECT_EQ(static_cast<int>(c.state),
@@ -632,7 +632,7 @@ GOC_TEST(justice_law6_held_accountant_files_row37_from_the_ring) {
 // 0x4F6220 is the FBI LAUNDERING / FENCING raid on stocked legal
 // fronts (not an accountant flag): a gang-run front whose tag-28 manager's
 // bar (Org + Stealth + Business + 63; Org+Business = the stealth+intimidation
-// proxy until) sits under the zeal rolls 10*held/(held+room) +
+// proxy) sits under the zeal rolls 10*held/(held+room) +
 // rand%10 > 10 over its contraband; counterfeit crates file row 0x3B on the
 // FBI docket naming the manager at the front, and the front is raided at
 // once. A full counterfeit store (room 0) passes on any draw but 0. A
@@ -984,7 +984,7 @@ GOC_TEST(justice_court_case_machine_and_verdicts) {
     EXPECT_EQ(all[perp].gang, -1);   // stripped from the gang at the verdict
     EXPECT(all[perp].alive);         // still on the jailed list...
 
-    // COURT-STAGE3 (main's approval): 0x485030 L507-L519
+    // (main's approval): 0x485030
     // (@0x4856D5): the pass after the verdict steps the stage-3 timer 1 -> 0
     // and holds the crime in state 7; nobody is removed yet.
     auto r_hold = w->justice().weekly_tick(ents, &gangs, rng);
@@ -1004,7 +1004,7 @@ GOC_TEST(justice_court_case_machine_and_verdicts) {
 
     // One more week: the case record closes -> PERMANENT world removal
     // (04 §6.5: no jail countdown exists; conviction is for ever).
-    // COURT-STAGE3: timer 0 -> state 6, CourtCase_Delete 0x4849C0
+    // Timer 0 -> state 6, CourtCase_Delete 0x4849C0
     auto r_close = w->justice().weekly_tick(ents, &gangs, rng);
     EXPECT_EQ(r_close.removed, 1);
     EXPECT(!all[perp].alive);
@@ -1263,7 +1263,7 @@ GOC_TEST(justice_arrest_escort_and_custody) {
     all[crook].gang = static_cast<int>(human_g);
     // And out of the weekly reset's HQ setPos: a member with an employer
     // stands in his HQ at every rollover, the human gang's too (0x460300
-    // L79-L91; 0x6CFB30 runs for all four gangs), and the dispatch below runs
+    // 0x6CFB30 runs for all four gangs), and the dispatch below runs
     // at the rollover after it, so the constable would be sent to the HQ. No
     // employer: the recode's stand-in for +0x74 is a wage over 0
     // (run_weekly_crew_morale). Set-up only.
@@ -1427,7 +1427,7 @@ GOC_TEST(justice_live_arrest_convicts_end_to_end) {
                 cc ? cc->investigator_skill : -9, cc ? cc->witnesses.size() : 0, cc ? cc->suspicion : -1,
                 ents.all()[crook].wanted ? 1 : 0, ents.all()[crook].custody ? 1 : 0,
                 ents.all()[crook].arrested ? 1 : 0);
-            // Stand-in (WANTED-REACH): released home, the idle human
+            // Stand-in: released home, the idle human
             // gang's man stays in his HQ, where no retail officer sees him (nothing pursues the
             // wanted bit 0x40; sight needs line of sight on street cells), and the recode's
             // dispatch never cuffs him there. He is put back on the constable's street with an
@@ -1506,7 +1506,7 @@ GOC_TEST(justice_responders_disperse_after_arrest) {
         if (w->gangs()[g].human) { human_g = g; break; }
     all[crook].gang = static_cast<int>(human_g);   // no weekly AI orders
     // No employer (wage 0, the recode's +0x74 stand-in): the weekly reset's HQ
-    // setPos (0x460300 L79-L91, every gang's members) leaves him where he is
+    // setPos (0x460300, every gang's members) leaves him where he is
     // placed. Set-up only (S13; see justice_arrest_escort_and_custody).
     all[crook].wage = 0;
     w->orders().clear(crook);

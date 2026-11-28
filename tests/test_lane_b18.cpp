@@ -326,7 +326,7 @@ GOC_TEST(sweep7_press_book_closes_at_the_rollover_and_saves) {
 }
 
 // --- the +0x24 face word -----------------------------------
-// The loader carries the M stream's bytes 34..39 (0x44CC60 L55-L69): every
+// The loader carries the M stream's bytes 34..39 (0x44CC60): every
 // Scene1 gang person now has a stream face whose head indexes the 62-head
 // catalog range.
 GOC_TEST(regrade46_stream_face_bits_loaded) {

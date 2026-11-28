@@ -99,7 +99,7 @@ void set_pages(BookState& st, BookConfirm& confirm, BookLeft l, BookRight r,
     if (r == BookRight::Restore) r = st.prev_right;
     // The 0x414BA0 degrade guard: left 8 without a lawyer forces right 8.
     if (l == BookLeft::Lawyer && !keep_right) r = BookRight::Court;
-    // W-C: graphs own the SPREAD (retail 705 -> setMode(12,12)). A switch
+    // Graphs own the SPREAD (retail 705 -> setMode(12,12)). A switch
     // to a left page that would strand a stale graphs right half degrades
     // that half to the map (save&load keeps it so the fold-return restores
     // the spread).

@@ -1,6 +1,6 @@
 // (sweep 2026-11-11, file E1): economy, fire and police rules. One section per
-// finding, E1-1 to E1-12 (E1-7 is retail's own behaviour, pinned here with no code
-// change; E1-11 is in city_gen.cpp and has no section). The rule cases run on a
+// finding, to (is retail's own behaviour, pinned here with no code
+// change; is in city_gen.cpp and has no section). The rule cases run on a
 // one-block grid built here, so they need no install; the Scene1 cases skip without one.
 #include <algorithm>
 #include <cstdint>
@@ -127,7 +127,7 @@ struct Rig {
         const goc::core::FireContext fc = ctx();
         fire.weekly_pre_works(fc, rng);
         goc::core::weekly_works_pass(grid, gangs, nullptr);
-        fire.weekly_ruins_mark(fc);   // W6: 0x527640's state-3 arm, then 0x557A40's raze (World's order)
+        fire.weekly_ruins_mark(fc);   // 0x527640's state-3 arm, then 0x557A40's raze (World's order)
         fire.weekly_ruins_raze(fc);
         fire.weekly_post_works(fc, rng);
         return cs;
@@ -162,7 +162,7 @@ inline goc::core::FireContext world_fire_ctx(goc::core::World& w) {
 }  // namespace rev6_test
 
 // ---------------------------------------------------------------------------
-// E1-1: the ruins Lot keeps the burn (works weeks and state 3, 0x557AF0's copy), the
+// The ruins Lot keeps the burn (works weeks and state 3, 0x557AF0's copy), the
 // churn's develop gate reads only the timer and the occupier (0x5511A0 case 0), and
 // the master init kept whatever works fields the Lot carried. A blaze with five or
 // more weeks to run (a bomb on any size-3 or larger shop: 5 to 8 weeks, 0x627F90)
@@ -216,7 +216,7 @@ GOC_TEST(rev6_e1_1_business_built_on_a_burning_ruin_starts_clean) {
 }
 
 // ---------------------------------------------------------------------------
-// E1-2: the footprint rule 0x558D00 compares kind(trigger) with kind(cell) through
+// The footprint rule 0x558D00 compares kind(trigger) with kind(cell) through
 // vt+0x12C, and a linked part's getter 0x6B7600 returns its MASTER's kind. The port
 // compared the part's own byte, which is 0x80 on every part the stock scenes, city_gen
 // and the large builders carry, so no part ever joined its master's footprint: the
@@ -294,7 +294,7 @@ GOC_TEST(rev6_e1_2_scene1_blaze_spreads_through_a_stock_building) {
 }
 
 // ---------------------------------------------------------------------------
-// E1-3: block+0x6E (the business count at the last churn) is 0 in a generated city.
+// block+0x6E (the business count at the last churn) is 0 in a generated city.
 // Retail's generator allocates every block through the ctor 0x545890, which zeroes it
 // (@0x545896); the only other writers are the scenario loader (header byte 2) and the
 // churn's own rescale, which never runs while the byte is 0. from_generated seeded it
@@ -332,7 +332,7 @@ GOC_TEST(rev6_e1_3_generated_city_starts_with_no_business_count) {
 }
 
 // ---------------------------------------------------------------------------
-// E1-4: Economics row 128 (0x80) is a real industrial business ("Engineers"; 16
+// Economics row 128 (0x80) is a real industrial business ("Engineers"; 16
 // masters across Scene1-10, 2 in Scene1). The damage twin 0x627F90 indexes the record
 // by the cell's kind byte with no test on it; the port read 0x80 as "no kind" and gave
 // a bombed kind-128 business no works, no repair bill, no fire and no ruins.
@@ -371,7 +371,7 @@ GOC_TEST(rev6_e1_4_scene1_engineers_take_blast_damage) {
 }
 
 // ---------------------------------------------------------------------------
-// E1-5: "bought land never develops" is the churn's test on the Lot it starts from
+// "bought land never develops" is the churn's test on the Lot it starts from
 // (0x5511A0 case 0: timer 0 and no occupier). The other Lots a size-3 line or a
 // size-8/9 block build takes are tested for type and timer only (0x54FA60), destroyed
 // and replaced by fresh cell objects, so retail does build over a neighbour's bought
@@ -439,7 +439,7 @@ GOC_TEST(rev6_e1_5_block_build_over_bought_land_is_not_gang_run) {
 }
 
 // ---------------------------------------------------------------------------
-// E1-6: a master that carries a gang's illegal premises (the recode's overlay; retail
+// A master that carries a gang's illegal premises (the recode's overlay; retail
 // keeps a premises in a type-2 cell of its own) was demolished by the churn like any
 // broke business, and the premises rode along on the vacant Lot with no host: it kept
 // its place in the illegal table and re-appeared inside whatever was built there next.
@@ -501,7 +501,7 @@ GOC_TEST(rev6_e1_6_churn_leaves_a_premises_bearing_master_standing) {
 }
 
 // ---------------------------------------------------------------------------
-// E1-7 (pins, no code change): the lawyer's police payroll keeps retail's shape. The
+// (pins, no code change): the lawyer's police payroll keeps retail's shape. The
 // sweep read two things as faults; both are what retail's code does.
 //   - A dead officer stays on the retainer list and is paid. The weekly retainer
 //     0x75DA90 walks the lawyer's +0xCC nodes with no test of the officer's fate, and
@@ -584,7 +584,7 @@ GOC_TEST(rev6_e1_7_officers_keep_flag_a_after_the_lawyer_leaves) {
 }
 
 // ---------------------------------------------------------------------------
-// E1-8: JusticeSystem::clear() runs at every scene load on the one reused World and
+// JusticeSystem::clear() runs at every scene load on the one reused World and
 // left the week's press arrests and the queued chief strikes behind, so a new game's
 // first paper could print the last game's arrest. (The chiefs' posts are set by
 // World::load ahead of this call and are not cleared here.)
@@ -601,7 +601,7 @@ GOC_TEST(rev6_e1_8_justice_clear_drops_press_arrests_and_chief_hits) {
 }
 
 // ---------------------------------------------------------------------------
-// E1-9: the squads' stagger clock rides the save (GOCS v20) but clear() left it
+// The squads' stagger clock rides the save (GOCS v20) but clear() left it
 // running, so a scene loaded second pumped its raid squads on a different phase than
 // the same scene loaded first.
 GOC_TEST(rev6_e1_9_raid_squad_clear_resets_the_pump_clock) {
@@ -617,7 +617,7 @@ GOC_TEST(rev6_e1_9_raid_squad_clear_resets_the_pump_clock) {
 }
 
 // ---------------------------------------------------------------------------
-// E1-10: the tick's compaction move-assigned a squad onto itself whenever no earlier
+// The tick's compaction move-assigned a squad onto itself whenever no earlier
 // squad had been dropped. That leaves a std::vector in an unspecified state by the
 // standard; libstdc++ empties it (the squad would lose its members), MSVC's checks for
 // self and keeps it. This pin holds on both: squads that are not dropped keep their
@@ -656,7 +656,7 @@ GOC_TEST(rev6_e1_10_raid_squads_keep_their_rosters_through_a_tick) {
 }
 
 // ---------------------------------------------------------------------------
-// E1-12: the derived registry stores a template's variant group as one byte and
+// The derived registry stores a template's variant group as one byte and
 // wrote `groups.size() & 0xFF`, so the 257th template with a body pointed at group 0
 // (another building's floors); the cap written after it compared a byte with a count
 // above 255 and could not fire. Templates past the 256th group now carry no variant.

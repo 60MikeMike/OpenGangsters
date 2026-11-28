@@ -236,7 +236,7 @@ void QaScript::step(Frame& f, const QaHooks& hooks) {
     } else if (st.kind == 19) {
         // rider: "wheel N" — N wheel detents
         // (+up/-down) through the real zoom path (in.zoom_mul,
-        // the RA3-03 1.1^delta model).
+        // the 1.1^delta model).
         f.in.zoom_mul *= std::pow(1.1f, static_cast<float>(st.a));
         std::printf("[qa] wheel %d\n", st.a);
         ++ip_;
@@ -345,7 +345,7 @@ void QaScript::step(Frame& f, const QaHooks& hooks) {
             }
             if (o.kind == core::OrderKind::AssaultPerson ||
                 o.kind == core::OrderKind::BribePerson) {
-                // Refusal-voice lane / wave-18 assault-voice
+                // Refusal-voice lane / assault-voice
                 // lane: the nearest live non-police civilian to
                 // FC,FR becomes the target. Bribe authors a
                 // deliberately unaffordable price so the exchange
@@ -431,7 +431,7 @@ void QaScript::step(Frame& f, const QaHooks& hooks) {
                     c.runner_gang == hg;
                 if (st.path == "centre") {
                     // Unknown business that IS its block's centre
-                    // master (the scout evidence target: the W3
+                    // master (the scout evidence target: the
                     // block-centre check resolves to it).
                     if (known) continue;
                     const core::Cell* bc = f.world.grid()->at(
@@ -485,7 +485,7 @@ void QaScript::step(Frame& f, const QaHooks& hooks) {
         const int tc = st.a >= 0 ? st.a : last_cc_;
         const int tr = st.b >= 0 ? st.b : last_cr_;
         // (SimCommands::qa_plant_works: state 4 new construction,
-        // 3 weeks, on the cell's master + the W19-6 under-works mask.)
+        // 3 weeks, on the cell's master + the under-works mask.)
         if (tc >= 0 && tr >= 0 && hooks.cmd != nullptr &&
             hooks.cmd
                 ->qa_plant_works({static_cast<std::uint32_t>(tc),
@@ -504,7 +504,7 @@ void QaScript::step(Frame& f, const QaHooks& hooks) {
         // the synthesized click travels the real staging path
         // (armed-order stage/deny, recentre otherwise). "-1 -1" =
         // the last clickcell/clickbiz target. Test-only surface
-        // (the wave-9 target-gate evidence aid).
+        // (the target-gate evidence aid).
         const int tc = st.a >= 0 ? st.a : last_cc_;
         const int tr = st.b >= 0 ? st.b : last_cr_;
         float mx = 0.0f, my = 0.0f;

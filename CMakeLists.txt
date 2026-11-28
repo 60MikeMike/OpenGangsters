@@ -42,6 +42,10 @@ endif()
 # assert / error strings libsmacker and SDL compile in), so the shipped
 # binaries carry no local paths. Set before the SDL fetch so SDL gets it too.
 option(GOC_TRIM_PATHS "Strip the source / build folder prefix from __FILE__ (MSVC)" OFF)
+# Release packaging: build OpenGangsters.exe as a windowed program, so no
+# console window opens beside the game (the setup build turns this on; dev
+# builds keep the console the tools read).
+option(GOC_GUI_SUBSYSTEM "Build OpenGangsters.exe without a console window (Windows)" OFF)
 if(MSVC AND GOC_TRIM_PATHS)
     file(TO_NATIVE_PATH "${CMAKE_SOURCE_DIR}" _goc_src_native)
     file(TO_NATIVE_PATH "${CMAKE_BINARY_DIR}" _goc_bin_native)

@@ -146,7 +146,7 @@ std::string assault_rel_path(bool female, bool killed) {
     return female ? "Samples/WomanAssault.wav" : "Samples/ManAssault.wav";
 }
 
-// A-01 gender resolution (see the header note). An AUTHORED identity bit on
+// Gender resolution (see the header note). An AUTHORED identity bit on
 // the entity wins (Entity::gender, the person+0x28 bit0 model); otherwise a
 // deterministic stand-in derives: police + gang units male, civilians ~50/50
 // on a stable hash of id ^ appearance group (sprite_row packs 4 carried-item
@@ -168,7 +168,7 @@ bool person_female(const core::Entity& e) {
 namespace {
 // Order kind -> bark picks, from the 0x401F32 call sites (spec Part C).
 // `issue` plays when the order is taken, `complete` at the destination,
-// `fail` on the executor's refused/failed branch (wave-17: driven by the
+// `fail` on the executor's refused/failed branch (driven by the
 // OrderSystem failure feedback — the [success-path] rows
 // closed). Fail rows carry only picks the corpus pins to the kind's call
 // site; kinds whose fail branch has no RE'd bark stay {0,0} (the
@@ -213,12 +213,12 @@ const OrderBarks kOrderBarkTable[] = {
     // to come along (0x4DFCB0 queues both; the branch split between them
     // is the closest reading, noted in the addendum).
     {0x18 /*AssaultPerson*/, {8, 2}, {45, 3}, {70, 4}},
-    {0x19 /*BombBusiness*/, {8, 2}, {32, 4}, {39, 1}},   // bit2-CLEAR (stand-off THROW) arm PubBomb1..4 / PubFail; the bit2-SET (walk-in PLANT) arm overrides to PrivBomb 36..38 / PrivFail 40 (0x4D2950 @0x4D2D28/@0x4D2DAC; arm names per)
+    {0x19 /*BombBusiness*/, {8, 2}, {32, 4}, {39, 1}},   // bit2-CLEAR (stand-off THROW) arm PubBomb1..4 / PubFail; the bit2-SET (walk-in PLANT) arm overrides to PrivBomb 36..38 / PrivFail 40 (0x4D2950 @0x4D2D28/@0x4D2DAC; arm names)
     {0x1A /*KillPerson*/, {41, 4}, {74, 2}, {0, 0}},     // Kill1..4 / Targetdead (0x4D6E40)
     {0x1B /*SmashUpBusiness*/, {8, 2}, {45, 3}, {0, 0}}, // NoPlease (0x4D3290; no RE'd fail bark)
     {0x1C /*TorchBusiness*/, {8, 2}, {32, 4}, {39, 1}},  // PubBomb / PubFail (0x4D3AB0's 39)
     {0x1D /*TailPerson*/, {29, 3}, {0, 0}, {0, 0}},      // WordWanted (0x4D45B0)
-    // SOUND-LABEL (.1, X5.1): no kind-0x1E executor barks at the
+    // (X5.1): no kind-0x1E executor barks at the
     // end. The gang man's tick 0x4CB0C0 and the police squad's 0x747290
     // never call 0x401F32; sound 12 (Raid2) is played only by the raid
     // ticks 0x7477D0 (the police squad's, phase 3) and 0x584940.
@@ -490,7 +490,7 @@ bool SoundEventService::clip_loops(int def) const {
 }
 
 bool SoundEventService::first_voice_busy(std::uint32_t owner) const {
-    // VAN-SOUND-ROWS: the van's def 5 is a first-voice one-shot too (loop byte 0).
+    // The van's def 5 is a first-voice one-shot too (loop byte 0).
     for (const SecondVoice& v : second_voices_)
         if (v.owner == owner && (v.def == kSampleSiren || v.def == 17 || v.def == 18 ||
                                  v.def == kSampleEngineStart))
@@ -516,7 +516,7 @@ void SoundEventService::emit_clip(std::vector<AudioEvent>& out, int sample,
     clip_def(sample, base_vol, min_d, max_d, doppler);
     if (max_dist_override > 0) max_d = max_dist_override;
     // Sound_PlayCombatOneShot 0x6ABCA0 plays its category one-shots at
-    // `def volume - 1000` ('s minor-BUG row, wave-18). The
+    // `def volume - 1000` (the minor-BUG row). The
     // service's combat flag marks exactly those emits (death gunshot/
     // scream + the cadence shots); the 0x6ABB70/0x6ABBE0/0x6ABC40
     // helpers (gunshots 39/40, explosion 74, blast 46) are separate
@@ -528,7 +528,7 @@ void SoundEventService::emit_clip(std::vector<AudioEvent>& out, int sample,
     const int vol = attenuate_volume(base_vol, dist, min_d, max_d);
     if (vol < 0) {
         // 0x6A99B0: beyond the def's max distance -> never played. Logged
-        // (RA2-02) so the faithful quiet-when-far model stays observable:
+        // so the faithful quiet-when-far model stays observable:
         // the sim DID fire the event; the listener was simply too far.
         if (snd_debug_enabled())
             std::printf("[snd] drop clip %d '%s' at (%d,%d) dist %d > max %d\n",
@@ -556,7 +556,7 @@ void SoundEventService::emit_clip(std::vector<AudioEvent>& out, int sample,
     out.push_back(std::move(ev));
 }
 
-// One 068xxxx-family voice (ManDie/WomanDie + the wave-18 assault lines):
+// One 068xxxx-family voice (ManDie/WomanDie + the assault lines):
 // the original streams these flat wherever they happen; the recode
 // attenuates/pans on the scream def's distances so off-screen violence
 // stays quiet (the documented deviation - keep attenuated).
@@ -684,8 +684,8 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
     if (snaps_.size() < ents.size()) snaps_.resize(ents.size());
     const core::CityGrid* grid = world.grid();
     const std::size_t n_cells = grid != nullptr ? grid->cell_count() : 0;
-    // AMBIENT-DRIVERS: a car with its engine running, by its own state.
-    // VAN-SOUND-ROWS: the recode's stand-in for the mover's state byte +79 != 0
+    // A car with its engine running, by its own state.
+    // The recode's stand-in for the mover's state byte +79 != 0
     // (0x6121F0: 0 is the parked / pick-next state, 1 moving, 4 / 6 held): a journey's car with
     // its driver, or ambient traffic (DrivingSystem::ambient_traffic: the tag-13 car and the
     // tag-12 van, 0x53B0A0 makes both with no person).
@@ -698,7 +698,7 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
     const bool prime = !primed_ || prev_racket_.size() != n_cells;
     if (prime) card_kills1_.clear();   // scene swaps drop pending C1 marks
 
-    // ---- wave-17 order-bark lane: refusal voices + fail-branch barks ------
+    // ---- order-bark lane: refusal voices + fail-branch barks ------
     // The executors' refusal feedback and the collect
     // sweep's per-till exchanges (§5's 0x4CD730 row), drained from the
     // OrderSystem's accumulating audio surfaces. Entities with a feedback
@@ -796,7 +796,7 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
         }
     }
 
-    // ---- wave-18 detonation observer (rows) ----
+    // ---- detonation observer (rows) ----
     // Cell_OnViolenceEvent 0x524820 plays the blast at parameter-pick time:
     // bomb (fireKind 1) and molotov (2) -> def 46 through Sound_PlaySample46At
     // 0x6ABC40(96x, 96y, 10000) with the extra arg read as the RADIUS
@@ -835,7 +835,7 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
     // ShotRelease the OrderSystem queued since the last frame plays exactly
     // one one-shot where the shooter stood (several per frame at fast
     // speed — one per shot, nothing from a timer). The def is that row's
-    // pick: the shooter's +0x28 bit 0 (the person gender bit, —
+    // pick: the shooter's +0x28 bit 0 (the person gender bit,
     // the "tommy" label on 57/58 was a misreading) ? (rand&1)+57 :
     // rand%5+51. The drain always runs; prime frames discard.
     for (const core::ShotRelease& r : world.orders().take_released_shots()) {
@@ -851,7 +851,7 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
         int sx = 0, sy = 0;
         entity_iso_pos(at, sx, sy);
         emit_clip(out, def, sx, sy, lis, true, "combat shot");
-        // (0x6A89D0 L315-659): the weapon sample layered
+        // (0x6A89D0): the weapon sample layered
         // over the base pick - one per queued shot event, by class + weapon.
         const int layer = weapon_layer_def(ents[r.shooter_index].raw_tag,
                                            r.weapon, rnd());
@@ -937,7 +937,7 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
         queue_bark(b.bark, female_of(ents[b.entity_index], b.entity_index),
                    sx, sy, "enemy spotted");
     }
-    // ---- RAID-TICK: sound 12 (Raid2) as the police squad's raid starts ----
+    // ---- sound 12 (Raid2) as the police squad's raid starts ----
     // 0x7477D0 phase 1 -> 3 plays it at the squad (0x401F32 -> 0x6ABEA0);
     // the core names the squad's leader. No gang gate.
     for (const core::World::StreetLookBark& b : world.take_raid_barks()) {
@@ -947,7 +947,7 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
         queue_bark(b.bark, female_of(ents[b.entity_index], b.entity_index),
                    sx, sy, "police raid");
     }
-    // ---- EMPLOY-POLICE-SQUAD (.2): the lawyer's Employ Police barks ----
+    // ---- the lawyer's Employ Police barks ----
     // 0x75E0E0 / 0x75FFF0 call 0x401F32 at the lawyer with his +0x28 bit 0 (the core pushes
     // only the local gang's): the consent 13; the refusal 13 with 66 in 0x6ABEA0's second
     // slot (a7 = 0, the male voice); the enlist 49 + rand() % 3 (the CRT rand, rolled here).
@@ -961,7 +961,7 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
         if (b.second != 0) queue_bark(b.second, false, sx, sy, "employ police refused");
     }
 
-    // ---- wave-18 assault-victim pre-pass (OnAssaultResolved 0x682980) ----
+    // ---- assault-victim pre-pass (OnAssaultResolved 0x682980) ----
     // The retail kill branch keys on ANY death during the assault mission
     // (desc[0x24] & 0x38000000): collect everyone currently targeted by an
     // AssaultPerson order - from live orders AND from last frame's snaps
@@ -998,14 +998,14 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
                                        s.sx != e.sub_x || s.sy != e.sub_y);
         s.moved_t = moved ? 0.0 : s.moved_t + dt;
 
-        // ---- A-02 vehicle one-shots (0x6A89D0 class 0xD rows) -------------
+        // ---- vehicle one-shots (0x6A89D0 class 0xD rows) -------------
         // Horn (def 21, the +88 6/7 driver states): a driven car blocked mid-traffic -
         // stopped >1.5 s with another vehicle within one cell - honks on a cadence.
-        // AMBIENT-DRIVERS (GOCS v96): "driven" is the car's own state, as retail's
+        // (GOCS v96): "driven" is the car's own state, as retail's
         // rows read it (+79 / +88 of the vehicle, no person): a journey's car with its
         // driver, or an ambient traffic car (it runs on its own; it had the synthetic
         // driver before).
-        // VAN-SOUND-ROWS: the horn is the class-0xD car's third voice (ev+9 == 2;
+        // The horn is the class-0xD car's third voice (ev+9 == 2;
         // 0x6A83D0 gives class 0xD three slots, class 0xC one), so the tag-12 van has none.
         // The engine-start one-shot that stood here (def 5 on a car pulling away) was the
         // van's row (class 0xC, +79 == 1 -> def 5); retail's class-0xD rows never ask for
@@ -1040,7 +1040,7 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
         if (s.valid && !prime && e.kind == core::EntityKind::Person) {
             // Death: gunshot + scream one-shots (Sound_PlayCombatOneShot
             // cats 4/1) + the gendered death voice (OnPersonDied 0x680810).
-            // Gender = the A-01 identity-bit stand-in (person_female).
+            // Gender = the identity-bit stand-in (person_female).
             if (s.alive && !e.alive) {
                 const bool fem = female_of(e, i);
                 // RE-findings C1: retail's card-kill EXECUTION (0x680730
@@ -1066,7 +1066,7 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
                 // The victim's voice line: a death under a live-or-just-
                 // popped AssaultPerson order takes the assault mission's
                 // OWN resolution line - Man/WomanKillAssault (0x682980's
-                // kill mask, wave-18) - instead of the generic Man/WomanDie
+                // kill mask) - instead of the generic Man/WomanDie
                 // (OnPersonDied 0x680810 family).
                 const bool assault_kill =
                     std::find(assault_victims1.begin(), assault_victims1.end(),
@@ -1256,7 +1256,7 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
         const int bdist = static_cast<int>(std::sqrt(dx * dx + dy * dy));
         if (bdist > kSpeechMaxDist) {
             // 0x6AC400 gate: distant barks are silently dropped, never
-            // streamed. RA2-02 observability line (see emit_clip).
+            // streamed. Observability line (see emit_clip).
             if (snd_debug_enabled())
                 std::printf(
                     "[snd] drop bark %d '%s' (%s) at (%d,%d) dist %d > max %d\n",
@@ -1291,7 +1291,7 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
     // 8/0xC/0xD) -------------------------------------------------------------
     loops_.clear();
     if (!lis.paused) {
-        // A-02 police response states (the class-0xD siren rows). The recode
+        // Police response states (the class-0xD siren rows). The recode
         // sim has no police vehicles yet, so the sirens anchor on the
         // responding OFFICER: an ArrestEscort order still converging on an
         // un-cuffed perp = pursuit (def 14); the custody march back to the
@@ -1365,7 +1365,7 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
                                               : kSampleSirenPrecinct;
                 priority = true;
             } else if (e.kind == core::EntityKind::Vehicle && e.raw_tag == 12) {
-                // VAN-SOUND-ROWS: class 0xC, the van (0x605EB0 writes +10 = 12).
+                // Class 0xC, the van (0x605EB0 writes +10 = 12).
                 // 0x6A89D0 case 0xC: +79 == 0 stops the voice, +79 == 1 (the mover's
                 // moving state, 0x6121F0 L497 / L595 / L615) asks for def 5, any other
                 // state (4 / 6, held) for def 3. Moving within 0.35 s stands in for 1.
@@ -1381,7 +1381,7 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
                 sample = kSampleVehicleDrive;
             // ev+9 == 1, the owner's second voice. Tram and train
             // run it whenever the owner is listed; a class-0xD car while its +79 is set
-            // (VAN-SOUND-ROWS: the same stand-in as its first voice, moving or held;
+            // (the same stand-in as its first voice, moving or held;
             // case 0xD's ev+9 == 1 arm asks for def 4 on +79 alone).
             int second = -1;
             if (e.raw_tag == 8)
@@ -1511,14 +1511,14 @@ std::vector<AudioEvent> SoundEventService::update(core::World& world,
         prev_loops_ = loops_;
     }
 
-    // ---- ambient beds (UX9-02: the AmbientDef consumer) --------------------
+    // ---- ambient beds (the AmbientDef consumer) --------------------
     update_ambient_beds(out, lis, dt);
 
     primed_ = true;
     return out;
 }
 
-// UX9-02 - the ambient sound bed, closing the last soundscape gap: Sound.dat's
+// The ambient sound bed, closing the last soundscape gap: Sound.dat's
 // 60-byte AmbientDef table was parsed (assets/sound_dat.h) and never consumed,
 // leaving the city silent between positional loops.
 //

@@ -1,4 +1,4 @@
-// QA round-5 sim lane (SG4-02/03/04) — generated-city cold-seed economy
+// Sim lane generated-city cold-seed economy
 // health, the election-cycle exercise scenario, and the difficulty wiring
 // spread. The heavyweight VERIFY soaks are GOC_SOAK-gated like the other
 // long instruments; the diagnostic dump is GOC_SG4_DIAG-gated (dev tool).
@@ -126,8 +126,8 @@ std::optional<goc::core::World> boot_generated(std::uint32_t seed,
     // (game/session.cpp inject_tables, then load_generated), so the build's
     // site supply 0x661160 rolls each minted hood's skills off Character
     // Generation.xtx (0x6F1BE0 -> 0x4F2730). Without the table the hoods kept
-    // the no-table 128s and every Recruit sweep refused them (0x4CF0A0
-    // L600-L614). The soaks now measure the game the app runs.
+    // the no-table 128s and every Recruit sweep refused them (0x4CF0A0).
+    // The soaks now measure the game the app runs.
     wire_app_chargen_table(w);
     // The app's tables (session.cpp inject_tables; user-approved): without them
     // execute_kill completes every Kill at once with no strike.
@@ -191,7 +191,7 @@ GOC_TEST(sg4_law15_generated_city_fbi_zeal_rolled_privately) {
     }
 }
 
-// ---- SG4-02 diagnostic (dev tool, GOC_SG4_DIAG=1) ---------------------------
+// ---- diagnostic (dev tool, GOC_SG4_DIAG=1) ---------------------------
 // Weekly racket-cell autopsy on a seed: for every AI gang, where does the
 // remit chain stall? Prints per-gang racket census (tills vs demands,
 // closures, negative-profit cells) + a week-10 per-cell autopsy.
@@ -372,9 +372,9 @@ GOC_TEST(sg402_cold_seed_racket_income_diag) {
     }
 }
 
-// The legal lane of a generated gang. 0x6566A0 L427-452 / L563 give each HQ
+// The legal lane of a generated gang. 0x6566A0 L563 give each HQ
 // front a tag-28 occupier (ctor 0x4C3760), so 0x627A20 prices the shop instead
-// of taking its tag-30 early-out; 0x6D8D10 L29-31 homes every roster member and
+// of taking its tag-30 early-out; 0x6D8D10 homes every roster member and
 // hire at gang +0x2D0, the HQ office, a type-2 cell he doesn't run, so 0x4C3AA0
 // keeps his till. Retail Scene1 reads legal lanes of +786..+3691 from such hosts
 // (run 2).
@@ -425,7 +425,7 @@ GOC_TEST(citygen_front_host_earns_and_hires_home_at_hq) {
     }
 }
 
-// ---- SG4-02 VERIFY (GOC_SOAK=1) --------------------------------------------
+// ---- VERIFY (GOC_SOAK=1) --------------------------------------------
 // The round-4 starvation seed at the exact soak defaults, 20 weeks at the
 // live 10X tick math: every AI gang must stay ACTIVE and SOLVENT with real
 // racket income (the r5/r5b runs had 2 of 3 dying broke on zero-income
@@ -446,7 +446,7 @@ GOC_TEST(gangai_generated_cold_seed_solvency_20wk_soak) {
     int weeks_with_take = 0;
     long long last_take = 0;
     // Merge 44 (the user's ruling of 2026-11-26, fix): the subject is the broke
-    // elimination (SG4-02's $0-income racket empires). A gang that leaves with cash in hand
+    // elimination (the $0-income racket empires). A gang that leaves with cash in hand
     // left by its boss line (on this seed at int/44: g2 kills g1's boss in his HQ at week 16,
     // the heir falls at week 17, and the next succession fails 0x6D1410's territory gate,
     // blocks >= the largest rival's / 5, @0x6D162E): it is reported, and the active / solvent
@@ -462,8 +462,8 @@ GOC_TEST(gangai_generated_cold_seed_solvency_20wk_soak) {
     // and LoseKilled latches, but the World keeps simulating past it (advance() never checks
     // the outcome; the latch only skips the planning halt), and the subject is the AI economy.
     while (w->week() < 20) {
-        // Observer float (SG4-05): the AI economy is the subject; the idle
-        // human's own fuse latches DEFEAT-BANKRUPT at ~wk 19 on generated
+        // Observer float: the AI economy is the subject; the idle
+        // human's own fuse latches at ~wk 19 on generated
         // defaults ($6,000 at -$330/wk) and would cut the horizon. Same
         // stand-in as the GOC_SOAK_HUMAN_FLOAT harness knob.
         if (w->gangs()[human].cash < 2000)
@@ -482,8 +482,8 @@ GOC_TEST(gangai_generated_cold_seed_solvency_20wk_soak) {
         // via the lifetime lanes instead: collect take accumulates on the
         // ledgers). Weekly signal: any gang banked remitted income.
         // re-pin: retail banks a member's current kind-7 till through the head's
-        // +0x180 box into the ILLEGAL lane +0x4F4 (0x48E140 report, remit L273-289,
-        //), and a week-long AI collect order takes that path, so both
+        // +0x180 box into the ILLEGAL lane +0x4F4 (0x48E140 report, remit,),
+        // and a week-long AI collect order takes that path, so both
         // lanes count as a landed remit.
         long long take = 0;
         for (std::size_t g = 0; g < w->gangs().size(); ++g) {
@@ -519,7 +519,7 @@ GOC_TEST(gangai_generated_cold_seed_solvency_20wk_soak) {
     EXPECT(weeks_with_take >= 14);   // remits landed week over week
 }
 
-// SG4-02 VERIFY rider (GOC_SOAK=1): two fresh cold seeds — the class must
+// VERIFY rider (GOC_SOAK=1): two fresh cold seeds — the class must
 // hold off the filed seed too (seed-space spot check, the round-4
 // adjudication's "some generated starts leave gangs unable to monetize").
 GOC_TEST(gangai_generated_fresh_seeds_solvency_12wk_soak) {
@@ -535,7 +535,7 @@ GOC_TEST(gangai_generated_fresh_seeds_solvency_12wk_soak) {
         for (std::size_t g = 0; g < w->gangs().size() && g < 4; ++g)
             was_active[g] = w->gangs()[g].active;
         // (the user's ruling of 2026-11-26): whether a live rival stood at War toward
-        // each gang at the last rollover it stood through. SG4-02's starvation was a broke gang
+        // each gang at the last rollover it stood through. the starvation was a broke gang
         // with nobody at war on it ($0-income racket empires); a gang broken by a war is the
         // loss this test calls legitimate (seed 20260715 g1 at 3d288b31: 19 blocks at week 4,
         // 6 by week 11, g2 at War toward it from week 8, broke at week 12; with the outcome
@@ -573,7 +573,7 @@ GOC_TEST(gangai_generated_fresh_seeds_solvency_12wk_soak) {
                     ai_active, ai_solvent, broke_elims, war_broke_elims);
         EXPECT(w->week() >= 12 ||
                w->outcome() != goc::core::Outcome::None);
-        // The SG4-02 signature is the MASS starvation (2-3 of 3 dying broke
+        // The signature is the MASS starvation (2-3 of 3 dying broke
         // on $0-income empires). War/drama losses are legitimate; a broke
         // elimination with the remit chain running is not.
         EXPECT_EQ(broke_elims, 0);
@@ -603,14 +603,13 @@ GOC_TEST(s39_recruit_sweeps_after_a_walk_to_the_sites_door) {
     EXPECT(hired >= 8);
 }
 
-// ---- SG4-04 wiring pin (fast, always-on) ------------------------------------
+// ---- wiring pin (fast, always-on) ------------------------------------
 // The GangCommand ctor's personality band keys on the AI-DIFFICULTY byte
 // city+0x25BD (0x6CAB20 @0x6CB1DD: 0 -> rows 0-7, 1 -> rows 8-15, 2 -> rows
 // 16-23, else %24 — IDA-verified). The 24x7 table's column 6 IS the band
 // marker, so the wiring pins RNG-proof: every AI profile generated at band
 // B must carry profile[6] == B. (The old code fed the ECONOMY selector in
-// here — the difficulty toggle could never reach sandbox personalities,
-// SG4-04.)
+// here — the difficulty toggle could never reach sandbox personalities,.)
 GOC_TEST(citygen_personality_band_keys_on_ai_difficulty) {
     for (int band = 0; band <= 2; ++band) {
         auto r = gen_only(20260715u, /*difficulty=*/1, band);
@@ -693,7 +692,7 @@ GOC_TEST(citygen_ai7_starting_books_per_setup) {
     std::printf("  %d generated book cells match the 0x6CBE10 setup\n", checked);
 }
 
-// ---- SG4-04 VERIFY (GOC_SOAK=1): 12-week same-seed difficulty triple -------
+// ---- VERIFY (GOC_SOAK=1): 12-week same-seed difficulty triple -------
 // One generated seed at opponents 0/1/2: the pressure axes the difficulty
 // byte actually drives must spread monotonically — empire scale (caps 60/80
 // + budget 1/2 vs 4/5: passive < normal) and the personality heat (band
@@ -726,7 +725,7 @@ GOC_TEST(gangai_difficulty_pressure_spread_12wk_soak) {
         }
         for (std::size_t g = 1; g < w->gangs().size() && g < 4; ++g) {
             if (!w->gangs()[g].active) continue;
-            // (main's approval): rows toward a live rival only. SG5-06 sets every row toward an
+            // (main's approval): rows toward a live rival only. Sets every row toward an
             // eliminated gang to 106 (world.cpp elimination), so a death in the aggressive run read as cool
             // books (722 over 4 rows = 180.5 on 6 of 9 streams at B6). Over 9 streams this holds on 9.
             for (std::size_t i = 0; i < 4; ++i)
@@ -747,7 +746,7 @@ GOC_TEST(gangai_difficulty_pressure_spread_12wk_soak) {
     // men than the cap-80 bands — the unambiguous difficulty signal on
     // this seed (75 vs 141, 4/4).
     EXPECT(runs[0].members < runs[1].members);
-    // RE-PINNED (wave-10, the round-10 root-cause): the old
+    // RE-PINNED (the round-10 root-cause): the old
     // `rackets_won p < n` assertion was a deterministic seed property
     // failure, NOT a code defect — 4/4 filtered re-runs byte-identical
     // (254 !< 253, margin ONE racket, 0.4%) and the live t715 triple
@@ -758,7 +757,7 @@ GOC_TEST(gangai_difficulty_pressure_spread_12wk_soak) {
     // actually drives (member caps/budget, personality heat) spread
     // correctly every run and stay pinned. The rackets number stays in
     // the printout above for drift-watching, unasserted (a monotone
-    // economy check needs a >=18-wk horizon per the SG7-04 lesson).
+    // economy check needs a >=18-wk horizon per the lesson).
     // Personality heat: the aggressive band's rolled books at week 12 read
     // at or above normal's on this pinned seed (rows 16-23 drift-heavy).
     // Re-pin: compare the mean per live row, not the sum. The aggressive run
@@ -767,17 +766,17 @@ GOC_TEST(gangai_difficulty_pressure_spread_12wk_soak) {
     EXPECT(runs[2].hostility * runs[1].rows >= runs[1].hostility * runs[2].rows);
 }
 
-// ---- SG4-03 TOOLING (GOC_SOAK=1): the authored high-claims election run ----
+// ---- TOOLING (GOC_SOAK=1): the authored high-claims election run ----
 // Stock Scene1 can never show a live election unattended (the round-4
 // adjudication: growth reaches the 100-block gate ~wk 50-60, the war
 // decapitates the front-runner first, and the idle human latches
-// DEFEAT-BANKRUPT at wk 55 < election day 78). This is the consolidation-
+// at wk 55 < election day 78). This is the consolidation-
 // spec'd exercise vehicle: Scene1 with one AI gang's claims PRE-GROWN past
 // the gate and a campaign war chest, started mid-cycle (week 16) so the
 // whole CYCLE — task-50 entry, weekly campaign upkeep, the week-26
 // election day, the mayor latch and the human's LoseElection — runs inside
 // ten weekly rollovers.
-// CONTRACT REFRESH (C1TO1-1, post-wave-12): the retail model
+// CONTRACT REFRESH (later): the retail model
 // means an UNARMED candidate polls zero — NPC principals are
 // always drawn (ElectionRace_Begin 0x4BCD00), so every gang-entered race
 // is >=3-way (ElectionRace_WeeklyTick 0x4BD310 count dispatch: 2 ->
@@ -872,7 +871,7 @@ GOC_TEST(politics_election_cycle_highclaims_scenario_soak) {
               static_cast<int>(goc::core::Outcome::LoseElection));
 }
 
-// ---- SG7-02 TOOLING (GOC_SOAK=1): the authored two-candidate LIVE vehicle --
+// ---- TOOLING (GOC_SOAK=1): the authored two-candidate LIVE vehicle --
 // Stock Scene1 structurally cannot show the war-on-campaigner reaction live:
 // the early war consolidates the map before the 100-block gate (re-proven
 // rounds 7 AND 8 — by entry week no rival AI exists), and the best ORGANIC
@@ -889,7 +888,7 @@ GOC_TEST(politics_election_cycle_highclaims_scenario_soak) {
 // Everything after the fixture is organic: the last blocks to the gate,
 // the task-50 entries, the two-candidate race, both war-reaction lanes,
 // the attacks on the campaigner, and the wk-26 election day.
-// CONTRACT REFRESH (C1TO1-1, post-wave-12): neither authored candidate
+// CONTRACT REFRESH (later): neither authored candidate
 // owns a Teamsters racket, so under the retail model (dispatch 0x4BD310: NPC principals
 // always drawn -> every gang-entered
 // race is >=3-way -> Ward_DistributeSupport 0x4BC3F0 allocates by the
@@ -1008,7 +1007,7 @@ PolRaceChecks politics_race_stream(int burn) {
                                        // campaigner (informational since
                                        // A mayoral run is mark-only)
     std::uint32_t cand_war_week = 0;   // candidate-vs-candidate War row
-                                       // (informational since)
+                                       // (informational)
     // Re-pin: weeks in which the race-leader reaction (0x6AFA90's War
     // write + the 0x6DDE60 commit) left a trailing candidate's / the
     // ineligible observer's live row EQUAL to its pending (authored) row.

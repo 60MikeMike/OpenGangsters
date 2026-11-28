@@ -1,5 +1,4 @@
-// (wave 47, 2026-11-27): KILL-CREDIT - match retail (the user's ruling, from the read,
-//).
+// (2026-11-27): match retail (the user's ruling, from the read,).
 //  1. No kill credit: the gang command's +0x4D0 (+1232, the Hall of Fame kills) has no in-play writer
 //     (ctor 0x6CAB20 @0x6CB39D, the stream loads 0x4474A0 @0x44770D / 0x6CCD60 @0x6CCF61, the HoF read
 //     0x667DA0 @0x6680A4), so World::hof_kills is the authored base all game.
@@ -135,7 +134,7 @@ bool k1_shoot_dead(World& w, std::size_t atk, std::size_t vic) {
 
 // The Hall of Fame kills read the authored +1232 base (Scene1: 0 for every gang) and no kill moves
 // them: a street shooting, an indoor strike and a captive kill below. Before the port each credited
-// the killer's gang (W19-3).
+// the killer's gang.
 GOC_TEST(k1_hof_kills_hold_the_authored_base) {
     if (!k1_install()) { std::printf("  (skipped: no install)\n"); return; }
     auto ctx = k1_scene1();

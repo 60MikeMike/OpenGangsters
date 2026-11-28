@@ -1,4 +1,4 @@
-// Rail movers for the s14 baked train stock (W19-1; the /F10 +
+// Rail movers for the s14 baked train stock (the /F10 +
 // L.1/L.4/L.5/L.6 close): the 64 tag-8 median trams and the tag-9
 // viaduct train with its 4 tag-10 carriages MOVE as sim entities instead of
 // holding their authored pose behind the old view-side line followers.
@@ -7,8 +7,8 @@
 //   - Small-family route movers tick EVERY tick via vt+0x38;
 //     rail vehicles follow WAYPOINTS, no route search and no cell test
 //     (§rail).
-//   - Trams (0x621020 + the generator seeder 0x53A520
-//): every line runs EDGE TO EDGE. A tram's waypoint sits one
+//   - Trams (0x621020 + the generator seeder 0x53A520)
+//     : every line runs EDGE TO EDGE. A tram's waypoint sits one
 //     cell off the map (fine col -1 / 5W, row -1 / 5H, travel-axis sub 48);
 //     on arrival it switches to the OTHER rail (cross sub 24 <-> 72) and
 //     takes the opposite waypoint — N-S trams run south on x=24 and north
@@ -42,7 +42,7 @@
 // The run-start draws (0x1D direction, 0x20 carriages, 0x1C brake jitter)
 // ride a PRIVATE LCG (seeded deterministically, serialized in the GOCS v30
 // tail): the mover's tick seam carries no World RNG, and the world stream
-// must not shift under the rail model (the wave-13 snitch lesson). Mid-route
+// must not shift under the rail model (the snitch lesson). Mid-route
 // agent state rides the GOCS v26 + v30 tails; run geometry re-derives from
 // the grid at bind.
 #pragma once

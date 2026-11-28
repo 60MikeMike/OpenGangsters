@@ -203,7 +203,7 @@ bool TrafficSystem::drivable(const Cell* c) {
     return c->shape <= 19 || c->shape == 54;
 }
 
-// ---- pedestrian/vehicle crossing interaction (USER-PED) -------------------
+// ---- pedestrian/vehicle crossing interaction -------------------
 
 namespace {
 // Quadrant mask (bit 2*qx+qy) for the half of a cell a vehicle sweeps when
@@ -302,7 +302,7 @@ void TrafficSystem::rebuild_sweep(const EntityStore& entities) const {
     boxes_.clear();
     // Ambient agents: exact heading + committed junction exit. A car held
     // in place past the stationary debounce projects NO approach marks
-    // (SG5-01): a stopped car threatens no crossing — the pedestrians it
+    // A stopped car threatens no crossing — the pedestrians it
     // was kerb-gating release, finish crossing, and clear its corridor
     // instead of deadlocking against the car-side hold. Its body box
     // still casts (physical footprint; the ped-side backstop/sidestep
@@ -342,7 +342,7 @@ void TrafficSystem::rebuild_sweep(const EntityStore& entities) const {
             case 0: dy = -1; break;
             default: continue;   // off-quartet pose: not driving a lane
         }
-        // Stationary-sweep suppression, journey side (SG5-01): the hold
+        // Stationary-sweep suppression, journey side: the hold
         // probe reads the journey's serialized held_ticks.
         if (!hold_probe_ ||
             hold_probe_->car_hold_age(static_cast<std::uint32_t>(i)) <=
@@ -409,7 +409,7 @@ bool TrafficSystem::box_near(int wx, int wy, int margin, int* box_wx,
 // stalling traffic (a car's box never reaches the kerb half of its own
 // lane: across-half 14 < the 24 px gap from the 72/24 lane points).
 // on_map() excludes corpses/custody/aboard — only live street persons hold
-// cars. QA7-01: bucketed by cell (head/next chains over road_peds_) so the
+// cars. Bucketed by cell (head/next chains over road_peds_) so the
 // probe below tests neighbourhood occupants instead of the whole city.
 void TrafficSystem::rebuild_road_peds(const EntityStore& entities) {
     const bool tp = perf_enabled();
@@ -441,8 +441,8 @@ bool TrafficSystem::ped_in_path(int wx, int wy, int dx, int dy) const {
     // the box reach (kBoxAlongHalf 24 px) is under one 96-px cell in every
     // direction, so this superset contains EVERY possible hit: the walk
     // below answers byte-identically to the old whole-list scan (any-hit
-    // boolean over a candidate superset), at neighbourhood cost (QA7-01;
-    // the old flat scan charged ~2,700 tests per probed pixel and was the
+    // boolean over a candidate superset), at neighbourhood cost (the old
+    // flat scan charged ~2,700 tests per probed pixel and was the
     // tutorial-map traffic cliff).
     const int c = wx / 96, r = wy / 96;
     bool scanned = false;
@@ -1139,13 +1139,13 @@ void TrafficSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
         // unstick: the turn applies immediately (no corner elbow here).
         // Pose pivots are gated like moves — swinging the footprint onto a
         // bystander is an overlap even with zero translation.
-        // SG9-01: the counter resets ONLY when the pick APPLIES. The old
+        // The counter resets ONLY when the pick APPLIES. The old
         // unconditional reset re-armed the stationary-sweep window
         // (kStationarySweepUnits) every failed cycle, so a permanently
         // jammed car sawtoothed blocked_ticks through {0..70} and kept
         // ~25% approach-sweep duty forever — six out-of-phase sawtooths
         // held the (125,119) crossing for six weeks against a kerb-waiting
-        // walker (the SG8-01 capture). A car whose pick fails (boxed in)
+        // walker (the capture). A car whose pick fails (boxed in)
         // or is ped-vetoed now stays "long-blocked": it retries the pick
         // every tick and projects no sweeps until it actually moves.
         if (car.blocked_ticks > 64) {
@@ -1186,10 +1186,10 @@ void TrafficSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
             } else if (fossil_recycle_ &&
                        car.blocked_ticks > kFossilRecycleUnits &&
                        respawn_at_edge(car, e, rng)) {
-                // SG9-02: the pick failed and the car has been boxed in far
+                // The pick failed and the car has been boxed in far
                 // past any draining-queue timescale — it is a dead-end
                 // fossil (its lane's only continuation is illegal, the
-                // SG8-01 soil). Retail recycles such a car onto a fresh
+                // soil). Retail recycles such a car onto a fresh
                 // lane (replaceOnRoute, "traffic is fungible"). respawn_at_edge
                 // clears the old occupancy, reseeds the agent on a free
                 // inbound border lane and zeroes blocked_ticks; the budget
@@ -1363,7 +1363,7 @@ void TrafficSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
             --budget;
         }
         if (blocked)
-            // Saturate (SG9-01): with the reset gated on the pick applying,
+            // Saturate: with the reset gated on the pick applying,
             // a permanently boxed-in car accumulates indefinitely; a u16
             // wrap ~2.7 weeks in would pass back through the <=16 window
             // and pulse approach sweeps for a tick. Cap keeps "stopped cars

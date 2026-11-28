@@ -68,7 +68,7 @@ bool s23_listed(const World& w, std::size_t g, std::size_t i) {
 
 // S23: an AI gang's Recruit order puts the man it talks round on the
 // gang's +0x27C list ("people up for recruitment") and sets his faction bits (0x4CF0A0
-// L601-L866, L862); he joins only when the weekly hire 0x6D7080 takes him. The recode
+// L862); he joins only when the weekly hire 0x6D7080 takes him. The recode
 // joined him at once, past 0x6D7080's cull, cap and three clauses, so the AI rosters ran
 // to 126-131 by week 19 of the war soak (retail strength 36-97, C10).
 GOC_TEST(s23_ai_recruit_order_lists_the_man_not_the_roster) {
@@ -104,10 +104,10 @@ GOC_TEST(s23_ai_recruit_order_lists_the_man_not_the_roster) {
     }
     EXPECT(dest_c >= 0);
     if (dest_c < 0) return;
-    // S25 set-up re-pin (main's approval): 0x4CF0A0 ph3 (L553-L861) sweeps the occupant chain
+    // S25 set-up re-pin (main's approval): 0x4CF0A0 ph3 sweeps the occupant chain
     // of the type 1..10 building at the order's cell, not the next cell, and refuses a hood
     // whose top skill passes (40 + Intelligence) / 4 or 0x6D8B80 + 45, or whose mean passes
-    // 0x6D8B80 + 36 (L600-L614): the men stand on the site itself with skills on Character
+    // 0x6D8B80 + 36: the men stand on the site itself with skills on Character
     // Generation's scale.
     std::vector<std::size_t> men;
     for (int k = 0; k < 3; ++k) {
@@ -136,8 +136,8 @@ GOC_TEST(s23_ai_recruit_order_lists_the_man_not_the_roster) {
     EXPECT_EQ(s23_gang_count(*w, 1), before);
 }
 
-// S23: 0x6D7080 culls the list to count / 2 at opponents 0 (L111-L262, from the tail),
-// then hires from its head while a clause holds (L268-L272; Scene1's g1 is under its
+// S23: 0x6D7080 culls the list to count / 2 at opponents 0 (from the tail),
+// then hires from its head while a clause holds (Scene1's g1 is under its
 // 30 + a / 2 roster target). A hire goes through the register 0x6D8D10 (the quote) and
 // debits +0x518 by his wage (L292). Only tag-29 men are hired here (L285, L414); tasks
 // 39 / 53 take the 26 / 27s.
@@ -157,7 +157,7 @@ GOC_TEST(s23_weekly_hire_culls_the_list_then_hires_its_head) {
     w->debug_set_gang_budget(1, 50000);
     const std::int64_t budget0 = gd.ledger.ai_budget;
     // S24 set-up re-pin (main's approval): a failed Explore on +0x828 (C4: retail's opening plan
-    // drops 13-15 Explores a gang), which 0x6F9F60 reads for a free man (0x6D7080 L285-L286).
+    // drops 13-15 Explores a gang), which 0x6F9F60 reads for a free man (0x6D7080).
     w->debug_set_gang_failed_kinds(1, 1u << 12);
     w->debug_run_ai_recruit(1);
     // Seven listed, the cull keeps the head 3 (the tag-26 clerk is the tail).
@@ -184,7 +184,7 @@ GOC_TEST(s23_weekly_hire_culls_the_list_then_hires_its_head) {
     EXPECT_EQ(minted, 0u);
 }
 
-// S23: 0x6D6070 L89-L107 empties the list after the AI's turn (0x6D7080, then the weekly
+// S23: 0x6D6070 empties the list after the AI's turn (0x6D7080, then the weekly
 // turn 0x6D4690); a man left on it goes back to the free agents.
 GOC_TEST(s23_ai_turn_empties_the_recruit_list) {
     auto w = s23_scene1();
@@ -202,7 +202,7 @@ GOC_TEST(s23_ai_turn_empties_the_recruit_list) {
     for (const std::size_t i : men) EXPECT(!s23_listed(*w, 1, i));
 }
 
-// S23: 0x6D4690 step 7 (L484-L668). With the recruit flag up and the pool count under the
+// S23: 0x6D4690 step 7. With the recruit flag up and the pool count under the
 // cap, task 30 plants Recruiting orders at the posting spots the gang knows, the list is
 // culled to count / 2 at opponents 0 (at least 1) and each quota team takes what its week
 // fits. At the cap (+0x148 >= 60 at opponents 0) nothing is planted. The recode had no

@@ -1,4 +1,4 @@
-// The (RE-C) ports — (the human arming
+// The  ports — (the human arming
 // 0x494410 + the Give/Take Weapon armory), (the 0x460A20 quote and
 // the 0x460300 ratchet), (1), and the GOCS v38
 // ladder.
@@ -332,21 +332,21 @@ GOC_TEST(econ6_weekly_ratchet_to_quote) {
     e.attitude_hostility[0] = 40;
     e.wage = 100;
     e.wage_demand = 100;
-    // (main's approval): the ratchet runs once, in the reset 0x460300 L131-L135
+    // (main's approval): the ratchet runs once, in the reset 0x460300
     // (run_weekly_crew_morale). Three underpaid resets each take 16 off his loyalty there
     // (0x460300 L158 ratio 100 * wage / demand, 27..51 -> L171 -16, written L188), so he
     // must not walk out.
     e.loyalty = 255;
     w->debug_run_weekly_crew_morale();
     EXPECT_EQ(static_cast<int>(e.wage_demand), 227);   // 100 + 20 < 227
-    // The loss week's +4 (0x460300 L196-L198): the first reset paid him 100 of 227.
+    // The loss week's +4 (0x460300): the first reset paid him 100 of 227.
     EXPECT_EQ(static_cast<int>(e.attitude_hostility[0]), 44);
     e.wage_demand = 207;                               // exactly 20 behind
-    e.attitude_hostility[0] = 40;   // Set-up: undo the first reset's loss-week +4 (0x460300 L196-L198), which the figure reads
+    e.attitude_hostility[0] = 40;   // Set-up: undo the first reset's loss-week +4 (0x460300), which the figure reads
     w->debug_run_weekly_crew_morale();   // The reset 0x460300
     EXPECT_EQ(static_cast<int>(e.wage_demand), 207);   // not > 20: kept
     e.wage_demand = 206;
-    e.attitude_hostility[0] = 40;   // Set-up: undo the second reset's loss-week +4 (0x460300 L196-L198)
+    e.attitude_hostility[0] = 40;   // Set-up: undo the second reset's loss-week +4 (0x460300)
     w->debug_run_weekly_crew_morale();   // The reset 0x460300
     EXPECT_EQ(static_cast<int>(e.wage_demand), 227);
 }
@@ -366,7 +366,7 @@ GOC_TEST(econ6_hire_pays_the_quote) {
     EXPECT(h.wage_demand > 0);
 }
 
-// ---- the stock tag-31 armories load (0x44AFB0 L283-295) -----------
+// ---- the stock tag-31 armories load (0x44AFB0) -----------
 GOC_TEST(ord15_stock_lieutenant_armories_census) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = world_of("Scene1");
@@ -393,7 +393,7 @@ std::optional<goc::core::PersonLookTables> appearance_tables() {
     const fs::path root(GOC_GAME_ROOT);
     auto pal = goc::assets::Palette::load_jasc((root / "Graphics" / "game.pal").string());
     if (!pal) return std::nullopt;
-    // The in-game catalog dword_7C0018 (0x72BA90 L98-104, 0x408E5E @0x72BC1C).
+    // The in-game catalog dword_7C0018 (0x72BA90, 0x408E5E @0x72BC1C).
     auto heads = goc::assets::HeadsCatalog::load(
         (root / "Graphics" / "Interface" / "640" / "Heads.dat").string(),
         (root / "Graphics" / "Interface" / "640" / "Faces").string(), *pal, *pal);

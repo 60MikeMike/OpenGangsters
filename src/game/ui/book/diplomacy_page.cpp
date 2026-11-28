@@ -159,7 +159,7 @@ void DiplomacyPage::layout(const PageSpace& ps, WidgetList& wl) const {
                               ps.BY(kBColumn) + static_cast<int>(51 * ps.s), ps.W(34), ps.W(34)}
                  : WidgetRect{ps.BX(kBColumn) + 17, ps.BY(kBColumn) + 38, ps.W(34), ps.W(34)},
            [this] {
-               // 0x5ECBA0 L119-141: 708 (and the corner 165) swap the right page, and
+               // 0x5ECBA0: 708 (and the corner 165) swap the right page, and
                // coming back from the map opens card +17660.
                BookState& ls = bx_.st;
                ls.dip_list = !ls.dip_list;

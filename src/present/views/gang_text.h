@@ -1,4 +1,4 @@
-// T22 gang TEXT-colour LUT (wave-7 graduation): retail
+// T22 gang TEXT-colour LUT (graduation): retail
 // byte_7AF9FC = u8[4] palette indices {188, 8, 227, 209}, indexed by the
 // gang's colour row (game+0x214[gang] — the same row that picks Dots.spr
 // art). Every retail surface that prints a gang-coloured name/number

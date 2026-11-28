@@ -49,8 +49,8 @@ void works_tick_cell(Cell& c, std::vector<GangDef>& gangs, std::vector<long>* ga
 //  2. COUNTING (works_weeks != 0 — the shared +0x35 count slot): the three
 //     stock words flush ONCE (works_marked latch) into the owning gang's
 //     depot inbox (the city+0x84F0 pools), then the pool/count installment
-//     inst = works_pool/works_weeks books by the CRATE CONTENT (W20-3,
-//     -Q2 settled-static: the content byte rides the cell's
+//     inst = works_pool/works_weeks books by the CRATE CONTENT (Q2
+//     settled-static: the content byte rides the cell's
 //     +0x38&7 state slot — content 4 GUNS -> the +0x508 setup ledger,
 //     anything else -> +0x504; the 0x52D330 "vt+0xC8(pool%count)" arg is
 //     decompiler noise over the no-arg state getter) — and count 0 goes
@@ -79,8 +79,8 @@ void warehouse_tick_cell(Cell& c, std::vector<GangDef>& gangs, EntityStore& enti
 //  3. net = income lanes − expense lanes; boss levy base = 20% of positive
 //     net; the RETAINED accountant (+0x488) skims base·skill/256 into the
 //     LAUNDER POOL (+0x830) and his ring slot — only while evading for a
-//     human gang, always for an AI gang, never while arrested (0x4BF180;
-//     ). The rest is paid every week (no arrears).
+//     human gang, always for an AI gang, never while arrested (0x4BF180;).
+//     The rest is paid every week (no arrears).
 //  4. treasury -= levy; AI budget (+0x518) refills from the
 //     free treasury by the opponents byte (city+0x25BD): active AI
 //     difficulties bank 4·(cash − wages − purchases)/5, Passive (0) the
@@ -91,7 +91,7 @@ void warehouse_tick_cell(Cell& c, std::vector<GangDef>& gangs, EntityStore& enti
 // The levy rows are mirrored into PoliticsState (tax_paid = levy actually
 // taken). EvadeTax is the human accountant's skim toggle; the levy is never
 // deferred (the old "evading accrues the levy into tax_due" loop is
-// gone; tax_due only carries a pre- save's balance).
+// gone; tax_due only carries an earlier save's balance).
 // The ledgers are NOT reset here (the caller zeroes them after the
 // whole rollover, as 0x6D6860 / 0x6D6070 do); `report_ledgers` (optional)
 // receives the at-levy snapshots.

@@ -31,7 +31,7 @@ struct SoundDirector {
     platform::AudioSystem* audio = nullptr;
     const platform::Vfs* vfs = nullptr;
     const goc::assets::SoundDat* dat = nullptr;
-    // DEFAULT_GENDER identity bit (A-01/R6): the player-issued order
+    // DEFAULT_GENDER identity bit: the player-issued order
     // refusals speak in the leader's voice.
     bool leader_female = false;
     SoundEventService service;

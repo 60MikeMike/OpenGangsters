@@ -1,7 +1,7 @@
-// R11's active-player play (DEEP49-ANCHOR.2; main's set-up ruling, C18.1),
+// R11's active-player play (main's set-up ruling, C18.1),
 // shared by test_lane_b20.cpp (deep49_scene1_active_player_stays_solvent / _streams_read)
 // and test_lane_q1.cpp (q1_active_player_median_of_streams). Moved here verbatim from
-// test_lane_b20.cpp (R11-NOTES (1), main's approval); the loader is
+// test_lane_b20.cpp ((1), main's approval); the loader is
 // b20's world_of("Scene1").
 #pragma once
 

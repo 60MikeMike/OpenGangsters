@@ -56,7 +56,7 @@ std::size_t s33_human(const World& w) {
 
 }  // namespace
 
-// SG5-06-TOMB: retail's elimination writes no book row. 0x65FA00 L396-L420 calls 0x6D1410
+// Retail's elimination writes no book row. 0x65FA00 calls 0x6D1410
 // (thunk 0x404C5A) and clears the enable byte city+0x20C+g; 0x6D1410's failing gates jump to
 // LABEL_47 -> 0x6E01B0 (thunk 0x4017BC), which frees the gang's lists and cell ties and touches
 // no +0x18 book, +0x4BB / +0x4BF stance, +0x4C7 aggression, +0x52C window or +0x81E snapshot, of
@@ -98,7 +98,7 @@ GOC_TEST(s33_tomb_elimination_writes_no_book_row) {
     }
 }
 
-// SG5-06-TOMB, the stance machine (main's ruling): 0x6DD950's rival loop skips only the
+// The stance machine (main's ruling): 0x6DD950's rival loop skips only the
 // gang's own slot (no enable-byte test), so a live AI gang keeps smoothing and laddering its
 // row toward a dead gang every week and writes the +0x81E snapshot from it. One AI gang (g3)
 // is bankrupted; at the next rollover g1's snapshot toward it is its book again.
@@ -262,7 +262,7 @@ std::size_t s33_walker(World& w, std::size_t skip) {
 
 }  // namespace
 
-// CHOREO-PARITY: the burning goal (0x5D2740 case 9), the flee goal (case 5), the fall and
+// The burning goal (0x5D2740 case 9), the flee goal (case 5), the fall and
 // goal 13's bouts are person goals. 0x5D2740 runs from 0x5D26C0 (thunk 0x402A4F, the person
 // vt+0x4C slot at 0x77E744 / 0x77EE4C / 0x77F44C / 0x78040C) and the hood's 0x6F22D0 from
 // vt+0x4C too, which 0x663EF0 walks only while city+0x86F8 is set. So a burning man steps on
@@ -310,7 +310,7 @@ GOC_TEST(s33_choreo_steps_on_the_person_update_tick) {
     EXPECT_EQ(burn_par, walk_par);
 }
 
-// MEETING-CADENCE: the week-order mode machine (the 0x4C3AA0 completion in Person_Tick
+// The week-order mode machine (the 0x4C3AA0 completion in Person_Tick
 // 0x4C3DD0, the class-28 vt+0x4C) and the +0x2A8 meetings' vt+0x10 (0x663EF0, inside the
 // city+0x86F8 branch, 1/16 by ((obj+0x20 + (city+0x504 >> 1)) & 0xF) == 0) step only on the
 // person-update tick. A man in week-order mode with nothing left to do goes back to Normal on

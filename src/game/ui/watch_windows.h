@@ -6,7 +6,7 @@
 // (WindowIcons fr 3, 128x24) at the client top, then the live street
 // viewport (124x239 in the first slot) centred on the person.
 //
-// Placement (0x752820, re-read for):
+// Placement (0x752820, re-read):
 //  * one window per person (+0x40 id match -> refused, no raise);
 //  * the first candidate client rect is (4, 47)-(128, 310) = 124x263
 //    (Sprites fr 3 w = 4, fr 2 h + 26 = 47, 2*4+120, WindowIcons fr 4 h
@@ -16,7 +16,7 @@
 //    windows are 120 wide) and, past the screen width, drops 10 px back at
 //    x 4; past the screen height the open fails;
 //  * at 10 windows (or on that failure) the OLDEST window is retargeted to
-//    the new person and moved to the list end (L34-50).
+//    the new person and moved to the list end.
 // 107 Clear Tagged Windows (0x753150) closes every type-6 window (the
 // type-7 loop is dead: no type-7 class).
 // Strip (0x4A97F0 press switch; captions Tooltips 63-67, 0x4A90F0): 100
@@ -26,13 +26,12 @@
 // 102 'f' Cancel Order / 103 'g' Wait / Continue / 104 'h' Get
 // out of Vehicle send entity sub-commands 14 / 15 / 16 (0x4037BA ->
 // 0x487EF0) for the commanded man of 0x4A9DA0 (strip_states), each dead
-// (11) while its state byte is 2, with the faces 0x4A8D10 draws for them
-// (.5).
-// (.1): the strip is on every window; what SetTarget
+// (11) while its state byte is 2, with the faces 0x4A8D10 draws for them.
+// The strip is on every window; what SetTarget
 // 0x4A91C0 drops for a man outside the local gang's 27..31 is the ORDER BAND
 // under it (has_band). A right press on the client toggles the skills panel
 // (0x4AB670) and a double click on it centres the main view (0x4A97F0).
-// (WATCH-STRIP-B): the band reads retail's 0x68E120 line
+// The band reads retail's 0x68E120 line
 // (WorldQueries::order_band_text) and the title's first char is 0x4A97F0's
 // marker (watch_title_mark).
 // Recode reductions: the
@@ -68,7 +67,7 @@ class WorldQueries;
 
 namespace goc::game::ui {
 
-// The title's marker +428 (0x4A97F0 L37-62): the glyph 0x8D for a class
+// The title's marker +428 (0x4A97F0): the glyph 0x8D for a class
 // 0x1C..0x1F man of the local gang (+0x84 & 0x1F == game+1285) whose +0x84 has
 // bit 0x40 (wanted) and not bit 0x80 (arrested), else " ".
 std::string watch_title_mark(const core::World& w, const core::Entity& e);
@@ -87,7 +86,7 @@ struct WatchWin {
     // 0x707EB0 toggles it (armed by its strip 108; the recode's style-4
     // watch strip carries no 108 slot). The street-mode draw
     // also writes it every frame from the built cells around the man
-    // (0x4A9380 L80-L111, follow_flip) - "only the rotate" was wrong - or
+    // (0x4A9380, follow_flip) - "only the rotate" was wrong - or
     // around the car he (his leader) rides in (follow_target). The
     // render reads it per window (never a global), and the flip is not
     // persisted (0x707460 hands it to the sound re-listen only).
@@ -95,7 +94,7 @@ struct WatchWin {
     // +332 (this[83]), the 101 Change View toggle (0x4A97F0 'e').
     // The ctor 0x4A89E0 copies byte_7C0084 (never written: 0), so every
     // window opens in the street mode. Set, the client draws the 0x4A9F60
-    // mini map in place of the street (0x4A8D10 L37-41).
+    // mini map in place of the street (0x4A8D10).
     bool mini_map = false;
     // The base window's 400 ms colour cycle (0x7368C0, run first by the
     // update 0x4A97F0): this[54] (0 / 1 -> palette this[55] 177 / this[56]
@@ -104,7 +103,7 @@ struct WatchWin {
     int blink = 0;
     double blink_left = -1.0;
     // The skills panel +408 (0x4AB670), toggled by a right press
-    // on the client (hit 9, 0x4A97F0 L174-191). Retail renders it into a
+    // on the client (hit 9, 0x4A97F0). Retail renders it into a
     // bitmap when it opens, so its figures are the ones of that press:
     // `skills_rows` holds the label / star text pairs built then.
     bool skills = false;
@@ -141,7 +140,7 @@ public:
     static constexpr int kMaxWindows = 10;   // 0x752820: this[62] >= 10
     static constexpr int kStripH = 24;       // style 4, WindowIcons fr 3
     static constexpr int kStripFrame = 3;
-    // The first slot's client rect (0x752820 L63-66, the shipped art).
+    // The first slot's client rect (0x752820, the shipped art).
     static constexpr int kFirstL = 4, kFirstT = 47, kFirstR = 128,
                          kFirstB = 310;
 
@@ -158,7 +157,7 @@ public:
     // 102..104 send sub-command 14 / 15 / 16 for man (entity
     // index) - the frame driver's SimCommands watch verbs.
     std::function<void(int id, std::size_t man)> strip_cmd;
-    // WATCH-SCATTER: SetTarget 0x4A91C0 L66-L77 (on) and the window's
+    // SetTarget 0x4A91C0 (on) and the window's
     // 0x4A8C90 (off) write the man's +0x84 0x800000 - the frame driver's SimCommands
     // watch_scatter_mark / _clear (the core decides who qualifies).
     std::function<void(std::size_t man, bool on)> scatter_mark;
@@ -193,7 +192,7 @@ public:
     // flipped.
     static void follow_focus(const core::Entity& e, bool flipped, float& wx,
                              float& wy);
-    // The window's own flip for a man at (col, row) (0x4A9380 L80-L111;
+    // The window's own flip for a man at (col, row) (0x4A9380;
     // test-pinned): a built cell at col - 1 / row + 1 flips, at col + 1 /
     // row - 1 unflips (the last hit wins), distance 2 only when distance 1
     // has none, else `flipped` unchanged.
@@ -203,12 +202,12 @@ public:
     // `man` (entity index; test-pinned): his own index, or the car
     // of this[86] (0x4A9DA0: a 28 himself, a 29 his +0xBC, a 31 himself when
     // his own +0xC0 head, else his +0xBC) while that man rides in it
-    // (goal (10, 2), 0x4A9380 L69-L81).
+    // (goal (10, 2), 0x4A9380).
     static std::size_t follow_target(const std::vector<core::Entity>& all,
                                      std::size_t man);
     // The mini map's camera (rooftop map px, 20 per cell) for the
     // follow target `at` in a view of vw x vh (the client less the strip,
-    // vt+0x6C): 0x4A9380 L41-57, 20 * cell + sub / 5 - view / 2 (C integer
+    // vt+0x6C): 0x4A9380, 20 * cell + sub / 5 - view / 2 (C integer
     // division), every frame; no scroll, no clamp. test-pinned.
     static void mini_map_camera(const core::Entity& at, int vw, int vh,
                                 int& cam_x, int& cam_y);
@@ -224,7 +223,7 @@ public:
     // tooltip font, on palette 251 at the client width and the font's
     // height, ink palette 136, centred when narrower than the client, else
     // at x 0. It is blitted at the client origin below the strip, and the
-    // view moves down by its height (0x4A8D10 L31-35; the view keeps its
+    // view moves down by its height (0x4A8D10; the view keeps its
     // size and is clipped at the client bottom).
     static bool has_band(const core::World& world, std::size_t watched);
     // The skills panel's rows (0x4AB480 / 0x4AB670): none unless
@@ -234,13 +233,13 @@ public:
     static std::vector<std::pair<std::string, std::string>> skills_lines(
         const core::World& world, std::size_t watched);
     // The right press: on a window's client (hit 9) it toggles
-    // +408 when the panel has rows (0x4A97F0 L174-191; +420 the panel
+    // +408 when the panel has rows (0x4A97F0; +420 the panel
     // width, 0 for every other man). True = a window took the press.
     // Any hit raises that window (0x7357E0, the base vt+0x2C: a
     // left or right press over a window with this[14] set - the watch ctor
     // 0x4A89E0 sets it - writes this[2]; 0x62D850 then raises it, 0x62E830).
     bool right_press(const FrameContext& fc, float x, float y);
-    // (WATCH-STRIP-B.3): the frame's right button as the
+    // The frame's right button as the
     // window manager 0x62D850 routes it. Only the top window under the pointer
     // gets this[3] (the walk's first vt+0x28 hit), and the street / Rooftop /
     // City Plan updates return before their input without it (0x709380 L591,

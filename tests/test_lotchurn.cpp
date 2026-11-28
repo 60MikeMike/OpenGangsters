@@ -252,7 +252,7 @@ GOC_TEST(lotchurn_demolition_and_redevelop_cycle) {
     EXPECT_EQ(mism, 0);
 }
 
-// W20-2 (§5 Size 8/9 @0x5503E6; 2.4/2.5/12.8): the large-block
+// (§5 Size 8/9 @0x5503E6; 2.4/2.5/12.8): the large-block
 // family builders — warehouse (9 type-6 subcells, NP -= 512, zone 10),
 // industrial ring (master + 7 linked parts + centre Lot, kind zone), and
 // residential (type-9 tenement estate on grp7start). Blocks are staged as
@@ -371,7 +371,7 @@ GOC_TEST(lotchurn_size89_family_builders) {
 
     // Industrial: retail's 0x552170 ring builds
     // 9/9 inner cells — one master + 7 ring parts + the CENTRE as an 8th
-    // linked part (this[12] @0x5526D4; the W20-2 estate stand-in kept a
+    // linked part (this[12] @0x5526D4; the estate stand-in kept a
     // centre Lot). Kind zone left in the industrial band (11..14) or the
     // anchor zones 4/7/9.
     if (ind_blk >= 0) {
@@ -448,7 +448,7 @@ GOC_TEST(lotchurn_size89_family_builders) {
     }
 }
 
-// (055/00550A70.txt L130-145): a demolished building's
+// (055/00550A70.txt): a demolished building's
 // cells become Lots that KEEP the whole appearance stack (the 0x7264F0 deep
 // copy) with the 0x7265D0 mask — bit 0 only (the 537 ground slab under the
 // old upper floors), or every level bit when the damage state is 3.

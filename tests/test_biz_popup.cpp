@@ -145,7 +145,7 @@ GOC_TEST(biz_popup_chrome_routing) {
     EXPECT(!r.sel.active && pop.state.mode == 1);
     EXPECT(pop.state.status.empty() && pop.state.confirm_text.empty());
     EXPECT(r.cues.rows.size() == 1 &&
-           // (R59 A-06): cues carry no per-call gain any more (the
+           // Cues carry no per-call gain any more (the
            // old 0.6f pin); the level is the retail buffer volume.
            r.cues.rows[0].first == UiCue::Click);
 }

@@ -41,7 +41,7 @@ void Session::inject_tables() {
     if (assets_.crime_table) world_.set_crime_table(&*assets_.crime_table);
     if (assets_.game_constants) world_.set_constants(&*assets_.game_constants);
     if (assets_.suspicion_table) world_.set_suspicion_table(&*assets_.suspicion_table);
-    if (assets_.cart_table) world_.set_cart_table(&*assets_.cart_table);      // W19-2
+    if (assets_.cart_table) world_.set_cart_table(&*assets_.cart_table);
     if (assets_.chargen_table) world_.set_chargen_table(&*assets_.chargen_table);
     if (assets_.hoods_table) world_.set_hoods_table(&*assets_.hoods_table);
     if (assets_.names_dat) world_.set_names(&*assets_.names_dat);
@@ -104,10 +104,10 @@ void Session::rebuild_view(const std::string& name) {
     if (assets_.people) view->set_people(&*assets_.people);
     if (assets_.gang_flags) view->set_gang_flags(&*assets_.gang_flags);
     if (assets_.shadow) view->set_shadow(&*assets_.shadow);
-    if (assets_.damage) view->set_damage(&*assets_.damage);   // R-06 fire decals
+    if (assets_.damage) view->set_damage(&*assets_.damage);   // Fire decals
     // The session's street window starts with the cut-away master ON
     // (0x72BA90 -> 0x650EE0 sets map+0x2534 = 1 at 0x651AAD; B toggles it,
-    // 0x709380 L361-365). Every scene (re)load rebuilds the view, so a load
+    // 0x709380). Every scene (re)load rebuilds the view, so a load
     // resets it like retail's per-session window construction.
     view->set_cutaway(true);
     view->set_entities(&world_.entities());
@@ -175,7 +175,7 @@ bool Session::load_scene(const std::string& name) {
     // Retail-save runtime overlay (the "save:"
     // import lane + item 10 for the week-1 tutorials): the
     // filed world-side appliers landed as World::apply_retail_overlay
-    // (wave-6 world-state lane) — week counter (s2+42), RNG reseed
+    // (world-state lane) — week counter (s2+42), RNG reseed
     // (s2+0), per-gang weekly ledger rows, the mayor/
     // runsForOffice/convicted/straight-weeks latches, the +1324
     // hostility-event window (all-zero in authentic
@@ -203,7 +203,7 @@ bool Session::load_scene(const std::string& name) {
 // generate a city from the Data\*.xtx economics tables + the street-name
 // pools and drop into it exactly like a loaded scenario.
 // `ai_difficulty` = the opponents byte (city+0x25BD) the GangCommand
-// ctor's personality band roll keys on (0x6CAB20 @0x6CB1DD — SG4-04:
+// ctor's personality band roll keys on (0x6CAB20 @0x6CB1DD:
 // the band used to read the ECONOMY selector, and the --ai/settings
 // override only landed AFTER generation, so it could never reach the
 // personality rolls).
@@ -212,7 +212,7 @@ bool Session::load_scene(const std::string& name) {
 // in-session F9) rebuilds a "New City #<seed>" scene, the FILE's leader
 // name + garage stock vector replay instead of the live session's
 // settings/leftovers, so the rebuilt store matches the save
-// byte-for-byte whatever topology loads it (the wave-13 v0.13.132
+// byte-for-byte whatever topology loads it (the v0.13.132
 // caveat, closed v0.13.134/135). nullptr (fresh starts, pre-v24 files)
 // keeps the legacy knobs.
 // F4 (GOCS v62): the identity also carries the generator's other
@@ -262,15 +262,15 @@ bool Session::generate_scene(std::uint32_t seed, int difficulty,
         ident && ident->present && !ident->leader_name.empty()
             ? ident->leader_name
             : player_name;
-    // ROSTER-B3 (GOCS v80): a pre-v80 save's city is the merged-roster generator's.
+    // (GOCS v80): a pre-v80 save's city is the merged-roster generator's.
     params.merged_roster_pre_v80 = ident && core::regen_merged_roster(*ident);
-    // G2B (W5.4, GOCS v88): a pre-v88 save's city is the pre-v88 generator's; a v88 save
+    // G2B (GOCS v88): a pre-v88 save's city is the pre-v88 generator's; a v88 save
     // replays its own blob identity, a fresh start takes the menu's (set_leader_blob).
     params.generator_pre_v88 = ident && core::regen_pre_v88(*ident);
-    // V3 (GEN-ROSTER-B, GOCS v91): a pre-v91 save's city is the pre-v91 generator's. A save's
+    // V3 (GOCS v91): a pre-v91 save's city is the pre-v91 generator's. A save's
     // blob carries no face word (the body's v38 tail restores the command's +0x24).
     params.generator_pre_v91 = ident && core::regen_pre_v91(*ident);
-    // Y4 (GEN-ROSTER-B (3), GOCS v93): a pre-v93 save's starting cars are on the lane berth.
+    // Y4 ((3), GOCS v93): a pre-v93 save's starting cars are on the lane berth.
     params.generator_pre_v93 = ident && core::regen_pre_v93(*ident);
     if (ident && ident->version >= 88) {
         params.leader.first = ident->leader_first;
@@ -390,7 +390,7 @@ bool Session::generate_scene(std::uint32_t seed, int difficulty,
                            std::move(result->street_hor));
     cmd_.set_economy_strength({ui::kEconomyPct[params.difficulty]});
     // The session AI-difficulty byte = the SAME value generation just
-    // rolled the personality bands with (SG4-04: the two must agree —
+    // rolled the personality bands with (the two must agree —
     // the old post-generation settings read let them diverge).
     cmd_.set_opponents_ai({params.ai_difficulty});
     const std::string title =
@@ -401,7 +401,7 @@ bool Session::generate_scene(std::uint32_t seed, int difficulty,
 
 // Effective boot-path AI difficulty: the --ai override (QA session
 // knob, v0.13.35) wins over the settings default — resolved BEFORE
-// generation so the personality band roll sees it (SG4-04).
+// generation so the personality band roll sees it.
 int Session::boot_ai_difficulty() const {
     if (cfg_.ai_override >= 0) return std::clamp(cfg_.ai_override, 0, 3);
     return std::clamp(settings_.get_int("DEFAULT_OPPONENTS", 1), 0, 3);
@@ -418,7 +418,7 @@ void Session::echo_sim_config(const char* origin) const {
                   world_.economy_strength());
 }
 
-// QA4- in-session GOCS loads (F9 quickload + the book's Save&Load
+// In-session GOCS loads (F9 quickload + the book's Save&Load
 // LOAD plate) run the BOOT construction, not just the snapshot apply.
 // load_world_state alone patches the save's record sets onto the LIVE
 // world, so live state outside the serialized image — cells the session
@@ -543,7 +543,7 @@ Session::StartResult Session::start_pick(const std::string& pick,
     res.restart_pick = pick;
     if (pick.rfind("new:", 0) == 0) {
         // Menu mode 2: generate a fresh random city. Seed from the
-        // pick's own suffix ("new:12345" — the W19-5 restart wrapper
+        // pick's own suffix ("new:12345" — the restart wrapper
         // replays the SAME city like retail's 0x7045F0 re-run), else
         // --seed, else the wall clock (the original has no
         // user-visible map seed either).
@@ -559,7 +559,7 @@ Session::StartResult Session::start_pick(const std::string& pick,
                     .count() &
                 0x7FFFFFFF);
         res.started = generate_scene(seed, economy, opponents, leader);
-        res.restart_pick = "new:" + std::to_string(seed);   // W19-5 replay
+        res.restart_pick = "new:" + std::to_string(seed);   // replay
     } else if (pick.rfind("gocsave:", 0) == 0) {
         // R9: menu-load a native GOCS save (quicksave / weekly
         // autosave / vault slot): Session::start_save.
@@ -639,7 +639,7 @@ Session::StartResult Session::start_save(const std::string& file, int economy,
     if (loaded) {
         res.started = true;
         res.gsv_loaded = true;
-        // W19-5: "play again" from a loaded session restarts the
+        // "play again" from a loaded session restarts the
         // UNDERLYING city fresh (retail restarts the level, never the
         // snapshot).
         res.restart_pick = generated ? "new:" + sscene.substr(10) : sscene;
@@ -662,8 +662,8 @@ Session::StartResult Session::start_save(const std::string& file, int economy,
     res.rebuilt = world_builds_ != builds0;
     if (scene_ok && world_.grid() && sgw != 0 &&
         (sgw != world_.grid()->width() || sgh != world_.grid()->height())) {
-        // F2 (wave-13, formalized deviation of record): retail
-        // citygen is FIXED 40x32 (city[178]/[179], —
+        // F2 (formalized deviation of record): retail
+        // citygen is FIXED 40x32 (city[178]/[179],
         // the retail New Game has no map-size input), so the
         // rebuilt scene can never match a save written under
         // the QA-only --map-w/--map-h override. Refuse loudly

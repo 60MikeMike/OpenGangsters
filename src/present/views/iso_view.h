@@ -70,7 +70,7 @@ public:
     // ground. The bank must outlive the view.
     void set_furniture(const goc::assets::FurnitureBank* bank) { furniture_ = bank; }
 
-    // Optional fire/damage decal bank (Graphics/Damage.dat, R-06): when set,
+    // Optional fire/damage decal bank (Graphics/Damage.dat): when set,
     // burning cells (Cell::fire_flags) draw the animated flame overlay and
     // blazing-rebuild sites keep a scorch frame. App hook (one-liner next to
     // the other banks): view->set_damage(&damage_bank).
@@ -87,8 +87,8 @@ public:
     // Remove Buildings (street strip 109 = map+0x984 == 0, toggled
     // by 0x709380 'm'): the wedge band test is skipped (every cell counts as
     // inside, ring 0) and every CORE sub-cell keeps 0 levels — the ground
-    // plus its interior cap — while the 5x5 block edges keep 1 (0x5C7430
-    // L189-283 / L396-397). Gated by the cut-away master like the wedge
+    // plus its interior cap — while the 5x5 block edges keep 1 (0x5C7430).
+    // Gated by the cut-away master like the wedge
     // (map+0x2534, 0x5C7430 L285). Defaults OFF (map+0x984 ctor 1).
     void set_buildings_removed(bool on) { buildings_removed_ = on; }
     bool buildings_removed() const { return buildings_removed_; }
@@ -116,7 +116,7 @@ public:
         bool band = true;
     };
     static CutWedge cut_wedge(const Camera& cam, int fb_w, int fb_h);
-    // 0x5C7430 L189-283: where cell (col, row)'s 5x5 block centre
+    // 0x5C7430: where cell (col, row)'s 5x5 block centre
     // (96 (c - c % 5) + 240 per axis) falls against the wedge: -1 outside
     // (drawn whole), else the ring 0..2 (the keep the feather starts from).
     static int cut_ring(const CutWedge& w, int fine_col, int fine_row);
@@ -158,7 +158,7 @@ public:
         return facing;
     }
 
-    // Gang-territory overlay (R-08/T23): two zoom tiers on the T toggle.
+    // Gang-territory overlay (T23): two zoom tiers on the T toggle.
     //   * Street tier (zoom > kTerritoryTintZoom): block-border diamonds in
     //     the dominant gang's colour where the neighbour differs (recode
     //     stand-in for the missing rooftop view, unchanged from v0.13.20).
@@ -190,7 +190,7 @@ public:
     // toggled by RooftopView_ToggleOverlayLayer 0x754960 from strip ids
     // 108..117). Territory (0x800) is the territory_ flag above; the recode
     // draws one more bit:
-    //   * 0x10 Land Value — 0x756FE0 L607-612: every content cell (cell
+    //   * 0x10 Land Value — 0x756FE0: every content cell (cell
     //     type vt+0x20 != 0) tints by its block's land value,
     //     kLandValueTint[block+0x68 >> 5] (the 8-step table the draw
     //     builds at 0x756FF9-0x757041), drawn through the same fill +
@@ -217,7 +217,7 @@ public:
     // (Retail has no junction signal heads: furniture records 10/11/12 are
     // the in-flight PROJECTILE sprites — 0x721AC0 picks 10 for a molotov,
     // 11 for a planted bomb/incendiary, 12 for the scatter bomb. The
-    // R-01/R-05 "signals" that cycled record-10 frames on lamp posts were
+    // / "signals" that cycled record-10 frames on lamp posts were
     // removed in v0.13.232; the projectiles draw from set_projectiles.)
     void set_anim_time(std::uint64_t sim_ticks) { anim_tick_ = sim_ticks; }
     std::uint64_t anim_time() const { return anim_tick_; }
@@ -239,11 +239,11 @@ public:
         projectiles_ = list;
     }
 
-    // --- Train family line followers (fix R-03/R-04) -----------------------
+    // --- Train family line followers (fix) -----------------------
     // The section-14 train stock (tag-8 trams, tag-9 master + tag-10
-    // carriages) renders at its REAL entity positions: the W19-1 sim-side
+    // carriages) renders at its REAL entity positions: the sim-side
     // RailSystem movers (core/move/rail) replaced the view-era synthetic
-    // line followers (train_pose/goods_train, retired at wave 19).
+    // line followers (train_pose/goods_train, retired).
 
 
     // Optional person sprite bank (PeopleSprites.dat); when set, Person-kind
@@ -267,8 +267,8 @@ public:
     // cut-away either (U3: retail populate 0x5C2C30 branch A).
     void set_entities(const goc::core::EntityStore* store) { entities_ = store; }
 
-    // --- Selection rings + status markers (sub_5C8F80 §5.5 overlay pass,
-    //). The marker bank resolves STATICALLY to furniture TYPE
+    // --- Selection rings + status markers (sub_5C8F80 §5.5 overlay pass,).
+    // The marker bank resolves STATICALLY to furniture TYPE
     // RECORD 33 (closed: mk = dword(map+0x940ptr + 532) =
     // &typeRecords[33].details — 532 = 33*16 + 4 — so the "8-byte player
     // stride" is the DetailItem array of record 33). Slot map (detail idx =
@@ -293,7 +293,7 @@ public:
     // Entity ids carrying the selection pulse (the app's selected units).
     void set_selection(const std::vector<std::uint32_t>& ids);
     // Entity ids whose current order draws the
-    // D[11] guard / stand marker (0x5C8F80 L1404-L1432: order +0x10 ==
+    // D[11] guard / stand marker (0x5C8F80: order +0x10 ==
     // 0x1E GuardPosition, or 4 Stand on its stand goal). The app passes
     // them (the view has no order book); local-gang, not-arrested units.
     void set_guard_markers(const std::vector<std::uint32_t>& ids) {
@@ -375,7 +375,7 @@ public:
 
 private:
     // view: 0 normal / 1 flipped / 2 and 3 the record's two extra grids
-    // (retail takes them for a cell the fire's block notify flagged, U3-2;
+    // (retail takes them for a cell the fire's block notify flagged;
     // no caller asks for them); falls back to view 0 when the requested
     // view is empty.
     void draw_template(Framebuffer& fb, const Camera& cam, std::size_t tidx,
@@ -418,7 +418,7 @@ private:
     // the entity's sprite state doesn't resolve (caller falls back to a marker).
     bool draw_person(Framebuffer& fb, const Camera& cam,
                      const goc::core::Entity& e, bool flip) const;
-    // W20 T5: the tag-4 selection ellipse (shadow.spr, map+0x844) under a
+    // T5: the tag-4 selection ellipse (shadow.spr, map+0x844) under a
     // static marker-family entity at its person anchor.
     void draw_marker_shadow(Framebuffer& fb, const Camera& cam,
                             const goc::core::Entity& e, bool flip) const;
@@ -475,7 +475,7 @@ private:
     std::uint64_t anim_tick_ = 0;
     // Back-to-front paint order (ascending fc+fr), built once (grid is immutable).
     std::vector<const goc::core::Cell*> order_;
-    // Diagonal slices over order_ (RA3-01): order_ is sorted by d = fr-fc
+    // Diagonal slices over order_: order_ is sorted by d = fr-fc
     // then s = fc+fr, and the window cull is separable (ay depends on d
     // alone, ax = 96*s exactly), so render() walks only the slices whose
     // diagonal can intersect the window instead of all cells. The per-cell

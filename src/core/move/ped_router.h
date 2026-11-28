@@ -80,7 +80,7 @@ public:
     // The goals in WALK order as chain nodes (ped_node): the same cells, the
     // node ending a goal carrying its stop sub, and a same-cell node where a
     // goal moves only inside the walker's cell. `lanes` false = no subs (the
-    // cell-granular pre- chain, the diagnostic switch).
+    // cell-granular earlier chain, the diagnostic switch).
     std::vector<std::uint32_t> steps(const PedPos& from, bool lanes = true) const;
 
     // The primitives (public for the pins).

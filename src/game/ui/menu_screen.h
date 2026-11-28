@@ -12,7 +12,7 @@
 // through); update() then runs the frame's input against it, and draw()
 // paints that same list over the post-input state (immediate mode: a click
 // shows in the labels of its own frame, in the widget faces from the next
-// layout on — the pre- ordering, byte-for-byte).
+// layout on — the earlier ordering, byte-for-byte).
 // The app-level actions (resume / Continue / start / quit / the credits
 // reel / the HoF rewrite / the leader's voice set) are MenuHooks the frame
 // driver installs; the menu itself writes only the settings store, its own
@@ -73,13 +73,13 @@ enum : int {
     // The page-5 face editor (builder 0x636EF0): the variant
     // arrows (272/336,164 — +0x1A7C/+0x1A80) and the inert decor art.
     kIdVarPrev, kIdVarNext, kIdDecor,
-    // Game Options sliders Short Game page (H2-H5) + Advanced
-    // Options toggles (I2-I6).
+    // Game Options sliders Short Game page Advanced
+    // Options toggles.
     kIdSlMoney, kIdSlHoods, kIdSlBiz,
     kIdSgPower, kIdSgWealth, kIdSgTerritory,
     kIdSlSgPower, kIdSlSgWealth, kIdSlSgTerr,
     kIdTogSound, kIdTogCd, kIdTogVsync, kIdTogMmx, kIdTogMouse,
-    // The retired A-03 volume slider ids (the mixer lives on
+    // The retired volume slider ids (the mixer lives on
     // the in-game Volume panel; the ids stay reserved) + the R6 gender
     // toggle (Change Details, E4) + the head arrows (272/336,132 —
     // +0x1A74/78).
@@ -144,7 +144,7 @@ struct MenuState {
     int money = 6000;      // $3000..$10000
     int hoods = 6;         // 6..10
     int businesses = 1;    // 1..10
-    // Short Game page (H2-H7): DEFAULT_GAMETYPE (0 normal / 1 territory /
+    // Short Game page: DEFAULT_GAMETYPE (0 normal / 1 territory /
     // 2 wealth / 3 power) + the three target sliders.
     int gametype = 0;
     int sg_power = 20;         // weeks 20..100
@@ -154,7 +154,7 @@ struct MenuState {
     bool opt_sound = true;
     bool opt_cd = true;
     bool opt_mouse_rev = false;
-    // (wave-15): SP_VSYNC is LIVE — Window::set_vsync consumer
+    // SP_VSYNC is LIVE — Window::set_vsync consumer
     // (retail wrote the same registry key; the recode row was inert).
     bool opt_vsync = true;
     // Hall of Fame: 0 = HoF1 podium (records 0-2), 1 = HoF2 "Top
@@ -171,7 +171,7 @@ struct MenuState {
     // the grab point's offset from the thumb top (window px).
     int drag_id = 0;
     float drag_grab = 0.0f;
-    // P3- LMB-held state for the pressed button face (mirrors
+    // LMB-held state for the pressed button face (mirrors
     // the retail owner-draw ODS_SELECTED branch, 0x642E40).
     bool lmb_down = false;
     // Transient page status line ("CONTINUE FAILED - ...")
@@ -238,7 +238,7 @@ struct MenuWidget {
     // gang-flag pair, 0x63A950).
     int art_bank = 0;
     // Slider (Q8, the SB_CTL scrollbar port): logical range + position;
-    // a read-only value box is drawn separately by the page (F6/H3-H5).
+    // a read-only value box is drawn separately by the page.
     bool slider = false;
     int s_min = 0, s_max = 1, s_pos = 0;
     // A list page's vertical scrollbar part — -1 the up arrow,
@@ -269,7 +269,7 @@ struct MenuHooks {
     // HoF Clear Yes: rewrite the DefaultHST seeds + reload the records
     // (0x646FA0); false = refused (the invalid cue plays).
     std::function<bool()> hof_clear;
-    // The leader's DEFAULT_GENDER voice set (A-01: barks/screams/refusals).
+    // The leader's DEFAULT_GENDER voice set (barks/screams/refusals).
     std::function<void(bool female)> leader_female;
 };
 
@@ -374,7 +374,7 @@ public:
 private:
     // Page navigation preserving the leader-name/options state.
     void to_page_now(MenuPage p);
-    // R-11: every frontend page swap is a retail transition — the page
+    // Every frontend page swap is a retail transition — the page
     // builders fade the CURRENT palette out at step 10 (the 18-builder
     // family 0x635960..0x639F70 via the 0x63C090 dispatcher), rebuild at
     // black, and the next frame tick fades the new page in at step 5

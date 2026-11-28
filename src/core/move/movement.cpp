@@ -104,7 +104,7 @@ constexpr std::uint8_t kT16[33] = {2,  10, 9,  9,  8,  7,  7,  6,  6,  6,  5,
 void MovementSystem::face_toward(int dx, int dy, int facings, std::uint8_t& facing,
                                  std::uint8_t& flip) {
     const auto iabs = [](int v) { return v < 0 ? -v : v; };
-    if (facings == 8) {   // 0x5D7FA0 L23-41
+    if (facings == 8) {   // 0x5D7FA0
         const int ay = iabs(dy);
         if (ay / 2 > iabs(dx)) dx = 0;
         const int ax = iabs(dx);
@@ -113,7 +113,7 @@ void MovementSystem::face_toward(int dx, int dy, int facings, std::uint8_t& faci
         flip = flip_from_delta(dx, dy);
         return;
     }
-    // 0x5D7FA0 L43-106: v9 = sign(dx) (0 at 0), v19 = dy >= 0 ? 1 : -1.
+    // 0x5D7FA0: v9 = sign(dx) (0 at 0), v19 = dy >= 0 ? 1 : -1.
     const int v9 = dx > 0 ? 1 : (dx < 0 ? -1 : 0);
     const int v19 = dy >= 0 ? 1 : -1;
     const int ay = iabs(dy), ax = iabs(dx);
@@ -257,7 +257,7 @@ std::uint8_t MovementSystem::edge_blocked_bits(int col, int row, int dx,
     return edge_bits_raw(col, row, dx, dy);
 }
 
-// ---- road-crossing interaction (USER-PED) ---------------------------------
+// ---- road-crossing interaction ---------------------------------
 // Retail adjudication (gangsters.exe, IDA): PEDESTRIANS STOP FOR CARS — the
 // big-family Walk goal (ai_Person_GoalExecutor 0x5D2740 case 2) checks every
 // 48-px quadrant-boundary crossing on road cells: stepping off the pavement
@@ -352,7 +352,7 @@ MovementSystem::StepGate MovementSystem::substep_gate(
     if (traffic_->box_blocked(to_col * 96 + to_sx, to_row * 96 + to_sy,
                               &box_wx, &box_wy))
         return StepGate::Box;
-    // PED-MEDIAN-KERB: retail scans only for a step
+    // Retail scans only for a step
     // inside one cell that crosses a quadrant line (0x5D2740 case 2,
     // 005D2740.txt:627-635), through the switch on the cell's shape byte
     // +0x6C whose scan arms are shapes 0..15 (:652-768). A step into another
@@ -389,7 +389,7 @@ const AnimFacingShape* MovementSystem::shape(const Entity& e) const {
 void MovementSystem::start_stand(Entity& e, State& s, IRng& rng) const {
     s.mode = Mode::Stand;
     s.idle_ticks = 60 + static_cast<int>(rng.next_u32() % 240u);
-    // Never LOITER on the carriageway (USER-PED): retail civilians wander
+    // Never LOITER on the carriageway: retail civilians wander
     // building-to-building and only ever CROSS roads;
     // idling minutes mid-asphalt walled off junctions against the car-side
     // hold. A walker whose leg ends on a driving half moves straight on.
@@ -794,14 +794,14 @@ bool MovementSystem::order_goto(std::size_t entity_index, int dest_col, int dest
     s->leg_stop = 0;
     s->dest_sx = s->dest_sy = -1;
     s->lane_x = s->lane_y = -1;
-    s->lane.clear();   // LANE-CHAIN: set_lane after the walk is issued
+    s->lane.clear();   // set_lane after the walk is issued
     s->lane_at = 0;
     s->lane_stop_x = s->lane_stop_y = -1;
-    // ORDER-GOTO-STEP: the new walk starts from where he stands. Every retail walk
+    // The new walk starts from where he stands. Every retail walk
     // install puts its goals at the head of the order's goal list (0x407FD1 = 0x5631B0 empties
     // the list first, or 0x405461 = 0x563080 / 0x40124E = 0x565C30 push on top; the tail append
     // 0x563120 has one caller, 0x569660's list copy), and the step is the head goal's own
-    // (0x5D2740 case 2, L605-L610: the stride along the goal's sign bytes from his position).
+    // (0x5D2740 case 2: the stride along the goal's sign bytes from his position).
     // The recode kept a Walk-mode agent on the leg in hand to its cell's centre band before
     // it planned, so every re-issued walk finished the old step first. He now stands between
     // legs (as a directed walker does after each leg) and plans on his next update.
@@ -810,7 +810,7 @@ bool MovementSystem::order_goto(std::size_t entity_index, int dest_col, int dest
     return true;
 }
 
-// LANE-CHAIN: 0x565120 (056/00565120.txt) with start and end on one cell, not in a
+// 0x565120 (056/00565120.txt) with start and end on one cell, not in a
 // building (0x4080C6 false: the L13 test). The goals are pushed at the list head, the
 // full-destination goal first, so the second runs first: |dy| <= |dx| runs y (to the
 // start's x) then x, else x (to the start's y) then y. An axis with no distance pushes none.
@@ -858,7 +858,7 @@ std::vector<MovementSystem::LaneGoal> MovementSystem::lane_of(std::size_t entity
 }
 
 namespace {
-// W4: a lane holds goals across cells (MovementSystem::lane_far).
+// A lane holds goals across cells (MovementSystem::lane_far).
 bool far_lane(const std::vector<MovementSystem::LaneGoal>& lane) {
     for (const MovementSystem::LaneGoal& g : lane)
         if (g.dc != 0 || g.dr != 0 || g.pass) return true;
@@ -866,7 +866,7 @@ bool far_lane(const std::vector<MovementSystem::LaneGoal>& lane) {
 }
 }  // namespace
 
-// W4 (.1): 0x564060 from one street Pos6 to another, as goals in walk order: the same
+// 0x564060 from one street Pos6 to another, as goals in walk order: the same
 // cell -> 0x565120; the same bank -> 0x563DB0 (0x564850's crawler, whose goals carry +4 = 0);
 // across the river -> 0x5643A0's bridge point and two halves. PedRouter is that port,
 // with its reductions: the crawler's and the lane roll's rand draws are hashes of the salt. M4
@@ -891,7 +891,7 @@ bool MovementSystem::route_goals(std::size_t entity_index, int fc, int fr, int f
     return !out.empty();
 }
 
-// W4 (.1): 0x747F90 -> 0x565F00 for a post man off the squad's first goal's cell. The
+// 0x747F90 -> 0x565F00 for a post man off the squad's first goal's cell. The
 // prefix 0x565E40 pushes is 0x564060(his Pos6, that goal's Pos6, its speed, 0): across cells
 // that is 0x5642C0's route (route_goals); 0x562990 rolls its unflagged goals and the squad's
 // goals after them (lane_chain), 0x565F00 re-makes the flagged connector legs by 0x565120 from
@@ -1025,7 +1025,7 @@ void MovementSystem::cancel_goto(std::size_t entity_index) {
         s->directed = false;
         s->done = false;
         s->arrived = false;
-        s->lane.clear();   // LANE-CHAIN: the goals go with the walk
+        s->lane.clear();   // The goals go with the walk
         s->lane_at = 0;
         s->lane_stop_x = s->lane_stop_y = -1;
     }
@@ -1064,9 +1064,9 @@ bool MovementSystem::door_start(int fc, int fr) const {
            door_finder_->has_door(c->master_col, c->master_row, *this);
 }
 
-// LANE-CHAIN: the next lane goal, each a leg on its sign bytes (both set: a diagonal), ending on
-// its bytes (0x5D2740's Walk goal clamps each axis onto them, L619-L627) in the cell it names
-// (W4: dc / dr from his cell; a pass goal ends at the centre band); the last one ends the walk.
+// The next lane goal, each a leg on its sign bytes (both set: a diagonal), ending on
+// its bytes (0x5D2740's Walk goal clamps each axis onto them) in the cell it names
+// (dc / dr from his cell; a pass goal ends at the centre band); the last one ends the walk.
 void MovementSystem::run_lane_goal(Entity& e, State& s) const {
     if (s.lane_at < s.lane.size()) {
         const LaneGoal g = s.lane[s.lane_at++];
@@ -1090,7 +1090,7 @@ void MovementSystem::run_lane_goal(Entity& e, State& s) const {
 }
 
 void MovementSystem::pick_directed_step(Entity& e, State& s, IRng& rng) const {
-    // W4 (.1): a post man's copy across cells (lane_far) runs from wherever he stands;
+    // A post man's copy across cells (lane_far) runs from wherever he stands;
     // he walks retail's goals, not a planned path.
     if (!s.lane.empty() && far_lane(s.lane)) {
         run_lane_goal(e, s);
@@ -1106,10 +1106,10 @@ void MovementSystem::pick_directed_step(Entity& e, State& s, IRng& rng) const {
         // byte (C13's heads 7648 / 6397 do); retail's lane chain through the
         // cell (0x564060's in-cell nodes) is not reproduced. Eight in-cell legs
         // that never reach the bytes give up (a blocked step).
-        // LANE-CHAIN (.4): a walk with in-cell goals (set_lane: a post
+        // A walk with in-cell goals (set_lane: a post
         // man's 0x565F00 copy, his head's 0x565120 route) runs them in order, each a leg on
         // its sign bytes (both set: a diagonal), ending on its bytes (0x5D2740's Walk goal
-        // clamps each axis onto them, L619-L627); the last one ends the walk.
+        // clamps each axis onto them); the last one ends the walk.
         if (!s.lane.empty()) {
             run_lane_goal(e, s);
             return;
@@ -1167,7 +1167,7 @@ void MovementSystem::pick_directed_step(Entity& e, State& s, IRng& rng) const {
         s.plan_wait = 0;
         ++s.repath;
         if (budgeted) --plan_budget_;
-        // S39 (.2): a walk that starts inside a building starts from its door.
+        // S39: a walk that starts inside a building starts from its door.
         // The route entry 0x564060 (from 0x407068) copies the start Pos6 and, when
         // 0x6064C0 reads it inside a building, runs the door scan 0x6071E0 on the copy
         // (@0x5640E4; none found, the master 0x5C4610 and the scan again @0x564130). It
@@ -1448,7 +1448,7 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
                 const int wy = e.fine_row * 96 + e.sub_y;
                 if (traffic_->box_near(wx, wy, 4, &bwx, &bwy, &bdx)) {
                     // Escape across the cell edge when the shuffle would
-                    // clamp against it (SG5-01): a stander wedged at the
+                    // clamp against it: a stander wedged at the
                     // boundary of a corridor that spans the edge otherwise
                     // never leaves it and the held car waits a full week
                     // (the route-left-1 abort signature at HQ kerbs).
@@ -1492,10 +1492,10 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
                 // Gang-affiliated persons never join the ambient idle
                 // wander: retail made men hold their post between goals
                 // (the 0x34 wander payloads + civilian errands are the
-                // ONLY ambient walkers — 16_city_generation step 19,
-                //). The idle shuffle detached whole
+                // ONLY ambient walkers — 16_city_generation step 19,).
+                // The idle shuffle detached whole
                 // crews from their racket district week over week
-                // (SG4-02): lieutenants drifted, weekly musters anchored
+                // Lieutenants drifted, weekly musters anchored
                 // at the drift point, and the collection walks starved.
                 continue;
             } else {
@@ -1535,9 +1535,9 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
         if (e.action != walk_act && stride <= 0) stride = 2;
 
         int step_px = tick_scale * stride;
-        // FLEE-SPEED: the flee goal (0x5D2740 case 5, L2350-L2352) moves 4 px a
+        // The flee goal (0x5D2740 case 5) moves 4 px a
         // person update, speed class 4 on 0x60AC10 / 0x60AC50, with no tickSpeed factor (the
-        // Walk goal's step is tickSpeed x the stride byte, L605-L610) and no 1-in-32 jitter
+        // Walk goal's step is tickSpeed x the stride byte) and no 1-in-32 jitter
         // draw (case 5 calls no 0x408D96). REDUCTION: the recode's flee is still a walk to a
         // point 11 cells away (start_flee), so the 4 px run along its legs, not on retail's
         // 0..255 heading from the threat (0x60A970).
@@ -1622,7 +1622,7 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
             else if (!cross_aside(dir, 0))
                 held = true;
         };
-        // POST-DOOR-STEP: a lane goal's overshoot clamps onto the goal in world
+        // A lane goal's overshoot clamps onto the goal in world
         // position, cell included, before the step is tested. 0x5D2740 case 2 (005D2740.txt:
         // 609-620) adds the stride, re-reads the sign to the goal per axis (0x609B30 /
         // 0x609B70) and, when it no longer matches the goal's sign byte, sets that axis to the
@@ -1714,7 +1714,7 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
         }
         // Back to the leg's lane once clear of whatever pushed the
         // walker off it. REDUCTION: retail's goal snaps the byte in one step
-        // (0x5D2740 L619-627); this walks it, at the stride.
+        // (0x5D2740); this walks it, at the stride.
         // Not on the tick of a crossing: the fence check above passed at the sub
         // position it read, and the walker must leave the edge on that side.
         if (s.directed && !held && !deflected && col == pcol &&
@@ -1738,7 +1738,7 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
         e.fine_row = static_cast<std::uint16_t>(row);
 
         // On a cell entry the zone byte +0x6C follows the cell
-        // (0x5D2740 L770-L790 / 0x5D1E50); entering a boulevard (54) or a
+        // (0x5D2740 0x5D1E50); entering a boulevard (54) or a
         // median (37 / 38) forces the walk goal's speed byte to Run (+0x64
         // bit 1 marks it), any other zone drops a forced run back to Walk;
         // vt+0x80 refreshes the anim at once. A walk already at Run keeps it.
@@ -1797,9 +1797,9 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
         // walker keeps its leg and re-probes (no repath, no journey abort).
         const bool at_cell = (e.fine_col == s.target_col && e.fine_row == s.target_row);
         // A goal's last cell stops on the goal's byte (0x5D2740
-        // L619-627 clamps the overshoot onto it); any other cell at its centre.
+        // clamps the overshoot onto it); any other cell at its centre.
         const int stop_at = s.directed && s.leg_stop ? s.leg_stop - 1 : 48;
-        // LANE-CHAIN: a lane goal's axes clamp onto its bytes one by one (0x5D2740 L619-L627)
+        // A lane goal's axes clamp onto its bytes one by one (0x5D2740)
         // and an axis that has arrived stops.
         const bool lane_leg = s.directed && (s.lane_stop_x >= 0 || s.lane_stop_y >= 0);
         if (lane_leg && at_cell) {
@@ -1874,7 +1874,7 @@ void MovementSystem::tick(EntityStore& entities, IRng& rng, int tick_scale) {
             // box sidesteps, fence slides, the 1-in-32 jitter) can push the
             // step off its planned cell; without this arm the leg's target
             // never matches again and the walker BEELINES in its last
-            // direction until physically stuck — SG4-02's cold-seed AI
+            // direction until physically stuck — the cold-seed AI
             // starvation: idle gang members drained to the map border,
             // weekly musters anchored at the stranded lieutenants, and the
             // racket-collection walks never reached the district. Any

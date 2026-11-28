@@ -1,7 +1,7 @@
 // Page-space transform + the shared hit tests.
 //
 // The management book draws, hovers and clicks in 640-design page space
-// mapped onto the window by PageSpace (the W-D presentation ladder). The
+// mapped onto the window by PageSpace (the presentation ladder). The
 // same page-space rect test lived FIVE times in app.cpp (the click chain's
 // `hit`, the hover pass's `over`, the drag machine's `dover`/`pover`, the
 // draw-side `hover_curl`) and the rung-native grid probe twice (`over_grid`
@@ -18,7 +18,7 @@
 
 namespace goc::game::ui {
 
-// Window-space transform for the book page. W-D (wave 23): the
+// Window-space transform for the book page. the
 // PRESENTATION LADDER — two art rungs like retail ([MSS] §1.1/§1.4):
 //  - 640 rung: the Interface/640 set on a 640x480 design canvas
 //    (call sites stay in 640-space; hi=false maps 1:1).
@@ -59,7 +59,7 @@ inline PageSpace rung_space(int fbw, int fbh, float hi_scale) {
     PageSpace ps;
     // 800 rung when the window fits the 800x600 canvas (>= ~0.97 so
     // 1024x768ish laptop-chrome sizes still qualify at a hair under
-    // 1.0); else the 640 rung with the wave-14 fit-MIN scale.
+    // 1.0); else the 640 rung with the fit-MIN scale.
     if (hi_rung_active(fbw, fbh)) {
         ps.hi = true;
         ps.s = hi_scale;

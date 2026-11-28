@@ -48,7 +48,7 @@ std::size_t s30_human(const World& w) {
 }  // namespace
 
 // The human's demotion keeps the man's wage and demand. 0x67D3D0
-// L80-L84 builds the new 0xCC hood with 0x6F8C60, whose base copy 0x4614C0 (L30-L40) takes
+// builds the new 0xCC hood with 0x6F8C60, whose base copy 0x4614C0 takes
 // +0x7E and +0x9A from the lieutenant; only +0xBC / +0xC0 are cleared afterwards.
 GOC_TEST(s30_sim19_demotion_keeps_wage_and_demand) {
     if (!s30_install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -75,7 +75,7 @@ GOC_TEST(s30_sim19_demotion_keeps_wage_and_demand) {
 
 // S30 item 2 (U9.4 leftover): a Donate with no amount pays 0x4038DC = 0x55EC80 (1250 *
 // (LV >> 4) + 2500 on the target cell's block land value), which both retail producers
-// stamp (0x5B8920 L83-L100, 0x4B35F0 L48); the recode's fallback was a flat $500.
+// stamp (0x5B8920, 0x4B35F0 L48); the recode's fallback was a flat $500.
 GOC_TEST(s30_donate_without_an_amount_pays_the_corner_lot_quote) {
     if (!s30_install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = s30_scene1();
@@ -119,7 +119,7 @@ GOC_TEST(s30_donate_without_an_amount_pays_the_corner_lot_quote) {
 }
 
 // S30 item 2 (U9 leftover): a legal build pools its money on the building (0x4CD2E0 case 3
-// -> 0x628D60: `+0x60 := order +28`) and the funded works stanza (0x6272B0 L115-L132) pays
+// -> 0x628D60: `+0x60 := order +28`) and the funded works stanza (0x6272B0) pays
 // pool / weeks left into +0x508; nothing is charged at the settle.
 GOC_TEST(s30_legal_build_pools_its_money_and_pays_by_installments) {
     if (!s30_install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -187,7 +187,7 @@ GOC_TEST(s30_legal_build_pools_its_money_and_pays_by_installments) {
     EXPECT_EQ(static_cast<long long>(gs[g].ledger.setup_paid - setup0), settle_paid + inst);
     EXPECT_EQ(lot->works_pool, static_cast<std::uint32_t>(3000 - settle_paid - inst));   // S43
     // The rest of the works: each pass pays pool / weeks left until the weeks run out, so
-    // the whole money reaches +0x508 and the pool is spent (6272B0 L115-L132, then L134-L141).
+    // the whole money reaches +0x508 and the pool is spent (6272B0, then).
     int passes = 1;
     while (lot->works_weeks > 0 && passes < 64) {
         goc::core::weekly_works_pass(*grid, gs, nullptr);
@@ -205,8 +205,8 @@ GOC_TEST(s30_legal_build_pools_its_money_and_pays_by_installments) {
 }
 
 // (re-checked against the landed code): the human's targeted poach
-// no longer re-factions at once. 0x4CF0A0's person arm (L209-L260) lists the man on the
-// recruiter's +0x27C and the accepted offer sets +0x84 |= 0x100000 (L348-L350): he stays
+// no longer re-factions at once. 0x4CF0A0's person arm lists the man on the
+// recruiter's +0x27C and the accepted offer sets +0x84 |= 0x100000: he stays
 // his old gang's until its next reset releases him (World::run_weekly_crew_morale).
 GOC_TEST(s30_sim21_human_targeted_poach_lists_and_marks_the_leaver) {
     if (!s30_install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -258,7 +258,7 @@ GOC_TEST(s30_sim21_human_targeted_poach_lists_and_marks_the_leaver) {
     EXPECT(listed);
 }
 
-// (0x4BEEE0): the hire register 0x6D8D10 L20-L21 calls 0x4BEEE0 on a class-26 man,
+// (0x4BEEE0): the hire register 0x6D8D10 calls 0x4BEEE0 on a class-26 man,
 // `memset(+176, 0, 0x40); +240 = 0`: the accountant's evasion ring +0xB0 i32[16] and its
 // slot byte +0xF0 (Entity::evasion_ring / evasion_slot) start empty in his new gang.
 GOC_TEST(s30_sim24_hiring_an_accountant_clears_his_evasion_ring) {

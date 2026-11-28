@@ -1,4 +1,4 @@
-// (wave 47): WANTED-REACH.
+//  .
 //  - Retail sends nobody after a man because he is wanted: no person brain, squad, detail,
 //    former or planner reads +0x84 bit 0x40 (the readers are the prisoner walks 0x56D5E0 /
 //    0x4F4340, the suspect release 0x724DD0 and the UI). The constable's 64-tick scan

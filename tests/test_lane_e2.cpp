@@ -1,4 +1,4 @@
-// (wave 45): SITE-GATE-FLAG-WINDOW.
+// .
 //
 // 0x609CF0 (thunk 0x408C33) fails a cell whose GetType (vt+0x20) is outside 1..10, whose flag
 // word (vt+0x88 = 0x5275A0, `(this[14] >> 3) & 0x7FF`) has 0x80 or 0x400 set (`test ax, 480h`

@@ -103,8 +103,8 @@ int lt_blocks(const BookRig& r, std::size_t lead) {
 
 // G9: the roster spine tabs (ids 709-716) are live where they are drawn: the
 // gang page and Resources. Retail has an arm for them only in the gang
-// handler 0x5E5E70 (L619-626 -> 0x5EE200, the selected lieutenant +316) and
-// the Resources handler 0x5E98F0 (L287-297, its target +15172); the
+// handler 0x5E5E70 (> 0x5EE200, the selected lieutenant +316) and
+// the Resources handler 0x5E98F0 (its target +15172); the
 // accountant 0x5E84B0, the lawyer 0x5E8D70, the City Maps 0x5E52D0 and the
 // graphs 0x5EB900 have none, and on Diplomacy 0x5ECBA0 ids 709-713 are that
 // page's own gang tabs (+17076). The chrome laid the tabs out on every left
@@ -166,8 +166,8 @@ GOC_TEST(rev3_r6_g9_roster_tabs_are_live_only_where_drawn) {
 // hotkey routine 0x593080 returns nothing: the section keys F1-F8 (700-707),
 // Ctrl+L / Ctrl+S / Ctrl+Q (418 / 419 / 420), the team keys 1-8, C, H, V, W.
 // The box takes the keyboard when the Clipboard opens (0x50ED00 -> 0x5FBB70),
-// gives it back on Return (0x5FAAF0 L43-47: +272 = 0, dword_7B3B80 = 0), takes
-// it again on a press on the box (0x5FAAF0 L97-122) and loses it when the
+// gives it back on Return (0x5FAAF0: +272 = 0, dword_7B3B80 = 0), takes
+// it again on a press on the box (0x5FAAF0) and loses it when the
 // Clipboard shuts (0x5FA720). The recode held only the letter and digit keys.
 GOC_TEST(rev3_r6_search_box_holds_the_organizer_hotkeys) {
     BookRig r("r6keys");
@@ -406,7 +406,7 @@ GOC_TEST(rev3_r6_a_new_verb_opens_a_new_card) {
 // the block and does not recentre the map. Retail's map children do no
 // scrolling on a client press: the Rooftop child 0x754E30 runs 0x7564E0 on
 // the press edge (it acts for pick modes 1 / 5 / 2 only) and, the band being
-// enabled by the layer (+432, draw 0x756FE0 L317-331), anchors a one-tile
+// enabled by the layer (+432, draw 0x756FE0), anchors a one-tile
 // band (0x755DA0) that 0x755FF0 applies at the release; the City Plan child
 // 0x4EC770 is the same shape (0x4ED9B0 / 0x4ED4F0). REJECTED as a fault: this
 // pins the shape R1's G8 left.

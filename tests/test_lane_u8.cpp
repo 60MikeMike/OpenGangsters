@@ -227,7 +227,7 @@ GOC_TEST(u8_explore_takes_unknown_buildings_not_known_ones) {
         return c;
     };
     int uc = 0, ur = 0, kc = 0, kr = 0;
-    // U8-INFER re-pin (main's approval): the Explore page plane +0x9C
+    // Re-pin (main's approval): the Explore page plane +0x9C
     // (0x5AB500 @0x5AB6DB-0x5AB755) - a master of type 1..9 (0xA and >= 0xB
     // rejected) in a block's inner 3x3 that the human does not know; no flag
     // test. (The old finder, types 1..10 with flags & 2 clear, was the
@@ -269,7 +269,7 @@ GOC_TEST(u8_explore_takes_unknown_buildings_not_known_ones) {
 
 // Item 1 (b): Patrol (mode 4, a Ground area page) - a click on a plain street
 // cell at the City Plan selects that block and the card issues.
-// U8-INFER re-pin (main's approval): the Patrol page plane +0x16C
+// Re-pin (main's approval): the Patrol page plane +0x16C
 // lights only the blocks holding a held (vt+0x5C) or protected (vt+0x64) type
 // 1..10 master (0x5AB500 block gate 0x5AC8DE-0x5AC96D, bits 0x5AC9B3-0x5ACA2C),
 // so the click is on the human HQ's block (it was "any block", read from the
@@ -306,7 +306,7 @@ GOC_TEST(u8_patrol_click_on_a_held_block_issues) {
            r.st.order_status == "Order issued: Patrol");
 }
 
-// U8-INFER (main's negative pin): a Patrol click on a block with no
+// (main's negative pin): a Patrol click on a block with no
 // held (vt+0x5C) or protected (vt+0x64) type 1..10 master in its inner 3x3
 // fails the plane's block gate (0x5AB500 0x5AC8DE-0x5AC96D), so the release
 // (0x755FF0) toggles nothing and nothing is staged.
@@ -403,7 +403,7 @@ GOC_TEST(u8_verb_caption_has_the_tooltip_backing) {
     const int sx = ui::kVerbStripX + ui::kVerbSlotX;
     const int sy = ui::kVerbStripY + ui::verb_slot_y(3);
     const float mx = static_cast<float>(ps.X(sx + 10)), my = static_cast<float>(ps.Y(sy + 10));
-    // U13 re-pin (U8-TIP, main's approval): Tooltip_Update 0x42B600 shows a new id
+    // U13 re-pin (main's approval): Tooltip_Update 0x42B600 shows a new id
     // after a 1000 ms hover, at the anchor 0x58EFD0 hands 0x42B4C0: the strip hit
     // test 0x62A940 case 3 (offsTab 3) = x + item width 34 + offs_x + 5, y + offs_y.
     const auto& pal = *r.assets.pal;
@@ -422,7 +422,7 @@ GOC_TEST(u8_verb_caption_has_the_tooltip_backing) {
     EXPECT(same(at(x0 + 1, y0 + 1), pal[247]));   // the fill
 }
 
-// ---- Item 3: UI-TEAMNAME (.4; 0x687170 / 0x687030 / 0x499F80) --------
+// ---- Item 3: (0x687170 / 0x687030 / 0x499F80) --------
 
 namespace {
 std::size_t first_lieutenant_row(const BookRig& r) { return r.roster_row_with_tag(28); }
@@ -573,7 +573,7 @@ GOC_TEST(u8_employ_police_pick_set_is_every_cell) {
 
 // GOCS v70 ladder: a v70 image carries the edited names; a v69 image (the same bytes
 // stamped 69) reads the rebuild's authored names and gives a lieutenant without
-// one, here a hood promoted in play, the promotion default (CHOICE.4).
+// one, here a hood promoted in play, the promotion default (CHOICE).
 GOC_TEST(u8_savestate_v70_team_name_ladder) {
     BookRig r("u8lad");
     if (!r.load()) {

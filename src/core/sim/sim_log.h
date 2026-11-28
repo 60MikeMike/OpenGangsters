@@ -45,7 +45,7 @@ struct SimTelemetry {
     // Muster-chain health: crew drafts at the muster + orders dropped
     // for crew shortfall (muster drop + meeting prune).
     int wk_drafts = 0, wk_crew_drops = 0;
-    // SG4-02 remit-chain health: racket collections actually SERVED this
+    // Remit-chain health: racket collections actually SERVED this
     // week (till transfers at the counter) + the dollars they moved, the
     // demand-refusals (till short of the demand), and the extort-success
     // initial shakedowns. The round-4 cold-seed filing was blind exactly

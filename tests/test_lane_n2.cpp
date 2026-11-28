@@ -1,5 +1,5 @@
-// (wave 42, 2026-11-23): HUMAN-BUY-SETTLE - the human's Buy settles at the rollover, after
-// the human men's weekly order delete; EXPLORE-DRAW - case 0xC's 0x609CF0 draw.
+// (2026-11-23): the human's Buy settles at the rollover, after
+// the human men's weekly order delete; case 0xC's 0x609CF0 draw.
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -127,7 +127,7 @@ private:
 
 }  // namespace
 
-// HUMAN-BUY-SETTLE (occupied shop): 0x4CC470 has no AI test. Its phase 3 on a keeper's shop no
+// (occupied shop): 0x4CC470 has no AI test. Its phase 3 on a keeper's shop no
 // gang holds plays the local gang's bark 15 and posts the buyer (+0x150 |= 1, @0x4CC7D2), sets
 // phase 4 and the done bit, and its done branch stands him on 0x565C30(1, 0) with the order
 // alive (@0x4CC8A4). The settle 0x4CC8F0 comes at the rollover from his own report (0x4C7DE0
@@ -196,7 +196,7 @@ GOC_TEST(n2_human_buyer_stands_posted_until_the_rollover) {
     EXPECT_EQ(shop->runner_entity, static_cast<std::uint32_t>(man) + 1);
 }
 
-// HUMAN-BUY-SETTLE (vacant site): on a Lot the exec plants Stop(0, 500) (@0x4CC7DD); when it
+// (vacant site): on a Lot the exec plants Stop(0, 500) (@0x4CC7DD); when it
 // ends, the done path 0x4C5D70 puts the order's record on the lieutenant's +0x258 book
 // (0x495770), which 0x49B700 case 6 (@0x49B8B5) settles at the rollover. No gang test on the
 // path. Red before N2: the human's Lot was his on arrival.
@@ -224,9 +224,9 @@ GOC_TEST(n2_human_lot_buy_waits_on_the_book_until_the_rollover) {
     }
     EXPECT(lot != nullptr);
     if (!lot) return;
-    // VACANT-B (2): 0x4CC470 phase 1 runs 0x609F40 on the Lot (@0x4CC574-@0x4CC587).
+    // (2): 0x4CC470 phase 1 runs 0x609F40 on the Lot (@0x4CC574-@0x4CC587).
     // Every Scene1 Lot is a block centre with no door of its own (0x60DB50 fails: its four
-    // neighbours are ring buildings), so the Lot arm (L55-L91) takes it only through an
+    // neighbours are ring buildings), so the Lot arm takes it only through an
     // inner-ring cell with a door that the gang runs (vt+0x58) or protects (vt+0x60); with
     // none it returns 0 and the order ends with no stand. The gang protects the ring
     // building: the racket word (+0x30) sits on its master (a part forwards vt+0x58 /
@@ -272,9 +272,9 @@ GOC_TEST(n2_human_lot_buy_waits_on_the_book_until_the_rollover) {
     EXPECT_EQ(static_cast<int>(lot->runner_gang), g);
 }
 
-// HUMAN-BUY-SETTLE (the delete): every man's weekly deletes his order before any test:
-// 0x4C3AA0 L22-L27 (`+0x54`, then 0x403BF2), reached from 0x48E140 through 0x4049B2 on every
-// branch (L1295 / L1312 / L1329), and 0x460300 L72-L78. The recode's reset deleted only a
+// (the delete): every man's weekly deletes his order before any test:
+// 0x4C3AA0 (`+0x54`, then 0x403BF2), reached from 0x48E140 through 0x4049B2 on every
+// branch (L1295 / L1312 / L1329), and 0x460300. The recode's reset deleted only a
 // wage earner's; the human's boss (tag 31, no person reset) kept a week-old order across the
 // rollover. Red before N2: his GoTo was still current after it.
 GOC_TEST(n2_human_boss_order_is_deleted_at_the_rollover) {
@@ -316,7 +316,7 @@ GOC_TEST(n2_human_boss_order_is_deleted_at_the_rollover) {
     EXPECT(!w.orders().queue(boss)->has_current());
 }
 
-// EXPLORE-DRAW: 0x4D8EA0 case 0xC calls 0x408C33 = 0x609CF0 on the point (@0x4D9059) after its
+// 0x4D8EA0 case 0xC calls 0x408C33 = 0x609CF0 on the point (@0x4D9059) after its
 // type 1..11 test; past 0x609CF0's front gate (type 1..10, flags & 0x480 clear, vt+0xC8 0, the
 // block-centre office arm) it draws rand(0x13) % 4 (0x408D96) for the start side. The recode's
 // Explore arm took no draw (V5). Red before N2: the scout's candidate search took no draw, and a

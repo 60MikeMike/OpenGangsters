@@ -1,4 +1,4 @@
-// (2026-11-13), retail's team binding (0x6D4690 L173-L438,
+// (2026-11-13), retail's team binding (0x6D4690,
 // onward). The pure parts: the group merge 0x6D4290, the sizing
 // 0x6D5BA0, the two picks 0x6D55E0 / 0x6D5870 and the three binding passes.
 #include <cstdint>
@@ -59,7 +59,7 @@ GOC_TEST(s13_group_merge_keys_on_the_task_serial) {
     EXPECT_EQ(g[2].start, 5);          // first order 2 + 5 is not taken at creation; the join's 0 + 5
 }
 
-// 0x6D4290 L45-L66: the crew an order brings is read only for the listed kinds and
+// 0x6D4290: the crew an order brings is read only for the listed kinds and
 // never reset, so a Guard (0x1B, not listed) brings the order before it's crew.
 GOC_TEST(s13_group_merge_carries_the_last_listed_crew) {
     std::vector<AiPlanItem> v{item(0x0C, 4, 1), item(0x1B, 1, 1), item(0x1B, 1, 2)};
@@ -108,7 +108,7 @@ GOC_TEST(s13_picks_score_as_retail) {
     EXPECT_EQ(goc::core::ai_pick_man({}, 0, false), SIZE_MAX);
 }
 
-// 0x6D4690 L249-L438: pass 1 up to each group's largest crew, pass 2 the staircase
+// 0x6D4690: pass 1 up to each group's largest crew, pass 2 the staircase
 // (round r serves the first r groups still wanting), pass 3 the rest one a group.
 GOC_TEST(s13_binding_passes_fill_as_retail) {
     std::vector<AiGroup> g(3);

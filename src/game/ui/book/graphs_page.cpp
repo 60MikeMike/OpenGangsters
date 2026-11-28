@@ -53,7 +53,7 @@ void GraphsPage::draw(const BookPaint& p, float mx, float my) const {
                             std::size_t fr, int wx, int wy, bool hot) {
         p.put_at(b0, fr, wx, wy, hot);
     };
-    // Graphs (mode 12) — W-C: the AUTHORED full-spread page
+    // Graphs (mode 12) — the AUTHORED full-spread page
     // (row 3; retail setMode(12,12)). GraphScreen1 fr0
     // = the framed parchment plot canvas + scroll header + four
     // gang legend plaques at (47,39); the ELEVEN authored icon
@@ -92,7 +92,7 @@ void GraphsPage::draw(const BookPaint& p, float mx, float my) const {
                          : t == 8  ? clip.graph_bars
                          : t == 9  ? !clip.graph_all
                                    : clip.graph_all);
-            // W-D: authored 800 icon row (159+44i / view 472+44i
+            // Authored 800 icon row (159+44i / view 472+44i
             // at y 481).
             if (ps.hi) {
                 const int wx =

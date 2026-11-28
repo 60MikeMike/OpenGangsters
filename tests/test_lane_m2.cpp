@@ -1,5 +1,5 @@
-// (wave 41, 2026-11-22): AMBIENT-DRIVERS - retail's traffic spawn 0x53B0A0 makes each
-// ambient car with no person (.3 / V3.4 / M2); the recode's synthetic tag-12 driver
+// (2026-11-22): retail's traffic spawn 0x53B0A0 makes each
+// ambient car with no person (V3.4 / M2); the recode's synthetic tag-12 driver
 // per ambient car is gone (GOCS v96), and a pre-v96 save drops them on load.
 #include <cstdint>
 #include <cstdio>
@@ -66,7 +66,7 @@ bool m2_restamp(const std::string& p, std::uint32_t version) {
 
 }  // namespace
 
-// 0x53B0A0 (.3): per car `new 0x164` + 0x605EB0 (van) or `new 0x168` + 0x5FA0D0
+// 0x53B0A0: per car `new 0x164` + 0x605EB0 (van) or `new 0x168` + 0x5FA0D0
 // (car), appended to the city's vehicle list; the constructors allocate nothing, and no stock
 // scene has a tag 11 / 12 / 8 / 9 person. The car moves itself (vt+4 0x615E80 -> 0x7125C0).
 // Before: one hidden tag-12 driver (source 0xFD) per ambient car. After: none, and the traffic

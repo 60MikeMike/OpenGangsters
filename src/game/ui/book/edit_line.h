@@ -1,13 +1,13 @@
 // The one-line text-entry control 0x62A1D0 builds (class
 // 0x5FA5A0, key handler 0x5FAAF0), shared by the book's edits - the gang card's
-// team-name line (UI-TEAMNAME) and the vault's save-name edit (UI-SAVENAME).
+// team-name line and the vault's save-name edit.
 //
 // Retail state: the buffer +292 (space-padded to the capacity +288), the length
 // +328, the caret +296, the blink deadline +312 and its shown flag +316, the case
 // mode +336 (0 for every book edit: 0x62A1D0 zeroes the record words it passes).
 // The recode keeps the text unpadded; the caret is an index into it.
 //
-//  - Each key read restarts the blink (+312 = now + 500, +316 = 1; L40-42).
+//  - Each key read restarts the blink (+312 = now + 500, +316 = 1).
 //  - 0x83 Left: one back while > 0. 0x84 Right: one on while short of the length
 //    and the capacity. 0x80 Home, 0x85 End.
 //  - 8 Backspace (0x5FB280): the character before the caret, none at column 0.

@@ -1,6 +1,6 @@
-// (wave 39): movement / traffic rows.
+// Movement / traffic rows.
 //
-// PED-MEDIAN-KERB: retail's Walk goal (0x5D2740 case 2) runs the
+// Retail's Walk goal (0x5D2740 case 2) runs the
 // kerb scan 0x5DC8C0 (thunk 0x405083) only inside one cell, when the step
 // crosses a quadrant line (005D2740.txt:627-635), and only through the switch
 // on the cell's shape byte +0x6C (:652-768: cases 0..15). A step into another
@@ -129,7 +129,7 @@ GOC_TEST(y2_ped_median_step_onto_band_runs_no_kerb_scan_0x5D2740) {
     mv.cancel_goto(pi);
 }
 
-// POST-DOOR-STEP: 0x5D2740 case 2 clamps a Walk goal's overshoot onto the goal
+// 0x5D2740 case 2 clamps a Walk goal's overshoot onto the goal
 // in world position, cell included (005D2740.txt:609-620; the sign helpers 0x609B30 / 0x609B70).
 // A post man's lane goal (73,89) on signs (-1,+1) from (95,51,81,81), at speed 4's stride of
 // 20 px: retail ends the goal on (95,51,73,89). The recode clamped only inside the goal's cell,

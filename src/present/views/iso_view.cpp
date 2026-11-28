@@ -10,7 +10,7 @@
 #include <limits>
 #include <unordered_map>
 
-// UX8-02: SSE2 for the Framebuffer::blit alpha-over kernel. x64 always has
+// SSE2 for the Framebuffer::blit alpha-over kernel. x64 always has
 // SSE2 (both MSVC and the GCC/Clang baseline); other targets keep the
 // scalar loop. Output is byte-identical either way (see the kernel note).
 #if defined(_M_X64) || defined(__x86_64__) || defined(__SSE2__)
@@ -30,7 +30,7 @@ using goc::assets::Tile;
 using goc::core::Cell;
 
 namespace {
-// RA3-01 draw-path profiler (QA TOOLING, env-gated). GOC_RENDER_PROF=1
+// Draw-path profiler (QA TOOLING, env-gated). GOC_RENDER_PROF=1
 // prints one [rprof] line per ~5 s wall clock with per-frame averages of
 // every render() pass plus stream volumes, so a war-peak draw sag can be
 // attributed to a term instead of guessed at. Off (default) the only cost
@@ -176,7 +176,7 @@ bool IsoView::clamp_focus_to_grid(float& vx, float& vy, int fine_w,
 
 void Framebuffer::clear(Rgba c) {
 #if GOC_ISO_SSE2
-    // UX8-02: streaming (non-temporal) fill. std::fill over the 4-byte
+    // Streaming (non-temporal) fill. std::fill over the 4-byte
     // struct is a regular vector store loop, and at 1920x1200 the 9.2 MB
     // frame misses cache — every store line pays a read-for-ownership
     // first (profiled ~2.8 ms/f of the draw term). NT stores skip the RFO
@@ -219,7 +219,7 @@ void Framebuffer::blit(const Tile& t, int dx, int dy) {
         }
         return;
     }
-    // Clip once per tile instead of per pixel (RA3-01): the war-peak draw
+    // Clip once per tile instead of per pixel: the war-peak draw
     // profile is dominated by these inner loops, and the +672px bottom cull
     // margin legitimately feeds many tiles that are partly/fully off-screen.
     // Same writes in the same order — output is byte-identical.
@@ -230,7 +230,7 @@ void Framebuffer::blit(const Tile& t, int dx, int dy) {
         Rgba* drow = px.data() + static_cast<std::size_t>(dy + y) * w;
         int x = x0;
 #if GOC_ISO_SSE2
-        // UX8-02: SSE2 alpha-over kernel, 4 pixels per step. The scalar
+        // SSE2 alpha-over kernel, 4 pixels per step. The scalar
         // predicate is exactly `a == 0 ? keep dst : copy src`, and
         // (s & 0xFF000000) == 0 iff s.a == 0 (alpha is the high byte of
         // the little-endian dword), so every path below produces the same
@@ -279,7 +279,7 @@ void Framebuffer::blit_scaled(const Tile& t, float sx, float sy, float z) {
         return;
     }
     // Destination span from the tile's WORLD box so neighbours share edges.
-    // RA2-03 (round-1 R-14): at map-overview minification (z <= ~0.13) the
+    // (round-1): at map-overview minification (z <= ~0.13) the
     // half-open box drops the art's sub-pixel interlock — dest columns/rows
     // whose centre sample would land on a tile's transparent corner texels
     // get no opaque write from EITHER interlock partner (the partner's
@@ -290,7 +290,7 @@ void Framebuffer::blit_scaled(const Tile& t, float sx, float sy, float z) {
     // texel; the transparent-sample skip keeps tiles from overpainting
     // their neighbours' art.
     //
-    // RA3-02: the same edge-texel skip bites at INTERACTIVE fractional
+    // The same edge-texel skip bites at INTERACTIVE fractional
     // zooms. The last dest pixel of the half-open box centre-samples source
     // column floor((floor(sx + w*z) - 0.5 - sx) / z), which ranges over
     // [w - 1.5/z, w - 0.5/z) as the sub-pixel phase of sx varies: for
@@ -475,7 +475,7 @@ Camera IsoView::render_cam(const Camera& cam) const {
 //    This is also the geometric truth for a column-aligned track: a
 //    mobile at col >= fence is north of (behind) every deck piece whose
 //    pixels it can reach, and a mobile crossing the arch (col == fence)
-//    belongs under the girder art. RA2-01 history: the previous merge
+//    belongs under the girder art. History: the previous merge
 //    instead gated every mobile behind the GLOBAL track head by depth
 //    (mob.dw <= 96*track_head.d); in the east band the track head never
 //    advances while content remains (the COL fence can't fire when all
@@ -532,11 +532,11 @@ void IsoView::render(Framebuffer& fb, const Camera& cam) const {
 
     // Cell-anchor window test — the EXACT predicate of the cell sweep below
     // (ax = 32*a3 with a3 = 3*(fc+fr), ay = 32*a4; float compares in the
-    // same order), reused to early-out off-window mobiles in the gather
-    // (RA3-01). A mobile is only ever drawn through its own cell's bucket,
+    // same order), reused to early-out off-window mobiles in the gather.
+    // A mobile is only ever drawn through its own cell's bucket,
     // and that bucket is only consulted for cells that pass this same test,
     // so pre-culling here changes NO draw: the fed set per in-window cell is
-    // identical (the RA2-01 edge-feed rules are untouched — this culls by
+    // identical (the edge-feed rules are untouched — this culls by
     // the mobile's OWN cell, never by a track/global key). Takes NORMAL
     // indices; mirrors internally in flip mode (the window lives in the
     // mirrored frame).
@@ -555,7 +555,7 @@ void IsoView::render(Framebuffer& fb, const Camera& cam) const {
     // indoors and is no part of the frame, cut-away or not (U3: retail
     // populate 0x5C2C30 branch A, see the mobile loop of sweep_cell).
     // Train-family entities (raw tags 8/9/10) render at
-    // their REAL positions — the W19-1 sim-side RailSystem moves them (the
+    // their REAL positions — the sim-side RailSystem moves them (the
     // view-era synthetic line followers are retired).
     std::unordered_map<std::uint32_t, std::vector<const goc::core::Entity*>> mobiles;
     if (entities_ && (people_ || furniture_)) {
@@ -622,7 +622,7 @@ void IsoView::render(Framebuffer& fb, const Camera& cam) const {
         const goc::core::CellProp* prop;   // null = marker-shadow entry
         int a3, a4;
         int band, dw, idx;
-        const goc::core::Entity* ent = nullptr;  // marker owner (W20 T5)
+        const goc::core::Entity* ent = nullptr;  // marker owner (T5)
     };
     struct MobEnt {       // tag 6 person/vehicle
         const goc::core::Entity* ent;
@@ -635,7 +635,7 @@ void IsoView::render(Framebuffer& fb, const Camera& cam) const {
     std::vector<SlabEnt> slabs;
     std::vector<MobEnt> mobs;
     // One up-front block per stream instead of a realloc-copy chain each
-    // frame (RA3-01); typical 1280x720 z1 volumes are ~180/0/70/50.
+    // frame; typical 1280x720 z1 volumes are ~180/0/70/50.
     content.reserve(512);
     track.reserve(64);
     slabs.reserve(256);
@@ -669,8 +669,8 @@ void IsoView::render(Framebuffer& fb, const Camera& cam) const {
         // (0x44..) are tag-2 CONTENT that fences
         // and depth-sorts with everything else, so mobiles no longer paint
         // over raised bank/slab art that should occlude them (T2;
-        // 1.6k-4.3k such cells per stock scene, all 1-level —
-        //). shape==0xFF means "not parsed"
+        // 1.6k-4.3k such cells per stock scene, all 1-level —).
+        // shape==0xFF means "not parsed"
         // (synthetic/generated grids) and keeps the ground class. Types
         // 1..13 are always content; multi-level type-0 stays content too
         // (pass A draws a single level).
@@ -712,7 +712,7 @@ void IsoView::render(Framebuffer& fb, const Camera& cam) const {
             // Cut-away: number of levels to draw (top one replaced by the
             // roofless-interior def template); -1 = draw everything.
             e.cut = cutaway_ ? cut_levels(*c, wedge) : -1;
-            // U3-2: who is on the cell changes nothing about how it is
+            // Who is on the cell changes nothing about how it is
             // drawn (see draw_content).
             content.push_back(e);
         }
@@ -728,7 +728,7 @@ void IsoView::render(Framebuffer& fb, const Camera& cam) const {
                                  rfr - rfc, rfc});
         }
 
-        // Fire/scorch decal (R-06): the original spawns subtype-4 decal
+        // Fire/scorch decal: the original spawns subtype-4 decal
         // objects on burning cells (tag 1 = content family); the recode
         // derives one from the cell fire state (fire_flags = cell+0x08).
         if (damage_ && c->fire_flags != 0 && damage_->frames() &&
@@ -780,7 +780,7 @@ void IsoView::render(Framebuffer& fb, const Camera& cam) const {
         }
 
         // projectiles: populate 0x5C2C30 branch B only (GetType == 0,
-        // the W20 static-marker reading of vt+0x20 — any level count); the
+        // the static-marker reading of vt+0x20 — any level count); the
         // single tag-0 entry depth-keys at sub-cell resolution like a prop.
         if (!projs.empty() && c->type == 0) {
             const auto it = projs.find((static_cast<std::uint32_t>(fr) << 16) |
@@ -830,14 +830,14 @@ void IsoView::render(Framebuffer& fb, const Camera& cam) const {
                 // (0x7125C0 -> cell vt+0x30 = 0x61EEA0, the +0x20 chain;
                 // his cell is all that says he is indoors) makes no render
                 // entry, cut-away or not: 0x5C7430 draws from that chain
-                // only the interior decals (L745-752). A FLAT cell (type
+                // only the interior decals. A FLAT cell (type
                 // 0, branch B) emits every object anchored on it, whatever
                 // its level count. The recode drew everyone on a cut cell
                 // after the cell's levels, over the ground floor the
                 // cut-away keeps (the report), and any walker on a
                 // one-level built cell.
                 if (c->type != 0) continue;   // branch A
-                // W20 (T6): the STATIC marker family — s15
+                // (T6): the STATIC marker family — s15
                 // site/command posts, building sites, jail slots, depots
                 // (EntityKind::Prop) plus the tag-21/22 officials pool: on
                 // a FLAT cell (branch B) the pair-emit draws the map+0x844
@@ -863,7 +863,7 @@ void IsoView::render(Framebuffer& fb, const Camera& cam) const {
         }
     };
 
-    // Sweep only the diagonal slices that can intersect the window (RA3-01):
+    // Sweep only the diagonal slices that can intersect the window:
     // ay(d) = 32*ceil(3d/2) ∈ [48d-16, 48d+16] and ax(s) = 96s exactly, so
     // conservative integer bounds (±1 slack) narrow the walk from every cell
     // on the map to the candidate band; the ORIGINAL per-cell float window
@@ -1001,8 +1001,8 @@ void IsoView::render(Framebuffer& fb, const Camera& cam) const {
         const std::size_t draw_count =
             (e.cut < 0) ? c.levels.size()
                         : std::min(c.levels.size(), static_cast<std::size_t>(e.cut));
-        // U3-2: the ground floor's grid is the cell's own business. Retail
-        // 0x5C7430 L452-459 takes the record's two extra grids (dwords
+        // The ground floor's grid is the cell's own business. Retail
+        // 0x5C7430 takes the record's two extra grids (dwords
         // [6..8] and [9..11], the recode's views[2] / views[3]) and the
         // post-pass floor (map+0x812, special 540, L745-) for layer 0 of a
         // type 1..10 cell when cell+0x38 bit 14 is set (0x529110) and its
@@ -1010,7 +1010,7 @@ void IsoView::render(Framebuffer& fb, const Camera& cam) const {
         // set by the fire's block notify (0x528170 @0x5281A4, 1.3)
         // and cleared when works end (0x529120(0): 0x52D330, 0x55F270,
         // 0x6272B0, 0x6ED000). Nothing a person does writes either: the
-        // vt+204 calls of 0x5DE990 / 0x5DF4C0 / 0x5E03A0 that W20 read as
+        // vt+204 calls of 0x5DE990 / 0x5DF4C0 / 0x5E03A0 that read as
         // "a man in the doorway pushes state 1, a settled man state 2" are
         // calls on the PERSON. The recode keyed views[2] / views[3], the
         // floor and the ground-cut room (views[2] of the cell's own
@@ -1037,13 +1037,13 @@ void IsoView::render(Framebuffer& fb, const Camera& cam) const {
                 draw_template(fb, rcam, static_cast<std::size_t>(tidx), e.a3,
                               e.a4, lift, view);
             }
-            // W19-6: a MASKED level (under-works byte +0x12)
+            // A MASKED level (under-works byte +0x12)
             // carries the closing-plane BACK-FILL grid
             // capId = L==0 -> 537 (word map+0x80C, the ground cap), mid
             // levels -> 538 (+0x80E), L == count-2 -> 539 (+0x810), the top
             // level uncapped; drawn UNFLIPPED at lift 0. Retail guard: no
             // caps when the cell is cut to a single level (keep==1 &&
-            // inside). The pre-W19 recode treated a set bit as "hide this
+            // inside). The earlier recode treated a set bit as "hide this
             // level and above" — that documented divergence retires with
             // the caps wired (the shipped special ids 537-539 are
             // locations.dat header words, hardcoded like the 549/550 rail
@@ -1051,7 +1051,7 @@ void IsoView::render(Framebuffer& fb, const Camera& cam) const {
             // Retail walks the levels TOP-DOWN under
             // first-wins coverage and, for a masked level, draws the cap
             // BEFORE the level's record (0x5C7430 L448 breaks to the cap pick
-            // L651-740, drawn L659-722; `goto LABEL_133` L723 then draws the
+            // drawn; `goto LABEL_133` L723 then draws the
             // record), so the cap occludes its own record. This loop paints
             // alpha-over BOTTOM-UP, so the same priority (cap_L > rec_L >
             // cap_L-1 ...) is record first, THEN the cap.
@@ -1067,7 +1067,7 @@ void IsoView::render(Framebuffer& fb, const Camera& cam) const {
             }
         }
         // U3: nobody on the cell is drawn with it. Retail's cut-away shows
-        // the room and not who is in it (0x5C7430 L745-752 draws the
+        // the room and not who is in it (0x5C7430 draws the
         // cell's interior decals and nothing else off its chain).
     };
     const auto draw_track = [&](const TrackEnt& t) {
@@ -1100,7 +1100,7 @@ void IsoView::render(Framebuffer& fb, const Camera& cam) const {
             // its band, and with mobiles keyed on content alone they always
             // land before the pieces that can overlap them (a mobile east
             // of a deck column is north of every piece it can reach; one on
-            // the fence column belongs under the girders). See the RA2-01
+            // the fence column belongs under the girders). See the
             // note above for the depth-gated merge this replaces.
             if (has_m && (!has_c || mobs[mi].dw <= content[ci].dw)) {
                 draw_mob(mobs[mi++]);
@@ -1121,7 +1121,7 @@ void IsoView::render(Framebuffer& fb, const Camera& cam) const {
         }
     }
 
-    // Territory overlay (R-08): block-border tints over the composed frame.
+    // Territory overlay: block-border tints over the composed frame.
     // (the Land Value layer tints in draw_content, under this pass
     // — retail's cell tints belong to 0x756FE0's base roof pass, the
     // 0x800 pass comes later.)
@@ -1232,7 +1232,7 @@ void IsoView::draw_projectile(Framebuffer& fb, const Camera& cam,
         draw_prop_sprite(fb, cam, idx, ax, ay);
 }
 
-// Fire/scorch decal (R-06). The original's subtype-4 decal objects blit
+// Fire/scorch decal. The original's subtype-4 decal objects blit
 // `map+0x7F0[typeIdx] + 24*frame(obj+0xF)` at authored per-object offsets
 // (obj+0x18/+0x1C — the Damage.dat section-A tables) with the frame byte
 // CLAMP-advanced by 0x51DAB0 (fire grows, then holds). Which section-A row
@@ -1296,7 +1296,7 @@ void blend_dot(Framebuffer& fb, int cx, int cy, int r, goc::assets::Rgba c,
 }
 }  // namespace
 
-// Territory overlay (R-08/T23), two zoom tiers on the one T toggle:
+// Territory overlay (T23), two zoom tiers on the one T toggle:
 //
 // STREET tier (zoom > kTerritoryTintZoom): the per-gang block claim planes
 // (block+0x6A..+0x6D) tint each claimed block's border
@@ -1443,7 +1443,7 @@ void IsoView::draw_territory(Framebuffer& fb, const Camera& cam) const {
 }
 
 // The Land Value layer (retail view+0x200 bit 0x10, strip 111).
-// 0x756FE0 L607-612: a content cell (type vt+0x20 != 0) draws its roof
+// 0x756FE0: a content cell (type vt+0x20 != 0) draws its roof
 // through the tinted path with fill = kLandValueTint[LV >> 5] (its block's
 // +0x68); road / empty cells (type 0) keep the plain art. The tinted path
 // is the territory wash's fill + punched-variant blit (Framebuffer::wash).
@@ -1452,7 +1452,7 @@ void IsoView::draw_territory(Framebuffer& fb, const Camera& cam) const {
 // read their master's type). The `(v171 & 1) == 0 ||` BitGrid test is not a
 // fog gate: view+0x200 bit 0 comes with the job-card order map's {3, 1,
 // eligibility bitmap} message (0x5B1D70 -> 0x759DA0, +0x1F8), which the
-// Rooftop's filter buttons do not send (R-UI19-3), so it stays open
+// Rooftop's filter buttons do not send, so it stays open
 // here. -1 = draw plain.
 int IsoView::layer_tint(const goc::core::Cell& cell) const {
     if (!(layers_ & kLayerLandValue) || !pal_) return -1;
@@ -1541,7 +1541,7 @@ void IsoView::draw_prop_sprite(Framebuffer& fb, const Camera& cam, std::size_t s
 }
 
 // (item 1): the cut-away wedge, integer for integer as retail builds
-// it. 0x5C5400 step 2 (L66-L100): halfW = viewW / 2, fNear = viewH *
+// it. 0x5C5400 step 2: halfW = viewW / 2, fNear = viewH *
 // map[0x2538] / 100 (viewH / 2 when rebuildPick is 0), fFar = viewH *
 // map[0x253C] / 100 + viewH; unflipped nY = scrollY + fNear + 48,
 // c = (scrollX + halfW) / 2; flipped nY = scrollY - fNear - 144,
@@ -1561,8 +1561,8 @@ void IsoView::draw_prop_sprite(Framebuffer& fb, const Camera& cam, std::size_t s
 // scrollX = X + cw / 2, scrollY = ch / 2 + Y + 144 (cw, ch = vt+0x6C, the
 // client less the strip). Recorded reductions: the recode's focus is a
 // float, taken at its floor; the band does not scale with the recode's zoom
-// (review4 R-02: a fixed map-space chevron at every zoom) and an unset
-// window keeps the 600 px floor of the smallest 45 / 10 mode (CHOICE, R-02).
+// (review4: a fixed map-space chevron at every zoom) and an unset
+// window keeps the 600 px floor of the smallest 45 / 10 mode (CHOICE).
 IsoView::CutWedge IsoView::cut_wedge(const Camera& cam, int fb_w, int fb_h) {
     constexpr int kNearPct = 45, kFarPct = 10;   // map+0x2538 / +0x253C, >= 800 px
     Camera::ComposeWindow win = cam.compose_window();
@@ -1609,20 +1609,20 @@ IsoView::CutWedge IsoView::cut_wedge(const Camera& cam, int fb_w, int fb_h) {
     return w;
 }
 
-// 0x5C7430 L189-283, both arms, the cell's OWN coordinates in both modes
+// 0x5C7430, both arms, the cell's OWN coordinates in both modes
 // (the flipped wedge was built negated; every comparison turns round).
 int IsoView::cut_ring(const CutWedge& w, int fc, int fr) {
     const int bu = 96 * (fc - fc % 5) + 240;
     const int bv = 96 * (fr - fr % 5) + 240;
     if (!w.flip) {
-        if (!w.band)   // L267-276: one V, no rings
+        if (!w.band)   // one V, no rings
             return (w.u_near > bu && w.v_near < bv) ? 0 : -1;
         if (!(w.u_near > bu || w.v_near < bv)) return -1;   // L242
         if (w.u_far >= bu || w.v_far <= bv) return -1;      // L244
         if (!(w.u_34 > bu || w.v_34 < bv)) return 0;        // L253
         return (w.u_78 > bu || w.v_78 < bv) ? 2 : 1;        // L256
     }
-    if (!w.band)       // L224-233
+    if (!w.band)
         return (w.u_near < bu && w.v_near > bv) ? 0 : -1;
     if (!(w.u_near < bu || w.v_near > bv)) return -1;       // L199
     if (w.u_far <= bu || w.v_far >= bv) return -1;          // L201
@@ -1638,7 +1638,7 @@ int IsoView::cut_ring(const CutWedge& w, int fc, int fr) {
 int IsoView::cut_levels(const goc::core::Cell& c, const CutWedge& wedge) const {
     if (c.levels.empty()) return -1;
     const bool flip = wedge.flip;
-    // 0x5C7430 L285-290: no cut for a block+0x78 opt-out block, with the
+    // 0x5C7430: no cut for a block+0x78 opt-out block, with the
     // master map+0x2534 off, or on a type-0 cell (vt+0x20 == 0: streets,
     // parks, empty ground) — makes the type gate explicit now that
     // single-level cells can cut.
@@ -1663,7 +1663,7 @@ int IsoView::cut_levels(const goc::core::Cell& c, const CutWedge& wedge) const {
         return core ? 1 : -1;                       // 1 = level 0 swapped
     };
     // Remove Buildings (map+0x984 == 0) skips the band test - the
-    // cell is inside at ring 0 (0x5C7430 L189 / the else arm L279-283).
+    // cell is inside at ring 0 (0x5C7430 L189 / the else arm).
     if (buildings_removed_) {
         if (c.levels.size() == 1) return single(0, true);
         return cut_keep(c.fine_col % 5, c.fine_row % 5, flip, 0, true,
@@ -1681,7 +1681,7 @@ int IsoView::cut_keep(int sx, int sy, bool flip, int ring,
                       bool buildings_removed, std::size_t levels) {
     bool core = false;
     int v114 = cut_feather(sx, sy, flip, ring, core);
-    // `if (!map+0x984 && core) keep = 0` (0x5C7430 L396-397).
+    // `if (!map+0x984 && core) keep = 0` (0x5C7430).
     if (buildings_removed && core) v114 = 0;
 
     // Clamp so at least the ground remains and the swap index stays in range.
@@ -1807,12 +1807,12 @@ int IsoView::kerb_drop(const goc::core::Entity& e) const {
     return 3;
 }
 
-// Person anchor + layered paper-doll draw (sub_5C8F80 person branch,
-//): anchor x = 32*a3 + subX + subY,
+// Person anchor + layered paper-doll draw (sub_5C8F80 person branch,)
+// : anchor x = 32*a3 + subX + subY,
 // y = 32*(a4-2) + ((subY-subX)>>1) + 53 - 16*(a3&1); sprite chain
 // anim -> facing (clamp) -> frame (clamp) -> parts {word, layer} ->
 // slot = typeRow[row][layer] -> desc = layerBase[layer][slot] + word.
-// W20: the tag-4 selection/marker ellipse — the single shared
+// The tag-4 selection/marker ellipse — the single shared
 // shadow.spr descriptor (map+0x844, 29x16) drawn under STATIC kinds 0x10..0x24
 // at the person anchor ("kind >= 16: tag-4 draws the
 // selection-marker descriptor at map+0x844 instead"; anchor bias +0x35/-0x48 =
@@ -1881,7 +1881,7 @@ bool IsoView::draw_person(Framebuffer& fb, const Camera& cam,
 
     // NOTE: no blob shadow HERE — the original's tag-4 shadow ellipse
     // (map+0x844) is only emitted for static building-family objects (the
-    // W20 draw_marker_shadow pass-B entries); street-view persons draw with
+    // draw_marker_shadow pass-B entries); street-view persons draw with
     // no shadow (09_iso_composition §3/§12.6).
 
     // §5.5 overlay markers. The original draws them AFTER the sprites in its
@@ -1902,7 +1902,7 @@ bool IsoView::draw_person(Framebuffer& fb, const Camera& cam,
             const std::size_t p = static_cast<std::size_t>(e.gang);
             if (e.gang == local_gang_) {
                 // The incident marker takes precedence over
-                // the D[11] guard / stand hand (an else-if, @L1404-L1432).
+                // the D[11] guard / stand hand (an else-if, @).
                 if (e.arrested)
                     draw_marker(fb, cam, 10, 0, ax, ay);
                 else if (std::binary_search(guard_ids_.begin(),
@@ -2064,7 +2064,7 @@ void IsoView::render_entities(Framebuffer& fb, const Camera& cam,
                               const goc::core::EntityStore& entities) const {
     for (const goc::core::Entity& e : entities.all()) {
         // Site/marker objects (site posts, jail slots, depots): drawn by the
-        // W20 static-marker pass inside render() when the banks are wired
+        // static-marker pass inside render() when the banks are wired
         // (flat cells only — branch B pair-emit); this fallback
         // overlay never marks them.
         if (e.kind == goc::core::EntityKind::Prop) continue;
@@ -2252,8 +2252,8 @@ void IsoView::screen_to_map(float screen_x, float screen_y, const Framebuffer& f
 void IsoView::screen_to_fine(float screen_x, float screen_y, const Framebuffer& fb,
                              const Camera& cam, int& fine_col, int& fine_row) const {
     // The cell = map px / 96 with C's truncating divide, as retail's
-    // pointer-cell users do (0x708470 L82-83, 0x7074E0 L72-74, 0x709380
-    // L874-875 after 0x7381B0). A pointer up to one cell off the
+    // pointer-cell users do (0x708470, 0x7074E0, 0x709380
+    // after 0x7381B0). A pointer up to one cell off the
     // top / left map edge (map px -95..-1) is the edge cell, as in retail
     // (it was floored off the map); -96 and beyond are off it.
     float wx = 0.0f, wy = 0.0f;

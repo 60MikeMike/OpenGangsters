@@ -1,4 +1,4 @@
-// (wave 36): CLASS30-READERS. Retail's gang boss is the gang's 0x844
+// . Retail's gang boss is the gang's 0x844
 // command object, person class 30 (set @0x6CB196 by 0x6CBE10); the recode spawns
 // him with raw_tag 31, so the class switches that list 28 / 29 / 31 but not 30 took
 // him on their field arm. Each pin stages Scene1's own designated boss (or a

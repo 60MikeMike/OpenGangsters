@@ -1,5 +1,5 @@
-// (wave 42): RAID-RECLASS stage 2. 0x585CB0 asks each gang occupant of the raided cell
-// for his consent through vt+0x104; a class-29 hood's is 0x6F8F90 (.2 / N1):
+//  stage 2. 0x585CB0 asks each gang occupant of the raided cell
+// for his consent through vt+0x104; a class-29 hood's is 0x6F8F90 (N1):
 //  - +0xBC (his crew head) set: the head answers (@0x6F8FBD);
 //  - else +0xC0 (his team) set: he is re-made a 0x160 class-28 head (0x4C3760, copied by
 //    0x4D9C20: class byte 28, +0xBC := 0, the team and the wage kept), appended to the team's

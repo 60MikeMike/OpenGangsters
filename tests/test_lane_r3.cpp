@@ -555,7 +555,7 @@ GOC_TEST(rev2_c8_host_lost_en_route_is_succeeded_by_the_first_arrival) {
     EXPECT(w->meetings().releases >= 1);
 }
 
-// 0x5226D0 L170-179: every check-in first tests the host's life state
+// 0x5226D0: every check-in first tests the host's life state
 // (+0x24 & 0x38000000) and zeroes +0x68 when he is no longer alive; the
 // arrival then takes the no-host arms. Here the host dies at the rendezvous.
 GOC_TEST(rev2_c8_checkin_drops_a_host_who_died_at_the_rendezvous) {

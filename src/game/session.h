@@ -1,7 +1,7 @@
 // The session lifecycle — every path that BUILDS the world
 // a session plays on, moved out of app.cpp's run(): the table injection, the
 // post-load view rebuild, the scenario / retail-save / tutorial loader, the
-// procedural New Game generator, the in-session GOCS reload (QA4: the
+// procedural New Game generator, the in-session GOCS reload (the
 // boot construction + snapshot), the boot session, and the world half of a
 // menu start (the pick dispatch: generated city / native GOCS save /
 // scenario). Session is the one owner-side handle of the World outside the
@@ -61,19 +61,19 @@ public:
     bool load_scene(const std::string& name);
     // Procedural New Game (core/map/city_gen — the 0x5330C0/0x654C50
     // port). `ai_difficulty` = the opponents byte the personality band roll
-    // keys on (SG4-04); `ident` = a save's v24 generation identity (nullptr
+    // keys on; `ident` = a save's v24 generation identity (nullptr
     // for fresh starts / pre-v24 files).
     bool generate_scene(std::uint32_t seed, int difficulty, int ai_difficulty,
                         const std::string& player_name,
                         const core::SaveGenIdentity* ident = nullptr);
-    // G2B (W5.4 (a)): the New Game identity blob a fresh generated city's human command
+    // G2B: the New Game identity blob a fresh generated city's human command
     // takes (0x6CBE10's named arm); the app sets it from the Change Details page.
     void set_leader_blob(const core::CityGenParams::LeaderIdentity& b) { leader_blob_ = b; }
     // The boot-path AI difficulty: --ai wins over DEFAULT_OPPONENTS.
     int boot_ai_difficulty() const;
     // The one-line "[sim] config" echo of the applied difficulty knobs.
     void echo_sim_config(const char* origin) const;
-    // QA4- in-session GOCS loads rebuild the scene from disk like the
+    // In-session GOCS loads rebuild the scene from disk like the
     // fresh-boot chain, then apply the snapshot; every refusing gate runs
     // before the teardown (a refused load keeps the live session).
     // `rebuilt` (optional) = the gates passed and the scene rebuild RAN
@@ -97,7 +97,7 @@ public:
         bool gsv_loaded = false;       // a native GOCS snapshot applied
         bool scenario_start = false;   // a stock scenario file, not a new city or a save
         std::string load_fail_detail;  // F2: a diagnosed refusal
-        std::string restart_pick;      // W19-5 "play this city again"
+        std::string restart_pick;      // "play this city again"
         // A save's scene was rebuilt and its snapshot then refused.
         // The world behind the menu is a fresh scene nobody asked for and the
         // session that was live is gone: the caller drops it.
@@ -128,7 +128,7 @@ private:
     // Stepped where a build starts replacing the World (load_scene
     // / generate_scene): start_save reads whether its attempt got that far.
     std::uint32_t world_builds_ = 0;
-    core::CityGenParams::LeaderIdentity leader_blob_;   // G2B (W5.4 (a))
+    core::CityGenParams::LeaderIdentity leader_blob_;   // G2B
 };
 
 }  // namespace goc::game

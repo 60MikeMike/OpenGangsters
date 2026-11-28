@@ -1,4 +1,4 @@
-// The telegram reader window (factory type 21.2 — the
+// The telegram reader window (factory type 21, the
 // reader panel 0x69A8E0, draw 0x69B070). Retail's page, top to bottom:
 // the title bar (the category's title, centred), the 240-px icon strip (style
 // 82), the body (pal 251, at first 91 px, re-laid to the wrapped text), the
@@ -73,7 +73,7 @@ struct Inbox {
     int body_h = 91;
     int latch = 0;                  // the pressed bar button (+412), 0 = none
     bool lmb = false;               // the held button and pointer of the
-    float mx = 0.0f, my = 0.0f;     // frame (the strip's held face, L316-455)
+    float mx = 0.0f, my = 0.0f;     // frame (the strip's held face)
 };
 
 inline constexpr const char* kMsgCatNames[4] = {"VIOLENCE", "BUSINESS",
@@ -214,7 +214,7 @@ private:
     UiCues& cues_;
 };
 
-// UX10-01(c) reveal toast: the sim's W1/W2 flip feed surfaces as a subtle
+// Reveal toast: the sim's / flip feed surfaces as a subtle
 // plaque when a HUMAN-gang scout/arrival flips a venue known (the loop's
 // reward moment used to land silently). One plaque, newest flip wins
 // (rate-limited by construction); stacks under the telegram toast when both

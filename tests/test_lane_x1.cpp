@@ -1,4 +1,4 @@
-// (wave 29): B5 (a pin: retail plants tasks 23 / 26 / 59 on the
+//  B5 (a pin: retail plants tasks 23 / 26 / 59 on the
 // planner's own gang), B6 (the four mid-week rebinds touch only the men they
 // add or move) and D10 (Adjust Protection SETS the keepers' demand on rows
 // 1..3 x columns 0..3 of each picked block). And "X1".
@@ -143,11 +143,11 @@ void report(const char* site, const RebindRead& r) {
 }  // namespace
 
 // ---- REJECTED (retail) - the planner's own gang -------------------
-// 0x73A130 L73-L95 picks every live gang whose stance byte planner+1211+slot is >= 2,
-// its own slot included, and plants 26 {+8 = slot}; 0x73A3D0 L35-L39 gates 26 on the
+// 0x73A130 picks every live gang whose stance byte planner+1211+slot is >= 2,
+// its own slot included, and plants 26 {+8 = slot}; 0x73A3D0 gates 26 on the
 // same byte and the target's life with no compare against the planner, and plants 59;
-// 0x73F0F0 L159-L166 gates 59 on the target object alone, and its mayor arm (L272,
-// case 1 L533-L541) orders a Kill on the target's lawyer. Scene1's g1 and g2 read
+// 0x73F0F0 gates 59 on the target object alone, and its mayor arm (L272,
+// case 1) orders a Kill on the target's lawyer. Scene1's g1 and g2 read
 // Cease-fire on their own byte, so in the live plan a campaigning g1 / g2 runs
 // 23 -> 26 -> 59 on itself and, when the rng gives 1, names its own lawyer; g3 (self
 // byte 1) never plants 26 on itself. The recode has no `tg != g` test at any of the
@@ -352,7 +352,7 @@ GOC_TEST(x1_b6_ai_recruit_resets_only_the_hired_man) {
 }
 
 // ---- the demand SET ----------------------------------------------
-// 0x4C9820 L40-L64 (04C/004C9820.txt): for each picked block, block +121 + code :=
+// 0x4C9820 (04C/004C9820.txt): for each picked block, block +121 + code :=
 // level, then the block's cells at rows 1..3 x columns 0..3 (block +20, three rows of
 // four pointers, row stride 20 bytes): a type 3 / 9 cell whose occupier (vt+0xA8) is
 // class 15 and whose racket (vt+0xB0) is the order-giver's gang gets vt+0x138 :=

@@ -261,7 +261,7 @@ struct Gen {
         c.kind_code = static_cast<std::uint8_t>(type);
         c.cls = (type == 9) ? CellClass::Variant9 : CellClass::Business;
         c.biz_kind = static_cast<std::uint8_t>(kind);
-        c.order_flags = 0x100;   // FLAG-100: the 0x6268D0 init's operational bit
+        c.order_flags = 0x100;   // The 0x6268D0 init's operational bit
         c.biz_trend = 8;
         c.biz_size = static_cast<std::uint8_t>(D() % 41u + 80);       // rand(0x1A5)
         const int pct = static_cast<int>(D() % 81u + 10);             // rand(0x1A3)
@@ -345,7 +345,7 @@ struct Gen {
                     if (sx == shop_col) {
                         Cell& c = cell(bx, by, sx, sy);
                         c = Cell{};
-                        c.type = 10;   c.order_flags = 0x100;   // W2: 0x5A8AD0 (thunk 0x4024A0) sets 0x100
+                        c.type = 10;   c.order_flags = 0x100;   // 0x5A8AD0 (thunk 0x4024A0) sets 0x100
                         c.kind_code = 10;
                         c.cls = CellClass::Variant10;
                         set_flat(c, 268 + static_cast<int>(D() & 1u));
@@ -796,7 +796,7 @@ struct Gen {
         // Corner lamps on the pavement corners — the stock zone-34 blocks
         // carry their (2,29) lamps there and NOTHING on the median row
         // (probe_citygen_cells Scene1 34); the old "median lamps" stood in
-        // the carriageway between the tram tracks (review4 R-13).
+        // the carriageway between the tram tracks (review4).
         add_prop(bx, by, 0, 0, 2, 29);
         add_prop(bx, by, 4, 4, 2, 29);
     }
@@ -2138,7 +2138,7 @@ void Gen::phase_fill() {
 }
 
 // ---- §4.4 pavement seam joins + the road-graph vertex build --------------------
-// (review4 R-13 re-shot at HEAD: kerb-corner "pads" stranded in the
+// (review4 re-shot at HEAD: kerb-corner "pads" stranded in the
 // carriageway around every avenue crossing): passes 1-2 are now the literal
 // 0x5382B0 seam joins (005382B0.txt). The old port keyed BOTH cells of a
 // seam on their own codes, skipped avenue-to-avenue seams and missed the
@@ -2307,7 +2307,7 @@ void Gen::phase_seams_and_vertices() {
     // Retail's stride 41 is the stock ceiling (40 blocks + 1
     // §4.4.1) and is kept for W <= 40 so indices match the original; wider
     // maps take W+1 — with 41 the slot (41, r) aliased (0, r+1).
-    // Y4 (GEN-ROSTER-B (3)): the junction patches (0x5382B0 L534-L870). The scan, y outer
+    // Y4 ((3)): the junction patches (0x5382B0). The scan, y outer
     // and x inner, takes the first type-0 corner cell (codes 4..7 / 0xC..0xF) whose +0x2C
     // bit 0x10 is clear and replaces a patch round it with 0x6737A0 road-junction cells
     // (bit 0x10 set; 0x673F10 copies the old +0x2C but bit 4), so the scan skips the patch
@@ -2725,9 +2725,9 @@ std::optional<CityGenResult> generate_city(
                                         static_cast<std::uint32_t>(H),
                                         std::move(g.cells), std::move(zones),
                                         std::move(lvs));
-    // (PLANNER-5F2F60 (a)): the generator's avenue records (city+800+68i /
+    // ((a)): the generator's avenue records (city+800+68i /
     // +1072+68i, dword +0) and river band bytes (city+5336 / +5337; 0x5330C0
-    // L642-L643, L668-L669, L833-L836: 5 * min row and 5 * max row + 4, the
+    // 5 * min row and 5 * max row + 4, the
     // no-river 5H and H + 4), byte-wide as retail stores them.
     out.grid.set_avenue_records(out.avenue_cols, out.avenue_rows);
     out.grid.set_river_band(static_cast<std::uint8_t>(5 * out.river_min_row),
@@ -2801,11 +2801,11 @@ std::optional<CityGenResult> generate_city(
         gd.cash = params.starting_cash;
         gd.ledger.ai_budget = params.starting_cash / 2;
         // AI personality profile: the GangCommand ctor's band roll from the
-        // 24x7 table at city+0x1628 —
+        // 24x7 table at city+0x1628
         // generated-city gangs have no scenario override, so they MUST roll
         // like every runtime-constructed gang. Band by the AI-DIFFICULTY
         // byte city+0x25BD (0x6CAB20 @0x6CB1DD: case 0 -> rows 0-7, 1 ->
-        // +8, 2 -> +16, default -> %24 — IDA-verified for SG4-04; the old
+        // +8, 2 -> +16, default -> %24 — IDA-verified; the old
         // code read params.difficulty = the ECONOMY selector city+0x25BC,
         // so sandbox personalities followed the economy slider and the
         // difficulty toggle never reached generation). Same mapping as the
@@ -3133,7 +3133,7 @@ std::optional<CityGenResult> generate_city(
         pr.status = 0;
         pr.size = static_cast<std::uint8_t>(g.D() % 41u + 80);
         pr.owner_gang = static_cast<std::int8_t>(gi);
-        // GEN-OFFICE-PROMINENCE: +0x44 is 0x6EC950's (thunk 0x4035A3, @0x65753B,
+        // +0x44 is 0x6EC950's (thunk 0x4035A3, @0x65753B,
         // right after vt+0xF4(10)) from the front at (hx, hy): the ctor's 0 (0x6EC160
         // `this[68] = 0`), then 4 x Crime row 44's suspicion, or the front's Office cover
         // (Business Suspicion column 10) on a type-3 front with no works. The no-table
@@ -3152,7 +3152,7 @@ std::optional<CityGenResult> generate_city(
         // for the level (2 on every generated block).
         office.racket_gang = static_cast<std::int8_t>(gi);
         office.racket_level = 2;
-        // G1: the office's installs, the same pair (L754-755): vt+0xAC = 0x6EC830 ->
+        // G1: the office's installs, the same pair: vt+0xAC = 0x6EC830 ->
         // 0x525710 with the gang as occupier (the 0x1E arm +1 @0x5261AE, bit @0x5261BB;
         // its vt+0x60 miss -> vt+0xB4 +1), then vt+0xB4(gang, 0) (-1, +1). With the
         // front's, the HQ block's byte is 4 and the bitmap holds that one block.
@@ -3160,7 +3160,7 @@ std::optional<CityGenResult> generate_city(
         const int hbx = pickp.first / 5, hby = pickp.second / 5;
         out.gangs[static_cast<std::size_t>(gi)].hq_col = 5 * hbx + 2;
         out.gangs[static_cast<std::size_t>(gi)].hq_row = 5 * hby + 2;
-        // NEW-HQ: +0x2D6 takes the same point (0x6566A0 @0x657790).
+        // +0x2D6 takes the same point (0x6566A0 @0x657790).
         out.gangs[static_cast<std::size_t>(gi)].hideaway_col = 5 * hbx + 2;
         out.gangs[static_cast<std::size_t>(gi)].hideaway_row = 5 * hby + 2;
         out.gangs[static_cast<std::size_t>(gi)].depot.col =
@@ -3250,7 +3250,7 @@ std::optional<CityGenResult> generate_city(
         // man through the hire register 0x6D8D10 (thunk 0x4059C0, L288 / L483 / L531),
         // whose L33 sets +0x9D := 100. The recode left 0 and derived the week.
         e.age_base = 100;
-        // The hire register 0x6D8D10 (06D/006D8D10.txt L29-31) stamps every
+        // The hire register 0x6D8D10 (06D/006D8D10.txt) stamps every
         // roster member's home +0x3E/+0x3F := gang +0x2D0/+0x2D2, which
         // 0x6566A0 has already set to the HQ office when 0x6CC190 runs. So
         // 0x4C3AA0 reads a type-2 home he does not run and keeps his till.
@@ -3270,7 +3270,7 @@ std::optional<CityGenResult> generate_city(
     // its first bill was 0. Not for the pre-v80 roster (merged_roster_pre_v80), whose saves
     // carry their own words. Reduction: 0x4615A0's attitude step for the gang (L31) is not
     // run first, as on World's hire paths.
-    // G2B (W5.4 (b), GOCS v88): after each register, 0x6CC190 runs 0x4615A0 (thunk 0x4077C0)
+    // G2B (GOCS v88): after each register, 0x6CC190 runs 0x4615A0 (thunk 0x4077C0)
     // on the man for k = 0..3 (v74 @0x6CC66D.., v73 @0x6CCBDA.., each hood @0x6CCC9E..): +0x84
     // bits 8-11, his identity known to every gang (the register's own L31 call is gang's
     // bit). Not for the pre-v88 generator.
@@ -3283,15 +3283,15 @@ std::optional<CityGenResult> generate_city(
         e.wage_demand = static_cast<std::uint16_t>(q < 0 ? 0 : q);
         e.wage = e.wage_demand;
     };
-    // GEN-NAMES (.6): the roster's identity bytes. Every roster man's
+    // The roster's identity bytes. Every roster man's
     // randomizer reaches 0x460640 (thunk 0x4054AC; the hood vt+0xC 0x6F1BE0 / 0x6F1CD0, the
     // boss's 0x495A00 through 0x4C3D60 -> 0x6F1BE0), which first runs 0x5D1FB0 -> 0x4A4380
     // -> Mobile_init2 0x5A2CD0: gender bit0 = (rand(0x1BC) % 2 == 0) (female), the ethnic
-    // group rand(0x1BD) % 29 through its table (L80-L135), then 0x58DD20 for (+0x3C, +0x3D)
-    // (L136). 0x460640 then rolls the gender again, rand(0x18C) % 10 < 1 female (L22-L28),
+    // group rand(0x1BD) % 29 through its table, then 0x58DD20 for (+0x3C, +0x3D)
+    // (L136). 0x460640 then rolls the gender again, rand(0x18C) % 10 < 1 female,
     // rolls 0x58DD20 again over the same group (L44) and the nickname +0x70 = 0x58DD00
-    // (rand(0x1B4) % 216, L45-L47). The boss and the first lieutenant are then made male
-    // (`+0x28 &= ~1`) and rolled a third time (0x6CC190 L269-L271 / L466-L468). Each roll
+    // (rand(0x1B4) % 216). The boss and the first lieutenant are then made male
+    // (`+0x28 &= ~1`) and rolled a third time (0x6CC190). Each roll
     // marks its pair in the group's used grid (NameRoller). CHOICE: the draws come from a
     // private LCG seeded from the city seed (seed_official_persons' precedent): a
     // draw on the generator's own stream would move every later generation roll, and the
@@ -3299,19 +3299,19 @@ std::optional<CityGenResult> generate_city(
     // between the person's other rolls. The HQ front host and the associates are not rolled.
     NameRoller name_roller(names);
     Msvc1998Rng name_rng((params.seed ? params.seed : 1u) * 1103515245u + 0x4E414D45u);
-    // G2B (W5.4 (b), GOCS v88): 0x460640's per-gang attitude draws on a command
+    // G2B (GOCS v88): 0x460640's per-gang attitude draws on a command
     // (@0x460685-@0x4606D5), between the gender re-roll and the names re-roll: k = 0..3,
     // vt+0x68(k, Constants[41] + rand(0x18F) % Constants[40]) - on the command 0x6DF6C0, his
     // book toward k (floor 106), which 0x6CBE10 then sets for every k, so only the
     // draw stays; 0x5A42E0(k, rand(0x190) % Constants[14] + Constants[15]), his fear +0x1C+k
     // (clamped 0..255); 0x5A43B0(k, vt+0x78(k)) = 0 (0x6DA1B0), the +0x20 channel. On the
-    // private stream (GEN-NAMES' CHOICE); not for the pre-v88 generator.
+    // private stream (CHOICE); not for the pre-v88 generator.
     const int ill_fear_range =
         std::max(1, data::constant_or(constants, 14, 128));
     const int ill_fear_base = data::constant_or(constants, 15, 0);
     const int ill_host_range =
         std::max(1, data::constant_or(constants, 40, 256));
-    // GEN-ROSTER-B (GOCS v91): a roster man's own 0x460640 draws, the same eight
+    // (GOCS v91): a roster man's own 0x460640 draws, the same eight
     // (rand(0x18F) -> vt+0x68 = 0x5A2C50, the hostility's low byte; rand(0x190) -> 0x5A42E0,
     // the fear, clamped) and 0x5A43B0(k, vt+0x78(k)), the +0x20 channel. vt+0x78 reads the
     // bytes just drawn: on the 0x284 (v74) 0x49B4A0 = hostility - fear + 10, on the 0xCC hood
@@ -3320,7 +3320,7 @@ std::optional<CityGenResult> generate_city(
     // randomizer's HOOD pair (roll_hood_attitudes) then overwrites the hostility and fear;
     // the +0x20 byte stays. REDUCTION: 0x6096B0 tests gang k's turf plane at the man's Pos,
     // which the ctor leaves at (-1, -1) (0x606340), i.e. block (0, 0); the generator has no
-    // turf plane at this point, so every k takes the + 20. On the GEN-NAMES private stream
+    // turf plane at this point, so every k takes the + 20. On the private stream
     // (its CHOICE); not for the pre-v91 generator.
     const int hood_squeal_base = data::constant_or(constants, 69, 100);
     const auto roll_roster_identity = [&](Entity& e, bool force_male,
@@ -3376,7 +3376,7 @@ std::optional<CityGenResult> generate_city(
     // 0..255)} (Constants 42 / 43: 256 / 0; 16 / 17: 128 / 0). They feed the hire
     // register's quote (0x460A20: + hostility[g] - fear[g]); the recode kept 128 / 128 and
     // under-quoted every generated man by 16 on average (C20 capture 2: retail's crews
-    // quote 96-186). CHOICE: on the GEN-NAMES private stream, after the identity bytes
+    // quote 96-186). CHOICE: on the private stream, after the identity bytes
     // (retail draws them between 0x460640 and the third names roll). Not for the pre-v80
     // roster, whose saves replay the old stream.
     const int hood_host_range = std::max(
@@ -3400,8 +3400,8 @@ std::optional<CityGenResult> generate_city(
             e.attitude_fear[k] = static_cast<std::uint8_t>(fr < 0 ? 0 : (fr > 255 ? 255 : fr));
         }
     };
-    // 0x6CC190 then gives v74 and v73 hostility and fear 128 toward slot v71 (L266-L267 /
-    // L465-L466: vt+0x68(v, v71, 128), 0x405E7F(v71, 128)), where v71 is the count of the
+    // 0x6CC190 then gives v74 and v73 hostility and fear 128 toward slot v71 (vt+0x68(v,
+    // v71, 128), 0x405E7F(v71, 128)), where v71 is the count of the
     // associates its first loop built, dword_9028F0 (Constants 6, starting vehicles: 1).
     const int assoc_slot =
         data::constant_or(constants, data::GameConstants::kStartingVehicles, 1);
@@ -3410,8 +3410,8 @@ std::optional<CityGenResult> generate_city(
         e.attitude_hostility[static_cast<std::size_t>(assoc_slot)] = 128;
         e.attitude_fear[static_cast<std::size_t>(assoc_slot)] = 128;
     };
-    // ROSTER-B3 (main's ruling A1): the gang's boss is its 0x844
-    // command, built for every slot by 0x654C50 (L1290-L1331: ctor 0x6CAB20 over the
+    // (main's ruling A1): the gang's boss is its 0x844
+    // command, built for every slot by 0x654C50 (ctor 0x6CAB20 over the
     // mobile base 0x460120) ahead of every roster, and set up by 0x6CBE10 (@0x656185..
     // 0x6561BE). 0x6CBE10 runs the AO2-person roll 0x460640 on him (thunk 0x4054AC: the
     // gender / ethnic / names of Mobile_init2, the gender again, the names again, the
@@ -3419,14 +3419,14 @@ std::optional<CityGenResult> generate_city(
     // LOYALTY range 192 / base 64) and +0x80 := abs(rand(0x192)) & 0xFF; +0x7E / +0x9A /
     // +0x9D := 0) and gives him class byte 30 (this[10] = 30). He has no skill bytes: his
     // +172 is his second base (0x5F1960; 0x6CAB20 this[43] = off_781410), and no hire
-    // register 0x6D8D10 runs on him. 0x6CC190 L230-L236 puts his home +0x3E / +0x3F on
+    // register 0x6D8D10 runs on him. 0x6CC190 puts his home +0x3E / +0x3F on
     // the HQ (+0x2D0 / +0x2D2). His name strings +2036 / +2050 are 0x461A90(15) /
     // 0x461AC0(15) of those bytes (0x6CBE10's else arm), and 0x6CC190 (sub_402D8D ->
     // 0x46C010(command, 0)) writes the gang's name +700 from them: "<forename initial>.
     // <surname>". Reductions: the human's 0x6CBE10 takes his gender, ethnic group and name
     // strings from the New Game identity blob (unk_902944); the recode keeps the rolled
     // bytes and names the gang params.player_name, as before. The draws ride the
-    // GEN-NAMES private stream (its CHOICE), and 0x460640's per-gang attitude draws
+    // private stream (its CHOICE), and 0x460640's per-gang attitude draws
     // (rand 0x18F / 0x190) are not taken, as for every roster man. A pre-v80 "New City"
     // save replays the merged roster (CityGenParams::merged_roster_pre_v80).
     const bool merged_roster = params.merged_roster_pre_v80;
@@ -3449,7 +3449,7 @@ std::optional<CityGenResult> generate_city(
             c.sub_x = 48;
             c.sub_y = 48;
             c.sprite_row = 3;    // suited appearance row (hire-path convention)
-            if (gd.hq_col >= 0 && gd.hq_row >= 0) {   // 0x6CC190 L230-L236
+            if (gd.hq_col >= 0 && gd.hq_row >= 0) {   // 0x6CC190
                 c.home_col = static_cast<std::uint8_t>(gd.hq_col);
                 c.home_row = static_cast<std::uint8_t>(gd.hq_row);
                 c.has_home = true;
@@ -3460,12 +3460,12 @@ std::optional<CityGenResult> generate_city(
                                  static_cast<std::uint32_t>(loy_range)) +
                 loy_base);
             c.intelligence = static_cast<std::uint8_t>(name_rng.next_u32() & 0xFFu);
-            // G2B (W5.4 (a), GOCS v88): 0x6CBE10's named arm on the human's slot (a blob
+            // G2B (GOCS v88): 0x6CBE10's named arm on the human's slot (a blob
             // with a name, a2 + 33): the gender bit and the ethnic group from the blob,
             // +0x3C = +0x3D = +0x70 = 0, and the strings +2036 / +2050 / +2064 (forename /
-            // surname / nickname). 0x460640's draws ran first and stay. V3 (GEN-ROSTER-B,
-            // GOCS v91): the blob's face word a2 + 12 goes onto +0x24's bits 0-5 / 6-7 /
-            // 8-10 / 11 / 12-14 (0x6CBE10 L135-L148, masks 0x3F / 0xC0 / 0x700 / 0x800 /
+            // surname / nickname). 0x460640's draws ran first and stay. V3 (GOCS v91): the
+            // blob's face word a2 + 12 goes onto +0x24's bits 0-5 / 6-7 /
+            // 8-10 / 11 / 12-14 (0x6CBE10, masks 0x3F / 0xC0 / 0x700 / 0x800 /
             // 0x7000), the word's other bits kept. Not for the pre-v91 generator.
             const auto& bl = params.leader;
             if (gi == 0 && !params.generator_pre_v88 &&
@@ -3507,17 +3507,17 @@ std::optional<CityGenResult> generate_city(
         // save topologies (Continue / menu-load / F9) replay generation and
         // then apply the snapshot positionally.
         (void)roll_name(names, g.decor, false, nullptr);
-        // ROSTER-B3: 0x6CC190 L246-L330 builds v74, a new(0x284) (0x48C950, class
+        // 0x6CC190 builds v74, a new(0x284) (0x48C950, class
         // byte 31), and links it on the command's +0xFC: the gang's first lieutenant, the
         // book's tab (rank 28). The pre-v80 generator merged him with the command into its
         // tag-31 boss (merged_roster).
         Entity& v74 = add_person(gi, merged_roster ? 31 : 28, kBossStats, fc, fr);
         const std::size_t v74_at = out.entities.size() - 1;
-        // GEN-NAMES: v74's vt+0xC 0x495A00 runs the hood randomizer (0x4C3D60 ->
-        // 0x6F1BE0), then 0x6CC190 L269-L271 makes him male and rolls his names again.
+        // v74's vt+0xC 0x495A00 runs the hood randomizer (0x4C3D60 ->
+        // 0x6F1BE0), then 0x6CC190 makes him male and rolls his names again.
         roll_roster_identity(v74, true, false, 10);   // V3: 0x49B4A0's + 10
         roll_hood_attitudes(v74);           // G2B: 0x6F1BE0's tail
-        neutral_toward_assoc_slot(v74);     // L266-L267
+        neutral_toward_assoc_slot(v74);
         // 0x6CC190 L276 (disasm 0x6CC60D) — the 0x284 template's
         // +0x80 Intelligence is a fixed 160.
         v74.intelligence = 160;
@@ -3529,7 +3529,7 @@ std::optional<CityGenResult> generate_city(
         v74.business = 4;
         v74.organisation = 40;
         v74.skills_aux = {8, 20, 20, 12, 32};
-        // GEN-NAMES (.6): 0x6CC190 L413-L440 names v74's team record +0x160
+        // 0x6CC190 names v74's team record +0x160
         // from his FORENAME (0x406D5C = 0x58DEC0(+0x3C, ethnic, part 1, gender)), "<forename>'s
         // team" or "<forename>' team" after a final 's' (exe strings aSTeam_0 / aTeam_0, a
         // lower-case t), the build 0x495A00 / 0x499F80 also make (World::default_team_name).
@@ -3548,9 +3548,9 @@ std::optional<CityGenResult> generate_city(
         }
         // 0x6CC190 L472 (disasm 0x6CCB40) — the 0xCC template
         // fixes +0x80 = 112.
-        // ROSTER-B3: v73 is a new(0xCC) hood (0x6F1AC0, class 29) with +0xBC = 0 and +0xC0 =
+        // v73 is a new(0xCC) hood (0x6F1AC0, class 29) with +0xBC = 0 and +0xC0 =
         // v74 (@0x6CCBC6 / @0x6CCBD1), on v74's hood list +0x1A0 (@0x6CCC06). The pre-v80
-        // generator ranked him 28 with no crew head ('s CHOICE).
+        // generator ranked him 28 with no crew head (the CHOICE).
         Entity& v73 = add_person(gi, merged_roster ? 28 : 29, kLieutenantStats, fc, fr);
         v73.intelligence = 112;
         v73.type_index = 29;   // The hood's class byte rides type_index
@@ -3561,10 +3561,10 @@ std::optional<CityGenResult> generate_city(
         v73.organisation = 12;
         v73.skills_aux = {12, 32, 32, 12, 20};
         v73.order_ended = true;   // new(0xCC): the hood ctor 0x6F1AC0, +0xB8 |= 2
-        // GEN-NAMES: vt+0xC 0x6F1BE0, then 0x6CC190 L466-L468 makes him male and rolls again.
+        // vt+0xC 0x6F1BE0, then 0x6CC190 makes him male and rolls again.
         roll_roster_identity(v73, true, false, hood_squeal_base);   // V3: 0x6F9720
         roll_hood_attitudes(v73);           // G2B: 0x6F1BE0's tail
-        neutral_toward_assoc_slot(v73);     // L465-L466
+        neutral_toward_assoc_slot(v73);
         hire_quote(v73);   // 0x6D8D10 at L483
         known_to_every_gang(v73);
         for (int m = 0; m < crew_n - 3; ++m) {
@@ -3617,7 +3617,7 @@ std::optional<CityGenResult> generate_city(
             Entity& hood = add_person(gi, 29, st, fc, fr);   // hoods
             hood.order_ended = true;   // new(0xCC): the hood ctor 0x6F1AC0, +0xB8 |= 2
             roll_roster_identity(hood, false, false,
-                                 hood_squeal_base);   // GEN-NAMES: 0x6F1CD0 / 0x6F1BE0
+                                 hood_squeal_base);   // 0x6F1CD0 / 0x6F1BE0
             roll_hood_attitudes(hood);           // G2B: their tail
             if (intel >= 0) {
                 hood.intelligence = static_cast<std::uint8_t>(intel);
@@ -3760,7 +3760,7 @@ std::optional<CityGenResult> generate_city(
         out.civilian_count = n;
     }
 
-    // ---- the HQ front's host (0x6566A0 L427-452 + L563) -------------------
+    // ---- the HQ front's host (0x6566A0 L563) -------------------
     // Each gang's converted front gets a new(0x160) person, ctor 0x4C3760
     // (tag 28, 04C/004C3760.txt L48), with a fixed skill block, as its
     // vt+0xAC occupier. 0x627A20 prices a tag-28 occupier and takes its
@@ -3794,7 +3794,7 @@ std::optional<CityGenResult> generate_city(
         e.sub_x = 48;
         e.sub_y = 48;
         e.sprite_row = 3;
-        // +0xAC..+0xB5 = 4, 8, 0, 40, 20, 8, 16, 4, 8, 40 (L439-451), in
+        // +0xAC..+0xB5 = 4, 8, 0, 40, 20, 8, 16, 4, 8, 40, in
         // Entity::hood_skills() order.
         e.skills_aux = {4, 8, 0, 8, 8};   // arson fists driving explosives knives
         e.business = 40;
@@ -3804,9 +3804,9 @@ std::optional<CityGenResult> generate_city(
         e.organisation = 40;
         e.loyalty = 128;
         // G2B: L441 runs the hire register 0x6D8D10 on him (sub_4059C0 on the command) and
-        // L442-L520 append him to the gang's +0x1BC list, so the bill 0x6D3B20 pays him: +0x9D
-        // := 100, +0x9A := 0x460A20 and +0x7E := +0x9A (L32-L34). His hostility and fear
-        // toward his own gang are 128 (L427-L428: vt+0x68(gang, 128), 0x405E7F(gang, 128)),
+        // append him to the gang's +0x1BC list, so the bill 0x6D3B20 pays him: +0x9D
+        // := 100, +0x9A := 0x460A20 and +0x7E := +0x9A. His hostility and fear
+        // toward his own gang are 128 (vt+0x68(gang, 128), 0x405E7F(gang, 128)),
         // so the quote is 96 (C20 capture 2: "head on +0x1BC (28)", 96 in both sessions).
         // Reduction: the register's home (gang +0x2D0, not yet written) is not taken, as
         // before. Not for the pre-v80 roster.
@@ -3833,12 +3833,12 @@ std::optional<CityGenResult> generate_city(
     out.victory.opponents_ai = std::clamp(params.ai_difficulty, 0, 3);
     out.victory.starting_cash = params.starting_cash;
     out.victory.starting_hoods = crew_n;
-    // G2B (W5.4 (c)): 0x6CC190's starting cars, Constants[6] a gang (World::finalize_load).
+    // G2B: 0x6CC190's starting cars, Constants[6] a gang (World::finalize_load).
     out.victory.starting_vehicles =
         params.generator_pre_v88
             ? -1
             : std::max(0, data::constant_or(constants, data::GameConstants::kStartingVehicles, 1));
-    // Y4 (GEN-ROSTER-B (3)): parked by 0x6161E0's spiral from the HQ (World::finalize_load).
+    // Y4 ((3)): parked by 0x6161E0's spiral from the HQ (World::finalize_load).
     out.victory.starting_cars_at_hq = !params.generator_pre_v88 && !params.generator_pre_v93;
     out.victory.briefing =
         "A new city. Build your outfit, take the streets, and drive the "
@@ -3891,7 +3891,7 @@ std::optional<CityGenResult> generate_city(
 // yet", and a LATER gang's HQ front counts as unprotected (it was placed
 // after this gang's grant; its own vt+0xB4 then takes the racket back, so it
 // stays that gang's). The racket write mirrors the recode's extortion
-// write-back (owner + the block's protection tier, default 2 + the W6
+// write-back (owner + the block's protection tier, default 2 + the
 // knownness reveal of the cell and its block centre). G1: the vt+0xB4 body
 // 0x526570 also steps the block's claim byte +0x6A+g and the +0x54C bit.
 namespace {

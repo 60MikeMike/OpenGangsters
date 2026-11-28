@@ -1,4 +1,4 @@
-// The three W19-2 generation/combat tables (§9) — the last
+// The three generation/combat tables (§9) — the last
 // gameplay tables retail loads that the recode didn't:
 //
 //   Cart.xtx                 16 melee attack types x 4 reaction sections

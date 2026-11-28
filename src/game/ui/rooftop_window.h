@@ -1,10 +1,10 @@
 // The ROOFTOP VIEW window (retail factory type 1, class
 // 0x7534F0; -§9.3). The views
 // are mutually exclusive full-screen windows: the Street view's 103 (and
-// Space, 0x709380 L366-394) replaces the street by a Rooftop centred on the
-// street camera's world point (0x707B80 L60-85 -> vt+0x74 0x754180 mode 1,
-// the 2-s flash of the street footprint); on the Rooftop, Space (0x754E30
-// L184-207) and a 104-armed footprint click (0x753FD0) replace it by a
+// Space, 0x709380) replaces the street by a Rooftop centred on the
+// street camera's world point (0x707B80 -> vt+0x74 0x754180 mode 1,
+// the 2-s flash of the street footprint); on the Rooftop, Space (0x754E30)
+// and a 104-armed footprint click (0x753FD0) replace it by a
 // Street view centred on the view centre / the footprint centre.
 //
 // The window owns the type-1 object's state (camera this[70]/[71], filter
@@ -56,11 +56,11 @@ public:
     // The world point at the map's centre (Space -> the Street view).
     void centre_world(int fbw, int fbh, int S, int& wx, int& wy) const;
 
-    // 104: toggle the street-footprint tool (0x753DD0 L27-49).
+    // 104: toggle the street-footprint tool (0x753DD0).
     void toggle_footprint() { fp_armed_ = !fp_armed_; if (!fp_armed_) fp_x0_ = -1; }
     bool footprint_armed() const { return fp_armed_; }
 
-    // Per frame: the drag-pan, the footprint follow (0x754E30 L102-120),
+    // Per frame: the drag-pan, the footprint follow (0x754E30),
     // the clamp, the flash timer and the 0x800 plane phase.
     void tick(const core::CityGrid& grid, double dt, float mx, float my,
               bool rmb, int fbw, int fbh, int S);

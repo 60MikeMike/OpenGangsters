@@ -40,7 +40,7 @@ void StreetScreen::feed_markers(const std::vector<std::size_t>& roster,
     // clipboard's selected roster unit carries the pulse ring in the
     // world view; a dead/empty roster clears the selection.
     std::vector<std::uint32_t> ring_ids;
-    // / UI-STREETSEL: the men marked on the street (+0x84 bit
+    // The men marked on the street (+0x84 bit
     // 0x1000) carry it instead. A list whose marks an issue cleared shows
     // none; the roster unit rings only while the street list is empty (the
     // recode's book fallback for the armed verbs).
@@ -126,20 +126,20 @@ void StreetScreen::draw(FrameContext& fc) {
                       &world_.entities().all(), human_gang_idx(world_));
         rooftop_.legends.draw(fb, kWndScale);
     } else {
-        // R-01/R-03/R-04 (fixR app one-liner): feed the view timebase so
+        // / / (fixR app one-liner): feed the view timebase so
         // junction signals phase-step and the goods train + trams move.
         view->set_anim_time(world_.sim_ticks());
         view->render(fb, cam);
         view->render_entities(fb, cam, world_.entities());
-        // The flip badge, right after the compose (0x7074E0
-        // L58-62): the client starts at (4, title + strip) and the draw hands
+        // The flip badge, right after the compose (0x7074E0)
+        // : the client starts at (4, title + strip) and the draw hands
         // the badge the OUTER window width (0x738490), the whole frame here.
         if (cam.flipped())
             draw_flip_badge(fb, assets_, kWndScale, 4 * kWndScale,
                             WorldStripWindow::kBandH * kWndScale, fb.w);
         draw_person_chips(fc);
         // The Order Box after the label list, before the drag box
-        // (0x7074E0 L107-127), with its hover caption.
+        // (0x7074E0), with its hover caption.
         box_scale_ = kWndScale;
         box_.size_from(assets_, kWndScale);
         box_.draw(fb, assets_, kWndScale, box_mode_);
@@ -182,7 +182,7 @@ constexpr float kBodyHalfW = 10.0f;
 constexpr float kBodyUp = 44.0f;
 constexpr float kBodyDown = 4.0f;
 
-// 0x70E340 L37-L50: line 1 = person vt+0x70, line 2 = vt+0x74 - the forename
+// 0x70E340: line 1 = person vt+0x70, line 2 = vt+0x74 - the forename
 // and the surname (0x5A3A10 / 0x5A3A40 on every mobile vtable; the gang byte
 // they are passed is unused), for anyone. Line 2 carries "%s %c" with the
 // activity glyph only for tags 28 / 29 / 31 of the local gang.
@@ -201,7 +201,7 @@ void label_lines(const WorldQueries& wq, std::size_t ent,
         l1.clear();          // no name pools (asset-less rigs)
         l2 = "Unknown";
     }
-    // CLASS30-READERS: 0x70E340 compares 1Ch / 1Fh / 1Dh (@0x70E39F-@0x70E3A7): the
+    // 0x70E340 compares 1Ch / 1Fh / 1Dh (@0x70E39F-@0x70E3A7): the
     // gang's command (class 30, the designated boss here: `command`) has no glyph.
     if ((e.raw_tag == 28 || e.raw_tag == 29 || e.raw_tag == 31) && !command &&
         local_gang >= 0 && e.gang == local_gang) {
@@ -245,7 +245,7 @@ void StreetScreen::show_label(std::size_t ent) {
 void StreetScreen::clear_labels() { labels_.clear(); }
 
 void StreetScreen::tick_labels(double dt) {
-    // 0x709380 L119-L145: `this[93] < GetTickCount()` drops every record.
+    // 0x709380: `this[93] < GetTickCount()` drops every record.
     if (labels_.empty()) return;
     labels_left_ -= dt;
     if (labels_left_ < 0.0) clear_labels();
@@ -289,17 +289,17 @@ std::size_t StreetScreen::person_at(const FrameContext& fc, float x, float y,
 }
 
 bool StreetScreen::person_click(const FrameContext& fc, float x, float y, bool ctrl) {
-    // 0x708470 L230-L415. The sprite under the press (0x5C6010), the list
-    // emptied (L254-L278), one label for him whoever he is (L390-L415).
+    // 0x708470. The sprite under the press (0x5C6010), the list
+    // emptied, one label for him whoever he is.
     // Not ported: the vehicle-to-occupant step and the
     // double-click branch.
     if (rooftop_.active() || city_plan_.active()) return false;
     const std::size_t who = person_at(fc, x, y);
     if (who == SIZE_MAX) return false;
-    // (L353-388): one of your men (tag 0x1A..0x1F, 0x712D30; alive;
-    // the local gang). UI-STREETSEL: without Ctrl (byte_8FCC2D / byte_8FCCAD
+    // One of your men (tag 0x1A..0x1F, 0x712D30; alive;
+    // the local gang). Without Ctrl (byte_8FCC2D / byte_8FCCAD
     // = DIK 0x1D / 0x9D, left and right Ctrl; U10.1's "Shift / Ctrl" was
-    // wrong) the selection is emptied first (L357-L380: each mark cleared,
+    // wrong) the selection is emptied first (each mark cleared,
     // the list freed); then 0x70C0D0(him, 0) toggles him (tags 28 / 29 / 31,
     // not arrested, not dead) and the Order Box opens at the press
     // (0x70DA90(1)), before his label.
@@ -322,7 +322,7 @@ bool StreetScreen::person_click(const FrameContext& fc, float x, float y, bool c
 }
 
 bool StreetScreen::team_key(int n, present::Camera& cam) {
-    // 0x709380 L164-L358. Entry n of the local gang's lieutenant list
+    // 0x709380. Entry n of the local gang's lieutenant list
     // (gang+0xFC; here the human gang's live tag-28 persons in store order).
     if (n < 0 || n >= 8) return false;
     const int hg = human_gang_idx(world_);
@@ -347,7 +347,7 @@ bool StreetScreen::team_key(int n, present::Camera& cam) {
         if (all[i].kind == core::EntityKind::Person && all[i].alive &&
             all[i].crew_leader_index1 == static_cast<std::uint32_t>(lead) + 1)
             team.push_back(i);
-    // L202-L212: the lieutenant himself counts only while he is not dead
+    // the lieutenant himself counts only while he is not dead
     // and has a current order (person +0x54).
     const core::OrderQueue* q = world_.orders().queue(lead);
     const bool lead_in = q && q->current() != nullptr;
@@ -358,11 +358,11 @@ bool StreetScreen::team_key(int n, present::Camera& cam) {
     const std::size_t who =
         lead_in ? (cyc == 0 ? lead : team[static_cast<std::size_t>(cyc - 1)])
                 : team[static_cast<std::size_t>(cyc)];
-    // L262-L266: vt+0x74 centres the view on his map point - drawn or not.
+    // vt+0x74 centres the view on his map point - drawn or not.
     float wx = 0.0f, wy = 0.0f;
     person_map_world(all[who], wx, wy);
     cam.set_focus(wx, wy);
-    // L267-L320: his label is APPENDED, the deadline re-armed, the index
+    // his label is APPENDED, the deadline re-armed, the index
     // stepped.
     show_label(who);
     ++cyc;
@@ -371,7 +371,7 @@ bool StreetScreen::team_key(int n, present::Camera& cam) {
 
 void StreetScreen::box_track(const FrameContext& fc,
                              const platform::InputFrame& in, bool armed) {
-    // 0x709380 L610-L634. Held and moved (0x62F820), no order mode armed
+    // 0x709380. Held and moved (0x62F820), no order mode armed
     // (this[120] == -1): the box runs from the press point to the pointer.
     if (in.lmb_down && box_armed_ && !armed && !rooftop_.active() &&
         !city_plan_.active()) {
@@ -390,9 +390,9 @@ void StreetScreen::box_track(const FrameContext& fc,
     box_armed_ = box_armed_ && in.lmb_down;
     box_live_ = false;
     if (!released) return;
-    // 0x70DC10. L84-L156: without Ctrl the label list is emptied, then the
+    // 0x70DC10.: without Ctrl the label list is emptied, then the
     // selection (each mark cleared, the list freed) and 0x70DA90(0) closes
-    // the Order Box (UI-STREETSEL).
+    // the Order Box.
     if (!in.ctrl) {
         clear_labels();
         select_empty();
@@ -415,7 +415,7 @@ void StreetScreen::box_track(const FrameContext& fc,
             continue;
         show_label(i);
         ++hits;
-        // UI-STREETSEL (L283-L297): a man of tag 0x1A..0x1F (0x712D30), not
+        // A man of tag 0x1A..0x1F (0x712D30), not
         // 26 / 27, of the local gang: toggled once per drag (0x70C0D0(p, 0);
         // it takes only 28 / 29 / 31, live, not arrested), and the Order Box
         // opens at the mouse (0x70DA90(1)) - the drag's end point.
@@ -437,7 +437,7 @@ void StreetScreen::box_track(const FrameContext& fc,
 }
 
 void StreetScreen::draw_box(FrameContext& fc) const {
-    // 0x7074E0 L134-L160: the box, 1 px, palette 255 (0x5D0430).
+    // 0x7074E0: the box, 1 px, palette 255 (0x5D0430).
     if (!box_live_ || !assets_.pal) return;
     const int x0 = static_cast<int>(std::min(box_x0_, box_x1_));
     const int x1 = static_cast<int>(std::max(box_x0_, box_x1_));
@@ -453,7 +453,7 @@ void StreetScreen::label_input(const FrameContext& fc, const ActionFrame& act,
     // 0x709380 in its own order: the deadline first (L119), then the keys.
     tick_labels(dt);
     for (const ActionEvent& e : act.events()) {
-        // L449-L535: Esc empties the list (with the armed mode and the
+        // Esc empties the list (with the armed mode and the
         // selection, which the Esc ladder owns here).
         if (e.action == Action::Cancel) clear_labels();
         if (!(e.ctx & kCtxStreet)) continue;
@@ -499,7 +499,7 @@ void StreetScreen::draw_person_chips(FrameContext& fc) {
         l.y = static_cast<int>(sy) - l.h -
               static_cast<int>(static_cast<float>(kLabelLift) * fc.cam.zoom());
     }
-    // 0x70E160 L53-L72: ascending top (the lower label paints over).
+    // 0x70E160: ascending top (the lower label paints over).
     std::stable_sort(labels_.begin(), labels_.end(),
                      [](const PersonLabel& a, const PersonLabel& b) {
                          return a.y < b.y;
@@ -531,7 +531,7 @@ std::size_t StreetScreen::selected_unit(const std::vector<std::size_t>& roster,
     // (0x38000000) / arrested (0x80) members first — the recode
     // equivalent resolves to SIZE_MAX and the armed click issues
     // nothing (silently, the retail empty-selection walk).
-    // The man selected on the street first (UI-STREETSEL: the
+    // The man selected on the street first (the
     // list's first live man; the issue verbs walk the whole list).
     const std::size_t first = street_selection();
     if (first != SIZE_MAX) return first;
@@ -582,12 +582,12 @@ void StreetScreen::arm_keys(const ActionFrame& act, PickMode& pick,
 
 void StreetScreen::stop_selection(PickMode& pick, std::size_t actor,
                                   SimCommands& cmd, UiCues& cues) {
-    // End / 417 set mode 4; the update's L640-643 then runs 0x4092B9 and
+    // End / 417 set mode 4; the update's then runs 0x4092B9 and
     // 0x70DA90(0) - the mode replaced and the box closed. Issued at once
     // here (retail: the next update).
     disarm(pick);
     // ArmedOrder_StopSelection 0x70D680: the dead / arrested men leave the
-    // list, the stop goes to the rest (UI-STREETSEL), then every mark is
+    // list, the stop goes to the rest, then every mark is
     // cleared and the list kept.
     const std::vector<std::size_t> men = issue_targets(actor);
     if (!men.empty()) {
@@ -607,7 +607,7 @@ void StreetScreen::stop_selection(PickMode& pick, std::size_t actor,
     select_unmark();
 }
 
-// ---- UI-STREETSEL: the selection list (.1) -------------
+// ---- the selection list -------------
 
 bool StreetScreen::marked(std::uint32_t id) const {
     return std::find(sel_marks_.begin(), sel_marks_.end(), id) != sel_marks_.end();
@@ -665,7 +665,7 @@ std::vector<std::size_t> StreetScreen::street_marked() const {
 }
 
 std::vector<std::size_t> StreetScreen::issue_targets(std::size_t actor) {
-    // The issue walks (0x70C780 L95-L110 and its siblings): a member who is
+    // The issue walks (0x70C780 and its siblings): a member who is
     // dead (+0x24 & 0x38000000) or arrested (+0x84 & 0x80) is unmarked and
     // removed from the list (0x40600A). A slot reused since (another id)
     // drops out the same way.
@@ -687,7 +687,7 @@ bool StreetScreen::live_member(std::size_t ent) const {
     if (ent >= all.size()) return false;
     const core::Entity& e = all[ent];
     const int hg = human_gang_idx(world_);
-    // CLASS30-READERS: 0x70C0D0 compares 1Ch / 1Dh / 1Fh (@0x70C0DE-@0x70C0EA). The
+    // 0x70C0D0 compares 1Ch / 1Dh / 1Fh (@0x70C0DE-@0x70C0EA). The
     // gang's command object is class 30 (the recode's raw_tag-31 boss), so the
     // player never selects or orders his boss on the street.
     if (hg >= 0 && hg < 4 &&
@@ -721,11 +721,11 @@ bool StreetScreen::box_press(FrameContext& fc, const platform::InputFrame& in,
     const int id = box_.hit(in.click_x, in.click_y, fc.wnd_scale);
     if (id == 0) return false;
     box_hover_t_ = -1.0;   // a press dismisses the caption (0x739130)
-    // 0x709380 L757-778, each case after the 0x40745A click.
+    // 0x709380, each case after the 0x40745A click.
     if (id == OrderBox::kCancelId) {
         cues.play(UiCue::Click);
         disarm(pick);
-        select_empty();   // L776-L778: each mark cleared, the list freed
+        select_empty();   // each mark cleared, the list freed
         std::printf("[orderbox] cancel\n");
     } else if (OrderBox::press_mode(id) == 4) {
         stop_selection(pick, actor, cmd, cues);
@@ -741,7 +741,7 @@ bool StreetScreen::box_press(FrameContext& fc, const platform::InputFrame& in,
 
 void StreetScreen::box_frame(const platform::InputFrame& in,
                              const PickMode& pick, double dt) {
-    // L594-607: with the left button up and the box open, the armed mode's
+    // with the left button up and the box open, the armed mode's
     // button is the lit one (no state is ever 2 here).
     if (!box_.open()) {
         box_mode_ = -1;
@@ -774,7 +774,7 @@ void StreetScreen::camera_input(FrameContext& fc,
     // world point under the pointer stays put (the modern
     // wheel contract; the wheel itself is already a recode
     // addition, so no retail semantic moves). The flip view
-    // negates both screen axes (QA5-01 / world_to_screen), so
+    // negates both screen axes (world_to_screen), so
     // the anchor term carries the same negation. Keyboard
     // zoom (if any) and the clamped bounds are unchanged;
     // clamp_camera keeps the focus legal.
@@ -791,7 +791,7 @@ void StreetScreen::camera_input(FrameContext& fc,
     }
     // SP_MOUSE "Mouse Reversal" (I6): invert the drag-pan axes.
     const float rev = mouse_reversal ? -1.0f : 1.0f;
-    // QA5-01: the flipped view negates both screen axes
+    // The flipped view negates both screen axes
     // relative to world axes (Camera::world_to_screen mirrors
     // the offset), so the raw screen-space pan deltas from
     // drag/arrow input need the same negation - otherwise the
@@ -831,7 +831,7 @@ bool StreetScreen::armed_click(FrameContext& ctx,
         // armed, input modal from the next frame.
         int fc = 0, fr = 0;
         // Retail takes the pointer's map point / 96 here with no
-        // bounds test at all (0x709380 L874-877), so a press off the map
+        // bounds test at all (0x709380), so a press off the map
         // still glides; on the map the recode keeps its facade-aware pick.
         if (!pick_cell(in.click_x, in.click_y, fb, cam, fc, fr))
             view->screen_to_fine(in.click_x, in.click_y, fb, cam, fc, fr);
@@ -882,7 +882,7 @@ bool StreetScreen::armed_click(FrameContext& ctx,
         bool denied = false;
         core::Order o;
         o.kind = am.kind;
-        // UI-STREETSEL: the men the issue goes to (the street list, else the
+        // The men the issue goes to (the street list, else the
         // roster fallback); `lead` stands for them in the person pick's skip.
         const std::vector<std::size_t> men = issue_targets(actor);
         const std::size_t lead = men.empty() ? SIZE_MAX : men.front();
@@ -947,7 +947,7 @@ bool StreetScreen::armed_click(FrameContext& ctx,
             // exactly like the order-book paths (SimCommands'
             // one planning-vs-live routing; the row's entity
             // sub-command id).
-            // UI-STREETSEL: 0x6DA370 hands the order to the whole list.
+            // 0x6DA370 hands the order to the whole list.
             // REDUCTION (named): retail groups the list by crew head (a
             // tag-29 man's +0xBC, else himself) and issues once per head
             // with his selected crew (0x404E35); the recode issues the same
@@ -963,7 +963,7 @@ bool StreetScreen::armed_click(FrameContext& ctx,
                             world.planning() ? " (planned)" : "");
             }
             ui_cues.play(ui::UiCue::Click);
-            // The issue tail (0x70C780 L118-L131): every mark cleared, the
+            // The issue tail (0x70C780): every mark cleared, the
             // list kept; then 0x70DA90(0).
             select_unmark();
             disarm(pick);
@@ -998,13 +998,13 @@ void StreetScreen::world_click(FrameContext& ctx,
     Selection& sel = ctx.sel;
     BizPopupWindow& biz_popup = popup;
     auto& biz = popup.state;
-    // 0x709380 L610-L628: this press anchors the drag box (0x765920).
+    // 0x709380: this press anchors the drag box (0x765920).
     box_armed_ = !rooftop_.active() && !city_plan_.active();
     box_live_ = false;
     box_x0_ = box_x1_ = in.click_x;
     box_y0_ = box_y1_ = in.click_y;
-    // 0x708470: a live chip takes the press first (L89-L103); else a drawn
-    // person under it comes before the cell (the sprite owner, L230-L415) -
+    // 0x708470: a live chip takes the press first; else a drawn
+    // person under it comes before the cell (the sprite owner) -
     // his label, and the cell is not picked.
     if (!(chip.active && ui::point_in_rect(in.click_x, in.click_y, chip.x,
                                            chip.y, chip.w, chip.h)) &&
@@ -1120,16 +1120,16 @@ void StreetScreen::view_input(FrameContext& fc, const ActionFrame& act,
                               bool playing, bool window_hit, double dt) {
     const present::Framebuffer& fb = fc.fb;
     const int kWndScale = fc.wnd_scale;
-    // Space swaps the full-screen view (street 0x709380 L366-394 ->
-    // the Rooftop on the camera point; Rooftop 0x754E30 L184-207 ->
+    // Space swaps the full-screen view (street 0x709380 ->
+    // the Rooftop on the camera point; Rooftop 0x754E30 ->
     // the Street at the view centre). While the Rooftop is up it
     // owns the client: a 104-armed press opens the Street on the
     // footprint centre (0x753FD0), the drag pans it (0x753C80), and
     // the street machines below never see the frame's pointer.
     // Insert forces 102 on the street / Rooftop
     // (byte_8FCCE2: 0x709380 L402 / 0x754E30 L157); on the plan,
-    // Home / PgUp arm the rooftop / street footprint (0x4EC770
-    // L57-68). The plan has no Space swap.
+    // Home / PgUp arm the rooftop / street footprint (0x4EC770).
+    // The plan has no Space swap.
     if (!book_open && playing) {
         if (!city_plan_.active() &&
             act.fired(Action::CityPlanKey, kCtxStreet))
@@ -1244,7 +1244,7 @@ void StreetScreen::glide_step(PickMode& pick, double dt,
     // frame world point in both modes, so the retail scroll remap
     // (0x4045A7 -> 0x738070 with the OLD flag) is inherent in
     // set_flipped - the pivot block stays centred through the
-    // toggle, and the QA5-01 pan negation composes untouched (it
+    // toggle, and the pan negation composes untouched (it
     // reads cam.flipped() per frame).
     PickGlide* gl = std::get_if<PickGlide>(&pick);
     if (!gl) return;
@@ -1329,7 +1329,7 @@ void StreetScreen::session_keys(const ActionFrame& act,
                            book_open ? kCtxBook : kCtxStreet);
          n > 0; --n)
         cmd.set_paused({!world.scheduler().paused()});
-    // W19-5 restart wrappers: live only on the
+    // Restart wrappers: live only on the
     // outcome overlay — R re-runs the SESSION'S OWN city fresh
     // (retail 0x7047D0 "Restart this City": the stored start
     // snapshot; seeded new:<seed> picks replay the same generated

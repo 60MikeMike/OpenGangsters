@@ -11,12 +11,12 @@
 
 #include "core/economy/gang_finance.h"
 #include "core/economy/lot_churn.h"
-#include "core/entity/person_class.h"   // CLASS30-READERS
+#include "core/entity/person_class.h"
 #include "core/map/city_gen.h"
 #include "core/map/gang_host.h"
 #include "core/map/ring_walk.h"
 #include "core/move/river_course.h"
-#include "core/sim/command_tabs.h"   // CLASS30-READERS group D
+#include "core/sim/command_tabs.h"   // Group D
 #include "core/sim/election.h"
 #include "core/police/payroll.h"
 #include "core/sim/keeper_attitudes.h"
@@ -36,7 +36,7 @@ namespace {
 // wk 7). Purchases now stop at the $500 survival cushion — the same
 // line as the dump-assets broke trigger, so the downsizing sweep gets a
 // week to react before insolvency. The human's bankruptcy drains (wages
-// + business running costs) are untouched: the DEFEAT-BANKRUPT QA
+// + business running costs) are untouched: the QA
 // recipe still converges through the human's own books.
 constexpr std::int64_t kAiPurchaseFloor = 500;
 
@@ -67,13 +67,13 @@ constexpr std::uint32_t kBootSeed = 0x12345678u;
 World::World() : rng_(std::make_unique<DefaultRng>(kBootSeed)) {}
 
 
-// (The W20 "door slide" tick — every flat-cell Prop flipping frame 0/1 while
+// (The "door slide" tick — every flat-cell Prop flipping frame 0/1 while
 // a vehicle sat within ±96 world-x — is retired, no
 // garage doors exist in retail. 0x5D8160 is the PEDESTRIAN walk-goal
 // look-ahead (its gate walks a walker's goal stack,
 // type 2 = WALK, and 0 of the 1,996 tag-16 rows pass it at load in any of
 // the 24 install files); the recode's tick had no retail counterpart — the
-// same class as the retired junction signals, RA2-06. Props now keep their
+// same class as the retired junction signals. Props now keep their
 // authored frame byte.)
 
 // (1), the newspaper blocks' offices, blocks in row-major order. A live
@@ -120,7 +120,7 @@ bool World::load(const std::vector<goc::data::Section>& sections, bool save_dial
                                     s2->data[at + 2] | (s2->data[at + 3] << 8));
     }
     // The mayor's post, the bank's third entry (city+9212, 0x4BD310 L209). The
-    // F.B.I. head's is its second (city+9206, 0x4F3EA0 L61-68).
+    // F.B.I. head's is its second (city+9206, 0x4F3EA0).
     official_post_ = {OfficialPost{}, OfficialPost{}};
     if (s2->data.size() >= 118) {
         official_post_[0] = {s2->data[114] | (s2->data[115] << 8), s2->data[116] | (s2->data[117] << 8)};
@@ -129,9 +129,9 @@ bool World::load(const std::vector<goc::data::Section>& sections, bool save_dial
     // Authored scenes seed garages from their own sections 6-9 counts — a
     // stale v24 override from a prior generated session must not leak in.
     garage_seed_override_.reset();
-    synth_rail_fleet_ = false;   // scenario stock only (W19-1)
-    hoods_used_.fill(0);         // re-seeded from s4 below (W19-2)
-    // W19-3 HoF feeds: fresh session; the authored bases re-seed below.
+    synth_rail_fleet_ = false;   // scenario stock only
+    hoods_used_.fill(0);         // re-seeded from s4 below
+    // HoF feeds: fresh session; the authored bases re-seed below.
     for (auto& b : hof_base_) b.fill(0);
     hof_lifetime_legal_.fill(0);
     hof_lifetime_illegal_.fill(0);
@@ -154,12 +154,12 @@ bool World::load(const std::vector<goc::data::Section>& sections, bool save_dial
     if (extras_.streets.ok)
         grid_->set_street_names(extras_.streets.vertical,
                                 extras_.streets.horizontal);
-    // (PLANNER-5F2F60 (a)): section 0's river band bytes -> city+5336 /
-    // +5337 (0x657D90 L645-L650), the band 0x5F2F60 dispatches the car
+    // ((a)): section 0's river band bytes -> city+5336 /
+    // +5337 (0x657D90), the band 0x5F2F60 dispatches the car
     // planner on. The move systems read it through RiverCourse.
     if (extras_.global.ok)
         grid_->set_river_band(extras_.global.b5336, extras_.global.b5337);
-    // W19-2: the parsed s4 hood-used flags finally reach their consumer —
+    // The parsed s4 hood-used flags finally reach their consumer —
     // the Hoods.xtx +0x00 runtime byte (40 flags,
     // exactly 10 pre-consumed in every stock file). The weekly recruit
     // refresh skips used hoods; hires mark them; GOCS v26 round-trips.
@@ -175,7 +175,7 @@ bool World::load(const std::vector<goc::data::Section>& sections, bool save_dial
 
     // Section-14 baked traffic stock -> the entity model (additive, source
     // tag 14): the viaduct train + tram fleet are adopted by the RailSystem
-    // movers (W19-1 — finalize_load appends their runtime carriages and
+    // movers (finalize_load appends their runtime carriages and
     // binds); the tag-12 vans and the typed cars by the road-traffic system.
     if (extras_.traffic.ok) {
         const auto add14 = [&](const goc::data::MobileRecord& m, EntityKind kind) {
@@ -314,7 +314,7 @@ bool World::load(const std::vector<goc::data::Section>& sections, bool save_dial
     // the section-14/15 cohorts with source_section 6+g so a pre-v11 GOCS
     // load can erase exactly this cohort without shifting anything before it
     // (save_state.cpp). Authored VEHICLES stay entity-less: every stock
-    // record is an UNPLACED garage car —
+    // record is an UNPLACED garage car
     // DrivingSystem::seed_gang_garages consumes the counts in
     // finalize_load(). The mixed reserve list stays data-only (dormant pool;
     // stock scenes ship none).
@@ -365,7 +365,7 @@ bool World::load(const std::vector<goc::data::Section>& sections, bool save_dial
         };
         for (std::size_t g = 0; g < gangs_.size() && g < 4; ++g) {
             const goc::data::GangDetail& d = extras_.gang_detail.gangs[g];
-            // W19-3: the authored HoF baselines (+1232..+1248, the s6-9
+            // The authored HoF baselines (+1232..+1248, the s6-9
             // five-dword block — authored per gang: Scene1 g0 ships
             // {0, 6, 26, 66019, 1117} row 12). (+1264/+1268
             // are the current week's ledger lanes — they
@@ -450,7 +450,7 @@ bool World::load(const std::vector<goc::data::Section>& sections, bool save_dial
                 if (gangs_[g].human) { human = g; break; }
             if (human < 4) human_boss_index1_ = gang_boss_index1_[human];
         }
-        // CLASS30-READERS: the readers' copies of the authored commands.
+        // The readers' copies of the authored commands.
         justice_.set_gang_commands(gang_boss_index1_);
         meetings_.set_gang_commands(gang_boss_index1_);
     }
@@ -485,8 +485,8 @@ bool World::load(const std::vector<goc::data::Section>& sections, bool save_dial
     // +0x4C7, reserve funds +0x518 and the 6 armory dwords +0x32C are parsed
     // into GangDetail but were never APPLIED — every gang started at the
     // Cease-fire/128 defaults and Scene1's scripted three-vs-one opening
-    // (gangs 0-2 Alliance, all at War with gang 3 — oracle
-    //) was lost. Runs after finalize_load() so the
+    // (gangs 0-2 Alliance, all at War with gang 3 — oracle)
+    // was lost. Runs after finalize_load() so the
     // armory store exists; GOCS loads overwrite this with live state later.
     if (extras_.gang_detail.ok) {
         // Hostility book seeds = the stance anchors; the
@@ -541,8 +541,8 @@ bool World::load(const std::vector<goc::data::Section>& sections, bool save_dial
             // The 6 budget dwords @+298 ARE the armory stocks +0x32C..+0x340
             // (row 7: Scene1 g0 = 2,10,3,3,6,3), read in order by the
             // gang loader 0x4474A0 (@0x4475E2..@0x447669). S28:
-            // each word holds one gun code (the hire 0x6D8D10 L39-L56, the dispatch
-            // arming 0x6DBFE0 L905-L960, cmd27 0x683270): +0x32C twin pistols (10),
+            // each word holds one gun code (the hire 0x6D8D10, the dispatch
+            // arming 0x6DBFE0, cmd27 0x683270): +0x32C twin pistols (10),
             // +0x330 pistol (9), +0x334 shotgun (2), +0x338 rifle (1), +0x33C tommy
             // (3), +0x340 the bombs (kArmoryBomb). So each lands on that gun's
             // slot (gun_armory_slot); the load used to write word 203 + k into slot
@@ -649,7 +649,7 @@ bool World::load_generated(CityGrid&& grid, data::EconState&& econ,
                            const std::array<int, 4>* garage_seed) {
     // v24 generation identity: an explicit garage vector (a save's recorded
     // counts) overrides whatever gang_detail a previously loaded scenario
-    // left in extras_ — the wave-13 topology-drift source (see finalize_load).
+    // left in extras_ — the topology-drift source (see finalize_load).
     if (garage_seed)
         garage_seed_override_ = *garage_seed;
     else
@@ -660,7 +660,7 @@ bool World::load_generated(CityGrid&& grid, data::EconState&& econ,
     // took Scene1's 24 judges and attorneys at Scene1's courthouse cell and Scene1's
     // garage stock, so its store differed from a --new-game boot of the same seed.
     // The mayor's and the F.B.I. head's posts are section 2's as well (official_post:
-    // col -1 here), and so are the chiefs' (E1-8: JusticeSystem::clear keeps them,
+    // col -1 here), and so are the chiefs' (JusticeSystem::clear keeps them,
     // because World::load sets them ahead of that clear).
     extras_ = data::ScenarioExtras{};
     official_post_ = {OfficialPost{}, OfficialPost{}};
@@ -672,7 +672,7 @@ bool World::load_generated(CityGrid&& grid, data::EconState&& econ,
     reporter_records_.clear();
     synth_rail_fleet_ = true;   // generated cities get the equivalent stock
     hoods_used_.fill(0);        // fresh city: all 40 named hoods available
-    for (auto& b : hof_base_) b.fill(0);   // W19-3: no authored career bases
+    for (auto& b : hof_base_) b.fill(0);   // No authored career bases
     hof_lifetime_legal_.fill(0);
     hof_lifetime_illegal_.fill(0);
     career_stamp_ = 0;
@@ -699,8 +699,8 @@ bool World::load_generated(CityGrid&& grid, data::EconState&& econ,
     // skips what the generator's warm-up churn converted, so the retail
     // step-29 order holds). RNG-free: every load topology agrees.
     grant_starting_businesses(*grid_, gangs_, victory.starting_blocks);
-    // (1): citygen step 18 (0x654C50, 065/00654C50.txt
-    // L533-570) builds one class-35 newspaper org per newspaper POI and
+    // (1): citygen step 18 (0x654C50, 065/00654C50.txt)
+    // builds one class-35 newspaper org per newspaper POI and
     // sets its office (+0xCC/+0xCE) to the first cell of the POI block's
     // interior 3x3 — rows i = 1..3 outer, cols n = 1..3 inner (block[i +
     // 5n]) — whose vt+0x20 is 3 and which has no master (a master itself):
@@ -744,7 +744,7 @@ bool World::load_generated(CityGrid&& grid, data::EconState&& econ,
     return true;
 }
 
-// Rail mover bind (W19-1), shared by finalize_load and the GOCS loader. The
+// Rail mover bind, shared by finalize_load and the GOCS loader. The
 // authored +388 line bytes ride along when the store's tag-8 fleet is the
 // s14 one (the stale-extras guard: a generated city keeps whatever scenario
 // loaded before it in extras_, so counts must agree before the bytes bind).
@@ -781,13 +781,13 @@ void World::reset_session_state() {
     // finds (run_street_looks sizes it); the bark queue is the last game's street.
     look_alive_prev_.clear();
     street_look_barks_.clear();
-    raid_barks_.clear();   // RAID-TICK: the sound-12 queue is the last game's too
+    raid_barks_.clear();   // The sound-12 queue is the last game's too
     // A4: a lieutenant's area is keyed by an entity index of the old store.
     lieutenant_areas_.clear();
     // Gang +0x27C, the people up for recruitment, hold indices of the old store
     // too, and a new game's command starts with an empty list (0x6CAB20). They stayed the
-    // last game's, so the new game's first turn released them (0x6D6070 L89-L107) onto
-    // its reserve city+0x124 (r4_a1 / r4_a2 read it once RIDER-POOL moved game X).
+    // last game's, so the new game's first turn released them (0x6D6070) onto
+    // its reserve city+0x124 (r4_a1 / r4_a2 read it once moved game X).
     for (auto& l : recruit_lists_) l.clear();
     // A5: the death marks are per slot of the old store; the backup squads hold
     // its indices (the weekly upkeep that clears them does not run in every world).
@@ -869,14 +869,14 @@ void World::finalize_load() {
     // Driver-based vehicle model (deterministic, RNG-free; must precede the
     // binds — it appends entities): the staged gang garages (gang+0x19C,
     // seeded from the sections 6-9 stock vehicle counts). The ambient cars
-    // drive themselves (AMBIENT-DRIVERS, below).
+    // drive themselves (below).
     // Garage stock source (v24 generation identity): the explicit override
     // wins when set — for a GENERATED city, extras_.gang_detail is whatever
     // the previously loaded scenario left behind (a menu session boots
     // Scene1 first -> stock 8/9/10/2 = 29 cars; a CLI --new-game session
     // has none -> min-2 = 8), so the same seed grew a 21-entity-different
     // store per topology and a save only re-loaded under its writing
-    // topology (the wave-13 v0.13.132 filed caveat). A v24 save records
+    // topology (the v0.13.132 filed caveat). A v24 save records
     // the vector; the regeneration chain passes it back through
     // load_generated so the rebuilt store matches the file byte-for-byte.
     {
@@ -889,7 +889,7 @@ void World::finalize_load() {
                 garage[g] = static_cast<int>(
                     extras_.gang_detail.gangs[g].vehicles.size());
         }
-        // G2B (W5.4 (c), GOCS v88): a generated city's garage is 0x6CC190's starting cars,
+        // G2B (GOCS v88): a generated city's garage is 0x6CC190's starting cars,
         // Constants[6] model-0 cars a gang (victory_.starting_vehicles; a v88 save's
         // identity vector repeats it), with no staged minimum, and the planner's +0x19C
         // count is that list. A pre-v88 generated city and a scenario keep the staged rule.
@@ -897,14 +897,14 @@ void World::finalize_load() {
         if (starting_cars && !garage_seed_override_)
             for (std::size_t g = 0; g < gangs_.size() && g < 4; ++g)
                 garage[g] = gangs_[g].active ? victory_.starting_vehicles : 0;
-        // Y4 (GEN-ROSTER-B (3), GOCS v93): parked by 0x6161E0's spiral from the HQ.
+        // Y4 ((3), GOCS v93): parked by 0x6161E0's spiral from the HQ.
         DrivingSystem::seed_gang_garages(entities_, *grid_, gangs_, garage,
                                          starting_cars ? 0 : 2, starting_cars,
                                          starting_cars && victory_.starting_cars_at_hq);
         if (starting_cars)
             for (std::size_t g = 0; g < gangs_.size() && g < 4; ++g)
                 gangs_[g].garage_vehicles = garage[g];
-        // AMBIENT-DRIVERS (GOCS v96): no driver per ambient car (retail's 0x53B0A0
+        // (GOCS v96): no driver per ambient car (retail's 0x53B0A0
         // makes none). The slot and the cars a pre-v96 writer seeded a driver for, kept for
         // the save loader's v96 arm, which lines up and drops that block.
         legacy_driver_slot_ = entities_.size();
@@ -913,7 +913,7 @@ void World::finalize_load() {
         // 0x4474A0 (thunk 0x402306) reads each gang's vehicle list (sections 6-9: a u32
         // count, then a tag byte per vehicle, 12 -> a 0x164 van, 13 -> a 0x168 car, read by
         // vt+0x20) and appends every one to the garage +0x19C (@0x448D9F), which the binding
-        // 0x6D4690 (L815-L833) draws a car from for a team refused -2 / -3 before it sets the
+        // 0x6D4690 draws a car from for a team refused -2 / -3 before it sets the
         // need flag +0x58C. The recode spawned the cars and left the count at 0, so every
         // gang's first -2 set +0x58C and task 46 (0x4B79B0) ran from the first plan: g2's
         // weeks 4-6 46 > GainMoney {5000} > Extort batches, which no retail tree holds (C5,
@@ -933,7 +933,7 @@ void World::finalize_load() {
     // stacks.
     seed_police_cars();
 
-    // Rail cohort (W19-1): the stock scenes' 4 parsed tag-10 carriages (the
+    // Rail cohort: the stock scenes' 4 parsed tag-10 carriages (the
     // s14 walk gives them no position — they trail the master), and on the
     // generated path the whole equivalent fleet (train
     // leftover; scenario loads — incl. degraded ones without s14 — never
@@ -943,7 +943,7 @@ void World::finalize_load() {
     // cohort (save_state.cpp — the police-fleet precedent).
     RailSystem::spawn_stock(entities_, *grid_, synth_rail_fleet_);
 
-    // W20 — the s22 AUTHORED OFFICIALS cohort (W19-9's "s22 doors" premise
+    // The s22 AUTHORED OFFICIALS cohort (the "s22 doors" premise
     // RE-ADJUDICATED): section 22 is not door data. Three corpus lineages
     // converge on the two ACTOR lists being the city's OFFICIALS pools —
     // (a) tag-21 objects are OfficialPersons: ElectionRace_Begin 0x4BCD00
@@ -962,7 +962,7 @@ void World::finalize_load() {
     // fresh sessions carry the file's officials (ids, appearances, park
     // cell) and the replenish finds the bench full. Appended at the tail
     // like the rail cohort; the save loader's count-deficit arm withdraws
-    // it when a pre-W20 file's positional store lacks it (that session
+    // it when an earlier file's positional store lacks it (that session
     // keeps its own serialized synthetics). SETTLED the +0x70
     // fields: the tag-21 16-byte block = the judge's
     // PER-GANG CASELOAD dwords (+0x70+4g, bumped by the least-loaded court
@@ -1079,7 +1079,7 @@ void World::finalize_load() {
                 ReporterPatrol::Org o;
                 o.office_col = n.office_col;
                 o.office_row = n.office_row;
-                o.home_col = n.office_col;   // 0x6EFA50 L25-28
+                o.home_col = n.office_col;   // 0x6EFA50
                 o.home_row = n.office_row;
                 reporters_.add_org(o);
                 if (n.office_col < 0) continue;
@@ -1197,8 +1197,8 @@ void World::finalize_load() {
     // Movement: bind outdoor persons to the ambient wander system.
     movement_.set_grid(&*grid_);
     movement_.set_actions(actions_table_);
-    movement_.set_traffic(&traffic_);   // road-crossing kerb waits (USER-PED)
-    traffic_.set_hold_probe(&driving_);   // stationary-sweep gate (SG5-01)
+    movement_.set_traffic(&traffic_);   // road-crossing kerb waits
+    traffic_.set_hold_probe(&driving_);   // stationary-sweep gate
     driving_.set_traffic(&traffic_);      // M3b: ambient trip targets (claims)
     movement_.bind(entities_);
 
@@ -1213,7 +1213,7 @@ void World::finalize_load() {
     driving_.bind(entities_, *grid_);
     driving_.heal_parked_gang_cars(entities_);   // fresh boot: berths legal
 
-    // Rail movers (W19-1): trams + the viaduct train.
+    // Rail movers: trams + the viaduct train.
     rebind_rail();
 
     // Orders: police walk beats around their stations (the stock scenes'
@@ -1223,7 +1223,7 @@ void World::finalize_load() {
     witnesses_.clear();
     justice_.set_crime_table(crime_table_);
     justice_.set_constants(constants_);
-    justice_.set_gang_commands(gang_boss_index1_);   // CLASS30-READERS
+    justice_.set_gang_commands(gang_boss_index1_);
     // The FBI zeal byte fbi+0x04. A scene without a section 10 (the
     // generated cities) takes the 0x4F3CE0 distribution 128 + rand%80 on a
     // PRIVATE LCG seeded from the gangs' HQ cells — the snitch-roll
@@ -1273,7 +1273,7 @@ void World::finalize_load() {
     // every downstream boot roll (the population replenish's placement
     // retries change how many spawns land) and break positional
     // store-compat with saves written by earlier builds (found live in
-    // the wave-13 smoke: a v22 fixture refused with a 21-entity store
+    // the smoke: a v22 fixture refused with a 21-entity store
     // drift). Deterministic per scene either way; serialized in v23
     // (pre-v23 loads keep these scene-build rolls).
     for (std::size_t g = 0; g < snitch_.size(); ++g) {
@@ -1319,7 +1319,7 @@ void World::finalize_load() {
         ctx.recruit_lists = &recruit_lists_;   // S23: gang +0x27C
         ctx.reserve_list = &reserve_list_;     // S26: city+0x124
         ctx.civilians = &civilians_;           // S34: the Collect's door point
-        // DOOR-ANCHOR-B: 0x4C6A10 at a position, for the business execs.
+        // 0x4C6A10 at a position, for the business execs.
         ctx.police_watch_at = [this](std::size_t i, int c, int r, int sx, int sy) {
             return look_police_watch_at(i, c, r, sx, sy);
         };
@@ -1339,11 +1339,11 @@ void World::finalize_load() {
         orders_.set_world(ctx);
     }
     meetings_.set_telemetry(&telemetry_);
-    meetings_.set_gang_commands(gang_boss_index1_);   // CLASS30-READERS
+    meetings_.set_gang_commands(gang_boss_index1_);
     telemetry_ = SimTelemetry{};   // fresh scene: fresh event counters
     fire_.reset();   // ---- fire system ---- (fresh scene: no live fuses)
     // Pin the derived appearance registry to the PRISTINE scene stacks NOW
-    // (SG5-02 root cause #2): the registry was a lazy first-use derivation,
+    // (root cause #2): the registry was a lazy first-use derivation,
     // so the timeline that kept playing derived it from a YOUNG grid while
     // a loaded world re-derived it from the current (churned/developed/
     // ruined) one — different appearance tables fed the weekly develop and
@@ -1550,7 +1550,7 @@ void World::reanchor_systems() {
         ctx.recruit_lists = &recruit_lists_;   // S23: gang +0x27C
         ctx.reserve_list = &reserve_list_;     // S26: city+0x124
         ctx.civilians = &civilians_;           // S34: the Collect's door point
-        // DOOR-ANCHOR-B: 0x4C6A10 at a position, for the business execs.
+        // 0x4C6A10 at a position, for the business execs.
         ctx.police_watch_at = [this](std::size_t i, int c, int r, int sx, int sy) {
             return look_police_watch_at(i, c, r, sx, sy);
         };
@@ -1570,7 +1570,7 @@ void World::reanchor_systems() {
         ctx.gang_command = &gang_boss_index1_;
         orders_.set_world(ctx);
     }
-    // CLASS30-READERS: the class-30 readers' view of the boss latches.
+    // The class-30 readers' view of the boss latches.
     justice_.set_gang_commands(gang_boss_index1_);
     meetings_.set_gang_commands(gang_boss_index1_);
 }
@@ -1599,7 +1599,7 @@ void World::run_sim_tick(int scale) {
     // The class-36 update 0x630F30 (heavy phase, after the
     // civilians - the relative order is a recorded reduction).
     if (heavy) spies_.tick(entities_, movement_, civilians_, &orders_, *rng_, scale);
-    // S27: the hood Update's tail (0x6F22D0 L4068-L4093): city+0x64's free hoods roll their
+    // S27: the hood Update's tail (0x6F22D0): city+0x64's free hoods roll their
     // errands (0x5D25A0); every other hood only steps.
     if (heavy) run_hood_wander();
     // The crimes filed since the last pass (0x6EFB60), then the orgs' update
@@ -1629,20 +1629,20 @@ void World::run_sim_tick(int scale) {
     if (heavy) movement_.tick(entities_, *rng_, scale);
     const auto t3 = clock::now();
     traffic_.tick(entities_, *rng_, scale);
-    // 9d: the vehicle update's part stepper (0x611300
-    // L157-190), every tick with the small-family movers.
+    // 9d: the vehicle update's part stepper (0x611300),
+    // every tick with the small-family movers.
     step_vehicle_aux();
     // Driver journeys + hidden-rider sync (after traffic so riders track
     // this tick's car positions; small-family cadence = every tick).
     driving_.tick(entities_, movement_, scale, &aux_table_, rng_.get());
-    // Rail movers (W19-1): the tram fleet + viaduct train step at the
+    // Rail movers: the tram fleet + viaduct train step at the
     // same small-family every-tick cadence (RNG-free, deterministic).
     if (grid_) rail_.tick(entities_, *grid_, scale);
     const auto t4 = clock::now();
     // ---- fire system ---- (projectile fuses -> blasts -> alerts, then
     // the alert drain converges police on the bomber "in the act").
     std::vector<WorksDressingEvent> works_dressing;
-    std::vector<std::uint32_t> fire_fallen;   // SQUAD-HEAD-FALL: this tick's vt+0x30 deaths
+    std::vector<std::uint32_t> fire_fallen;   // This tick's vt+0x30 deaths
     {
         FireContext fc;
         fc.grid = grid_ ? &*grid_ : nullptr;
@@ -1654,16 +1654,16 @@ void World::run_sim_tick(int scale) {
         fc.mayor = &mayor_;   // Damage writer channel
         fc.telemetry = &telemetry_;
         fc.telegrams = &telegram_feed_;   // Msg_Dead
-        fc.dressing = &works_dressing;   // W19-7 works-event dressing
+        fc.dressing = &works_dressing;   // Works-event dressing
         fc.movement = &movement_;        // Burning-run door
         fc.civilians = &civilians_;
         fc.fallen = &fire_fallen;
         fire_.tick(fc, *rng_, scale);
     }
-    // SQUAD-HEAD-FALL: each Die the fire tick ran (the street bomb's walk, a
+    // Each Die the fire tick ran (the street bomb's walk, a
     // set-on-fire with no door) is a gang head's team arm too (0x4C7700 / 0x496FF0 ->
     // 0x4C8450), in the order the deaths fell: his first live man takes his order and men.
-    // BURN-DEATH-KILL: the no-door set-on-fire's Die (0x5DC080 @0x5DC203) books
+    // The no-door set-on-fire's Die (0x5DC080 @0x5DC203) books
     // the death there and then (OrderSystem::book_die: Msg_Dead, the 0x43AB60 record unless
     // the blast filed it); the street bomb's walk starts a fall (0x5DB940 -> goal 4), booked
     // at the fall's end (0x5D2740 case 4) in the order system's choreography.
@@ -1677,7 +1677,7 @@ void World::run_sim_tick(int scale) {
         for (int which = 0; which < 2; ++which)
             if (hits & (1u << which)) replace_chief(which);
     }
-    // W19-7 drain (17 §4.7 steps 2-4, at the tick boundary): gawker
+    // Drain (17 §4.7 steps 2-4, at the tick boundary): gawker
     // pedestrians spawn like the civilian replenish; gang survivors on
     // the footprint are SENT AWAY (ReturnToBase, the 0x43AB60 recode
     // analog — police/civilian walkers stay with their own directors,
@@ -1758,20 +1758,20 @@ void World::run_sim_tick(int scale) {
     }
     // ---- end fire system ----
     // Week-order meetings: check-ins, roster transfer, order release,
-    // completion banking (machine). MEETING-CADENCE:
+    // completion banking (machine).
     // the mode machine is Person_Tick 0x4C3DD0 (the class-28 vt+0x4C) and the
     // +0x2A8 meetings' vt+0x10 walk sits in the same city+0x86F8 branch of
-    // 0x663EF0 (L526-L540), so both step on the person-update tick only.
+    // 0x663EF0, so both step on the person-update tick only.
     if (heavy)
         meetings_.tick(entities_, orders_, movement_, gangs_,
                        grid_ ? &*grid_ : nullptr, ticks_per_week_, scale);
     // Police raid squads: the staggered pump
     // (travel/assemble/return) + the world-side execute step.
     pump_police_raid_squads(scale);
-    run_held_release();   // RAID-RECLASS stage 3: the held commands' vt+0x138 (0x462F30)
+    run_held_release();   // Stage 3: the held commands' vt+0x138 (0x462F30)
     pump_police_backup(scale);
     drain_crime_alerts();
-    // The death handler 0x6F84B0 (06F/006F84B0.txt L244-274)
+    // The death handler 0x6F84B0 (06F/006F84B0.txt)
     // destroys the dead man's gun — the employer gang's stock for his
     // +0xC4 code drops by one and the byte is zeroed. The recode's
     // death sites are spread over the order / fire / justice systems,
@@ -1892,7 +1892,7 @@ int World::advance(double real_dt_seconds) {
         heavy_phase_ = false;   // weekly step 1 resets the alternator
                                 // (0x65FA00: city[8638] = 0)
         // GOC_STATE_HASH: per-STAGE hash rows through the rollover (the
-        // SG5-02 instrument's fine mode — the first differing stage names
+        // instrument's fine mode — the first differing stage names
         // the weekly pass where a replay forks).
         const bool hash_stages = state_hash_rows_enabled() && sim_log_enabled();
         const auto stage = [&](const char* tag) {
@@ -1904,7 +1904,7 @@ int World::advance(double real_dt_seconds) {
         // cat-20 / cat-19 book for the succession pass to fill.
         news_week_bosses_ = gang_boss_index1_;
         news_book_.clear();
-        // 0x65FA00 L156-203 (steps 6-7, after the step-5 broadcast)
+        // 0x65FA00 (steps 6-7, after the step-5 broadcast)
         // - every block's +0x74 = 255*(+0x76)/max over the city's blocks.
         if (grid_) grid_->normalise_block_heat();
         // Weekly commit order per Game_WeeklyEconomicCommit 0x65FA00
@@ -1918,8 +1918,8 @@ int World::advance(double real_dt_seconds) {
         run_weekly_succession();
         stage("wk:succ");
         // The election tick 0x4BD310 (step L461) precedes the gang
-        // finance cores (L478-485), and the campaign upkeep is a finance-core
-        // stanza ahead of the levy (0x6CFB30 L1249-1262).
+        // finance cores, and the campaign upkeep is a finance-core
+        // stanza ahead of the levy (0x6CFB30).
         run_weekly_election();
         stage("wk:elect");
         run_weekly_campaign_upkeep();
@@ -1927,16 +1927,16 @@ int World::advance(double real_dt_seconds) {
         // order-result report (0x48E140 vt+0x160) that moves Collect /
         // Extort tills into the head's +0x180 box; the remit banks the box;
         // the core then classifies its rivals (0x6CFB30 @0x6D04DF).
-        // AI-BUY-SETTLE: the same report walk (0x49B700) settles the AI Buys, from the
+        // The same report walk (0x49B700) settles the AI Buys, from the
         // members' reports (0x4C7DE0 case 6) and the +0x258 book (case 6), ahead of the
         // planning that plants the kind-9 follow-ups and of the order recall (the
-        // recode's 0x4C3AA0 delete). HUMAN-BUY-SETTLE: the human's Buys too, ahead of
+        // recode's 0x4C3AA0 delete). The human's Buys too, ahead of
         // the members' resets and delete_human_week_orders below.
         orders_.settle_week_buys(entities_);
         const auto takings_pre = run_weekly_takings_reports();
         // The members' weekly resets (0x460300: demand ratchet, loyalty step,
         // leave test) ahead of the finance cores. Retail's gang weekly
-        // 0x6CFB30 calls every member's vt+0x50 at L956-L1228 and its pay
+        // 0x6CFB30 calls every member's vt+0x50 and its pay
         // ladder (0x6D3D20) at L1248.
         // What the cores read from the resets: who is still on the lists. A
         // man who walks out is unlinked (0x6D87A0) before the L1247 member
@@ -1945,7 +1945,7 @@ int World::advance(double real_dt_seconds) {
         // What the resets read from the cores: the loyalty and the own-gang
         // hostility the PREVIOUS rollover's ladder left. A no-pay week's -48
         // is tested at the next rollover.
-        // A head banks his box inside his own weekly (0x48E140 L262-L290)
+        // A head banks his box inside his own weekly (0x48E140)
         // ahead of its base reset (L1312), so run_weekly_crew_morale stages
         // every box on the gate as it stood before the ratchet (fix39b); the
         // finance pass's remit walk, after the resets, banks the tills. What
@@ -1960,13 +1960,13 @@ int World::advance(double real_dt_seconds) {
                             &last_week_.gang_ledgers,
                             victory_.opponents_ai);
         run_weekly_income_classifier(takings_pre);
-        // No lifetime banking here any more. The W19-3
+        // No lifetime banking here any more. The
         // premise ("+1264/+1268 never reset") was the misread —
         // 0x6D6860 @0x6D6AA2 and 0x6D6070 @0x6D624A zero the whole
         // +0x4F0..+0x510 block every week — so the HoF crime composite is
         // the +1248 high-water raised below + the live week's two lanes
         // (World::hof_crime_composite).
-        // (0x6CFB30 L1298-1320, the finance core's tail — for all
+        // (0x6CFB30, the finance core's tail — for all
         // four gangs: 0x65FA00 calls it unconditionally): the HoF fields
         // +1236/+1240/+1244/+1248 are weekly HIGH-WATER marks, raised to
         // max(blocks claimed), max(the +1320 member count — 0x6D8B80, the
@@ -1993,9 +1993,9 @@ int World::advance(double real_dt_seconds) {
                                  last_week_.gang_ledgers[g].illegal_income);
         }
         stage("wk:fin");
-        // SG4-05 soak-horizon fuse (QA harness knob, TEST-ONLY): an idle
+        // Soak-horizon fuse (QA harness knob, TEST-ONLY): an idle
         // human's fixed weekly burn structurally ends every unattended
-        // long soak (Scene1: $29,450 at -$550/wk latches DEFEAT-BANKRUPT
+        // long soak (Scene1: $29,450 at -$550/wk latches
         // at wk 55; generated defaults: ~wk 19) — before long-horizon
         // subjects like the election crossing can occur. With
         // GOC_SOAK_HUMAN_FLOAT=<dollars> in the environment (never a
@@ -2034,7 +2034,7 @@ int World::advance(double real_dt_seconds) {
                 }
             }
         }
-        // Weekly writers (W4 interrogation + W5 newspaper reveals):
+        // Weekly writers (interrogation + newspaper reveals):
         // retail walks the interrogation records inside the gang tick
         // 0x6CFB30 (= the finance core, just above) and builds the paper
         // weekly (0x596640); runs BEFORE the works pass so venues
@@ -2057,7 +2057,7 @@ int World::advance(double real_dt_seconds) {
             fc.telemetry = &telemetry_;
             fire_.weekly_pre_works(fc, *rng_);
             stage("wk:firepre");
-            // S41 (SHOP-VACATE): the head of the same cell weekly 0x6272B0 - a dead
+            // S41: the head of the same cell weekly 0x6272B0 - a dead
             // occupier is torn down (vt+0xAC(0) -> 0x525710: vacant, racket cleared,
             // closed 4 weeks).
             if (grid_) weekly_dead_occupier_teardown(*grid_, entities_);
@@ -2067,7 +2067,7 @@ int World::advance(double real_dt_seconds) {
             // order flags (retail clears them after, 0x663A00 @L760; the recode at the
             // order system's first tick of the new week).
             if (grid_) keeper_fear_decay(*grid_);
-            // W19-8: the same tick's racket-tier attitude drift, once a week.
+            // The same tick's racket-tier attitude drift, once a week.
             if (grid_) keeper_racket_tier_drift(*grid_);
             // Then 0x527640's state-3 arm on a civilian master (after its racket
             // stanza): the teardown (vt+0xF0 -> the null arm) and the raze bit 0x80.
@@ -2083,7 +2083,7 @@ int World::advance(double real_dt_seconds) {
                 weekly_warehouse_pass(*grid_, gangs_, entities_,
                                       economy_ ? &*economy_ : nullptr,
                                       &last_week_.gang_net);
-            // FLAG-100: every master's weekly (vt+0x18 from the 0x557A40 block
+            // Every master's weekly (vt+0x18 from the 0x557A40 block
             // walk) steps its flag word: the gang branches of 0x6272B0 / 0x52D330 /
             // 0x55F270 and the base weekly 0x527640 alike (premises: weekly_premises_cell).
             if (grid_)
@@ -2091,7 +2091,7 @@ int World::advance(double real_dt_seconds) {
                     if (c.master_col == 0xFFFF && c.master_row == 0xFFFF && !c.premises &&
                         c.type >= 1 && c.type <= 10)
                         cell_weekly_flags(c);
-            // FLAG-100: the block pass's destroyed-cell test (0x557A40 ->
+            // The block pass's destroyed-cell test (0x557A40 ->
             // 0x557AF0) on a master whose flag byte is negative, after its weekly.
             // the burnt masters 0x527640 marked go to the fire's ruins conversion first.
             fire_.weekly_ruins_raze(fc);
@@ -2127,10 +2127,10 @@ int World::advance(double real_dt_seconds) {
             for (Entity& v : entities_.all_mutable())
                 if (aux_vehicle(v)) aux_reseat(v, aux_table_);
         stage("wk:jus");
-        run_weekly_straight_check();   // (0x6CFB30 L860-864)
+        run_weekly_straight_check();   // (0x6CFB30)
         run_weekly_person_upkeep();    // (0x460300 step 5)
         // The FBI gang-suspicion engine 0x4F5860 per gang (0x65FA00
-        // L483-489, after the finance cores and the FBI weekly) — its op
+        // after the finance cores and the FBI weekly) — its op
         // record and pressure feed NEXT week's FBI plan, as in retail.
         justice_.fbi_gang_suspicion_weekly(gangs_, last_week_.gang_ledgers,
                                            entities_, victory_.opponents_ai);
@@ -2205,7 +2205,7 @@ int World::advance(double real_dt_seconds) {
                     telemetry_.wk_rackets, telemetry_.wk_defections,
                     telemetry_.wk_drafts, telemetry_.wk_crew_drops,
                     civilians, static_cast<int>(outcome_));
-            // SG4-02 remit-chain observability: the week's racket counter
+            // Remit-chain observability: the week's racket counter
             // activity — serves (till transfers) + $ moved, refusals
             // (till short of demand -> backlog) and extort shakedown $.
             sim_log("  remit: collect serves %d take $%lld refusals %d | "
@@ -2280,13 +2280,13 @@ int World::advance(double real_dt_seconds) {
                     driving_.abort_causes[DrivingSystem::kAbortStaleIds],
                     driving_.journeys_recalled);
             // GOC_STATE_HASH=1: per-subsystem save-image hashes on the
-            // digest (the SG5-02 diff-driven instrument) — an A/B replay
+            // digest (the diff-driven instrument) — an A/B replay
             // leg pair diffs these rows and the first differing column
             // NAMES the leaking subsystem. Same opt-in contract as the
             // journeys row: fidelity pins never see it unless asked.
             if (state_hash_rows_enabled()) log_state_hash_row("wk");
         }
-        // QA7-01 [tperf]: weekly traffic-pass attribution dump (GOC_TPERF=1).
+        // [tperf]: weekly traffic-pass attribution dump (GOC_TPERF=1).
         // Two rows per week on STDOUT beside [perf] — never the sim_log
         // digest channel, so digest A/B compares stay byte-identical even
         // when the instrument is on. Row 1 = where the week's traffic time
@@ -2401,7 +2401,7 @@ int World::advance(double real_dt_seconds) {
         // scaled units (~10/week at stock length), anchored on the WEEK
         // PROGRESS lattice so replay legs emit rows at identical sim
         // points — the first differing column names the leaking subsystem
-        // (SG5-02 diff-driven method).
+        // (diff-driven method).
         if (state_hash_rows_enabled() && ticks_per_week_ > 0 &&
             sim_log_enabled()) {
             const std::uint64_t prog =
@@ -2461,7 +2461,7 @@ void World::enter_planning() {
 // assembly (release, flag 0x40) — then the sim resumes.
 void World::begin_working_week() {
     if (phase_ != GamePhase::Planning) return;
-    // R11-NOTES (2) (.2): the muster runs the order system
+    // (2): the muster runs the order system
     // before any pump, so re-point the systems at this World first, as advance()
     // and the debug hooks do. A World moved after its last pump (the tests'
     // std::optional returns) otherwise mustered through the moved-from World's
@@ -2496,7 +2496,7 @@ void World::begin_working_week() {
         }
         for (const CapturedOrder& c : planned)
             orders_.clear(c.unit_index1 - 1);
-        // (0x48FF60 L387-561 — the weekly team schedule
+        // (0x48FF60 the weekly team schedule
         // commit, called per team from the human weekly 0x6D6860 and the AI
         // planner 0x6D4690): the team's compiled list +0x258 is rebuilt
         // from its book list +0x200 (each order copied into a 0x74 schedule
@@ -2514,8 +2514,8 @@ void World::begin_working_week() {
         arm_human_gang(g, planned);
         if (!planned.empty()) muster_gang_orders(g, std::move(planned));
     }
-    // After the teams' commits (0x6D6860 L117-L131) the human weekly frees
-    // the men left on his +0x27C list (L132-L149).
+    // After the teams' commits (0x6D6860) the human weekly frees
+    // the men left on his +0x27C list.
     release_human_recruit_lists();
     phase_ = GamePhase::Working;
     // The released state (the human muster's own writes are tick-pure
@@ -2546,10 +2546,10 @@ void World::run_weekly_justice() {
 // The JusticeSystem weekly and the World's bookkeeping of its outcome.
 void World::run_justice_weekly_core() {
     justice_.set_grid(grid_ ? &*grid_ : nullptr);   // Racket branch
-    // ESCORT-CAPTIVE-FBI-LIST: the F.B.I. details' weeklies (0x580360's delivery of
+    // The F.B.I. details' weeklies (0x580360's delivery of
     // a held captive), which 0x4F4340 runs before its custody walk. Placed ahead of the whole
     // pass (weekly_tick runs the custody walk and the F.B.I.'s docket loop after the police
-    // weekly, SK01-ORDER), so retail's case append (0x723A10) still comes before that loop. Reduction
+    // weekly), so retail's case append (0x723A10) still comes before that loop. Reduction
     // (named): retail's police weekly, docket included, runs before it; only the no-case arm
     // reads the police docket.
     orders_.fbi_detail_weekly(movement_, entities_);
@@ -2567,10 +2567,10 @@ void World::run_justice_weekly_core() {
             jw.dk_solved, jw.dk_in_court, jw.to_court, jw.cases_open,
             jw.convictions, jw.acquittals, jw.dropped, jw.in_custody,
             jw.releases, jw.removed, jw.judges, jw.attorneys);
-    // CONSTABLE-CUFF-SOLVE: the squads' "Crime solved" (0x7425E0 @0x74317C).
+    // The squads' "Crime solved" (0x7425E0 @0x74317C).
     if (jw.squad_solved > 0)
         sim_log("justice: %d police crime(s) solved by their squads", jw.squad_solved);
-    // RAID-RECLASS stage 3: the World's half of the F.B.I. custody walk 0x4F4340.
+    // Stage 3: the World's half of the F.B.I. custody walk 0x4F4340.
     // Each man it took has his current goal +0x54 deleted (the recode's order and walk;
     // reduction: the order book goes with it), and the ones it moved to their +720 (vt+4 =
     // 0x5D1E50, a setPos) stand on that point with no goal.
@@ -2698,11 +2698,11 @@ void World::run_fbi_laundering_raids() {
 // +0x7C = v + v/-10; if ((i16)(v + v/-10) < 0) +0x7C = 0`. C truncation,
 // so a word under 10 never decays (5/-10 == 0) and a negative one clamps to
 // 0. Retail runs the person weeklies from the gang finance cores' member
-// walks (0x65FA00 L474-482) — AFTER the police (L462-464) and FBI (L465-472)
+// walks (0x65FA00) — AFTER the police and FBI
 // weeklies — so the FBI street pass (0x4F5AE0) reads the pre-decay word;
 // the recode's justice weekly runs after its finance core, hence this pass
 // sits after run_weekly_justice. The gang leader's own word decays in his
-// GangCommand weekly (0x6CFB30 L675-678) by the same arithmetic; the
+// GangCommand weekly (0x6CFB30) by the same arithmetic; the
 // recode's designated boss is a person entity, so this one pass covers it.
 // 0x660B70 walks the civilian banks
 // (+0x04, +0x144): a dead person (state 2) is unlinked and deleted, a live
@@ -2756,7 +2756,7 @@ void World::mark_death_cells(bool seed_only) {
 }
 
 void World::run_weekly_entity_sweep() {
-    // The 0x660B70 walk's spy list (city+0x144, L43-73) runs the
+    // The 0x660B70 walk's spy list (city+0x144) runs the
     // class-36 weekly vt+0x50 0x631130 ahead of the civilian banks.
     if (grid_ && rng_) {
         civilians_.set_grid(&*grid_);
@@ -2807,7 +2807,7 @@ static std::vector<char> posted_managers(const CityGrid* grid, std::size_t n) {
 void World::run_weekly_person_upkeep() {
     for (Entity& e : entities_.all_mutable()) {
         if (e.kind != EntityKind::Person || !e.alive) continue;
-        // WATCH-SCATTER: 0x460300 step 1 (L49) clears +0x84 0x800000.
+        // 0x460300 step 1 (L49) clears +0x84 0x800000.
         e.watch_scatter = false;
         // 0x460300 step 2 — the +0xA0 low byte's bits 5-7 count the
         // weeks; on the eighth (all three set) they clear and the low-5
@@ -2825,13 +2825,13 @@ void World::run_weekly_person_upkeep() {
         const int v = e.suspicion;
         const int d = v + v / -10;
         e.suspicion = static_cast<std::int16_t>(d < 0 ? 0 : d);
-        // The demand ratchet (0x460300 L131-L135) is not repeated
+        // The demand ratchet (0x460300) is not repeated
         // here. Retail runs 0x460300 once per person per week, inside the gang weekly
         // 0x6CFB30's list walk (run_weekly_crew_morale ports it, ahead of the finance
         // pass); this pass runs after the justice weeklies, so anything that raised the
         // quote in between (the pay ladder's hostility +8 / +32, 0x6D3E70) moved the
         // demand one rollover early. The cop-killer counter and the notoriety tenth
-        // above are outside the block (L58-L70, L100-L103) and stay for every person.
+        // above are outside the block and stay for every person.
     }
 }
 
@@ -2845,7 +2845,7 @@ int wage_quote(const Entity& e) {
     int base = 0;
     switch (e.raw_tag) {
         case 26: case 27: case 31: base = 100; break;
-        // 0x460A20 L20-L31 (and 0x460300 L109-L119) switch on the class byte
+        // 0x460A20 (and 0x460300) switch on the class byte
         // +0x0A: 26 / 27 / 31 take 100, 28 / 29 take 50. The recode ranks a
         // class-31 lieutenant 28 (World::load's spawn_member, and the mobile
         // list's class-31 teams); his class byte is still on type_index.
@@ -2866,7 +2866,7 @@ int wage_quote_for_class(const Entity& e, int cls) {
     }
     const int q = wage_quote_on_base(e, base);
     const int demand = static_cast<std::int16_t>(e.wage_demand);
-    return demand + 20 >= q ? demand : q;   // 0x460870 @L27-L28
+    return demand + 20 >= q ? demand : q;   // 0x460870 @
 }
 
 namespace {
@@ -2918,7 +2918,7 @@ int World::election_campaign_weight(std::size_t g) const {
     return weight;
 }
 
-// ---- player politics verbs (wave 12) ------------------------
+// ---- player politics verbs ------------------------
 // The lawyer/accountant order surfaces the manual documents (49);
 // each mirrors the corresponding sim executor's semantics exactly so the
 // AI order path and the player buttons stay one behaviour.
@@ -3012,17 +3012,17 @@ bool World::politics_go_straight(std::size_t g) {
     return true;
 }
 
-// (0x6CFB30 L860-864): while straight (+1256 > 0) a gang WITH a
+// (0x6CFB30): while straight (+1256 > 0) a gang WITH a
 // lawyer re-runs the 0x761B00 gate every week, and a failure RESTARTS the
 // count at 1 (= 0, then the ++); a gang whose lawyer is gone keeps counting
 // unchecked. (The old rule — reset when a new case was FILED — had no
 // retail basis: Pending/Investigating cases never block, an illegal
 // premises or a held lawyer does.) Retail runs it inside the finance core,
-// which 0x65FA00 calls after the police/FBI weeklies (L462-474); the
+// which 0x65FA00 calls after the police/FBI weeklies; the
 // recode's justice weekly runs after its finance core, so the check sits
 // after run_weekly_justice to read the same docket states (the asset arm is
 // waived while +1256 > 0). Legacy bridge: a straight flag with counter 0 (a
-// pre- save, or a direct poke) counts up from 0 as before.
+// earlier save, or a direct poke) counts up from 0 as before.
 void World::run_weekly_straight_check() {
     std::size_t human = SIZE_MAX;
     for (std::size_t g = 0; g < gangs_.size(); ++g)
@@ -3247,7 +3247,7 @@ bool World::bribe_official(std::size_t g, BribeTarget t, std::uint32_t official_
             break;
         case BribeTarget::FbiHead:
             // 0x75F940's switch has no arm for class 0x22: the price is paid and he is
-            // marked (L220-229), nothing else.
+            // marked, nothing else.
             official_persons_[1].bribed =
                 static_cast<std::uint8_t>(official_persons_[1].bribed | (1u << g));
             applied = true;
@@ -3277,12 +3277,12 @@ bool World::bribe_official(std::size_t g, BribeTarget t, std::uint32_t official_
             }
             break;
         case BribeTarget::DA:
-            // 0x75F940 case 0x16 (L133-201): a D.A. with a case marks its witnesses
+            // 0x75F940 case 0x16: a D.A. with a case marks its witnesses
             // and jurors, and that is all. The case is the one naming this D.A.
             // (+52, 0x5796C0 then 0x4F8870), whichever gang it is against.
             applied = mark_case_lists(g, official_index1);
             if (!applied) {
-                // L204-212: no case, the ordinary favour bribe.
+                // no case, the ordinary favour bribe.
                 auto& all = entities_.all_mutable();
                 Entity* worst = nullptr;
                 if (official_index1 > 0 && official_index1 <= all.size() &&
@@ -3310,7 +3310,7 @@ bool World::bribe_official(std::size_t g, BribeTarget t, std::uint32_t official_
     return true;
 }
 
-// The part of the D.A. bribe that retail does have. 0x75F940 L133-201
+// The part of the D.A. bribe that retail does have. 0x75F940
 // takes the case naming this D.A.; for each witness (+0x1C, count +0x18) and juror
 // (+0x3C, count +0x38) not already marked for the briber (0x7250F0), it writes the
 // first gang 0..3 with a perpetrator on the case (0x724D50 over +0x10): that gang's
@@ -3365,7 +3365,7 @@ int World::team_size(std::size_t leader) const {
     return n;
 }
 
-// UI-TEAMNAME (U8.4; T1): 0x499F80's team name (Gang_RebuildTeamName
+// (U8; T1): 0x499F80's team name (Gang_RebuildTeamName
 // 0x495A00 is the same build), "<forename>'s team", or "<forename>' team" when the
 // forename's last char is 's' (exe strings aSTeam / aTeam: a lower-case t). The forename is
 // 0x406D5C -> 0x58DEC0(+0x3C, ethnic, 1, gender), the whole Names.dat cell (person_forename),
@@ -3386,7 +3386,7 @@ bool World::set_team_name(std::size_t unit, const std::string& name) {
 
 // Promote commit: the 29 -> 28 retag (the recode ranks a class-31 lieutenant 28).
 // The confirm can sit open across sim ticks — re-validate the subject before the
-// write. the hire screen's cmd 6 apply 0x67DC90 (L37-L48) builds a
+// write. the hire screen's cmd 6 apply 0x67DC90 builds a
 // 0x284 lieutenant copied from the hood by 0x499F80 (class byte := 31), then sets
 // `wage +0x7E := 0x460870(31)` and `demand +0x9A := wage`. So the class byte goes on
 // type_index (wage_quote reads base 100 from it) and wage and demand both take the
@@ -3400,7 +3400,7 @@ bool World::promote_member(std::size_t unit, int wage) {
     if (p.raw_tag != 29) return false;
     p.raw_tag = 28;
     p.type_index = 31;
-    p.team_name = default_team_name(p);   // UI-TEAMNAME: 0x67DC90 -> 0x499F80
+    p.team_name = default_team_name(p);   // 0x67DC90 -> 0x499F80
     p.crew_leader_index1 = 0;   // L37: his leader detaches him (vt+0x15C); +0xC0 := self
     const int q = wage_quote_for_class(p, 31);
     p.wage = static_cast<std::uint16_t>(q < 0 ? 0 : q);
@@ -3414,13 +3414,13 @@ int World::assign_to_team(std::size_t unit, std::size_t leader) {
     // The leader is a live man of the human's too (was: any index
     // with the tag, so a dead or a rival lieutenant took the hood).
     if (!human_member_live(leader) || leader == unit) return kTeamRefused;
-    // (CLASS30-READERS group D): the leader is the gang page's selected tab
+    // (group D): the leader is the gang page's selected tab
     // (0x67ED30), a man of the command's +0xFC list (0x5FF5E0 @0x5FF644-@0x5FF66F): never the
     // boss (class 30), who was taken on the raw_tag-31 arm.
     if (!is_command_tab(*this, all[leader].gang, leader))
         return kTeamRefused;   // band drops need a leader
     if (team_size(leader) >= 9) return kTeamFull;
-    // ROSTER-LINKS: the team join 0x48DE90 writes +0xBC := 0 and +0xC0 := the
+    // The team join 0x48DE90 writes +0xBC := 0 and +0xC0 := the
     // team (@0x48DEBF).
     entities_.all_mutable()[unit].crew_leader_index1 =
         static_cast<std::uint32_t>(leader) + 1;
@@ -3429,8 +3429,8 @@ int World::assign_to_team(std::size_t unit, std::size_t leader) {
 }
 
 // The recode keeps the entity and flips the tag (the meetings-demotion
-// pattern). The retail local 0x67D3D0 (L80-L84) builds a fresh 0xCC
-// hood with 0x6F8C60, whose base copy 0x4614C0 (L30-L40) takes the wage +0x7E
+// pattern). The retail local 0x67D3D0 builds a fresh 0xCC
+// hood with 0x6F8C60, whose base copy 0x4614C0 takes the wage +0x7E
 // and the demand +0x9A from the lieutenant; 0x67D3D0 then clears +0xBC / +0xC0
 // only, and the hood's vt+0x9C (0x6F96F0) writes no wage. So the wage and the
 // demand are kept (the recode used to take a "$50 lieutenant premium" off).
@@ -3439,7 +3439,7 @@ int World::demote_lieutenant(std::size_t unit) {
     auto& all = entities_.all_mutable();
     if (all[unit].raw_tag != 28) return -1;
     const std::uint32_t l1 = static_cast<std::uint32_t>(unit) + 1;
-    // ROSTER-LINKS: his team's release clears both links of each man (0x48D8F0
+    // His team's release clears both links of each man (0x48D8F0
     // @0x48D96A / @0x48D975), and 0x67D3D0 clears the new hood's +0xBC and +0xC0
     // (@0x67D505 / @0x67D512).
     for (Entity& m : all)
@@ -3451,7 +3451,7 @@ int World::demote_lieutenant(std::size_t unit) {
     all[unit].type_index = 29;   // 0x67D3D0's new 0xCC hood (0x6F8C60), class 29
     all[unit].crew_leader_index1 = 0;
     all[unit].head_index1 = 0;
-    all[unit].second_list = false;   // RAID-RECLASS: off +0x11C with the 0x284 record
+    all[unit].second_list = false;   // Off +0x11C with the 0x284 record
     lieutenant_areas_.erase(l1);   // The +0x164 grid goes with the 0x284 record
     return all[unit].wage;
 }
@@ -3461,7 +3461,7 @@ bool World::demote_team_member(std::size_t unit) {
     Entity& p = entities_.all_mutable()[unit];
     if (p.raw_tag != 29) return false;
     p.crew_leader_index1 = 0;
-    p.head_index1 = 0;   // ROSTER-LINKS: to the pool, +0xBC = +0xC0 = 0 as the Pool hire
+    p.head_index1 = 0;   // To the pool, +0xBC = +0xC0 = 0 as the Pool hire
     return true;
 }
 
@@ -3475,7 +3475,7 @@ bool World::card_kill(std::size_t unit) {
     for (Entity& m2 : am)
         if (m2.crew_leader_index1 == l1) {
             m2.crew_leader_index1 = 0;
-            m2.head_index1 = 0;   // ROSTER-LINKS: the team release clears both (0x48D8F0)
+            m2.head_index1 = 0;   // The team release clears both (0x48D8F0)
         }
     lieutenant_areas_.erase(l1);
     return true;
@@ -3512,7 +3512,7 @@ bool World::toggle_gen_mute(std::size_t slot) {
 }
 
 // Snitch info purchase — the LIVE retail chain settled
-// from the corpus bytes (writer 4 + the wave-13 static session:
+// from the corpus bytes (writer 4 + the static session:
 // 0x631150 is caller-less dead code; the shipped machine is the count
 // writer 0x6317B0 -> price 0x631F40 -> reveal 0x631FC0, see world.h).
 
@@ -3631,7 +3631,7 @@ bool World::set_prisoner_action(std::size_t abduction_index, int action,
         case kPrisonerAssault: {
             // 0x682980 -> 0x4A7D00: the page's tabs' best Fists +0xAD and
             // Intelligence +0x80 (@0x682985: the records +0x158, stride 0x214, count
-            // +0x138). (CLASS30-READERS group D): the tabs are the command's
+            // +0x138). (group D): the tabs are the command's
             // +0xFC list (0x5FF5E0 @0x5FF644-@0x5FF66F), so neither the boss (class 30) nor a
             // rank-28 man off that list takes part (was: every tag 28 / 31 man).
             int fists = 0, wits = 0;
@@ -3654,15 +3654,15 @@ bool World::set_prisoner_action(std::size_t abduction_index, int action,
             // 0x4A7D90 (and 0x4A7D00's kill at progress >= 16, the same three calls): the
             // captive leaves his command's lists (0x40407A -> 0x6D80A0), then
             // 0x6D3E70(record +0x54 = the captor gang, 64) on his command (ecx = captive
-            // +0x74, @0x4A7D98-@0x4A7DA9), then his vt+8 and state 2. KILL-CREDIT (the user's
-            // ruling 2026-11-27): 0x6D3E70 never touches the command's own book;
+            // +0x74, @0x4A7D98-@0x4A7DA9), then his vt+8 and state 2. (the user's ruling
+            // 2026-11-27): 0x6D3E70 never touches the command's own book;
             // it runs vt+0x6C (0x5A2B10, the person's saturating +0x18[g] add) over
             // the accountant +0x488, the lawyer +0x48C, both lieutenant lists +0xFC / +0x11C
             // (each man, his +0x1A0 / +0x1E0 lists and his +0x1C0 squads with their +0x114
             // crews) and the lists +0x13C / +0x15C / +0x1BC - the walk the wage bill 0x6D3B20
             // makes, so its stand-in is the bill's (gang_finance.cpp: a live member with a
             // wage over 0; the boss, wage 0, stands on no list). No +0x4D0 credit (J3.1): the
-            // old gang-book +64 and the captor's W19-3 kill are gone.
+            // old gang-book +64 and the captor's kill are gone.
             captive.alive = false;   // off the lists first (0x6D80A0)
             captive.action = 13;
             if (vg >= 0 && vg <= 3) {   // the captive's +0x74 command
@@ -3747,7 +3747,7 @@ using election::territory_lv_sum;
 // netted by weekly_finance_pass, which mirrors into politics tax_paid.
 // retail keeps NO arrears (0x6CFB30 pays levy - skim every week; EvadeTax
 // only gates the accountant's skim), so tax_due never accrues any more — the
-// settlement below only clears a balance carried by a pre- save.
+// settlement below only clears a balance carried by an earlier save.
 void World::run_weekly_politics() {
     // / (v0.13.187): the staged x15/16 weekly aging is
     // RETIRED on live IDA evidence. The mayor org's vtbl+0x50 weekly
@@ -3781,7 +3781,7 @@ void World::run_weekly_politics() {
 }
 
 // The campaign upkeep is a stanza of the gang finance core
-// (Gang_WeeklyFinanceCore 0x6CFB30 L1249-1262, 05_economy §8.4/§8.6):
+// (Gang_WeeklyFinanceCore 0x6CFB30, 05_economy §8.4/§8.6):
 // weekly cost = territory land-value sum (0x6DD210) / the Constants election
 // divisor, booked to +1284 (+0x504) BEFORE the levy (v161 nets it out) — it
 // used to run after weekly_finance_pass, into the next week's reset ledger,
@@ -3954,7 +3954,7 @@ void clear_civic_exclusions(const CityGrid& grid, BlockBits& bm) {
 // The officials-list walk of 0x4BCD00 / 0x4BD090 / 0x4BD310: the first
 // official whose byte +0x80 "drafted" flag is clear, which the draw sets
 // (no election path clears it). Retail mints a fresh OfficialPerson when the
-// walk finds none at a race BEGIN (0x4BCD00 L128-159); the recode cannot
+// walk finds none at a race BEGIN (0x4BCD00); the recode cannot
 // mint off-cycle (the step-23 replenish owns the spawn RNG), so a begin
 // (`begin` = true) falls back to the first live official not holding a slot
 // (documented reduction) — the top-ups leave the slot empty as retail does.
@@ -4357,8 +4357,8 @@ void World::election_reset_race() {
     p.race_by_death = false;
 }
 
-// The weekly election step (0x65FA00 L458-461, BEFORE the four
-// 0x6CFB30 finance cores at L478-485 — the tally reads the pre-finance
+// The weekly election step (0x65FA00, BEFORE the four
+// 0x6CFB30 finance cores the tally reads the pre-finance
 // treasuries, and the week's campaign upkeep is charged after it).
 void World::run_weekly_election() {
     auto& p = politics_;
@@ -5435,7 +5435,7 @@ void World::police_form_details() {
             for (int dy = 0; dy < blocks; ++dy) o.area.set(bc0 + dx, br0 + dy);
         orders_.assign(i, o);
     };
-    // 0x575F40: the anchor's own block (L460-470, Numerator / 5, v106 / 5).
+    // 0x575F40: the anchor's own block (Numerator / 5, v106 / 5).
     // the mayor's scale is not read here (0x402586 is not among its callees); it
     // belongs to 0x577450 alone. Scene1's minimums sum to 8 (s6_police_anchors.csv).
     int patrol_squads = 0;
@@ -5458,7 +5458,7 @@ void World::police_form_details() {
         if (next >= pool.size()) break;
         if (c.owner != 0 || c.state != CrimeState::Pending) continue;
         if (c.suspects.empty() && c.witnesses.empty()) continue;
-        // 0x576B30 L61-131 draws the pool officer
+        // 0x576B30 draws the pool officer
         // minimising the 0x578500 comparator |R - res_o(g)| + |R - o+0x70|
         // (R = the department's 0x5A4400 resistance toward the crime gang
         // +0x40, res_o = the officer's own; o+0x70 = police_stats[0]) and
@@ -5550,11 +5550,11 @@ void World::police_form_details() {
         }
     }
 
-    // 0x577450: the mayor's budget walks 4x4-block regions (the 10x8 grid of
-    // L141-L240). Committed is the patrol list's count +0x144 plus the pool's
+    // 0x577450: the mayor's budget walks 4x4-block regions (the 10x8 grid of).
+    //  committed is the patrol list's count +0x144 plus the pool's
     // +0x1C4 as they stand here (after the backup squads), clamped to 100, then
     // 0x4C3190; live ret=41 from arg=100. Reduction: every beat takes the routine's
-    // random arm (L242-L255, rand 0x1F1 / 0x1F2), not the block-weight share; the
+    // random arm (rand 0x1F1 / 0x1F2), not the block-weight share; the
     // gang territory counts +0xED8 are not rebuilt.
     if (economics_ && grid_->width() >= 4 && grid_->height() >= 4) {
         patrol_budget = police_beat_budget(
@@ -5613,7 +5613,7 @@ World::PoliceRosterCounts World::police_roster_counts() const {
 // (the filing's and the fire event's producers read 0x7224D0 / 0x40466F wrong;
 // justice.h CrimeAlert).
 // GOC_STATE_HASH gate (one env probe per process) + the row emitter — the
-// SG5-02 diff-driven instrument's live surface (save_state.h has the tool).
+// diff-driven instrument's live surface (save_state.h has the tool).
 bool World::state_hash_rows_enabled() {
     static const bool on = [] {
 #if defined(_MSC_VER)
@@ -5775,7 +5775,7 @@ void World::run_fbi_payroll_crackdown() {
 }
 
 // Premises base suspicion (IllegalPremises_SetBaseSuspicion 0x6EC950, 006EC950.txt) off
-// the resolved front `host`. PREMISES-WEEKLY-RESTAMP: the arms are 0x6EC950's
+// the resolved front `host`. the arms are 0x6EC950's
 // (core::premises_suspicion_multiplier, shared with the generator's premises_base_suspicion):
 // a type-3 front (vt+0x20, the raw type byte) with no works (vt+0xC8 = 0x5268B0, +0x38 & 7)
 // takes its Business Suspicion cover (game +0x25F8 + ill + 15 * kind: 0 x4, 1 x2, 2 x1, any
@@ -5820,11 +5820,11 @@ const Cell* World::premises_front_cell(std::uint16_t col, std::uint16_t row,
     return c;
 }
 
-// PREMISES-WEEKLY-RESTAMP: 0x6EC950 as the premises weekly 0x6ED000 calls it
+// 0x6EC950 as the premises weekly 0x6ED000 calls it
 // (@0x6ED2FE `lea eax, [esi+56h]`, @0x6ED304 the call): 0x5C4610 on the +0x56 / +0x58 pair,
 // the resolved point written back (`*(this + 86) = v20; *(this + 88) = v21`), then +0x44 off
 // the cell there (null: the no-cell arm, x4). REDUCTION: a premises with no front record
-// (0xFFFF, a test-staged cell; every retail premises carries one - 0x6566A0, 0x4CD2E0 L62-L75
+// (0xFFFF, a test-staged cell; every retail premises carries one - 0x6566A0, 0x4CD2E0
 // and the deser 0x6EC3C0 all write it) is left alone. REDUCTION: so is every premises of a
 // world without Crime.xtx or Business Suspicion.xtx (a test boot; the app hands both,
 // game/session.cpp), as the generator keeps its stand-in without them.
@@ -5849,8 +5849,8 @@ void World::restamp_premises(Cell& cell) {
 // that band and its wrap): it opens at crew 1 (+11706 = 0, 0x5B1D70
 // tail) and its cap +11824 is the card lieutenant's team count + 1 lowered to hi
 // (0x5B6900 / 0x5B6AE0, book::card_crew_cap). lo is the authored minimum that
-// the queue reads against a group's men (0x522EA0 L86-L101 drops a queued order
-// whose kind's manpower passes them; 0x494D50 L440-L444 cuts a kept order's crew
+// the queue reads against a group's men (0x522EA0 drops a queued order
+// whose kind's manpower passes them; 0x494D50 cuts a kept order's crew
 // to them; MeetingSystem::finish) and the AI
 // planner's crew default (0x48F860). order_risk picks the risk value by the
 // order's Public/Private bit (0x437DC0: bit2 clear -> risk(public) column, set ->
@@ -6022,7 +6022,7 @@ void World::run_telegram_builders() {
                     break;
                 }
                 // No seen person (synthetic producers): the gang's name,
-                // the pre- reduction.
+                // the earlier reduction.
                 const char* who =
                     ev.seen_gang >= 0 &&
                             static_cast<std::size_t>(ev.seen_gang) <
@@ -6101,7 +6101,7 @@ void World::run_seen_rival_scan() {
     }
 }
 
-// / L1-15: the 0x60C590 street composer's street arm, literal.
+// The 0x60C590 street composer's street arm, literal.
 // Names: C(i) = city[1371+i] = the column line left of block column i
 // (section-13 vertical list, W+1 entries), R(i) = city[1338+i] = the row
 // line above block row i (horizontal list, H+1). The arm switches on the
@@ -6436,7 +6436,7 @@ std::string World::telegram_from(std::uint32_t reporter_index1, int fc,
 //   "1" (any comma-less truthy) -> legacy shape: stage the first active
 //                             HUMAN gang (the round-8/9 documented value)
 //   "0,2" (comma list of 0..3) -> stage EACH listed gang index, human or
-//                             AI — the SG9-03 multi-squad extension (2+
+//                             AI — the multi-squad extension (2+
 //                             concurrent squads on demand). A single
 //                             non-human index needs the list form to
 //                             disambiguate from legacy "1": use "1,".
@@ -6473,9 +6473,9 @@ QaForceRaidSpec qa_force_raid_spec() {
 }
 }  // namespace
 
-// The one-shot plant for one gang (SG9-03 hardened): an operational type-12
+// The one-shot plant for one gang (hardened): an operational type-12
 // premises on the free civilian business master nearest a precinct when the
-// gang has none, one idle hood STATIONED at the planted cell (SG9-04: the
+// gang has none, one idle hood STATIONED at the planted cell (the
 // 0x585CB0 arrest-pairing arm finally sees an occupant AT the cell at
 // execute time), and SUSPECT-BOUND, CELL-VARIED pending crimes up to the
 // heat gate. The round-9 discovery (soak fr4b): suspect-less duplicate
@@ -6492,7 +6492,7 @@ void World::qa_force_raid_plant(std::size_t h) {
     // The crime scene / staffing anchor: the gang's MOST SUSPICIOUS
     // operational premises — the SAME pick rule the raid trigger runs, so
     // the stationed occupant always stands at the cell the squad will
-    // actually raid (the SG9-04 guarantee holds even when the gang
+    // actually raid (the guarantee holds even when the gang
     // already owns several operations).
     Cell* anchor = nullptr;
     int anchor_susp = -1;
@@ -6552,7 +6552,7 @@ void World::qa_force_raid_plant(std::size_t h) {
             }
         }
     }
-    // SG9-04 rider: STAFF the staged premises (planted or pre-existing) —
+    // rider: STAFF the staged premises (planted or pre-existing) —
     // spawn one synthetic hood (tag 29, the test-suite occupant pattern:
     // stock scenes ship hoods as ROSTER data, so no placed member exists
     // to station) at the anchor cell. The raid's 0x4F6ED0 occupant
@@ -6574,7 +6574,7 @@ void World::qa_force_raid_plant(std::size_t h) {
         entities_.add(hood);
         staffed_index1 = static_cast<std::uint32_t>(entities_.size());
     }
-    // SG9-03: bind every seeded crime to a live gang member (the staffed
+    // Bind every seeded crime to a live gang member (the staffed
     // hood first, then the placed roster round-robin) on a varied REAL
     // cell (operation / HQ / suspect's own cell) — distinct (kind, cell,
     // suspects) triples by construction in any staged scenario. The
@@ -6698,7 +6698,7 @@ void World::qa_force_raid_plant(std::size_t h) {
 void World::report_premises_to_fbi(Cell& cell) {
     if (!cell.premises || cell.premises->ill_type > 14) return;
     const CellPremises& pr = *cell.premises;
-    // vt+0xC8 == 0 and (FLAG-100) the operational bit 0x100 itself.
+    // vt+0xC8 == 0 and the operational bit 0x100 itself.
     if (pr.status != 0 || (cell.order_flags & 0x100) == 0) return;
     static const int kRacketRow[15] = {45, 46, 47, 48, 50, 51, 52, 53,
                                        49, 54, -1, 56, 57, 58, 55};
@@ -6746,7 +6746,7 @@ void World::report_premises_to_fbi(Cell& cell) {
     justice_.crimes_mutable().push_back(std::move(ev));
 }
 
-// The FBI raid on a racket (0x4F5AE0 L206-208: a docket crime in
+// The FBI raid on a racket (0x4F5AE0: a docket crime in
 // state 4 -> FBI_DispatchRaidSquad 0x4F6ED0 on the crime cell). The rows
 // this pass serves are 0x4F7750's racket events (45..58) once their
 // investigation has solved them; the cell must still hold an operational
@@ -6765,7 +6765,7 @@ void World::run_police_raids() {
     // weekly raid pass plants an operational premises + a solved FBI
     // racket case once per listed gang - a comma list stages SEVERAL
     // gangs at the same pass, so 2+ squads muster concurrently (the
-    // round-9 concurrency ask, SG9-03).
+    // round-9 concurrency ask).
     const QaForceRaidSpec force_raid = qa_force_raid_spec();
     if (force_raid.on && !qa_forced_raid_) {
         qa_forced_raid_ = true;
@@ -6779,7 +6779,7 @@ void World::run_police_raids() {
             if (force_raid.human_legacy) break;   // legacy: first human only
         }
     }
-    // ESCORT-CAPTIVE-FBI-LIST: each site keeps the serial of its first crime in docket
+    // Each site keeps the serial of its first crime in docket
     // order, the case 0x4F6ED0 stores at the detail's +0xBC (@0x4F719B).
     struct RaidSite {
         std::uint16_t col, row;
@@ -6811,7 +6811,7 @@ void World::run_police_raids() {
                 ev.cell_r = static_cast<std::uint16_t>(target->fine_row);
                 telegram_feed_.push_raw(ev);
             }
-            // RAID-RAZE-LINK: the same tail as the squad's (0x584940): the
+            // The same tail as the squad's (0x584940): the
             // press record and the booked raze. (Retail has no squad-less
             // raid: 0x4F6ED0 returns when its agent pool +0xE4 is empty; this
             // abstract arm is the recode's.)
@@ -6982,7 +6982,7 @@ bool World::dispatch_police_raid_squad(Cell& target, std::size_t gang,
     // to the dispatch walk legs when no fleet car is free / no route.
     for (RaidSquad& sq : raid_squads_.squads_mutable())
         if (sq.id == id) {
-            sq.case_serial = case_serial;   // ESCORT-CAPTIVE-FBI-LIST: the detail's +0xBC
+            sq.case_serial = case_serial;   // The detail's +0xBC
             board_raid_squad(sq);
             break;
         }
@@ -7146,7 +7146,7 @@ void World::pump_police_raid_squads(int scale) {
         const bool ride_done = lead1 == 0 || !driving_.riding(lead1 - 1);
         if (ride_done || sq.ticks > ride_budget) disembark_raid_squad(sq);
     }
-    // RAID-TICK (.5, X5.2, X6.1): the squad is retail's FBI
+    // (X5.2, X6.1): the squad is retail's FBI
     // detail (0x4F6ED0 builds it with a kind-21 Raid order; its pump 0x5815C0
     // case 0x15 runs 0x584940, the same phase machine as the tag-18 police
     // squad's 0x7477D0). The recode's Travel is its phases 0 / 1 (the walk
@@ -7195,7 +7195,7 @@ void World::pump_police_raid_squads(int scale) {
 
 // 0x609CF0 as area_candidate reduces it: the raid's dest is a building cell
 // (GetType 1..10) whose window (vt+0x88) has neither 0x80 nor 0x400 set.
-// RAID-RAZE-LINK (X6.2): a raid or a Shut Down books window bit 0x80
+// (X6.2): a raid or a Shut Down books window bit 0x80
 // (Cell::pending_disposal() 1), so a second squad at a booked site goes home.
 bool World::raid_site_ok(const RaidSquad& sq) const {
     const Cell* c = grid_ ? grid_->at(sq.target_col, sq.target_row) : nullptr;
@@ -7203,7 +7203,7 @@ bool World::raid_site_ok(const RaidSquad& sq) const {
     return c != nullptr && c->type >= 1 && c->type <= 10 && (c->order_flags & 0x480) == 0;
 }
 
-// RAID-RAZE-LINK (X6.2): 0x584940's phase-3 tail on its dest cell, ahead of
+// (X6.2): 0x584940's phase-3 tail on its dest cell, ahead of
 // the arrest walk 0x585CB0. On a type 1..10 cell: the type-8 press record
 // 0x401B18 = 0x438B90(cell, detail+0xB8 != 0) - the captive slot read BEFORE
 // the walk, so 0 for the recode's squad, which holds none yet - and, unless
@@ -7220,11 +7220,11 @@ bool World::raid_book_site(Cell& c) {
     nev.flag = 0;
     orders_.book_news_event(nev);
     if (c.premises && c.premises->ill_type == 10) return false;   // the Office
-    c.order_flags = static_cast<std::uint16_t>(c.order_flags | 0x80);   // FLAG-100
+    c.order_flags = static_cast<std::uint16_t>(c.order_flags | 0x80);
     return true;
 }
 
-// RAID-TICK-B (X6.1): the occupant's vt+0x104 with the FBI detail as a2
+// (X6.1): the occupant's vt+0x104 with the FBI detail as a2
 // (tag 20, a2+10 == 0x14): true = he submits and becomes the captive.
 //  - tags 26 / 27: 0x4C0EC0 / 0x761E00 -> 0x4616D0: accept unless already
 //    held (+0x84 bit 0x80);
@@ -7243,10 +7243,10 @@ bool World::raid_book_site(Cell& c) {
 // recode's goal byte (look_goal); the detail is its leader, its +0x94 agents
 // the raid squad (look_police_group); the submit's own hold of the captive (his
 // +0x84 |= 0x80, goal flush and 12000 wait on the detail) is the existing
-// ArrestEscort chain's; his crew's and his gun are raid_hold_crew's (RAID-CREW-HOLD).
+// ArrestEscort chain's; his crew's and his gun are raid_hold_crew's.
 namespace {
 
-// RAID-RECLASS stage 2 (.2 / N1.1): 0x6F8F90, a class-29 hood's
+// Stage 2 (N1.1): 0x6F8F90, a class-29 hood's
 // vt+0x104 when his +0xBC is not set. The re-class is permanent and runs before the new
 // object answers:
 //  - +0xC0 set (@0x6F8FCE): a new 0x160 (0x407383 = 0x4C3760) copied by 0x4061F4 =
@@ -7279,7 +7279,7 @@ bool raid_reclass_hood(World& w, std::vector<Entity>& all, std::size_t i) {
         e.type_index = 31;
         e.crew_leader_index1 = 0;
         e.head_index1 = 0;
-        e.team_name = w.default_team_name(e);   // UI-TEAMNAME: 0x499F80
+        e.team_name = w.default_team_name(e);   // 0x499F80
         e.second_list = true;
         sim_log("police-raid: hood %zu re-made a class-31 lieutenant on g%d's +0x11C (0x6F8F90)",
                 i, e.gang);
@@ -7290,7 +7290,7 @@ bool raid_reclass_hood(World& w, std::vector<Entity>& all, std::size_t i) {
 
 }  // namespace
 
-// RAID-CREW-HOLD (.1): 0x4D9FB0 / 0x49A530 LABEL_102, the class 28 / 31
+// 0x4D9FB0 / 0x49A530 LABEL_102, the class 28 / 31
 // submit (score above 128, a2 = the detail; @0x4DA607 onward in 0x4D9FB0):
 //  - 0x40448F = 0x6F8F90 on him (@0x4DA617, ecx = him): its non-29 arm (@0x6F929F) sets +0x84
 //    |= 0x80 (the recode's at the cuff, the ArrestEscort chain), drops his gun 0x4039D6 =
@@ -7389,7 +7389,7 @@ bool World::raid_surrenders(std::size_t who, const RaidSquad& sq, bool as_head) 
     return false;
 }
 
-// RAID-RECLASS stage 3 (.3 / N1.3 / O4): 0x585CB0's tag-30 arm on a gang
+// Stage 3 (N1.3 / O4): 0x585CB0's tag-30 arm on a gang
 // command (class 30), read whether or not the detail holds a captive.
 //  - His vt+0x104 is 0x4616D0 (command vtable 0x781428 + 0x104): with bit 0x80 clear (the walk
 //    gate saw to it) +0xA4 := the detail and +0x84 |= 0x80; for a gang man (+0x84 & 0x1F !=
@@ -7481,7 +7481,7 @@ void World::run_held_release() {
     }
 }
 
-// RAID-TICK: the phase-3 entry of 0x7477D0 (phase 1, gathered, the dest
+// The phase-3 entry of 0x7477D0 (phase 1, gathered, the dest
 // accepted): the notify 22 at the dest and sound 12 at the squad.
 void World::raid_arrive(RaidSquad& sq) {
     const Cell* target = grid_ ? grid_->at(sq.target_col, sq.target_row) : nullptr;
@@ -7520,8 +7520,8 @@ void World::raid_arrive(RaidSquad& sq) {
 }
 
 // The raid's site work, run when the Raid order's +8 dwell has counted down
-// (RAID-TICK, X6.1): 0x584940's tail (raid_book_site: the press record and
-// window bit 0x80, which razes the cell at the weekly pass; RAID-RAZE-LINK)
+// (X6.1): 0x584940's tail (raid_book_site: the press record and
+// window bit 0x80, which razes the cell at the weekly pass)
 // and the arrest walk (0x585CB0 on the FBI detail; 0x748C20 is the tag-18
 // squad's twin): the 0x4F6ED0 occupant flagging (every tag 26..31 at the cell
 // turns wanted), then the arrest pairing (ArrestEscort, the custody chain the
@@ -7544,7 +7544,7 @@ void World::execute_police_raid(RaidSquad& sq) {
                             target->runner_gang >= 0;
     auto& all = entities_.all_mutable();
     int flagged = 0, arrests = 0;
-    // RAID-RAZE-LINK: 0x584940's tail books the press record and the raze
+    // 0x584940's tail books the press record and the raze
     // first, on any building cell (the premises stay until the weekly pass).
     const bool razing = target && raid_book_site(*target);
     if (premises_live || front_live) {
@@ -7554,7 +7554,7 @@ void World::execute_police_raid(RaidSquad& sq) {
             site_gang >= 0 &&
             static_cast<std::size_t>(site_gang) < gangs_.size() &&
             gangs_[static_cast<std::size_t>(site_gang)].human;
-        // 0x4F6ED0 (L270-L277, at the dispatch in retail): every occupant
+        // 0x4F6ED0 (at the dispatch in retail): every occupant
         // of the target cell with type 26..31 becomes arrestable
         // (flags |= 0x40).
         std::vector<std::size_t> occupants;
@@ -7569,13 +7569,13 @@ void World::execute_police_raid(RaidSquad& sq) {
             // gang man (+0x84 & 0x1F != 15).
             if (e.gang >= 0 && !e.arrested && !e.custody) occupants.push_back(i);
         }
-        // RAID-TICK-B (X6.1): 0x585CB0, the detail's arrest walk (the tag-18
+        // (X6.1): 0x585CB0, the detail's arrest walk (the tag-18
         // squad's twin is 0x748C20). The detail holds one captive (+0xB8):
         // per occupant, while it has none, the occupant's vt+0x104(detail)
         // decides (raid_surrenders); the first that accepts becomes the
         // captive and the detail's goal 32 (ArrestEscort) - for a tag 29 the
         // captive is his +0xBC (his crew head, who answered for him). A tag
-        // 29 with no +0xBC is re-made for good (RAID-RECLASS stage 2:
+        // 29 with no +0xBC is re-made for good (stage 2:
         // 0x6F8F90's +0xC0 arm makes a class-28 head under his team, its +0x74
         // arm a class-31 lieutenant on the gang's +0x11C; raid_reclass_hood)
         // and answers with that class's vt+0x104 (0x585CB0 looks him up again
@@ -7597,7 +7597,7 @@ void World::execute_police_raid(RaidSquad& sq) {
         std::size_t refuser = SIZE_MAX;
         for (const std::size_t i : occupants) {
             const Entity& e = all[i];
-            // RAID-RECLASS stage 3: a class-30 occupant (the gang command; the
+            // Stage 3: a class-30 occupant (the gang command; the
             // recode's raw-31 boss, person_class.h) is read whether or not the detail holds a
             // captive (0x585CB0 LABEL_47 -> LABEL_48) and takes the tag-30 arm: held
             // standing, never the escorted captive (raid_hold_command).
@@ -7608,21 +7608,21 @@ void World::execute_police_raid(RaidSquad& sq) {
             if (captive != SIZE_MAX) continue;
             std::size_t who = i;
             if (e.raw_tag == 29) {
-                // ROSTER-LINKS: +0xBC, the crew head (head_index1), not the
+                // +0xBC, the crew head (head_index1), not the
                 // +0xC0 team.
                 const std::uint32_t l1 = e.head_index1;
                 if (l1 != 0 && l1 <= all.size() && all[l1 - 1].alive)
                     who = l1 - 1;
                 else
-                    raid_reclass_hood(*this, all, i);   // RAID-RECLASS stage 2
+                    raid_reclass_hood(*this, all, i);   // Stage 2
             }
             if (raid_surrenders(who, sq))
                 captive = who;
             else if (all[i].alive && !all[i].arrested && !all[i].custody)
                 refuser = i;
         }
-        // (RAID-TICK: the notify-22 telegram went at the phase-3 entry,
-        // raid_arrive, 0x584940 phase 1. RAID-RAZE-LINK: retail tears nothing
+        // (the notify-22 telegram went at the phase-3 entry,
+        // raid_arrive, 0x584940 phase 1.: retail tears nothing
         // down here; the booked window bit razes the cell at the weekly pass,
         // 0x557A40 -> 0x557AF0, which also takes the premises off the books.)
         // The detail's goal 32 on its captive: the leader takes order 0x20
@@ -7660,7 +7660,7 @@ void World::execute_police_raid(RaidSquad& sq) {
                 const std::size_t t = captive;
                 Order o;
                 o.kind = OrderKind::ArrestEscort;
-                // ESCORT-CAPTIVE-FBI-LIST: the F.B.I. detail's goal 32 (+0xB8 =
+                // The F.B.I. detail's goal 32 (+0xB8 =
                 // the captive) with its case +0xBC; its deliveries go on the F.B.I.'s list.
                 o.flags = kOrderAutoIssued | kOrderFbiDetail;
                 o.money = static_cast<std::int32_t>(sq.case_serial);
@@ -7668,7 +7668,7 @@ void World::execute_police_raid(RaidSquad& sq) {
                 o.target_index1 = static_cast<std::uint32_t>(t) + 1;
                 orders_.assign(oi, o);
                 ++arrests;
-                raid_hold_crew(t, oi);   // RAID-CREW-HOLD: 0x4D9FB0 LABEL_102
+                raid_hold_crew(t, oi);   // 0x4D9FB0 LABEL_102
             } else {
                 // The return leg, as a unit: back to the precinct (the
                 // escorting officers walk their captives to their own
@@ -7950,7 +7950,7 @@ void World::destroy_person(std::size_t i) {
     destroyed_.push_back(i1);
 }
 
-// AMBIENT-DRIVERS (GOCS v96.3 / M2): retail's 0x53B0A0 makes each
+// (GOCS v96; M2): retail's 0x53B0A0 makes each
 // ambient car with no person; the recode's pre-v96 writers seeded one tag-12 driver per car
 // (the old DrivingSystem::seed_ambient_drivers) in a block right after the garage cars. The
 // save loader rebuilds that block for a pre-v96 file's positional records, then drops it.
@@ -8005,7 +8005,7 @@ bool World::debug_seed_legacy_drivers() {
 // S27: the city's hood list city+0x64. The L5 loader appends each section-5 L5 hood to it
 // (0x45C670 @0x453AAC), in file order; the hood's death takes him off (0x6F22D0 L1864 / L3115,
 // the dead arm that unlinks him from every list); the supply tops it up to 10 entries
-// (0x661160 L225-L265: run_hood_top_up) with hoods it mints from the unused Hoods.xtx
+// (0x661160: run_hood_top_up) with hoods it mints from the unused Hoods.xtx
 // records, appended at the tail. A hire does not take a hood off the list (his +0x74 gates
 // the wander instead). So the list is the live L5 hoods in record order, then the live minted
 // ones in mint order: the scene's L5 records and hood_mints_ (GOCS v78) rebuild it.
@@ -8029,13 +8029,13 @@ void World::rebuild_hood_list() {
             hood_list_.push_back(i1);
 }
 
-// (.3): the head of the supply 0x661160, L225-L265 (disasm
+// The head of the supply 0x661160, (disasm
 // @0x66118B-@0x6611F0), as read:
 // - v212 = 10 - city+0x70 (the list's count); for each missing entry one draw rand(0) % N
 //   (N = city+0x25E0, the 40 Hoods.xtx records), then from that record on, modulo N, the first
 //   whose 0x6A24C0 (thunk 0x4067F3; record i at city+0x25E4 + 22 * i) returns a hood, i.e. the
 //   first with its used byte +0x00 clear. A full table mints nothing for that entry.
-// - The hood is appended to city+0x64 unless he is on it already (L266-L300). No other list
+// - The hood is appended to city+0x64 unless he is on it already. No other list
 //   takes him (C18c: never on a gang or hire list, never on the reserve city+0x124).
 // - 0x6A24C0: a new 0xCC hood (0x6F1AC0), its vt+0xC (0x6F1BE0 -> 0x460640 -> 0x5D1FB0, which
 //   picks his home with 0x606FF0(9), his position with 0x606DC0, and sets him down there,
@@ -8138,7 +8138,7 @@ int World::run_hood_top_up() {
     return minted;
 }
 
-// S27: the end of the hood Update 0x6F22D0 (L4068-L4093), reached when the
+// S27: the end of the hood Update 0x6F22D0, reached when the
 // hood's order +0x54 holds no current goal (0x4033EB -> 0x563190 = +0x54 -> +8 is null):
 // - a hood in a removed / held state (+0x24 & 0x38000000) runs 0x406262 (0x5DB7A0);
 // - a hood with an employer +0x74, a lieutenant +0xBC or a +0xC0 stops (0x40124E(1, 0)) and
@@ -8170,7 +8170,7 @@ void World::run_hood_wander() {
 // build 0x654C50 L1351 both call it).
 int World::run_recruit_supply(bool rebind) {
     if (!grid_ || !rng_) return 0;
-    (void)run_hood_top_up();   // L225-L265 run first
+    (void)run_hood_top_up();   // run first
     movement_.set_grid(&*grid_);
     civilians_.set_grid(&*grid_);   // site_gate reads the grid
     int spawned = 0;
@@ -8209,7 +8209,7 @@ int World::run_recruit_supply(bool rebind) {
     // site first RELOCATES a free agent of that class standing off every
     // recruiting site, then mints one. The old pass staffed only the three
     // accountant/lawyer kinds and minted unconditionally.
-    // (0x661160 L392-451, L1348-1363): the walk is fine-column
+    // (0x661160): the walk is fine-column
     // major (x outer, y inner), each cell normalized to its anchor; only
     // GetType 3 (`cmp al, 3` @0x66155D) and 8 (@0x6627AC) sites are staffed
     // — type 9 never was. Per site, in retail order:
@@ -8223,12 +8223,12 @@ int World::run_recruit_supply(bool rebind) {
     //     draw) — a site with no door onto pavement is not staffed;
     //  3. each MINTED agent jitters the seed per gang k: hostility +=
     //     (rand & 0xF) - 8, then fear += (rand & 0xF) - 8 (byte stores),
-    //     and takes the site as his home +0x3E/+0x3F (L485-497).
+    //     and takes the site as his home +0x3E/+0x3F.
     // Reductions: the occupier pair is the cell's occ_hostility bytes (the
     // recode keeps the tag-15 occupier's attitude cell-hosted); the J9
     // idle decay 0x660E60 (25%/week destroy of reserve agents) and the
     // city +0x124 reserve reuse are not ported (no entity-destroy path);
-    // the hood list +0x64's top-up (L225-L265) runs first (run_hood_top_up).
+    // the hood list +0x64's top-up runs first (run_hood_top_up).
     struct StaffRule { bool civic; std::uint8_t key, tag, keep; };
     static const StaffRule kRules[] = {
         {false, 0, 26, 1},  {false, 67, 26, 5}, {false, 70, 27, 1},
@@ -8241,11 +8241,11 @@ int World::run_recruit_supply(bool rebind) {
                 if (!r.civic && c.biz_kind == r.key) return &r;
         } else if (c.type == 8) {
             // S26: one anchor per municipal building, the cell 0x408AEE (0x5C4610)
-            // maps to itself (0x661160 L392-L451: the walk staffs a cell only on
+            // maps to itself (0x661160: the walk staffs a cell only on
             // that identity). Case 8 is 0x5C4A60 (thunk 0x403DCD): the least x,
             // then y, of the block's inner cells of the sub-kind that pass the door
             // test 0x60A510, else the first such cell, x outer - police_anchor_cell,
-            // as task 30's site test reads it (729cb5a4). The W20-4 sibling rule
+            // as task 30's site test reads it (729cb5a4). The sibling rule
             // (the block's first cell of the sub-kind) put Scene1's Exchange at
             // (111,106), one cell off C11's (111,107).
             if (!police_anchor_cell(c)) return nullptr;
@@ -8342,7 +8342,7 @@ int World::run_recruit_supply(bool rebind) {
             (static_cast<std::uint32_t>(c.fine_row) << 16) | c.fine_col;
         while (have < r->keep) {
             // S26: each arm walks only the reserve city+0x124 (this[73]), in list order,
-            // for one man it may move (0x661160 L500, L556-L584, L840, L892, L1103-L1132,
+            // for one man it may move (0x661160 L500, L840, L892,
             // L1411, L1501):
             //  - the type-3 hood sites (kinds 57 / 91 / 124): a tag 29 whose HOME cell
             //    (+0x3E / +0x3F) is no hood site - a type 3 of a kind outside 57 / 91 /
@@ -8397,8 +8397,8 @@ int World::run_recruit_supply(bool rebind) {
                 spawn_at(r->tag, packed);
                 reserve_list_.push_back(static_cast<std::uint32_t>(entities_.size()));   // 0x40829C
                 Entity& e = entities_.all_mutable().back();
-                // The hood's own init runs before the jitter (0x661160 L635-L642,
-                // L1184-L1191, L1476-L1483): new(0xCC), the ctor 0x6F1AC0 (+0xB8 |= 2),
+                // The hood's own init runs before the jitter (0x661160): new(0xCC), the
+                // ctor 0x6F1AC0 (+0xB8 |= 2),
                 // then vt+0x0C, which for the hood class (vtable 0x781878) is 0x6F1BE0
                 // -> 0x4F2730(this, -1). That fill draws the Character Generation row
                 // (rand 0x185 % total weight), +0x80 = intMin + rand(0x186) % intRange,
@@ -8501,21 +8501,21 @@ void World::seed_premises_owners() {
     // re-bases the authored byte at load, so the old ==0 backfill here
     // would have clobbered the covert-0 HQs (Scene1 O'Malley) with a
     // cover-x-crime value; the raid-target picker keeps its own ==0
-    // compute fallback for pre-v7 GOCS saves. (PREMISES-WEEKLY-RESTAMP, lane
+    // compute fallback for pre-v7 GOCS saves. (lane
     // O5: the first rollover's premises weekly 0x6ED000 re-bases it through
     // 0x6EC950 - restamp_premises - so the authored byte lasts one week.)
 }
 
 // ---- knownness: load-time seeds (Round-3 §5 initial state) ----
-// W7 know-all ctors: the public-building classes (vt off_781A10 + the
+// know-all ctors: the public-building classes (vt off_781A10 + the
 // 0x6FD7F0 family) construct with all four bits set — recode: the civic
 // types 6/7/8 (warehouse compounds / charities / municipal, incl. the
-// police stations that live as type-8 sub-kinds). W6 install replay:
+// police stations that live as type-8 sub-kinds). Install replay:
 // scenario/save population runs through the same occupier installs, so
 // each gang's own rackets (type-30 markers, + the block-centre cell),
 // runners (28/31 arm) and premises hosts are known to their gang from
 // week 0 with no separate seeding writer. Everything else starts 0.
-// SEED-KNOWN-CENTRE: a scenario's cells bring their known bits with them. Every
+// A scenario's cells bring their known bits with them. Every
 // type 1..10 cell deserializer opens with 0x5241B0 (vt thunk 0x407E64; the warehouse 0x52C450,
 // charity 0x55E810 and municipal 0x6FD790 ones too), which writes the pack's byte 0 low nibble
 // over +0x28 & 0xF, so a ctor's know-all bits do not survive the load; the occupier +0x2C and
@@ -8550,14 +8550,14 @@ void World::seed_knownness() {
             c.known_mask |= static_cast<std::uint8_t>(
                 1u << static_cast<unsigned>(c.premises->owner_gang));
     }
-    // Writer 1 (the W1/W2/W3/W6 identity rider, replayed over
+    // Writer 1 (the / / / identity rider, replayed over
     // the seeded cells): a revealed building's installed occupier is
     // identity-known to every gang that knows the building — retail marks
     // occupier types 28/30 inside the reveal (the recode's occupier
     // binding is the tag-28 runner person). Own-gang knowledge is implied
     // by identity_known_to and never STORED (keeps the v20 sparse list
     // cross-gang only).
-    // SEED-KNOWN-RIDER: a scenario installs no occupier at load (0x524500 binds
+    // A scenario installs no occupier at load (0x524500 binds
     // by id), so no reveal's rider runs either: its people bring their +0x84 bits 8..11
     // (apply_person_bytes). The replay below is the generated city's.
     if (!authored) {
@@ -8579,10 +8579,10 @@ void World::seed_knownness() {
     }
 }
 
-// ---- knownness: the weekly writers (W4 + W5) --------------------------
+// ---- knownness: the weekly writers --------------------------
 void World::run_weekly_knowledge() {
     if (!grid_) return;
-    // W4 — interrogation of captured rivals (Interrogation_RevealVictimGangAssets
+    // Interrogation of captured rivals (Interrogation_RevealVictimGangAssets
     // 0x4A7A10, record list walked WEEKLY by the gang tick 0x6CFB30). The
     // recode's capture surface is the kidnap escort-controller: a rival
     // gang member still HELD at the rollover doubles as the interrogation
@@ -8594,7 +8594,7 @@ void World::run_weekly_knowledge() {
     // 1..10 cells: rackets, run businesses, premises hosts) to the captor.
     {
         // Every record ticks and is evaluated each week, the human
-        // gang's too (0x6CFB30 L698-699 walks the list with no split, 0x4A79C0 then
+        // gang's too (0x6CFB30 walks the list with no split, 0x4A79C0 then
         // 0x4A7A10). The player's four actions apply at once (set_prisoner_action);
         // a closed record stays on the Prisoners card until this pass drops it
         // (retail's remover was not traced; the recode needs its custody gone).
@@ -8642,7 +8642,7 @@ void World::run_weekly_knowledge() {
             // through 0x40524A, then the count steps. Only REGISTERED
             // custody carries a record, and the kidnap exec registers one
             // for tags 26/27 and 28/31 alone (0x4D45B0 @0x4D578C/@0x4D5A1D —
-            // hoods and civilians get none). CLASS30-READERS: nor the boss, class 30,
+            // hoods and civilians get none). Nor the boss, class 30,
             // a default case of the table @0x4D5785 (the recode's raw_tag 31).
             if (ab.held && ab.weeks_held < 4 &&
                 (captive.raw_tag == 26 || captive.raw_tag == 27 ||
@@ -8655,7 +8655,7 @@ void World::run_weekly_knowledge() {
             ++ai;
         }
     }
-    // W5 — the weekly newspaper (0x596640): for each gang, reveal this
+    // The weekly newspaper (0x596640): for each gang, reveal this
     // week's newsworthy venues — the event-book categories 13/14 are the
     // construction/completion story feed, whose recode equivalent is the
     // active works machine (develops open with state 4, repairs/burn
@@ -8766,7 +8766,7 @@ bool World::install_premises(std::uint32_t fc, std::uint32_t fr, int ill_type,
     }
     c->premises = pr;
     rec.number_present += 64;   // SetType sub_6EC500: city NP[t] += 64
-    // FLAG-100: 0x6EC500 also sets the operational bit.
+    // 0x6EC500 also sets the operational bit.
     c->order_flags = static_cast<std::uint16_t>(c->order_flags | 0x100);
     if (gang >= 0 && gang < 4) {
         ++rec.owned_per_gang[static_cast<std::size_t>(gang)];
@@ -8777,7 +8777,7 @@ bool World::install_premises(std::uint32_t fc, std::uint32_t fr, int ill_type,
     return true;
 }
 
-// UI-SETUP-B (2) (.1): the illegal settle, 0x4CD2E0 case 2
+// (2): the illegal settle, 0x4CD2E0 case 2
 // -> 0x556110 case 2 (thunk 0x4047DC; a3 = the record's mode +68, a4 = its kind
 // +69). 0x556110 takes only a type-1 Lot at the destination (@0x556238, else 0 and
 // 0x4CD2E0 fails) and replaces it with a new type-2 premises cell:
@@ -8794,14 +8794,14 @@ bool World::install_premises(std::uint32_t fc, std::uint32_t fr, int ill_type,
 //    0x61F7D0) := 2; vt+0xC4(weeks); pool +0x70 := 0; when the works latch
 //    (+0x40 bit 0, 0x529470) is clear: the under-works mask, the latch, funded
 //    and state 4 (@0x5562BD-0x5562F3).
-// 0x4CD2E0 L62-L75 then installs the builder as the cell's occupier (vt+0xAC),
+// 0x4CD2E0 then installs the builder as the cell's occupier (vt+0xAC),
 // copies the front (+70..+75 -> +86..+91: CellPremises::tile_col / tile_row)
 // and the record's money (+28 -> pool +0x70).
 // The recode's premises machine keeps the count / status / pool on CellPremises
 // (status 4, count = weeks, as install_premises). Reductions: the cell's
 // under-works mask is not set (the recode never clears it for a premises cell:
 // the completion reveal is not modelled) and the order flag bit 0x100 0x6EC500 sets
-// has no recode bit (it reads as the premises' status 0.2).
+// has no recode bit (it reads as the premises' status 0).
 // 0x4CD2E0's first-tick calls run at the end. The recode's LVmin..LVmax gate of
 // install_premises (section 8.2) is kept. The base suspicion is computed off the
 // front (0x6EC950 reads the +86 cell; the premises tick 0x6ED000 calls it).
@@ -8843,7 +8843,7 @@ bool World::install_illegal(std::uint32_t fc, std::uint32_t fr, int type, int ga
     pr.owner_gang = static_cast<std::int8_t>(gang);
     pr.tile_col = front_col;
     pr.tile_row = front_row;
-    // PREMISES-WEEKLY-RESTAMP: the ctor's +0x44 is 0 (0x6EC160); the first tick's
+    // The ctor's +0x44 is 0 (0x6EC160); the first tick's
     // 0x6ED000 below re-bases it through 0x6EC950 off the front (restamp_premises). The stamp
     // here is the same 0x6EC950 off the 0x5C4610-resolved front, for the no-economy path.
     static const Cell kNoCell{};   // type 0: 0x6EC950's no-cell arm (x4)
@@ -8851,7 +8851,7 @@ bool World::install_illegal(std::uint32_t fc, std::uint32_t fr, int type, int ga
     pr.suspicion = static_cast<std::uint8_t>(premises_suspicion(front ? *front : kNoCell, type));
     c->premises = pr;
     rec.number_present += 64;
-    c->order_flags = static_cast<std::uint16_t>(c->order_flags | 0x100);   // FLAG-100: 0x6EC500
+    c->order_flags = static_cast<std::uint16_t>(c->order_flags | 0x100);   // 0x6EC500
     // The builder is the occupier (vt+0xAC(this), 0x4CD2E0 L65): the gang runs the
     // cell through him, and the install reveals it.
     set_gang_host(*grid_, *c, gang);   // merge 35: S36's 0x525710 install claim step
@@ -8862,7 +8862,7 @@ bool World::install_illegal(std::uint32_t fc, std::uint32_t fr, int type, int ga
         c->known_mask |= static_cast<std::uint8_t>(1u << static_cast<unsigned>(gang));
     }
     grid_->log_churn(grid_->cell_index_of(*c));
-    // SETTLE-FIRST-TICK: 0x4CD2E0 case 2 then runs the new cell's weekly
+    // 0x4CD2E0 case 2 then runs the new cell's weekly
     // once (@0x4CD3F6 vt+0x18 = 0x6ED000, the set-up installment and countdown, the
     // FBI filing at an operational premises; @0x4CD403 0x6EC580(block +0x68), the
     // money tick paying the occupier). The recode's premises tick carries both.
@@ -8875,10 +8875,10 @@ bool World::install_illegal(std::uint32_t fc, std::uint32_t fr, int type, int ga
 // build_business_on_lot (0x556110 stanza: weeks in +0x35, state 4 — the business
 // TRADES while scaffolded, 17_lot_dev divergence #2 fix). S30: the order's money is
 // not charged here: 0x4CD2E0 case 3 pools it on the building (0x407FFE = 0x628D60,
-// `+0x60 := order +28`), and the funded works stanza (0x6272B0 L115-L132, cell +0x40
+// `+0x60 := order +28`), and the funded works stanza (0x6272B0, cell +0x40
 // bit 1 = 0x529440) pays pool / weeks left out of the treasury +0x514 into +0x508
 // (state 4) each tick of it: weekly_works_pass.
-// UI-SETUP-B (3): 0x4CD2E0 case 3 -> 0x556110 case 3, the size class's
+// (3): 0x4CD2E0 case 3 -> 0x556110 case 3, the size class's
 // footprint (lot_churn build_legal_order); the builder is installed on the master
 // of the anchor cell 0x556110 hands back (when it is type 3: vt+0xAC, the pool
 // 0x628D60, the recode's binding on the master).
@@ -8900,17 +8900,17 @@ bool World::build_legal(std::uint32_t fc, std::uint32_t fr, int kind, int gang,
         m->known_mask |=
             static_cast<std::uint8_t>(1u << static_cast<unsigned>(gang));
     m->works_pool = static_cast<std::uint32_t>(money > 0 ? money : 0);   // 0x628D60
-    // SETTLE-FIRST-TICK: 0x4CD2E0 case 3 then runs the master's weekly
+    // 0x4CD2E0 case 3 then runs the master's weekly
     // once (@0x4CD649 vt+0x18 = 0x6272B0: its works stanza pays the first pool / count
     // installment and counts a week down) and its money tick (@0x4CD65A vt+0x10C =
     // 0x626DC0 at the block LV: under works it trades at the running cost).
     works_tick_cell(*m, gangs_, nullptr);
-    cell_weekly_flags(*m);   // FLAG-100: 0x6272B0's flag step
+    cell_weekly_flags(*m);   // 0x6272B0's flag step
     if (economy_) weekly_master_money(*m, /*report=*/false);
     return true;
 }
 
-// S40 (.3): 0x4CD2E0 cases 6 / 7. 0x556110 case 6 builds the warehouse
+// S40: 0x4CD2E0 cases 6 / 7. 0x556110 case 6 builds the warehouse
 // block and hands back its (1, 1) cell, case 7 the charity cell; the settle installs the
 // builder there (vt+0xAC, the recode's binding), links it to the gang's warehouse /
 // charity list (0x435260 / 0x435560; the recode derives those from the binding), pools
@@ -8938,7 +8938,7 @@ bool World::build_civic(int mode, std::uint32_t fc, std::uint32_t fr, int kind, 
     if (gang >= 0 && gang <= 3)
         m.known_mask |= static_cast<std::uint8_t>(1u << static_cast<unsigned>(gang));
     m.works_pool = static_cast<std::uint32_t>(money > 0 ? money : 0);
-    // SETTLE-FIRST-TICK: then the handed-back cell's weekly once (vt+0x18).
+    // Then the handed-back cell's weekly once (vt+0x18).
     if (mode == 6) {
         // @0x4CD6AC 0x52D330: the anchor's income and the first crate installment.
         warehouse_tick_cell(m, gangs_, entities_, economy_ ? &*economy_ : nullptr, nullptr);
@@ -8949,11 +8949,11 @@ bool World::build_civic(int mode, std::uint32_t fc, std::uint32_t fr, int kind, 
         else
             charity_cost_cell(m, /*report=*/false);
     }
-    cell_weekly_flags(m);   // FLAG-100: the 0x52D330 / 0x55F270 flag step
+    cell_weekly_flags(m);   // The 0x52D330 / 0x55F270 flag step
     return true;
 }
 
-// 0x4CC8F0's vacant arm (L310-L318). 0x557AF0 (thunk 0x4095E8) razes the master
+// 0x4CC8F0's vacant arm. 0x557AF0 (thunk 0x4095E8) razes the master
 // with the occupier it finds as the Lots' owner: a vacant cell has none (the null arm left
 // it empty, or the money tick's negative till left a keeper, class 15), so the Lots are
 // ownerless. The settle then fetches the cell at the master's position again (0x402851),
@@ -9010,7 +9010,7 @@ bool World::remove_premises(std::uint32_t fc, std::uint32_t fr) {
     return true;
 }
 
-// ---- wave-16: building-panel Shut Down / Sell / Sack sim backing ----------
+// ---- building-panel Shut Down / Sell / Sack sim backing ----------
 // (Retail citations on the world.h declarations; the settle lives with the
 // weekly pass below.)
 
@@ -9067,7 +9067,7 @@ World::DisposalRefusal World::book_shutdown(std::uint32_t fc, std::uint32_t fr,
     const DisposalRefusal r = disposal_gate(fc, fr, gang, /*sell=*/false);
     if (r != DisposalRefusal::Ok) return r;
     Cell* c = disposal_master(&*grid_, fc, fr);
-    // FLAG-100: the Shut Down's own write, 0x686610 `flags & 0xFEFF | 0xC0`.
+    // The Shut Down's own write, 0x686610 `flags & 0xFEFF | 0xC0`.
     c->order_flags = static_cast<std::uint16_t>((c->order_flags & ~0x100u) | 0xC0u);
     sim_log("disposal: g%d booked SHUTDOWN of (%u,%u)", gang, c->fine_col,
             c->fine_row);
@@ -9079,7 +9079,7 @@ World::DisposalRefusal World::book_sale(std::uint32_t fc, std::uint32_t fr,
     const DisposalRefusal r = disposal_gate(fc, fr, gang, /*sell=*/true);
     if (r != DisposalRefusal::Ok) return r;
     Cell* c = disposal_master(&*grid_, fc, fr);
-    // FLAG-100: the Sell's own write, 0x686740 `flags & 0xFCBF | 0x240`.
+    // The Sell's own write, 0x686740 `flags & 0xFCBF | 0x240`.
     c->order_flags = static_cast<std::uint16_t>((c->order_flags & 0xFCBFu) | 0x240u);
     sim_log("disposal: g%d booked SALE of (%u,%u) at $%d", gang, c->fine_col,
             c->fine_row, sale_value_at(fc, fr));
@@ -9136,7 +9136,7 @@ bool World::sack_manager(std::uint32_t fc, std::uint32_t fr, int gang) {
     // weekly_master_money gang_run-without-runner arm).
     // The release now takes the front off the gang with the man
     // (World::release_gang_member), so the panel sack puts the gang back on
-    // the cell to keep this wave-16 result. That a panel sack keeps the
+    // the cell to keep this result. That a panel sack keeps the
     // business and a desertion or a roster sack loses it is the recode's own
     // difference: 0x686870 is only 0x50F510 and the same 0x6D87A0, and what
     // retail's cell+0x2C holds after that release is NOT ESTABLISHED (the
@@ -9149,13 +9149,13 @@ bool World::sack_manager(std::uint32_t fc, std::uint32_t fr, int gang) {
     return true;
 }
 
-// FLAG-100: the weekly pass 0x6654C0 (rollover L376, after the money walk
+// The weekly pass 0x6654C0 (rollover L376, after the money walk
 // 0x5511A0, before the block pass 0x557A40): every type 1..10 master steps its flag word
 // (`0x100 ? &= ~0x40 : |= 0x40`; World::cell_weekly_flags runs the same step later) and,
 // when 0x200 is set, the occupier's command (ecx: class 30 itself, else its +0x74)
 // sells it through Gang_SellCell 0x6D8E60 (thunk 0x407482). 0x6D8E60 needs the cell
 // owned by that command (vt+0x58) and, on a type 2 / 3 / 9 / 6 / 7 cell, a class-28
-// occupier whose +0x74 is the seller (L69-L85, L284-L300): a gang-hosted cell (class 30)
+// occupier whose +0x74 is the seller: a gang-hosted cell (class 30)
 // is not sold. The recode's stationed runner (runner_entity) stands for the class-28
 // occupier. The bit is not cleared: the rollover's mask 0x663A00 (`& 0x1C0`, L775) drops
 // it, so an unsold booking leaves the cell shut (0x40 without 0x100).
@@ -9185,7 +9185,7 @@ void World::weekly_sale_pass() {
         // (Cell_SetOccupier - the extort-flip precedent).
         conceal_cell_from_gang(c, g);
         set_gang_host(*grid_, c, -1);   // S36: the 0x525710 teardown arm's claim step
-        // S41 (CLAIM-ARMS): the fresh keeper's install (vt+0xE8 = 0x626FA0 ->
+        // S41: the fresh keeper's install (vt+0xE8 = 0x626FA0 ->
         // vt+0xAC, 0x525710's class-15 arm) clears the racket, vt+0xB4(0, 0).
         keeper_install_clears_racket(*grid_, c);
         c.runner_entity = 0;
@@ -9203,11 +9203,11 @@ void World::weekly_sale_pass() {
     }
 }
 
-// FLAG-100: the destroyed-cell test of the block pass 0x557A40: after each
+// The destroyed-cell test of the block pass 0x557A40: after each
 // master's weekly (vt+0x18), a type 1..10 master whose flag byte is negative (0x80: the
 // Shut Down 0x686610, the raid 0x584940) is razed by 0x557AF0 (thunk 0x4095E8). The
 // new Lots' owner is the master's occupier (class 28 -> its +0x74 command, class 30 ->
-// itself, else none: L1009-L1022), whoever booked it.
+// itself, else none), whoever booked it.
 void World::weekly_raze_pass() {
     if (!grid_ || !econ_state_) return;
     auto& cells = grid_->cells_mutable();
@@ -9216,7 +9216,7 @@ void World::weekly_raze_pass() {
         if ((c.order_flags & 0x80) == 0) continue;
         if (c.master_col != 0xFFFF || c.master_row != 0xFFFF) continue;
         if (c.type < 1 || c.type > 10) continue;
-        // (VACANT-B 4): 0x557AF0 has no type-1 / type-10 arm, so a Lot or a type-10
+        // (4): 0x557AF0 has no type-1 / type-10 arm, so a Lot or a type-10
         // master keeps its 0x80 (0x527640's state-3 arm sets it every week of a blaze; the
         // rollover mask 0x663A00 `& 0x1C0` keeps it too).
         if (c.type == 1 || c.type == 10) continue;
@@ -9226,7 +9226,7 @@ void World::weekly_raze_pass() {
             if (r.alive) g = r.gang;
         }
         if (g < 0) g = c.runner_gang;
-        // RAID-RAZE-LINK: a raided premises' gang (its occupier's command).
+        // A raided premises' gang (its occupier's command).
         if (g < 0 && c.premises && c.premises->ill_type <= 14) g = c.premises->owner_gang;
         if (g >= static_cast<int>(gangs_.size())) g = -1;
         // SHUT (0x557AF0): premises' illegal-table -64 first (the type-2 arm), then the
@@ -9234,7 +9234,7 @@ void World::weekly_raze_pass() {
         if (c.premises && c.premises->ill_type <= 14)
             remove_premises(c.fine_col, c.fine_row);
         const std::uint16_t col = c.fine_col, row = c.fine_row;
-        // RAID-RAZE-LINK (X6.2): a type-2 premises cell (the Set Up settle's) takes
+        // (X6.2): a type-2 premises cell (the Set Up settle's) takes
         // 0x557AF0's type-2 arm: a Lot the gang keeps.
         if (c.type == 2 && raze_premises_cell(*grid_, i, g)) {
             telemetry_.count_shutdown();
@@ -9244,7 +9244,7 @@ void World::weekly_raze_pass() {
             telemetry_.count_shutdown();
             sim_log("disposal: g%d SHUT DOWN (%u,%u) - razed to lots", g, col, row);
         } else {
-            // Reduction (kept from wave 16): a class the recode cannot raze (types 4, 5, 8
+            // Reduction (kept): a class the recode cannot raze (types 4, 5, 8
             // and the scenario's baked type-2 cells; types 1 / 10 keep it, above) drops the
             // bit.
             c.order_flags = static_cast<std::uint16_t>(c.order_flags & ~0x80u);
@@ -9406,14 +9406,14 @@ World::OwnerInfo World::owner_at(int fine_col, int fine_row,
     return out;
 }
 
-// (.4 / S35.3): the rolled hire pool (World::hire, its roll and
+// (S35.3): the rolled hire pool (World::hire, its roll and
 // refresh) is retired. Nothing in the game reached it the human's PERSONNEL
 // market is his +0x27C list (hire_listed through the register 0x6D8D10). Its GOCS fields
 // stay, written with World::legacy_hire_pool_n_ placeholder records (0 in play).
 
 // ---- the human's hire screen ------------------
-// The human's accepted recruits wait on his +0x27C list (0x4CF0A0 L209-L260 /
-// L730-L866) until a hire command below takes one, or the next Begin frees the
+// The human's accepted recruits wait on his +0x27C list (0x4CF0A0) until a hire
+// command below takes one, or the next Begin frees the
 // rest (release_human_recruit_lists).
 
 std::vector<std::size_t> World::human_listed() const {
@@ -9435,18 +9435,18 @@ std::vector<std::size_t> World::human_listed() const {
 }
 
 // The hire register 0x6D8D10 (06D/006D8D10.txt) on a man who already exists:
-// +0x74 := the gang and the gang code into +0x84 (L26-L27), his position set to
+// +0x74 := the gang and the gang code into +0x84, his position set to
 // the HQ +0x2D0 (vt+0x04 with this + 720, L28) and his home +0x3E / +0x3F with it
-// (L29-L31), the 0x460A20 quote into the demand (L32) with +0x9D := 100 (L33) and
+//The 0x460A20 quote into the demand (L32) with +0x9D := 100 (L33) and
 // +0x7E := +0x9A (L34), a tag 28 / 29 / 31's own gun into the gang's stock and
-// +0xC4 := 0 (L36-L60), and his order deleted (+0x54, L61-L65). For a
-// class 26, L20-L21 call 0x4BEEE0 first (`memset(+176, 0, 0x40); +240 = 0`): the
+// +0xC4 := 0, and his order deleted (+0x54). For a
+// class 26, call 0x4BEEE0 first (`memset(+176, 0, 0x40); +240 = 0`): the
 // accountant's evasion ring +0xB0 i32[16] and its slot byte +0xF0. Not modelled:
 // 0x712810 (the cell-list unlink, positional in the recode), 0x4615A0 (a known
 // bit) and vt+0x9C.
 // CHOICE (NOT ESTABLISHED): a poached man still employed by his old
 // gang is released from it first (release_gang_member, the weekly hire's own arm
-// 0x6D7080 L280-L282). Retail's register unlinks him from no list of the old
+// 0x6D7080). Retail's register unlinks him from no list of the old
 // gang, which the recode's one gang field cannot hold.
 void World::hire_register(std::size_t entity_index, std::size_t g) {
     auto& all = entities_.all_mutable();
@@ -9485,8 +9485,8 @@ void World::hire_register(std::size_t entity_index, std::size_t g) {
     movement_.set_grid(grid_ ? &*grid_ : nullptr);
     movement_.cancel_goto(entity_index);
     movement_.ensure_agent(entity_index);
-    // CANCEL-GOTO-REVIEW: the deleted order (L61-L65) took the step he was on
-    // (the walk goal's, 0x5D2740 L605-L610), so he stands where L28 set him.
+    // The deleted order took the step he was on
+    // (the walk goal's, 0x5D2740), so he stands where L28 set him.
     movement_.halt_walk(e, entity_index, *rng_);
 }
 
@@ -9504,12 +9504,12 @@ bool World::hire_listed(std::size_t entity_index, ListedHire how, std::size_t ga
     if (!specialist && how == ListedHire::Team) {
         // 0x680980 reads the gang page's selected tab (@0x680996: page +0x158 + 0x214 *
         // +0x13C), whose 0x284 takes the man through its team method 0x48DE90 (@0x680B79).
-        // (CLASS30-READERS group D): a tab of the human's page (0x5FF5E0
+        // (group D): a tab of the human's page (0x5FF5E0
         // @0x5FF644-@0x5FF66F), never the boss (class 30; was: any live tag 28 / 31 man).
         if (!human_member_live(gangster) || !is_command_tab(*this, human, gangster))
             return false;
     }
-    // The unlink (0x680980 L39-L134 and its twins): off the human's +0x27C list.
+    // The unlink (0x680980 and its twins): off the human's +0x27C list.
     std::vector<std::uint32_t>& list = recruit_lists_[hg];
     const auto i1 = static_cast<std::uint32_t>(entity_index + 1);
     list.erase(std::remove(list.begin(), list.end(), i1), list.end());
@@ -9524,19 +9524,19 @@ bool World::hire_listed(std::size_t entity_index, ListedHire how, std::size_t ga
         return true;
     }
     if (how == ListedHire::Lieutenant) {
-        // 0x680E40 L166-L182: a new 0x284 record (class 31) copied from him, the
+        // 0x680E40: a new 0x284 record (class 31) copied from him, the
         // old object deleted, the new one registered.
         Entity& e = all[entity_index];
         e.raw_tag = 28;
         e.type_index = 31;
-        e.team_name = default_team_name(e);   // UI-TEAMNAME: 0x680E40 -> 0x499F80
+        e.team_name = default_team_name(e);   // 0x680E40 -> 0x499F80
         e.crew_leader_index1 = 0;
     }
     hire_register(entity_index, hg);
     Entity& e = entities_.all_mutable()[entity_index];
     if (how == ListedHire::Team) {
         e.crew_leader_index1 = static_cast<std::uint32_t>(gangster + 1);   // 0x48DE90
-        e.head_index1 = 0;   // ROSTER-LINKS: the join's +0xBC := 0
+        e.head_index1 = 0;   // The join's +0xBC := 0
     } else if (how == ListedHire::Pool) {
         e.crew_leader_index1 = 0;   // +0xBC = +0xC0 = 0, then +0x13C
         e.head_index1 = 0;
@@ -9581,10 +9581,10 @@ int World::hire_listed_all_to_pool() {
     return moved;
 }
 
-// 0x6D6860 @0x6D6A28-@0x6D6AA0 (L132-L149), the human weekly run at the end of
+// 0x6D6860 @0x6D6A28-@0x6D6AA0, the human weekly run at the end of
 // the planning window (0x7669D0): every man left on the human's +0x27C leaves it;
 // one with no employer (+0x74 null) takes faction 15 and goes back on the city's
-// reserve city+0x124 (0x40829C -> 0x434960), as the AI turn's 0x6D6070 L89-L107.
+// reserve city+0x124 (0x40829C -> 0x434960), as the AI turn's 0x6D6070.
 void World::release_human_recruit_lists() {
     for (std::size_t g = 0; g < gangs_.size() && g < 4; ++g) {
         if (!gangs_[g].human) continue;
@@ -9669,7 +9669,7 @@ void World::set_player_stance(std::size_t g, std::size_t rival, int stance) {
     gangs_[g].stance[rival] = static_cast<std::uint8_t>(stance);
     gangs_[g].stance_aggr[rival] = kAggr[stance];
     gangs_[g].pending_stance[rival] = static_cast<std::uint8_t>(stance);   // 0x74EF63
-    // The display matrix ('s one encoding; War handled above).
+    // The display matrix (the one encoding; War handled above).
     const std::size_t n = gangs_.size();
     if (relations_.size() == n * n) {
         const std::int8_t disp =
@@ -9836,7 +9836,7 @@ void World::reap_dead_weapons() {
     }
 }
 
-// The 0x6DBFE0 dispatch arming (06D/006DBFE0.txt L895-975; disasm
+// The 0x6DBFE0 dispatch arming (06D/006DBFE0.txt; disasm
 // 0x6DCF24-0x6DCFBA). The gang's five gun stocks are snapshotted into
 // locals once per dispatch; each dispatched member takes one gun in the
 // priority twin pistols 10 -> tommy 3 -> rifle 1 -> shotgun 2 -> pistol 9,
@@ -9869,14 +9869,14 @@ void World::arm_dispatched_members(std::size_t g,
     // 0x6DBFE0 does not arm the dispatched only. Its node
     // list is every crew head on the gang's +0xFC list, each head's +0x114 men, his
     // +0x1C0 sub-heads and their men, then the +0x11C list's planning-book persons
-    // (06D/006DBFE0.txt L30-240), and every node leaves with a gun (L895-947, the
+    // (06D/006DBFE0.txt), and every node leaves with a gun (the
     // pistol at 0x6DCFB2 when the counts are spent). So no AI man starts a week
     // unarmed, and a Kill of his (0x4D6E40 ph0) never retypes to Assault. The men the
     // plan did not name used to keep weapon 0 here. They take what is left after the
     // named ones, in entity order (the ranking by workload + Firearms and its
     // rng(0x272) pivot sort stay the reduction recorded above).
-    // CLASS30-READERS: the walk starts from the command's own lists (a1 = the 0x844
-    // command: +0xF8 its gang byte, +0xFC / +0x11C its lists, L160-L175), so the
+    // The walk starts from the command's own lists (a1 = the 0x844
+    // command: +0xF8 its gang byte, +0xFC / +0x11C its lists), so the
     // command himself, the recode's raw_tag-31 boss, is no node and is not armed.
     for (std::size_t i = 0; i < all.size(); ++i) {
         Entity& e = all[i];
@@ -9894,7 +9894,7 @@ void World::arm_dispatched_members(std::size_t g,
 }
 
 // The cmd27/cmd28 type -> (gang stock slot, head
-// armory slot) table (068/00683270.txt L23-56: type 0 +0x32C/+0x184 twins,
+// armory slot) table (068/00683270.txt: type 0 +0x32C/+0x184 twins,
 // 1 +0x33C/+0x194 tommy, 2 +0x338/+0x190 rifle, 3 +0x334/+0x18C shotgun,
 // 4 +0x330/+0x188 pistol, 5 +0x340/+0x198 — the loader's sixth budget
 // dword, recode slot 5).
@@ -9951,7 +9951,7 @@ bool World::take_weapon(std::uint32_t head_index1, int type) {
     return true;
 }
 
-// Person_DropWeapon 0x6F8D70 (06F/006F8D70.txt L25-60): per +0xC4 code, the
+// Person_DropWeapon 0x6F8D70 (06F/006F8D70.txt): per +0xC4 code, the
 // crew head's (+0xC0) dword when > 0, else the employer gang's stock.
 void World::drop_weapon_stock(const Entity& e) {
     const int hs = lt_armory_slot(e.weapon);
@@ -9987,9 +9987,9 @@ void World::drop_weapon_stock(const Entity& e) {
 //    target block: 3 (nobody's) +2, 1 (own gang's) +1, 2 (a rival's) +5.
 //  * Ranking (0x4A3180 appends 8-byte {weight, person} nodes): the head at
 //    W(head) + 20 + Firearms (+0xB3); each man of his +0x114 list at
-//    W(head) + his Firearms (the head's workload, not his own — L105-110);
+//    W(head) + his Firearms (the head's workload, not his own);
 //    each +0x1C0 sub-head at W(sub) + Firearms, then his men at W(sub) +
-//    theirs (L148-205); each +0x240 planning-book slot person other than the
+//    theirs; each +0x240 planning-book slot person other than the
 //    head at W(his slot orders) + Firearms (disasm 0x494864-0x49493C).
 //  * Sort: the list quicksort 0x4A3EC0 (pivot rand(0x272) % n, comparator
 //    0x4959D0 = descending weight; heavier nodes tail-appended, equal ones
@@ -10203,7 +10203,7 @@ constexpr int kResVehicleSlot[World::kResVehicleRows] = {
 // Gang_RemoveMember 0x6D87A0 (thunk 0x40819D; the panel sack 0x686870, the
 // defection of 0x460300 step 8 and the specialist hires all go through it): it
 // empties the +0x488 / +0x48C slot when he is the accountant or the lawyer
-// (L39-51), else unlinks him from his roster list, and runs his vt+0x108. A
+//Else unlinks him from his roster list, and runs his vt+0x108. A
 // lieutenant's is 0x48D500: the release vt+0x158 0x48D8F0, then a plain 0xCC hood
 // record whose own vt+0x108 0x6F9300 clears the gang bits and +0xBC / +0xC0. The
 // release hands his arms +0x184..+0x198 back to the gang's stock +0x32C..+0x340
@@ -10231,13 +10231,13 @@ constexpr int kResVehicleSlot[World::kResVehicleRows] = {
 // `this[26]->vt+4(this)` (the object at person +0x68), not tied to a class. A live
 // retail read settles it: sack a front's owner and read the next week's legal lane.
 // The panel sack (sack_manager) differs: it keeps the business with the gang. That
-// difference is the recode's own (wave 16), not something read from 0x686870, which
+// difference is the recode's own, not something read from 0x686870, which
 // is only 0x50F510 and this same release.
 // A premises on the cell stays its owner gang's (premises->owner_gang is not
 // touched). With no runner it is hostless: weekly_premises_cell forces its income
 // to 0 and charges its running cost to the owner gang's treasury on the illegal
 // lane, as it already did for a premises whose runner died.
-// 0x6D87A0 L38-L39 `if (man+0x84 & 0x200000) 0x6D40A0(-2)` comes
+// 0x6D87A0 `if (man+0x84 & 0x200000) 0x6D40A0(-2)` comes
 // first, while he is still on his list: a man who has had a reset with this gang costs
 // every list person (himself included) 2 loyalty. One hired or poached this week and let
 // go before his first reset costs nothing; the reset's own release always costs it (L106
@@ -10252,7 +10252,7 @@ void World::release_gang_member(std::size_t entity_index, bool retail_release) {
     const std::uint32_t i1 = static_cast<std::uint32_t>(entity_index) + 1;
     if (retail_release && e.settled) gang_lists_loyalty_add(all, e.gang, -2);
     orders_.clear(entity_index);
-    e.parked = false;   // -B: off every list of the gang, +0x15C included
+    e.parked = false;   // Off every list of the gang, +0x15C included
     if (g < gangs_.size() && armories_.size() >= (g + 1) * kArmorySlots) {
         for (int kind = 0; kind < kResKinds; ++kind) {
             int gs = 0, hs = 0;
@@ -10268,7 +10268,7 @@ void World::release_gang_member(std::size_t entity_index, bool retail_release) {
             held = 0;
         }
     }
-    // ROSTER-LINKS: his team's men lose both links (the lists' release 0x48D8F0
+    // His team's men lose both links (the lists' release 0x48D8F0
     // writes +0xC0 and +0xBC of each man). CHOICE: a man whose +0xBC alone names him (a
     // meeting or squad of his, not his team) drops it too; the +0x114 walk of the class
     // release (vt+0x108) was not read, and a head out of the gang answers for nobody.
@@ -10309,18 +10309,18 @@ void World::release_gang_member(std::size_t entity_index, bool retail_release) {
     // The release callback's tail. A man held (+0x84 bit 7: the
     // recode's `arrested`, set by the arrest and the kidnap escorts) runs 0x668AD0 once
     // his +0x74 is cleared: the hood's 0x6F9300 @0x6F9573-@0x6F9584 (after +0x84's low
-    // five bits := 15), the accountant's 0x4C0A20 and the lawyer's 0x760170 L161-L163
+    // five bits := 15), the accountant's 0x4C0A20 and the lawyer's 0x760170
     // (faction bits kept). A class-28 man (0x4D93F0) and a lieutenant or boss (0x48D500)
     // reach 0x6F9300 through a hood copy that keeps +0x40 and +0x84 (0x4613E0 /
-    // 0x5A18C0) and not the fate bits. A dead hood is deleted at 0x6F9300 L141-L144
+    // 0x5A18C0) and not the fate bits. A dead hood is deleted at 0x6F9300
     // before the read of +0x84 (freed memory): not ported, the hook skips him.
     if (e.arrested && (e.alive || e.raw_tag != 29)) {
         const int faction = (e.raw_tag == 26 || e.raw_tag == 27) ? static_cast<int>(g) : 15;
         const std::vector<std::uint32_t> co = justice_.held_man_released(i1, faction, entities_);
-        // L404-L470: each employed suspect of the event it ended on loses bit 7 first (so
+        // each employed suspect of the event it ended on loses bit 7 first (so
         // his own callback does not run 0x668AD0 again), leaves his gang through 0x40819D
         // and the reserve. His faction bits come back in retail; the recode keeps one gang
-        // field, as at the verdict's release (0x485030 L247-L250, JusticeSystem).
+        // field, as at the verdict's release (0x485030, JusticeSystem).
         for (const std::uint32_t s1 : co) {
             Entity& s = all[s1 - 1];
             if (s.gang < 0) continue;
@@ -10476,7 +10476,7 @@ Outcome World::evaluate_weekly_outcome() {
             territory[g] = grid_->claimed_blocks(static_cast<int>(g));
     }
 
-    // liveOpp (0x666F40 L57-109): an enabled rival (city+524+g)
+    // liveOpp (0x666F40): an enabled rival (city+524+g)
     // counts only while at least ONE side's stance byte (gang+1211+idx,
     // GangDef::stance) is non-zero — i.e. not a mutual Alliance. Mutual
     // allies are no opposition: Scene1's opening (gangs 0-2 allied, all at
@@ -10627,7 +10627,7 @@ void World::run_weekly_economy() {
     // The booked Sell settles AFTER the money walk. That final tick earns
     // NOTHING: the booking's window bit 0x40 trips 0x627A20's `& 0xE0` early-out
     // (BusinessContext::window_gated), so the business pays its bill and the sale
-    // re-prices on that -cost week. FLAG-100: the sale is the pass 0x6654C0
+    // re-prices on that -cost week. the sale is the pass 0x6654C0
     // (rollover L376); the Shut Down's raze is the block pass's tail (weekly_raze_pass,
     // after the cell weeklies).
     weekly_sale_pass();
@@ -10666,7 +10666,7 @@ void World::charity_cost_cell(Cell& c, bool report) {
         last_week_.gang_net[g] -= cost;
 }
 
-// FLAG-100: the flag step every cell weekly runs (the gang branches of 0x6272B0
+// The flag step every cell weekly runs (the gang branches of 0x6272B0
 // @0x62753D, 0x6ED000 @0x6ED28D, 0x52D330 @0x52D65C, 0x55F270 @0x55F4B0, and the base
 // weekly 0x527640 @0x527825 their other branches fall to): with the
 // operational bit 0x100 the window bit 0x40 clears, without it 0x40 is set (0x627A20's
@@ -10781,7 +10781,7 @@ bool World::weekly_master_money(Cell& cell, bool report) {
     // settle earns nothing and pays the full bill.
     // A raid sets the same window (0x626620 `vt+0x88 |= 0x20`), so the
     // week's money tick earns nothing and the rollover clears the bit.
-    ctx.window_gated = (cell.order_flags & 0xE0) != 0;   // FLAG-100: the bookings' bits
+    ctx.window_gated = (cell.order_flags & 0xE0) != 0;   // The bookings' bits
     // 0x627C50's Market Share factor for a tag-28 / tag-30 host —
     // indexed by the host gang's census count of this kind.
     ctx.owner_slot = cell_host_gang(cell);
@@ -10795,14 +10795,14 @@ bool World::weekly_master_money(Cell& cell, bool report) {
         const auto d = static_cast<std::uint32_t>(prot * cell.racket_level / 2);
         if (d > cell.biz_prot_demand) cell.biz_prot_demand = d;
     }
-    // W19-8 (7.5): the racket-tier attitude drift is not here. It belongs to
+    // (7.5): the racket-tier attitude drift is not here. It belongs to
     // the business master's weekly cell tick 0x6272B0 (vt+0x18, the rollover's 0x557A40
     // walk), once a week, not this money tick: keeper_racket_tier_drift.
 
     Entity* runner = nullptr;
     if (cell.runner_entity > 0 && cell.runner_entity <= ents.size()) {
         runner = &ents[cell.runner_entity - 1];
-        // S41 (SHOP-VACATE): a dead manager stays the type-3/9 cell's occupier until the
+        // S41: a dead manager stays the type-3/9 cell's occupier until the
         // rollover's cell weekly 0x6272B0 tears him down (weekly_dead_occupier_teardown,
         // after this money tick: 0x5511A0 runs before 0x557A40).
         if (!runner->alive) {
@@ -10859,7 +10859,7 @@ bool World::weekly_master_money(Cell& cell, bool report) {
         if (cell.biz_till < 0) {       // city-run: clamp + close 8 weeks
             cell.biz_till = 0;
             cell.closed_weeks = 8;
-            set_vacant(cell, true);    // W6: vt+0xD8(1) (0x626DC0 @0x626EBD); the keeper stays
+            set_vacant(cell, true);    // vt+0xD8(1) (0x626DC0 @0x626EBD); the keeper stays
             if (cell.biz_trend > 0) --cell.biz_trend;
         } else {
             if (res.profit > 0 && cell.biz_trend < 15) {
@@ -10920,17 +10920,17 @@ void World::weekly_premises_cell(Cell& cell, bool report) {
         --pr.count;
         if (pr.count == 0) {
             pr.status = 0;   // OPERATIONAL
-            // FLAG-100: 0x6ED000's gang branch sets 0x100 at count 0 (the recode pays the
+            // 0x6ED000's gang branch sets 0x100 at count 0 (the recode pays the
             // installments only with an owner; the count runs on that branch only).
             if (owner)
                 cell.order_flags = static_cast<std::uint16_t>(cell.order_flags | 0x100);
         }
     }
-    // FLAG-100: then the flag step (0x6ED000 @0x6ED28D on its gang branch, the
+    // Then the flag step (0x6ED000 @0x6ED28D on its gang branch, the
     // base weekly 0x527640 on the other): 0x100 ? clear 0x40 : set 0x40, clear 0x400.
     cell_weekly_flags(cell);
 
-    // PREMISES-WEEKLY-RESTAMP: 0x6ED000 then tests the flag word it just stored
+    // 0x6ED000 then tests the flag word it just stored
     // on its gang branch (the occupier vt+0xA8 a class 30 / 28, @0x6ED037-@0x6ED079):
     // with 0x200 (the booked Sell) it calls 0x6D8E60 (thunk 0x407482) and RETURNS
     // (@0x6ED2B7-@0x6ED2E9), skipping the whole tail below - the restamp, the FBI filing and
@@ -10948,7 +10948,7 @@ void World::weekly_premises_cell(Cell& cell, bool report) {
     }
     const bool tail = !(gang_branch && (cell.order_flags & 0x200) != 0);
 
-    // PREMISES-WEEKLY-RESTAMP: otherwise both branches meet at @0x6ED2FE and
+    // Otherwise both branches meet at @0x6ED2FE and
     // 0x6EC950 re-bases +0x44 off the +0x56 / +0x58 cell (@0x6ED304) every week, the
     // stock HQs' authored 255 / 254 / 47 / 0 included - ahead of the FBI filing, which
     // reads the new byte (0x4F7750 @0x4F795C `mov cl, [esi+44h]` -> the case's +0x24), and
@@ -10965,7 +10965,7 @@ void World::weekly_premises_cell(Cell& cell, bool report) {
     // Staff skill s = front Organisation+Business bytes when hosted by a
     // kind-28 front (p3 §7 / 05 D9; the real +0xB5 / +0xAF
     // bytes), default 2 without a front.
-    // FLAG-100: 0x6EC740 / 0x6EC640 also want the operational bit.
+    // 0x6EC740 / 0x6EC640 also want the operational bit.
     if (tail && pr.status == 0 && (cell.order_flags & 0x100) != 0 &&
         (pr.ill_type == 2 || pr.ill_type == 8)) {
         int s = 2;
@@ -11172,7 +11172,7 @@ void World::run_supply_flows() {
             if (c.master_col != 0xFFFF || c.master_row != 0xFFFF) {
                 if (c.type != 6 || c.runner_gang != g) continue;
             }
-            // FLAG-100: 0x41FB70 tests the operational bit 0x100, state 0 and
+            // 0x41FB70 tests the operational bit 0x100, state 0 and
             // a host that is not tag 30 (was: the works / closure timers for the bit).
             const bool op = (c.order_flags & 0x100) != 0;
             if (c.premises && c.premises->ill_type <= 14 &&
@@ -11351,7 +11351,7 @@ void World::run_supply_flows() {
 // 05 §9.2; 11.5): v1 = the treasury +1300 RAW (never clamped —
 // retired the old >= 0 clamp), plus vt+0xE0(gangIdx) / 0x406E88 over
 // the four building lists the weekly rebuild 0x6E0890 refills from the
-// cells at the top of every rollover (0x65FA00 L423-430, before the
+// cells at the top of every rollover (0x65FA00, before the
 // L798 stats row reads this rating). Its arms keep a master whose occupier
 // is the gang's tag-28 manager (+0x74 == the command) or the command
 // itself (tag 30), whose works state (vt+0xC8) is not 3, whose vt+0x88
@@ -11583,7 +11583,7 @@ std::string World::news_command_name_of(std::size_t g,
     return s;
 }
 
-// 0x596640's milestone run, in retail order (L285-289): MOBSTER
+// 0x596640's milestone run, in retail order: MOBSTER
 // TAKES CONTROL 0x59BE10, the wealth ladder 0x59C1B0, the weekly-take
 // ladder 0x59C6B0, the army ladder 0x59CB10. Each runs only while the lead
 // slot is still empty; for every gang whose command is not dead it ORs the
@@ -11594,7 +11594,7 @@ std::string World::news_command_name_of(std::size_t g,
 // week's +1264 + +1268 income.
 //
 // Ahead of the ladders 0x596640 walks the event book
-// (L235-283): cat 20 -> BROKE! 0x59D0B0 ("%s DECLARED BANKRUPT!"), cat 19
+//Cat 20 -> BROKE! 0x59D0B0 ("%s DECLARED BANKRUPT!"), cat 19
 // -> LOCAL WARLORD DEAD! 0x59CE50 ("%s SEIZES CONTROL OF EX-MOBSTERS
 // EMPIRE!", the photo = the OLD command), cat 6 records with byte0 bit 7
 // (0x43AB60: the dead person was a type-30 gang command) -> LOCAL WARLORD
@@ -11930,7 +11930,7 @@ bool World::news_press_masked(int fine_col, int fine_row) const {
 // 0x596640's lead-slot ladder, each generator only into an empty
 // slot, in program order: the election result 0x599780 (@0x596698), the
 // event-book + milestone lead (news_lead(), @0x5966E0..0x596815), the
-// campaign pair 0x59AD30 / 0x59B270 (L319-374), the race begin 0x59B7B0
+// campaign pair 0x59AD30 / 0x59B270, the race begin 0x59B7B0
 // (@0x596A5A), ROTTEN TO THE CORE! 0x59B9C0 (L376), MAYOR SLAMS THE MOB
 // 0x599520 (@0x596BC7). Returns false when the slot is still empty.
 bool World::front_page_ladder(const NewsDigest& d, NewsLead& out) const {
@@ -11971,7 +11971,7 @@ bool World::front_page_ladder(const NewsDigest& d, NewsLead& out) const {
         out.photos.clear();
         return true;
     }
-    if (!news_justice_lead_.empty()) {   // L290-318
+    if (!news_justice_lead_.empty()) {
         out = news_justice_lead_;
         return true;
     }
@@ -12093,7 +12093,7 @@ void World::close_front_page() {
 // records; the declaration fires iff bombings > 8 OR murders > 8, naming
 // the gang with the STRICTLY maximal mayor hostility channel (ties ->
 // nobody named; nor is a gang that is gone). The gate is the +0x14 bits 5-6 decay
-// (L399-449 `& 0x60`): the records the closing week filed.
+// (`& 0x60`): the records the closing week filed.
 int World::news_crackdown_target() const {
     int bombs = 0, murders = 0;
     for (const CrimeEvent& c : justice_.crimes()) {
@@ -12102,7 +12102,7 @@ int World::news_crackdown_target() const {
         else if (c.order_type == 26) ++murders;
     }
     if (bombs <= 8 && murders <= 8) return -2;   // no declaration
-    // B10 (0x599520 L43-74): the four slots' hostility bytes (0x403468), and
+    // B10 (0x599520): the four slots' hostility bytes (0x403468), and
     // a gang only when its byte is strictly above the other three. The old scan
     // reset its best to "none" at a tie and then took the next gang as a new best,
     // so 50 / 50 / 20 named the gang with 20.
@@ -12295,7 +12295,7 @@ void World::ai_stance_machine(std::size_t g) {
     static const int kPeacePressure[5][5] = {
         {0, 16, 32, 64, 96},  {-8, 0, 16, 32, 64},   {-16, -8, 0, 16, 32},
         {-32, -16, -8, 0, 8}, {-64, -32, -16, -8, 0}};
-    // SG5-06-TOMB (main's ruling): the rival loop skips only the
+    // (main's ruling): the rival loop skips only the
     // gang's own slot (`this[248] == v7` -> LABEL_71); there is no
     // enable-byte test (@0x6DD99D-0x6DD9A5: +0xF8 against the slot, jz
     // loc_6DDD3C), so the rows toward an eliminated (or never enabled) slot
@@ -12410,7 +12410,7 @@ bool World::ai_hire_covers_failed_kind(const Entity& e, std::uint32_t mask) {
 void World::ai_recruit(std::size_t g) {
     GangDef& me = gangs_[g];
     const int opponents = victory_.opponents_ai;
-    // Difficulty caps (0x6D7080 @L114-128): byte 0 -> 60, 1..3 -> 80; a
+    // Difficulty caps (0x6D7080 @): byte 0 -> 60, 1..3 -> 80; a
     // byte above 3 jumps PAST both the cap and the pool cull (LABEL_13 with
     // the hire flag still set) — hiring stays on, uncapped (the old
     // port returned, turning AI hiring off).
@@ -12431,10 +12431,11 @@ void World::ai_recruit(std::size_t g) {
     }
     // S23: the gates read the gang's lists, not every man with its code
     // (the section-15 tag-28 owners stand on none). The roster clause (L268) reads +0x528,
-    // 0x6D8B80's count cached at the rollover; the cap (L114-L128) and the skill arm's
+    // 0x6D8B80's count cached at the rollover; the cap and the skill arm's
     // `< 4` (L414) read +0x148, the pool on +0x13C, which 0x6D6DA0 has just refilled with
-    // the teams' men: the strength less the command and the accountant / lawyer (0x6D8B80
-    // L15-L18). A man held at a station stays listed until the verdict (kept).
+    // the teams' men: the strength less the command and the accountant / lawyer
+    // (0x6D8B80).
+    // A man held at a station stays listed until the verdict (kept).
     int strength = gang_list_strength(g);
     int pool_n = strength - 1 - (specialist_live(g, me.accountant_index1) ? 1 : 0) -
                  (specialist_live(g, me.attorney_index1) ? 1 : 0);
@@ -12457,14 +12458,14 @@ void World::ai_recruit(std::size_t g) {
         }
         list = std::move(keep);
     }
-    // L111-L262: the difficulty cull keeps count / 2 (opponents 0) or 3 * count / 4
+    // the difficulty cull keeps count / 2 (opponents 0) or 3 * count / 4
     // (1..3), taking from the tail while more than one is listed; a byte above 3 culls
-    // nobody. The culled go back to the free agents (gang bits -> 15, L169-L173).
+    // nobody. The culled go back to the free agents (gang bits -> 15).
     if (!uncapped) {
         const std::size_t keep = opponents == 0 ? list.size() / 2 : 3 * list.size() / 4;
         while (list.size() > keep && list.size() > 1) {
             // S26: a culled man with no employer (+0x74 null) takes faction 15 and goes
-            // back on the city's reserve city+0x124 (0x6D7080 L160-L173, 0x40829C).
+            // back on the city's reserve city+0x124 (0x6D7080, 0x40829C).
             const std::uint32_t i1 = list.back();
             if (i1 > 0 && i1 <= entities_.all().size() && entities_.all()[i1 - 1].gang < 0)
                 reserve_list_.push_back(i1);
@@ -12480,10 +12481,10 @@ void World::ai_recruit(std::size_t g) {
     // The hire loop spends the +0x518 AI budget ("funds -=
     // person.wage" per hire; funds IS the budget slot the finance pass
     // refills weekly at (treasury - wages - purchases) x4/5 or /2).
-    // S18: no budget gate. 0x6D7080's loop (L262-L300) hires while one
+    // S18: no budget gate. 0x6D7080's loop hires while one
     // of its three clauses holds and only debits +0x518 (L292, L405, L492).
     std::int64_t& funds = me.ledger.ai_budget;
-    // L114-L128: the cap is read once, before the loop (Block).
+    // the cap is read once, before the loop (Block).
     if (pool_n >= cap) {
         me.failed_kinds = 0;   // mask consumed (0x6D7080 line 438)
         return;
@@ -12499,11 +12500,11 @@ void World::ai_recruit(std::size_t g) {
         const bool roster_low = strength < target_members;
         const bool retainers_ok = wages < income;
         const bool wealth_ok = me.cash / wage_divisor > wages;
-        // S24 (0x6D7080 L268-L300): the three money clauses gate every hire; a listed man
+        // S24 (0x6D7080): the three money clauses gate every hire; a listed man
         // with no employer is then hired only as a tag 29 with 0x6F9F60(him, +0x828) or the
-        // pool +0x148 under 4 (L285-L286). The recode ORed that arm with the clauses, and
+        // pool +0x148 under 4. The recode ORed that arm with the clauses, and
         // its `pay_level >= 2` gate on it has no counterpart in 0x6D7080 (dropped).
-        // A man still on another gang's lists (+0x74 set) takes the release arm (L276-L284)
+        // A man still on another gang's lists (+0x74 set) takes the release arm
         // on the clauses alone.
         const bool money_ok = roster_low || retainers_ok || wealth_ok;
         const bool employed = e.gang >= 0 && e.gang != static_cast<int>(g);
@@ -12515,13 +12516,13 @@ void World::ai_recruit(std::size_t g) {
             rest.push_back(i1);
             continue;
         }
-        // L280-L282: a man still on another gang's lists is released first (0x40819D ->
+        // a man still on another gang's lists is released first (0x40819D ->
         // 0x6D87A0).
         if (e.gang >= 0 && e.gang != static_cast<int>(g))
             release_gang_member(static_cast<std::size_t>(i1 - 1));
-        // The hire register 0x6D8D10: gang into +0x84 (L26), home := the HQ (L29-L31),
+        // The hire register 0x6D8D10: gang into +0x84 (L26), home := the HQ,
         // the 0x460A20 quote (L32) and +0x7E := +0x9A (L34), his own gun into the gang's
-        // stock and +0xC4 := 0 (L36-L60).
+        // stock and +0xC4 := 0.
         e.gang = static_cast<int>(g);
         e.joined_week = week_ + 1;
         e.age_base = 100;            // S25: 0x6D8D10 L33 (@0x6D8D8B) +0x9D := 100
@@ -12548,7 +12549,7 @@ void World::ai_recruit(std::size_t g) {
             e.weapon = 0;
         }
         // The retail hire debit (budget only, not treasury). It reads +0x7E after
-        // the register at 0x6D7080 L302-L305 and before it at L418-L421; CHOICE:
+        // the register at 0x6D7080 and before it; CHOICE:
         // the recode keeps no pool word, so it debits the wage the register set.
         funds -= e.wage;
         ++strength;   // +0x528 (L301); +0x148, which L286 reads, is not stepped here
@@ -12561,7 +12562,7 @@ void World::ai_recruit(std::size_t g) {
     me.failed_kinds = 0;   // mask consumed (0x6D7080 line 438)
     // Each hired man's walk was reset at his register (above); the rebind
     // that ran here reset every walker in the city (register_new_people).
-    // The lieutenant quota (L436-L466) runs as ai_quota_lieutenants, after the
+    // The lieutenant quota runs as ai_quota_lieutenants, after the
     // weekly recall, on the pool the planner drafts from.
 }
 
@@ -12578,17 +12579,17 @@ void World::ai_recruit(std::size_t g) {
 //     tag 26 with no money test (the hit arm @0x676BAC goes straight to the release). The
 //     hire: release from the old employer (+0x74, 0x40819D -> 0x6D87A0), the register
 //     0x6D8D10 (0x4059C0: gang, the HQ position, the 0x460A20 quote into +0x7E), funds
-//     +0x518 -= +0x7E, slot := him (L200-L225);
+//     +0x518 -= +0x7E, slot := him;
 //  3. a tag 27 too dear -> child 1 GainMoney {+8 = retainers} — the
 //     recode's money branch runs every week anyway, nothing to plant;
 //  4. none listed -> once per turn (the latch): mark every block holding
 //     a specialist site — type 3 kind 70 Lawyers / type-8 Courthouse for
-//     39, type 3 kind 0 or 67 for 53 (L227-236) — and batch ORDER 15
+//     39, type 3 kind 0 or 67 for 53 and batch ORDER 15
 //     Recruiting over the marked blocks (0x402A8B, <= 10, crew 1).
-// ON-SITE-HIRE (.1): the only source is +0x27C, which the Recruit sweep's
-// accept fills (0x4CF0A0 L632-L720, off the reserve city+0x124). The recode's two stand-ins
+// The only source is +0x27C, which the Recruit sweep's
+// accept fills (0x4CF0A0, off the reserve city+0x124). The recode's two stand-ins
 // are gone: a gang member of the tag not in the slot (the member loop) and a free man of the
-// tag on a site cell the gang knows ('s staged source; P3 unlinked him from the
+// tag on a site cell the gang knows (the staged source; P3 unlinked him from the
 // reserve as the accept would). The specialist's hire now runs the whole register
 // (hire_register), which sets him down at the HQ (0x6D8D10 L28); the stand-in wrote the
 // gang, quote and home only.
@@ -12596,7 +12597,7 @@ void World::ai_recruit(std::size_t g) {
 // value to the wage bill 0x6D3B20, and clause 2 compares +0x4FC; the recode keeps
 // ai_recruit's operands, so a tag 27 too dear makes every other one too dear, as the
 // first-candidate test here reads it. The unlink from city+0x24 for a man whose +0x24 bits
-// read 3 (L114-L217) is not modelled. The 0x609F40 road-exit gate on the marked sites is not
+// read 3 is not modelled. The 0x609F40 road-exit gate on the marked sites is not
 // ported; one order per marked block goes to its first site cell.
 void World::ai_recruit_specialist(std::size_t g, std::uint8_t tag,
                                   std::vector<std::uint32_t>& recruit_sites) {
@@ -12637,7 +12638,7 @@ void World::ai_recruit_specialist(std::size_t g, std::uint8_t tag,
                    list.end());
         hire_register(cand, g);   // 0x40819D release + 0x4059C0 = 0x6D8D10
         Entity& e = entities_.all_mutable()[cand];
-        me.ledger.ai_budget -= e.wage;   // funds +0x518 -= +0x7E (L221-L224)
+        me.ledger.ai_budget -= e.wage;   // funds +0x518 -= +0x7E
         slot = static_cast<std::uint32_t>(cand) + 1;
         sim_log("specialist: g%zu hires listed tag-%u #%zu wage %u", g,
                 static_cast<unsigned>(tag), cand, e.wage);
@@ -12672,10 +12673,10 @@ void World::ai_recruit_specialist(std::size_t g, std::uint8_t tag,
 // (unarmed x pistol price, affordability-split), then the 3x-rule
 // rebalance once basics dominate: ratios vs (armed - basics) pick the
 // deficient category at 25% (rifle) / 40% (tommy) / 15% (twin pistols).
-// S22 (main's ruling on S21's read): the unarmed arm L125-L158 takes the
+// S22 (main's ruling on S21's read): the unarmed arm takes the
 // money and writes no stock word. The writers that raise words 203..207 are the gang ctor
-// 0x6CC190 L257, the lieutenant release 0x48D830 L28-41, the human's equip moves 0x683530 /
-// 0x683680, this task's rebalance arm and the succession split 0x6D1410 L1126-1131, so the
+// 0x6CC190 L257, the lieutenant release 0x48D830, the human's equip moves 0x683530 /
+// 0x683680, this task's rebalance arm and the succession split 0x6D1410, so the
 // men stay unarmed and the gang pays again every week (C10: g1 / g3 lose a flat 5,500 /
 // 8,900 a week). WITHDRAWN: the recode's PORTING DECISION (1), which added the bought
 // pistols to arm[0], and the +0x340 block that spent the scheduling error -6's bumps as
@@ -12683,8 +12684,8 @@ void World::ai_recruit_specialist(std::size_t g, std::uint8_t tag,
 // The rebalance writes stock[206] += 2 in ALL four branches (the write pointer Block = v2 + 206
 // is never re-aimed, L83 / L96 / L119 — 03 §9.45 note) while the money follows the chosen
 // branch's price.
-// S28: the word map is the gun-code map (the hire 0x6D8D10 L39-L56, the
-// dispatch arming 0x6DBFE0 L905-L960, cmd27 0x683270): 203 twin pistols (slot 7), 204 pistol
+// S28: the word map is the gun-code map (the hire 0x6D8D10, the
+// dispatch arming 0x6DBFE0, cmd27 0x683270): 203 twin pistols (slot 7), 204 pistol
 // (0), 205 shotgun (1), 206 rifle (6), 207 tommy (2); 208 (+0x340) is not read. The recode
 // used the guess (203 armour arm[5], 204 pistol arm[0], 205 bomb arm[4], 206 tommy
 // arm[2], 207 shotgun arm[1]), so the armed sum missed every rifle and twin pistol the hires
@@ -12694,7 +12695,7 @@ long long World::ai_buy_weapons(std::size_t g) {
     if (armories_.size() < (g + 1) * kArmorySlots) return 0;
     GangDef& me = gangs_[g];
     std::int32_t* arm = &armories_[g * kArmorySlots];
-    // L53-L54: unarmed = 0x6D8B80 (thunk 0x40715D, the people on the gang's own lists) less
+    // unarmed = 0x6D8B80 (thunk 0x40715D, the people on the gang's own lists) less
     // the five stocks 203..207.
     const long members = gang_list_strength(g);
     std::int32_t& w203 = arm[kArmoryTwinPistols];
@@ -12710,9 +12711,9 @@ long long World::ai_buy_weapons(std::size_t g) {
     // treasury hits zero.
     std::int64_t& funds = me.ledger.ai_budget;
     // S21: the treasury and the budget, and no lane. 0x4B76B0 writes
-    // v2[325] (+0x514) and v2[326] (+0x518) only (L82-L84, L95-L97, L117-L120,
-    // L132-L134, L155-L156); +0x500's writers are the bribes 0x4DD6A0 / 0x75F940. So the
-    // buy lowers neither the levy base nor the next budget (0x6CFB30 L1266-L1297).
+    // v2[325] (+0x514) and v2[326] (+0x518) only; +0x500's writers are the bribes
+    // 0x4DD6A0 / 0x75F940. So the
+    // buy lowers neither the levy base nor the next budget (0x6CFB30).
     const auto spend = [&](long long cost) {
         me.cash -= cost;
         funds -= cost;
@@ -12727,20 +12728,20 @@ long long World::ai_buy_weapons(std::size_t g) {
     };
     if (unarmed > 0) {
         const long long price = res_weapon_price(4);   // word 4773
-        // L126-L129: cdq / idiv @0x4B774E, so the quotient truncates toward zero and a
+        // cdq / idiv @0x4B774E, so the quotient truncates toward zero and a
         // negative budget gives a negative count (the "spend" returns the multiple).
         const long long can = funds / price;
         if (unarmed >= can) {
-            // L131-L134: what the budget covers, then the GainMoney child for the whole
-            // unarmed sum (L136-L148; the case-45 driver plants it).
+            // what the budget covers, then the GainMoney child for the whole
+            // unarmed sum (the case-45 driver plants it).
             spend(price * floor_cap(can, price));
             return static_cast<long long>(unarmed) * price;
         }
-        spend(price * floor_cap(unarmed, price));   // L154-L157
+        spend(price * floor_cap(unarmed, price));
         return 0;
     }
     if (3 * w204 > armed) {   // L57: basic-heavy, rebalance
-        // L59-L75: each ratio is 100 * stock / (armed - [204]), or 0 when that is not
+        // each ratio is 100 * stock / (armed - [204]), or 0 when that is not
         // positive, so an all-pistol armory reads 0 everywhere and takes the first branch.
         const long denom = armed - w204;
         const auto ratio = [&](long v) { return denom <= 0 ? 0 : 100 * v / denom; };
@@ -12777,8 +12778,7 @@ void World::ai_buy_vehicles(std::size_t g) {
     if (spendable >= kDear && me.ledger.ai_budget >= kDear &&
         (rng_->next_u32() & 1))
         price = kDear;
-    // S21: as task 45, the treasury and the budget only (0x4B79B0 L88-L89, L229-L230,
-    // L249-L250); no lane.
+    // S21: as task 45, the treasury and the budget only (0x4B79B0); no lane.
     me.cash -= price;
     me.ledger.ai_budget -= price;
     ++me.garage_vehicles;
@@ -12798,7 +12798,7 @@ void World::ai_buy_vehicles(std::size_t g) {
 // Then the bitmap is copied (0x40452A) and every set block of the copy
 // (0x401CC1) bleeds into its 3x3 neighbourhood (0x405420 x9). Last, when
 // the rival exists (0x4017E9), its people (0x4062DF over the gang roster)
-// minus those whose +0x85 bit `me` is clear (L247-345).
+// minus those whose +0x85 bit `me` is clear.
 // Recode mappings: known = Cell::known_to on the footprint
 // master (the recode keeps the bit there); owned = the master's
 // runner_gang or its premises' owner_gang; "type 2" = a master carrying an
@@ -12934,7 +12934,7 @@ void World::ai_attack_order(AiPlanCtx& c, const Order& o) {
 // 60 Attack GL 0x740100: kill the rival's leader - gate stance 3/4. The
 // retail order 26 carries the target GANG OBJECT re-resolved to the leader
 // downstream (03 §9.60), i.e. the DESIGNATED boss - not whichever tag-31 the
-// entity walk meets first (section-15 team leaders share the tag; SG5-05
+// entity walk meets first (section-15 team leaders share the tag
 // evidence had AttackGL crews spending weeks 3-4 killing g2's s15 team
 // leaders while the real boss stood elsewhere).
 // 0x740100 plants only when the rival HQ cell
@@ -12995,7 +12995,7 @@ bool World::ai_attack_gl(std::size_t g, std::size_t target_gang, AiPlanCtx& c) {
     return true;
 }
 
-// PLANNER-SITE-PROBE: task 6's site rank 0x692140 (069/00692140.txt) on the site
+// Task 6's site rank 0x692140 (069/00692140.txt) on the site
 // (bx, by) for the illegal kind `kind`: the class (0 none, 1..4) and its host cell. It walks
 // the eight cells round the centre in block-slot order. The block array is column-major
 // (slot = 5 * col + row), so slot v + i is column v / 5, row i: column 1 top
@@ -13070,7 +13070,7 @@ int World::ai_illegal_site_rank(std::size_t g, std::uint32_t bx, std::uint32_t b
     return cls;
 }
 
-// PLANNER-SITE-PROBE: task 15's spiral test 0x690F50 (069/00690F50.txt) on the cell
+// Task 15's spiral test 0x690F50 (069/00690F50.txt) on the cell
 // (x, y), less its marked-bitmap test (the caller's): a cell of type 3 or 9 (vt+0x20) that is
 // its own master (0x408AEE leaves it) takes the full 0x609F40 on its point (@0x691074, thunk
 // 0x4046A6) with the door scan's rand(0x13) % 4, then no gang runs it (vt+0x58(0..3): a
@@ -13087,7 +13087,7 @@ bool World::ai_extort_site(std::size_t g, int x, int y, IRng& rng) {
     return c->racket_gang != static_cast<int>(g);
 }
 
-// TASK3-CANDIDATES: the reads of task 3 Buy Legal 0x6958E0 (069/006958E0.txt).
+// The reads of task 3 Buy Legal 0x6958E0 (069/006958E0.txt).
 // GetType (vt+0x20) and vt+0x58 of a cell: a part forwards both to its master (+0x6C:
 // 0x6B79A0 / 0x6B7AB0). A recode front (a premises riding a business master) is
 // retail's type-2 cell: the premises took the business's slot (0x556110 case 2; the Assets
@@ -13269,7 +13269,7 @@ std::int64_t World::ai_legal_price(const Cell& c) const {
     return m->vacant ? q : 6 * q / 5;
 }
 
-// NEW-HQ: the reads of task 41's 0x4B5DA0 and task 43's site lists.
+// The reads of task 41's 0x4B5DA0 and task 43's site lists.
 // The gang's type-2 list +0x1FC (+508): the premises it owns. The recode keeps no
 // list order, so the list is the cells in store order (as the succession's and the Assets
 // rating's reading of it); a premises riding a business master (a pre-S37 front) is on it.
@@ -13457,7 +13457,7 @@ std::vector<std::uint32_t> World::ai_new_hq_sites(std::size_t g, int sweep) cons
 // builds task 12 5 to 96 times a week and makes no kind-21 order before its
 // Cease-fire package. The old reduction raided every known rival site at any
 // stance.
-// PLANNER-SITE-PROBE: a cell past those tests then takes the full 0x609F40 on
+// A cell past those tests then takes the full 0x609F40 on
 // its point (@0x6914DA, thunk 0x4046A6), the door scan's rand(0x13) % 4 included; refused,
 // it is no candidate.
 // Reductions, inside block (0, 0): the two-highest-resistance test (0x5A4400 of
@@ -13860,7 +13860,7 @@ void World::ai_attack_income(std::size_t g, std::size_t target_gang, int child,
 //   2  Patrol over the known territory (0x675A30).
 //   3  Extort over the known territory (0x412BE0, then 0x6753B0 with kind 18).
 // Returns the task's planned latch (+0x44): styles 1-3 set it, style 0 does not.
-// W3 (SIM-EXTORT-RESIST): style 0's point is the block's corner moved by 0x60DCC0
+// Style 0's point is the block's corner moved by 0x60DCC0
 // (ai_point_off_gang) onto a building near it that no gang runs. It was the block's
 // first cell with no runner in scan order, i.e. the corner's street cell, so the
 // strike never reached a shop of the rival's territory.
@@ -13889,7 +13889,7 @@ bool World::ai_scatter_point(int& col, int& row, int r) {
             const Cell* m = c;
             if (c->master_col != 0xFFFF || c->master_row != 0xFFFF)
                 if (const Cell* mm = grid_->at(c->master_col, c->master_row)) m = mm;
-            if (c->type > 10 || m->works_state != 0 || (m->order_flags & 0x480u) != 0) continue;   // merge 37: 0x609CF0 tests the window word & 0x480 (W2)
+            if (c->type > 10 || m->works_state != 0 || (m->order_flags & 0x480u) != 0) continue;   // merge 37: 0x609CF0 tests the window word & 0x480
             if (!civilians_.site_gate(x, y, movement_, rng_.get())) continue;
             if ((c->type == 3 || c->type == 9) && m != c) {
                 x = m->fine_col;
@@ -14101,7 +14101,7 @@ bool World::ai_stop_winning(std::size_t g, std::size_t target_gang, AiPlanCtx& c
     return planned;
 }
 
-// The task-29 scout batch (0x6761B0 L25-80). scouts = 9 * max(1, (city+0x86E8
+// The task-29 scout batch (0x6761B0). scouts = 9 * max(1, (city+0x86E8
 // (12,000) - 1000) / (8 * CrimeTime[12] + 1900)). Seed: the 0x411FF0 centroid of
 // the rival's intel bitmap, or else his HQ (self for nibble 15) jittered
 // rand(0x125) % 100 - 50 / rand(0x126) % 100 - 50 and clamped to the 200 x 160
@@ -14198,7 +14198,7 @@ int World::ai_plan_scouts(std::size_t g, int nibble,
     // against city+0x86E8), and 0x567860 trims any excess; an order that takes no
     // block ends the batch. Retail's run: 16-18 Explore orders a gang, areas of
     // 3-12 blocks, most of them too long for the few men their groups get. The
-    // recode sent one single-block order per marked block ('s reading).
+    // recode sent one single-block order per marked block (the reading).
     OrderTimeEnv env;
     group_time_env(env, false);
     const int hq_c = gangs_[g].hq_col >= 0 ? gangs_[g].hq_col : cx * 5 + 2;
@@ -14223,7 +14223,7 @@ int World::ai_plan_scouts(std::size_t g, int nibble,
 
 // S45: 0x6D1410 calls 0x6D6DA0 (thunk 0x405ECA, L354 @0x6D1694) once the strength /
 // territory / cash gates pass, and only then reads the pool's count +0x148 into v194 (L384
-// @0x6D17AE; the five calls between them, L373-L383, are 0x677B10 on +0x344 and four list
+// @0x6D17AE; the five calls between them, are 0x677B10 on +0x344 and four list
 // sorts whose comparators 0x6D3860 / 0x6D3900 / 0x6D39A0 / 0x6D3A40 order cells).
 // 0x6D6DA0 walks +0xFC, then +0x11C (the lieutenants). Each one's vt+0x158 (0x48D8F0):
 // 0x409313 -> 0x48D830 hands his arms +0x184..+0x198 to the command's words; the men of his
@@ -14232,7 +14232,7 @@ int World::ai_plan_scouts(std::size_t g, int nibble,
 // (@0x48DB3C-@0x48DB45); the men of his +0x1E0 go to +0x15C (@0x48DA35). Then he is re-made
 // as a 0xCC hood (0x404FB6 = 0x6F1AC0, 0x401839 = 0x6F8C60, +0xBC / +0xC0 := 0) on +0x13C
 // (@0x6D6E5A-@0x6D6E66) and his record is deleted (vt+8). Last, every pool man's order +0x54
-// is deleted (L31-L43). A head joins his team's +0x1C0 at the muster's release (0x495C00
+// is deleted. A head joins his team's +0x1C0 at the muster's release (0x495C00
 // @0x495F22) and leaves it for the command's +0x1BC only in the lieutenant's weekly 0x48E140
 // (@0x48F0CD-@0x48F0FF: a posted one), which the rollover runs after step 19. So v194 counts
 // every man of the gang but the +0x1BC heads, the +0x15C men and the specialists: C26b read
@@ -14242,8 +14242,8 @@ int World::ai_plan_scouts(std::size_t g, int nibble,
 // heads the rank-28 men under him. Each lieutenant and head is re-made as the weekly's
 // 0x6D6DA0 port re-makes him (World::run_weekly_gang_ai): rank and class 29, crew link
 // cleared, his arms back in the gang's stock; the box and the team name live on the 0x284
-// record and go with it. SURVIVE-B: a lieutenant's held men are parked (+0x15C),
-// a posted head is left to the +0x1BC walk, and the +0x27C walk (L355-L372) follows. Each
+// record and go with it. a lieutenant's held men are parked (+0x15C),
+// a posted head is left to the +0x1BC walk, and the +0x27C walk follows. Each
 // record stays (no new id) and stands where it is: retail's re-make copy (0x6F8C60 ->
 // 0x4614C0 -> 0x5DC840 -> 0x4A4610 -> 0x5A18C0 -> 0x7128B0) keeps the old record's id +0x40
 // and position. The pool's count is the gang's rank-29 men off +0x15C (succession_survive's
@@ -14269,7 +14269,7 @@ int World::succession_release_teams(std::size_t g) {
         e.raw_tag = 29;
         e.type_index = 29;
         e.crew_leader_index1 = 0;
-        e.head_index1 = 0;   // ROSTER-LINKS: 0x6D1410 / 0x48D8F0 write both links
+        e.head_index1 = 0;   // 0x6D1410 / 0x48D8F0 write both links
         e.team_box = 0;
         e.team_name.clear();
         released[i] = list;
@@ -14285,7 +14285,7 @@ int World::succession_release_teams(std::size_t g) {
             !e.parked)
             remake(i, 1);
     }
-    // Each one's +0x1C0 heads (rank 28 under him). SURVIVE-B (4): a posted head (+0x150
+    // Each one's +0x1C0 heads (rank 28 under him). (4): a posted head (+0x150
     // bit 0; the recode's posted manager, the runner a cell names, as the weekly walks read
     // +0x1BC) is the command's +0x1BC man (0x48E140 @0x48F0CD-@0x48F0FF moves him there),
     // whom 0x6D6DA0 does not reach: the +0x1BC walk past L384 takes him.
@@ -14296,7 +14296,7 @@ int World::succession_release_teams(std::size_t g) {
             !posted[i] && under_released(e))
             remake(i, 2);
     }
-    // The +0x1A0 men (and a head's own men) are the pool's. SURVIVE-B (2): a lieutenant's
+    // The +0x1A0 men (and a head's own men) are the pool's. (2): a lieutenant's
     // +0x1E0 men go to the command's +0x15C (0x48D8F0 @0x48DA35), not the pool: the men his
     // weekly found held (+0x84 bit 7, 0x48E140 @0x48EEF6 / @0x48F056). REDUCTION: the recode
     // keeps no +0x1E0 list, so a lieutenant's man held now (arrested or in custody) is one;
@@ -14315,10 +14315,10 @@ int World::succession_release_teams(std::size_t g) {
         // +0x148 counts the pool +0x13C, never +0x15C.
         if (in_gang(e) && e.raw_tag == 29 && !e.parked) {
             ++v194;
-            orders_.clear(i);   // L31-L43
+            orders_.clear(i);
         }
     }
-    // SURVIVE-B (1): the +0x27C walk (L355-L372, @0x6D1699-@0x6D1712): every man on the
+    // (1): the +0x27C walk (@0x6D1699-@0x6D1712): every man on the
     // command's +0x27C leaves it (0x4A8430); one with no employer (+0x74 null) takes faction
     // 15 and is appended to the city's reserve city+0x124 (0x40829C = 0x434960, add-unique).
     // The new command starts with an empty list (0x6CAB20).
@@ -14333,26 +14333,25 @@ int World::succession_release_teams(std::size_t g) {
     return v194;
 }
 
-// (.1): the survive path of 0x6D1410, past its gates.
+// The survive path of 0x6D1410, past its gates.
 // L counts from the export's PSEUDOCODE line; the builds are read in the disassembly.
-// - The free-slot bytes var_68 (L293-L319): a slot whose enable byte city+0x20C+s is 0
-//   is free and counted in var_6C; the gang's own slot is marked free and counted too
-//   (L349-L353).
+// - The free-slot bytes var_68: a slot whose enable byte city+0x20C+s is 0
+//   is free and counted in var_6C; the gang's own slot is marked free and counted too.
 // - v194 = the pool's count +0x148 (L384), read after 0x6D6DA0 has released every
 //   lieutenant to it (S45, succession_release_teams) and before the walks below.
-// - The +0x1BC walk (L398-L534): each class-28 head's home building cell takes the
+// - The +0x1BC walk: each class-28 head's home building cell takes the
 //   command as its occupier (vt+0xAC, 0x525710); he is remade as a class-29 hood (a new
 //   0xCC object, 0x6F1AC0 / 0x6F8B60, +0xBC / +0xC0 = 0), appended to the pool +0x13C
 //   and the old object is deleted.
-// - The pool walk (L535-L687, @0x6D1C87-@0x6D1CFA): each man's +0xBC / +0xC0 clear and
+// - The pool walk (@0x6D1C87-@0x6D1CFA): each man's +0xBC / +0xC0 clear and
 //   his order is deleted. Loyalty +0x9C over dword_9026FC (Constants[126], 192): his
 //   vt+0x108 (the callback directly, not 0x6D87A0: no settled toll). Else he goes to
 //   var_90 when +0x18[code] - +0x1C[code] > dword_90284C (Constants[127], 64) and
 //   var_6C > 1, otherwise to var_5C.
 // - The heirs: the first maximum of +0x80 + 4 * +0xB5 (0x6D3810: a later man replaces
-//   the best only when strictly greater), over var_5C (L688-L706) and var_90
+//   the best only when strictly greater), over var_5C and var_90
 //   (@0x6D26E7-@0x6D271C).
-// - The HQs (L707-L741, @0x6D271F-@0x6D27DE): the first +0x1FC premises with works
+// - The HQs (@0x6D271F-@0x6D27DE): the first +0x1FC premises with works
 //   state 0 (vt+0xC8 = 0x5268B0, +0x38 & 7) and +0x54 == 10, else the first with works
 //   state 0, given +0x54 = 10.
 // - The first successor (heir and HQ found; @0x6D1F47-@0x6D263E): a new 0x844 command
@@ -14365,7 +14364,7 @@ int World::succession_release_teams(std::size_t g) {
 //   command. The HQ leaves the old +0x1FC for its own and takes it as occupier, its HQ
 //   coords +0x2D0..+0x2D8 are the HQ's, and the HQ's front (the type-3 cell at its
 //   +0x56 / +0x58) moves with it. Every var_5C man goes to its +0x13C with +0x74 = it.
-//   With no heir or no HQ every var_5C man takes his vt+0x108 (L846-L869).
+//   With no heir or no HQ every var_5C man takes his vt+0x108.
 // - The second successor, the same build from var_90 (@0x6D2801-@0x6D2C74), needs an
 //   heir, an HQ and a free byte. Its slot is the first free byte's index PLUS ONE:
 //   @0x6D27B4-@0x6D27CE step Block past the byte they find (bytes 8b 55 e0 8a 4c 15 98
@@ -14375,14 +14374,13 @@ int World::succession_release_teams(std::size_t g) {
 //   no-build branch. It is built at k + 1 when that slot is below 4, is not the gang's
 //   own and is not a live gang's; otherwise every var_90 man takes his vt+0x108, as
 //   retail's no-build branch (@0x6D2CAA-@0x6D2D3C).
-// - The share (L1012-L1184): Block = 100 * first +0x148 / v194. Block% of each list's
+// - The share: Block = 100 * first +0x148 / v194. Block% of each list's
 //   count is taken from its head (+0x1DC and +0x1FC by vt+0xAC, +0x21C by vt+0xB4,
 //   +0x23C, +0x25C), Block% of the garage +0x19C by random picks (rand % count, walked
 //   from the nearer end), and Block% of the stock dwords 203..208 and the cash 325
 //   (the old keeps the rest). When the second's share 100 * +0x148 / v194 is not 0 it
-//   takes every list's rest, the garage's rest and a copy of the old's dwords and cash
-//   (L1185-L1404).
-// - The tail (L1406-L1416): with the old cash >= 0 the cat-19 takeover {old, first}
+//   takes every list's rest, the garage's rest and a copy of the old's dwords and cash.
+// - The tail: with the old cash >= 0 the cat-19 takeover {old, first}
 //   (when a first exists), else cat 20 on the old; 0x6E01B0 tears the old down (its
 //   specialists +0x488 / +0x48C, the lieutenants +0xFC / +0x11C and +0x1BC take their
 //   vt+0x108; the garage is deleted; every list's rest loses its occupier; and on every
@@ -14423,7 +14421,7 @@ bool World::succession_survive(std::size_t g, std::uint32_t old_b1, const std::s
         free_slot[g] = true;
         ++free_n;
     }
-    // SURVIVE-B (2): the pool +0x13C, never the +0x15C men (Entity::parked).
+    // (2): the pool +0x13C, never the +0x15C men (Entity::parked).
     const auto is_hood = [&](const Entity& e) {
         return e.kind == EntityKind::Person && e.alive && e.gang == gi && e.raw_tag == 29 &&
                !e.parked;
@@ -14445,14 +14443,14 @@ bool World::succession_survive(std::size_t g, std::uint32_t old_b1, const std::s
         for (Entity& m : all)
             if (m.crew_leader_index1 == i1) {
                 m.crew_leader_index1 = 0;
-                m.head_index1 = 0;   // ROSTER-LINKS: both links, as the release writes them
+                m.head_index1 = 0;   // Both links, as the release writes them
             }
         lieutenant_areas_.erase(i1);
         e.raw_tag = 29;
         e.type_index = 29;
         e.crew_leader_index1 = 0;
         e.head_index1 = 0;
-        // C19 (4a.6): the new class-29 record stands on the pool at the HQ
+        // C19 (4a): the new class-29 record stands on the pool at the HQ
         // (16331 / 16192 / 19033 / 19274 at g1's (107,47)) and carries nothing of the old
         // object past the base copy: +0x184..+0x198 are no arm words on either side, so the
         // recode's lieutenant stock, box and team name go. CHOICE: a man aboard a car or in
@@ -14469,8 +14467,8 @@ bool World::succession_survive(std::size_t g, std::uint32_t old_b1, const std::s
             e.fine_row = static_cast<std::uint16_t>(gangs_[g].hq_row);
             e.sub_x = 48;
             e.sub_y = 48;
-            // CANCEL-GOTO-REVIEW: the new record has no goal, so no step either
-            // (the step is the walk goal's, 0x5D2740 L605-L610): he stands on the HQ point.
+            // The new record has no goal, so no step either
+            // (the step is the walk goal's, 0x5D2740): he stands on the HQ point.
             movement_.halt_walk(e, i, *rng_);
         }
         pool.push_back(i);
@@ -14480,7 +14478,7 @@ bool World::succession_survive(std::size_t g, std::uint32_t old_b1, const std::s
     for (const std::size_t i : pool) {
         Entity& e = all[i];
         e.crew_leader_index1 = 0;
-        e.head_index1 = 0;   // ROSTER-LINKS: 0x6D1410 @0x6D1A24 / @0x6D1A37
+        e.head_index1 = 0;   // 0x6D1410 @0x6D1A24 / @0x6D1A37
         orders_.clear(i);
         if (static_cast<int>(e.loyalty) > split_loyalty) {
             release_gang_member(i, false);
@@ -14565,10 +14563,10 @@ bool World::succession_survive(std::size_t g, std::uint32_t old_b1, const std::s
         h.gang = static_cast<int>(s);
         h.raw_tag = 31;
         h.crew_leader_index1 = 0;
-        h.head_index1 = 0;   // ROSTER-LINKS: the new 0x844 command carries no link
+        h.head_index1 = 0;   // The new 0x844 command carries no link
         h.wage = 0;
         gang_boss_index1_[s] = static_cast<std::uint32_t>(heir) + 1;
-        justice_.set_gang_commands(gang_boss_index1_);   // CLASS30-READERS
+        justice_.set_gang_commands(gang_boss_index1_);
         meetings_.set_gang_commands(gang_boss_index1_);
         if (s != g) {
             d.stance = old.stance;
@@ -14589,7 +14587,7 @@ bool World::succession_survive(std::size_t g, std::uint32_t old_b1, const std::s
                     armories_[s * kArmorySlots + static_cast<std::size_t>(k)] = 0;
             recruit_lists_[s].clear();
         }
-        // The new 0x844 command's ctor 0x6CAB20 zeroes +0x4CB..+0x4CD (L406-L408): not
+        // The new 0x844 command's ctor 0x6CAB20 zeroes +0x4CB..+0x4CD: not
         // campaigning, in slot g as well (C19 4b read +0x4CB 0 on the new command).
         politics_.campaigning[s] = false;
         d.active = true;
@@ -14599,7 +14597,7 @@ bool World::succession_survive(std::size_t g, std::uint32_t old_b1, const std::s
         d.hostility[s] = 106;
         for (auto& wk : d.hostility_window) wk.fill(0);
         const int opp = victory_.opponents_ai;
-        const std::uint32_t roll = rng_->next_u32();   // 0x6CAB20 L288-L300
+        const std::uint32_t roll = rng_->next_u32();   // 0x6CAB20
         std::size_t row;
         if (opp == 0) row = roll % 8;
         else if (opp == 1) row = 8 + roll % 8;
@@ -14614,7 +14612,7 @@ bool World::succession_survive(std::size_t g, std::uint32_t old_b1, const std::s
         hq.premises->owner_gang = static_cast<std::int8_t>(s);
         d.hq_col = hq.fine_col;
         d.hq_row = hq.fine_row;
-        d.hideaway_col = hq.fine_col;   // NEW-HQ: +0x2D6 / +0x2D8 too (@0x6D23C5)
+        d.hideaway_col = hq.fine_col;   // +0x2D6 / +0x2D8 too (@0x6D23C5)
         d.hideaway_row = hq.fine_row;
     };
 
@@ -14622,7 +14620,7 @@ bool World::succession_survive(std::size_t g, std::uint32_t old_b1, const std::s
     if (old_b1 > 0 && old_b1 <= all.size() && all[old_b1 - 1].kind == EntityKind::Person)
         destroy_person(old_b1 - 1);
     gang_boss_index1_[g] = 0;
-    justice_.set_gang_commands(gang_boss_index1_);   // CLASS30-READERS
+    justice_.set_gang_commands(gang_boss_index1_);
     meetings_.set_gang_commands(gang_boss_index1_);
 
     // The first successor.
@@ -14766,7 +14764,7 @@ bool World::succession_survive(std::size_t g, std::uint32_t old_b1, const std::s
         const bool specialist = i1 == me.accountant_index1 || i1 == me.attorney_index1;
         const bool lieutenant = (e.raw_tag == 28 && e.type_index == 31) ||
                                 (e.raw_tag == 31 && i1 != gang_boss_index1_[g]);
-        // SURVIVE-B (2): the old command's +0x15C men take their vt+0x108 too
+        // (2): the old command's +0x15C men take their vt+0x108 too
         // (0x6E01B0 @0x6E068D-@0x6E06E8, after the pool's at @0x6E0626).
         if (specialist || lieutenant || e.parked) release_gang_member(i, false);
     }
@@ -14812,18 +14810,18 @@ bool World::succession_survive(std::size_t g, std::uint32_t old_b1, const std::s
 // is what makes WinEliminate reachable.
 //
 // Survive-as-successor gates (decomp lines 328-341/384-387, thresholds
-// verified in): strength >= min(rivals) AND >= max/5; territory
+// verified): strength >= min(rivals) AND >= max/5; territory
 // (0x4125C0 block count) same; cash >= 2000 AND >= min AND >= max/5;
 // >= 3 gangsters; city unclaimed blocks (0x404BBF) >= 100. min/max are over
 // the OTHER live gangs including the human.
 //
-// (.1): the survive path is ported from 0x6D1410
+// The survive path is ported from 0x6D1410
 // (succession_survive above): the class-28 heads made hoods, the pool walk with its
 // release and its split by the attitude bytes, the first successor (heir 0x6D3810,
 // HQ from the premises list) in the gang's own slot, the second successor (the
 // split-off men) in a free slot, the 100 * new / old share of the lists, the garage
 // and the stock, then 0x6E01B0 on what is left. The successor's profile re-rolls
-// from the ctor's 24x7 band table at city+0x1628 (0x6CAB20 L288-L311; scenario
+// from the ctor's 24x7 band table at city+0x1628 (0x6CAB20; scenario
 // authored profiles apply at LOAD only).
 void World::run_weekly_succession() {
     if (!grid_) return;
@@ -14902,7 +14900,7 @@ void World::run_weekly_succession() {
         const int my_t = grid_->claimed_blocks(static_cast<int>(g));
         // S45: the `members >= 3` operand is v194, the pool's count +0x148 that
         // L384 reads after 0x6D6DA0 (L354) has released every lieutenant to it; 0x6D6DA0
-        // runs only past the strength / territory / cash gates (L328-L341 jump to LABEL_47
+        // runs only past the strength / territory / cash gates (jump to LABEL_47
         // first). The recode read the list strength here.
         const bool gates =
             listed[g] >= min_s && listed[g] >= max_s / 5 &&
@@ -14910,7 +14908,7 @@ void World::run_weekly_succession() {
             me.cash >= 2000 && me.cash >= min_c && me.cash >= max_c / 5;
         const int v194 = gates ? succession_release_teams(g) : 0;
         const bool survive = gates && v194 >= 3 && unclaimed >= 100;
-        // SG5-05 gate instrument (QA round 5 FIX half): one line per boss-
+        // Gate instrument (QA round 5 FIX half): one line per boss-
         // death evaluation naming every operand of the 0x6D1410 survival
         // gates, so soaks adjudicate heirless rounds without forensics.
         // The min/max competitors INCLUDE the human seat — retail-verified
@@ -14929,7 +14927,7 @@ void World::run_weekly_succession() {
 
         // The survive path of 0x6D1410 (succession_survive). It
         // returns true when the first successor took slot g; otherwise the old command
-        // is torn down as at elimination and slot g closes (0x65FA00 L398-L404 reads the
+        // is torn down as at elimination and slot g closes (0x65FA00 reads the
         // slot again and clears its enable byte).
         bool first_built = false;
         if (survive) first_built = succession_survive(g, news_old_b1, news_old_name, v194);
@@ -14944,7 +14942,7 @@ void World::run_weekly_succession() {
             me.elim_week = static_cast<std::uint16_t>(
                 week_ > 0xFFFF ? 0xFFFF : week_);   // tombstone
             gang_boss_index1_[g] = 0;
-            justice_.set_gang_commands(gang_boss_index1_);   // CLASS30-READERS
+            justice_.set_gang_commands(gang_boss_index1_);
             meetings_.set_gang_commands(gang_boss_index1_);
             // The release below takes a front off the gang with its
             // owner, and the assets teardown further down finds the gang's run
@@ -15005,8 +15003,8 @@ void World::run_weekly_succession() {
             me.depot.aged.fill(0);
             me.depot.for_sale.fill(0);
             if (g < 4) politics_.campaigning[g] = false;
-            // SG5-06-TOMB: no book row is written here. Retail's
-            // elimination is 0x65FA00 L396-L420: 0x6D1410 (thunk 0x404C5A),
+            // No book row is written here. Retail's
+            // elimination is 0x65FA00: 0x6D1410 (thunk 0x404C5A),
             // whose failing gates jump to LABEL_47 -> 0x6E01B0 (thunk
             // 0x4017BC: the gang's lists, orders and cell ties), then the
             // enable byte city+0x20C+g := 0. Neither touches a +0x18 book,
@@ -15014,7 +15012,7 @@ void World::run_weekly_succession() {
             // window or the +0x81E snapshot, of this gang or any other. The
             // rows toward the dead slot stay as they stood (the stance
             // machine 0x6DD950 keeps writing them) and every consumer gates
-            // on `active`. The old SG5-06 write (106 / Peace both ways) was
+            // on `active`. The old write (106 / Peace both ways) was
             // a recode choice.
         }
     }
@@ -15022,22 +15020,22 @@ void World::run_weekly_succession() {
 // ---- [/gang-AI] ------------------------------------------------------------
 
 // The order 0x6CFB30 walks a gang's people in for their weekly
-// reset vt+0x50 (0x460300 for a hood; a lieutenant's 0x48E140 resets his own men at L302-L327,
+// reset vt+0x50 (0x460300 for a hood; a lieutenant's 0x48E140 resets his own men,
 // the +0x1A0 list, ahead of his own reset at its tail L1312). Its lists, in order:
-//  1. +0x13C, the pool (L936-L977);
-//  2. +0x27C, the candidates: re-listed on the city (0x40829C) and freed (L981-L1004); they
+//  1. +0x13C, the pool;
+//  2. +0x27C, the candidates: re-listed on the city (0x40829C) and freed; they
 //     have no employer, so no reset step reaches them (the recode walks gang members only);
-//  3. +0x15C (L1068-L1115): each man's +0x54 order is deleted and, unless held (+0x84 bit 7),
+//  3. +0x15C: each man's +0x54 order is deleted and, unless held (+0x84 bit 7),
 //     he moves to the pool (0x40600A / 0x40385F) before his reset; a held one stays with no
-//     reset. -B: the men Entity::parked marks (a lieutenant held at his weekly);
-//  4. +0xFC (L1117-L1145), each lieutenant's weekly 0x48E140: his men first, then him;
-//  5. +0x11C (L1146-L1172): the recode does not tell its records from +0xFC's, so they walk
+//     reset. The men Entity::parked marks (a lieutenant held at his weekly);
+//  4. +0xFC, each lieutenant's weekly 0x48E140: his men first, then him;
+//  5. +0x11C: the recode does not tell its records from +0xFC's, so they walk
 //     in step 4;
-//  6. +0x1BC (L1174-L1215): a man not posted (+0x150 bit 0), dead or held is re-made as a
+//  6. +0x1BC: a man not posted (+0x150 bit 0), dead or held is re-made as a
 //     0xCC hood on the pool before his reset; a posted one resets (his 0x4C3AA0 weekly).
 //     The recode's posted manager is the runner a cell names (posted_managers), so every
 //     man of this list is posted and none is re-made;
-//  7. the specialists +0x488 / +0x48C (L1219-L1224).
+//  7. the specialists +0x488 / +0x48C.
 // The recode derives each list from its state: the pool = the men with no crew head, the
 // +0xFC heads = the rank-28 / 31 men with no crew head of their own (a sub-head walks inside
 // his head's walk, his own men before him), the +0x1BC men = the posted managers. CHOICE:
@@ -15106,7 +15104,7 @@ std::vector<std::size_t> World::weekly_reset_order(std::size_t g) const {
 }
 
 // Weekly crew morale (Person_weeklyReset 0x460300 steps 6-8).
-// SG5-03 recomposition (QA round 6): the satisfaction channel now runs the
+// Recomposition (QA round 6): the satisfaction channel now runs the
 // RETAIL per-person ladder against the ratcheted wage expectation instead of
 // double-mapping the gang pay level.
 //   §6 demand: base 100 for tags 26/27/31, 50 for 28/29, + stat channels
@@ -15123,7 +15121,7 @@ std::vector<std::size_t> World::weekly_reset_order(std::size_t g) const {
 // pay-level pain arrives via the ladder's crew-wide hits (-16/-48), which
 // gang_finance.cpp already applies at pay time (0x6D3D20/0x6D40A0); the old
 // morale-side -8/-64 re-map double-counted them and, with no demand ratchet,
-// ratcheted every full-pay roster to the 251 cap — the SG5-03 "machinery
+// ratcheted every full-pay roster to the 251 cap — the "machinery
 // visibly not reacting" signature (c3 seed 91120555: full pay + recruiting
 // into the hole + zero defections to the broke line). The bottom-band $24
 // hires now slow-churn out in ~8 weeks exactly like retail's underpaid
@@ -15143,11 +15141,11 @@ std::vector<std::size_t> World::weekly_reset_order(std::size_t g) const {
 // the stored demand and the full role figure, runs ahead of the pay ladder,
 // and takes no step for a person without an employer; the comments in the
 // body carry the retail lines.
-// HUMAN-BUY-SETTLE: every man's weekly deletes his order and clears his queue
-// at its head, before any test: 0x4C3AA0 (class 28) L22-L27 (`+0x54` deleted, 0x403BF2 ->
-// 0x569230) ahead of its posted test (L43-L45); 0x48E140 (class 31) reaches 0x4C3AA0 through
+// Every man's weekly deletes his order and clears his queue
+// at its head, before any test: 0x4C3AA0 (class 28) (`+0x54` deleted, 0x403BF2 ->
+// 0x569230) ahead of its posted test; 0x48E140 (class 31) reaches 0x4C3AA0 through
 // 0x4049B2 on every branch (L1295 / L1312 / L1329); 0x460300 (class 29, and the 0x4BEF30 /
-// 0x6F9950 chains) L72-L78 ahead of its employer test (L79-L80). The report walk (0x49B700,
+// 0x6F9950 chains) ahead of its employer test. The report walk (0x49B700,
 // settle_week_buys) runs first, inside the lieutenant's weekly. The AI's orders go with
 // run_weekly_gang_ai's recall and run_weekly_crew_morale deletes a wage earner's; this pass
 // deletes what the human gang's men still hold after them: the command's person (tag 31, no
@@ -15163,7 +15161,7 @@ void World::delete_human_week_orders() {
         if (static_cast<std::size_t>(e.gang) >= gangs_.size() ||
             !gangs_[static_cast<std::size_t>(e.gang)].human)
             continue;
-        // RAID-RECLASS stage 3: the CHOICE keeps an escorted man's order (the escort
+        // Stage 3: the CHOICE keeps an escorted man's order (the escort
         // rides on it); a held-standing command has no escort and loses his like a free man.
         if ((e.arrested && !e.held_standing) || e.custody || e.aboard) continue;
         const OrderQueue* q = orders_.queue(i);
@@ -15177,16 +15175,16 @@ void World::delete_human_week_orders() {
 void World::run_weekly_crew_morale() {
     auto& all = entities_.all_mutable();
     // A manager posted at a cell is passed over. Retail's class-28 / 31
-    // weekly 0x4C3AA0 tests +0x150 bit 0 (L43-L45): set, it walks him to his
-    // home cell, banks the cell's take and returns (L47-L98); only the other
+    // weekly 0x4C3AA0 tests +0x150 bit 0: set, it walks him to his
+    // home cell, banks the cell's take and returns; only the other
     // branch calls the base reset (L102 -> 0x6F9950 -> 0x460300). While he
     // holds the post he takes no ratchet, no loyalty step and no leave test.
     // The bit travels with the cell's occupier pointer: the Run / Buy order
-    // family sets it as it calls the cell's vt+0xAC (0x4CC360 L41-L57,
-    // 0x4CC8F0 L276-L309, 0x4CC070, 0x4CC470, 0x4CCEF0, 0x4CD2E0), the cell
+    // family sets it as it calls the cell's vt+0xAC (0x4CC360,
+    // 0x4CC8F0, 0x4CC070, 0x4CC470, 0x4CCEF0, 0x4CD2E0), the cell
     // clears it as it lets him go (0x627F10 L23, 0x6ED950 L23, 0x525710
-    // L162), and the weekly clears it when another person occupies his cell
-    // (L62-L68). The recode keeps that pointer as Cell::runner_entity (set
+    // L162), and the weekly clears it when another person occupies his cell.
+    //The recode keeps that pointer as Cell::runner_entity (set
     // by the section-12 occupier at load, the Buy and Run orders and the
     // manager assignment; cleared by the sack, the sale, a flip, a fire,
     // the churn and the runner's death), so "a cell names him its runner"
@@ -15205,7 +15203,7 @@ void World::run_weekly_crew_morale() {
         for (const std::size_t i : walk) {
             Entity& e = all[i];
             // A man in custody is walked too. 0x460300's block
-            // (L104-L198) is under `if (+0x74)` alone; the held bit 7 gates the HQ
+            //is under `if (+0x74)` alone; the held bit 7 gates the HQ
             // setPos (L90) and the leave (L201), not the ratchet or the step. The
             // pass skipped `custody` before.
             if (e.kind != EntityKind::Person || !e.alive)
@@ -15216,16 +15214,16 @@ void World::run_weekly_crew_morale() {
                 continue;
             // +0x84 bit 7: under arrest, or delivered to the station (custody).
             const bool held = e.arrested || e.custody;
-            // -B: the +0x15C walk (0x6CFB30 L1063-L1110). A held man (v190[33] & 0x80)
+            // The +0x15C walk (0x6CFB30). A held man (v190[33] & 0x80)
             // stays on the list with no vt+0x50; a freed one leaves it (0x40600A), joins the
             // pool +0x13C (0x40385F) and resets (vt+0x50). CHOICE: a held man keeps his order
-            // (retail deletes +0x54 first, L1069-L1074), as the reset below keeps a held
+            // (retail deletes +0x54 first), as the reset below keeps a held
             // man's; the recode's escort state rides on it.
             if (e.parked) {
                 if (held) continue;
                 e.parked = false;
                 e.crew_leader_index1 = 0;
-                e.head_index1 = 0;   // ROSTER-LINKS: to the pool, both links (0x6CFB30)
+                e.head_index1 = 0;   // To the pool, both links (0x6CFB30)
             }
             // 0x460300 L104: the ratchet, the loyalty step and the leave test
             // are one block under `if (+0x74)`, the employer. A person without
@@ -15234,7 +15232,7 @@ void World::run_weekly_crew_morale() {
             // gang's lists" (gang_finance.cpp; retail's bill 0x6D3B20 walks
             // those lists and nothing else). Scene1 at load: the 93 list people
             // carry a wage and, in the section-12 stream, their command as the
-            // employer OptId (0x42FC50 L87-L95 -> +0x74). The 44 units of the
+            // employer OptId (0x42FC50 -> +0x74). The 44 units of the
             // city's mobile list have no employer there and keep their
             // authored word on baked_wage (wage 0). The command's own person
             // authors a wage of 0 and has no person reset at all (kind 30:
@@ -15243,7 +15241,7 @@ void World::run_weekly_crew_morale() {
             const bool wage_earner = e.wage > 0 && e.raw_tag != 31;
             if (e.raw_tag == 31) continue;                // no person reset
             if (e.raw_tag == 28 && posted[i]) continue;   // 0x4C3AA0 L45
-            // +0x9D: 0x460300 L97-L99 adds a week of service, cap
+            // +0x9D: 0x460300 adds a week of service, cap
             // 255, ahead of the employer test, so a man in custody ages too; a posted man and
             // the command person, whose weeklies never reach the reset, stand still (the
             // recode derived every person's byte from the week). CHOICE: a person of no gang
@@ -15255,13 +15253,13 @@ void World::run_weekly_crew_morale() {
                 e.leaving = false;
                 continue;
             }
-            // L104-L107, `if (+0x74) +0x84 |= 0x200000` ahead of the ratchet:
+            // `if (+0x74) +0x84 |= 0x200000` ahead of the ratchet:
             // he has had a reset with this employer (read by the release 0x6D87A0).
             e.settled = true;
-            // 0x460300 L72-L91, ahead of the wage block.
-            // The person's order is deleted and his queue cleared (L72-L78,
-            // `+0x54`, 0x403BF2 -> 0x569230); then, with an employer (+0x74,
-            // L79-L80) and not held (+0x84 bit 7 clear, L90), vt+0x04 setPos to
+            // 0x460300, ahead of the wage block.
+            // The person's order is deleted and his queue cleared (
+            // `+0x54`, 0x403BF2 -> 0x569230); then, with an employer (+0x74,)
+            // and not held (+0x84 bit 7 clear, L90), vt+0x04 setPos to
             // the employer's +0x2D0 (L91): the canonical setPos 0x7125C0 copies
             // the Pos6 to +0x04 and re-registers him in that cell's occupant
             // chain. So every employed member starts the week standing in his
@@ -15276,7 +15274,7 @@ void World::run_weekly_crew_morale() {
             // escort state rides on it); the
             // Pos6 sub-cell offsets are 48 / 48 (the Pos6 ctor's), as gang +0x2D0's
             // own are not read here.
-            // S20: the order L63-L67 deletes carries his goal stack
+            // S20: the order deletes carries his goal stack
             // (order +0x54), so a fight he is in ends here too. Before, the record
             // outlived the reset and two rival hoods set in their HQs kept walking at
             // each other in phase 7 until the recode's update cap.
@@ -15288,14 +15286,14 @@ void World::run_weekly_crew_morale() {
                 e.fine_row = static_cast<std::uint16_t>(me.hq_row);
                 e.sub_x = 48;
                 e.sub_y = 48;
-                // CANCEL-GOTO-REVIEW: the step he was on went with the order's
-                // goals (L63-L67; the step is the walk goal's, 0x5D2740 L605-L610), so he
+                // The step he was on went with the order's
+                // goals (the step is the walk goal's, 0x5D2740), so he
                 // stands on the HQ point. cancel_goto alone left him in Walk mode and the
                 // wander arm carried him up to a cell off it.
                 movement_.halt_walk(e, i, *rng_);
             }
             // An unposted lieutenant's weekly 0x48E140 stages his
-            // money (L270-L300: the +0x180 box into the illegal lane, less the underpaid
+            // money (the +0x180 box into the illegal lane, less the underpaid
             // cut) before it reaches his reset (the tail L1312 -> 0x4C3AA0 L102 ->
             // 0x6F9950 -> 0x460300). The finance pass banks the box of every man who stays;
             // a man who walks out below banks it first, on the gate as it stood before
@@ -15304,14 +15302,14 @@ void World::run_weekly_crew_morale() {
             const int box_block = static_cast<int>(e.attitude_hostility[g]) -
                                   static_cast<int>(e.attitude_fear[g]);
             // fix39b (g3's week-0 take): every head's box is staged here, not only a
-            // leaver's. 0x48E140 banks the +0x180 box (L262-L290: illegal lane +0x4F4 += box -
+            // leaver's. 0x48E140 banks the +0x180 box (illegal lane +0x4F4 += box -
             // cut, the cut only when Block > 64 and wage +0x7E < demand +0x9A) at its head,
             // and reaches this reset only at its tail (L1312), so the gate reads the demand
             // and hostility as they stood before the ratchet below. The finance pass banked
             // the box after it: a head paid his demand at the rollover read as underpaid once
             // the ratchet had raised that demand to his role figure, and lost up to 7/8 of the
             // week's take (Scene1 g3 week 0: 15,630 in its heads' boxes, its cash 29,800 ->
-            // 26,722). CHOICE (as): the recode's other box holders bank the same way.
+            // 26,722). CHOICE: the recode's other box holders bank the same way.
             if (e.team_box != 0 && !held) {
                 std::int32_t cut = 0;
                 if (box_underpaid && box_block > 64) {
@@ -15328,12 +15326,12 @@ void World::run_weekly_crew_morale() {
             }
             int step = 4;   // diff <= 0 -> satisfied
             {
-                // 0x460300 L131-L137. The demand is the stored +0x9A, raised
-                // first: never under the wage +0x7E (L132-L133), and to the
-                // role figure when more than $20 behind it (L134-L135; the
-                // figure is L106-L130, 0x460A20's formula = wage_quote). The
+                // 0x460300. The demand is the stored +0x9A, raised
+                // first: never under the wage +0x7E, and to the
+                // role figure when more than $20 behind it (the
+                // figure is, 0x460A20's formula = wage_quote). The
                 // step then reads that demand in the same call. The member
-                // weeklies run from the gang's weekly 0x6CFB30 (L956-L1228),
+                // weeklies run from the gang's weekly 0x6CFB30,
                 // ahead of its pay ladder (L1248). This is the only copy of the
                 // two raises (run_weekly_person_upkeep no longer repeats
                 // them).
@@ -15358,7 +15356,7 @@ void World::run_weekly_crew_morale() {
                 }
             }
             if (step > 0) {
-                // 0x460300 L139-L153 (0x460594-0x4605BF): v = +0x9C + 4, and
+                // 0x460300 (0x460594-0x4605BF): v = +0x9C + 4, and
                 // over 255 stores 255. (An earlier `< 251` gate left 251..255
                 // where they stood and topped the byte out at 254.)
                 const int l = static_cast<int>(e.loyalty) + step;
@@ -15366,19 +15364,19 @@ void World::run_weekly_crew_morale() {
             } else if (step < 0) {
                 const int l = static_cast<int>(e.loyalty) + step;
                 e.loyalty = static_cast<std::uint8_t>(l < 0 ? 0 : l);
-                // 0x460300 L196-L198, after the loyalty write: vt+0x6C(own
+                // 0x460300, after the loyalty write: vt+0x6C(own
                 // gang, 4), the saturating hostility add 0x5A2B10. It feeds
                 // the role figure of the next reset (hostility / 4).
                 person_add_hostility(e, static_cast<int>(g), 4);
             }
             if (e.raw_tag == 31) continue;   // the boss never walks out
-            // 0x460300 L200-L201, inside the L104 `if (+0x74)` block:
+            // 0x460300, inside the L104 `if (+0x74)` block:
             // `(+0x84 & 0x80) == 0 && (+0x9C < 0x10 || +0x84 & 0x100000)`.
             // - `wage_earner` is the block's +0x74, the employer. The gang's
             //   own lists carry their authored wage (Scene1: 93 of 93 over 0)
             //   and a hire takes his quote; the wage-0 gang people are the
             //   units of the city's mobile list, whose employer OptId is unset
-            //   in the section-12 stream (0x42FC50 L87-L95; Scene1 44 of 44),
+            //   in the section-12 stream (0x42FC50; Scene1 44 of 44),
             //   and the command's own person, who has no person reset.
             // - Bit 0x80 is the held bit (the same test gates the L90 walk
             //   to the HQ): a member under arrest or in custody stays.
@@ -15390,7 +15388,7 @@ void World::run_weekly_crew_morale() {
             e.leaving = false;
             if (leave) {
                 // His box reaches the illegal lane before he goes (0x48E140
-                // L273-L289 as the finance pass ports it: cut = box * (u8)((block +
+                // as the finance pass ports it: cut = box * (u8)((block +
                 // 256) >> 1) >> 8 when underpaid and block > 64). Retail's box is a
                 // class-31 lieutenant's +0x180; CHOICE: the recode's other heads who
                 // hold one (rank 28 of another class byte) bank it the same way.
@@ -15415,7 +15413,7 @@ void World::run_weekly_crew_morale() {
                 // the one release (0x40819D), so the front he ran, his crew
                 // and his slot go with him.
                 release_gang_member(i);
-                // (.5): 0x460300 L194-L197, the walk-out's
+                // 0x460300, the walk-out's
                 // follow-up 0x4011EF(man) = 0x438580 on the event log dword_7C0038 when he
                 // is alive: a type-1 node {his id, his cell, or -1 / -1 for a building the
                 // local gang does not know}, which the reports book's dead-and-deserted list
@@ -15427,7 +15425,7 @@ void World::run_weekly_crew_morale() {
                 ++defected;
             }
         }
-        // -B: the tail of a class-31 lieutenant's weekly 0x48E140 (L1258-L1325), after
+        // The tail of a class-31 lieutenant's weekly 0x48E140, after
         // his men's resets and his own: one held (+0x84 & 0x80, @0x48F3AA) goes through
         // vt+0x158 (0x48D8F0: his arms +0x184..+0x198 onto the gang's words, 0x48D830, and
         // his men to the pool), is re-made as a new 0xCC hood (0x6F1AC0, class 29; 0x6F8C60's
@@ -15460,7 +15458,7 @@ void World::run_weekly_crew_morale() {
             for (Entity& m : all)
                 if (m.crew_leader_index1 == i1) {
                     m.crew_leader_index1 = 0;
-                    m.head_index1 = 0;   // ROSTER-LINKS: the held arm, both links
+                    m.head_index1 = 0;   // The held arm, both links
                 }
             e.raw_tag = 29;
             e.type_index = 29;
@@ -15550,9 +15548,9 @@ void World::ai_fold_hostility_window(std::size_t g) {
 // branch (extort/collect), the growth branch (recruit/weapons/expand) and
 // the attack branch (kill leader / raid rackets) per AI gang.
 // The order-result report money moves of the finance cores
-// (0x65FA00 L354-361 runs 0x6CFB30 for gangs 0..3; each head's weekly
+// (0x65FA00 runs 0x6CFB30 for gangs 0..3; each head's weekly
 // 0x48E140 opens with vt+0x160). The lieutenant report 0x49B700 runs every
-// team member's 0x4C7DE0 (L5-35) and then his own (L36 sub_401325): a live
+// team member's 0x4C7DE0 and then his own (L36 sub_401325): a live
 // reporter's CURRENT order kind 7 -> vt+0x164, kind 0x12 -> vt+0x168
 // (0x4C7DE0 cases 7 / 0x12). For a hood these are 0x4CDDA0 / 0x4D0F90:
 // head(+0xC0)+0x180 += till, gang(+0x74)+0x838 += till, till := 0; for the
@@ -15642,7 +15640,7 @@ void World::run_weekly_income_classifier(
 
 void World::run_weekly_gang_ai() {
     ai_attack_notes_.clear();
-    // 0x6D6070 / 0x6D6860 L4-6 zero +0x834 / +0x838 /
+    // 0x6D6070 / 0x6D6860 zero +0x834 / +0x838 /
     // +0x83C at the top of every gang's weekly process (AI and human), after
     // the finance cores read them.
     for (GangDef& gd : gangs_) {
@@ -15680,7 +15678,7 @@ void World::run_weekly_gang_ai() {
         if (gangs_[g].human || !gangs_[g].active) continue;
         ai_stop_winner(g);
         ai_stance_machine(g);
-        // 0x6D6070 L80-88 — the intel block on every other
+        // 0x6D6070 the intel block on every other
         // gang slot, after 0x6D5D70 (stop-winner) and 0x6DD950 (stance).
         for (std::size_t i = 0; i < 4; ++i)
             if (i != g) ai_rebuild_intel(g, i);
@@ -15727,8 +15725,9 @@ void World::run_weekly_gang_ai() {
         if (gangs_[g].human || !gangs_[g].active) continue;
         // P6 SPECIALIST-LATCH: the turn's root walk 0x677DE0 (thunk 0x4072CF, called by
         // 0x6D4690 @0x6D47B8 on the strategy command+0x344) clears both specialist latches
-        // before it runs the tree: `mov byte ptr [ecx+49h], 0` @0x677DF1 (task 39, 0x676D60
-        // L279-L283) and `mov byte ptr [ecx+4Ah], 0` @0x677DF5 (task 53, 0x6768D0). The
+        // before it runs the tree: `mov byte ptr [ecx+49h], 0` @0x677DF1 (task 39,
+        // 0x676D60)
+        // and `mov byte ptr [ecx+4Ah], 0` @0x677DF5 (task 53, 0x6768D0). The
         // latch only stops a second batch inside one turn; a batch the bind dropped is
         // made again the next week. (Was: cleared only by SetRoot at succession, so one
         // dropped batch left the slot empty for good.)
@@ -15857,7 +15856,7 @@ void World::run_weekly_gang_ai() {
                 // teardown: selling out removes our occupier.
                 conceal_cell_from_gang(c, static_cast<int>(g));
                 set_gang_host(*grid_, c, -1);   // S36: the 0x525710 teardown claim step
-                // S41 (CLAIM-ARMS): task 13 Sell Business 0x6918C0 sells through 0x6D8E60,
+                // S41: task 13 Sell Business 0x6918C0 sells through 0x6D8E60,
                 // whose vt+0xE8 = 0x626FA0 installs a fresh keeper (0x525710's class-15 arm:
                 // the racket cleared, vt+0xB4(0, 0)).
                 keeper_install_clears_racket(*grid_, c);
@@ -15896,8 +15895,8 @@ void World::run_weekly_gang_ai() {
                 held = 0;
             }
         }
-        // / (.1 / S32.3): the rest of 0x6D6DA0's release. After vt+0x158
-        // each lieutenant is remade as a new 0xCC hood (L50-L57 / L93-L101: 0x404FB6 = 0x6F1AC0,
+        // / (S32.3): the rest of 0x6D6DA0's release. After vt+0x158
+        // each lieutenant is remade as a new 0xCC hood (0x404FB6 = 0x6F1AC0,
         // class byte 29 @L33, then 0x401839 = 0x6F8C60, whose base copy 0x40591B = 0x4614C0
         // keeps wage +0x7E and demand +0x9A and which writes class 29 again; +0xBC / +0xC0 := 0)
         // and his old record leaves the world (vt+0x8).
@@ -15929,8 +15928,8 @@ void World::run_weekly_gang_ai() {
                 lt.raw_tag = 29;
                 lt.type_index = 29;
                 lt.crew_leader_index1 = 0;
-                lt.head_index1 = 0;   // ROSTER-LINKS: 0x6D6DA0 writes both (@0x6D6E50 / @0x6D6E60)
-                lt.second_list = false;   // RAID-RECLASS: the lists empty afterwards
+                lt.head_index1 = 0;   // 0x6D6DA0 writes both (@0x6D6E50 / @0x6D6E60)
+                lt.second_list = false;   // The lists empty afterwards
                 released[i] = 1;
             }
             for (Entity& e : rel)
@@ -16149,8 +16148,8 @@ void World::run_weekly_gang_ai() {
         // guard/patrol left most of the roster "busy" at the muster —
         // war crews assembled 1-2 heads and the crew-4 kill orders were
         // destroyed for shortfall EVERY week while 20+ members walked
-        // stale money runs. RIDER-POOL: a man riding a car is
-        // recalled like the rest. 0x6D6DA0's last loop (L115-L130) deletes the
+        // stale money runs. a man riding a car is
+        // recalled like the rest. 0x6D6DA0's last loop deletes the
         // +0x54 order of every man on the pool +0x13C, and its releases (vt+0x158
         // 0x48D8F0, 0x4D9720) put every team member there with no test of a
         // ride. His ride goes on (the driving leg still carries him); only his
@@ -16188,7 +16187,7 @@ void World::run_weekly_gang_ai() {
         }
         // Retail's planners plant without men. 0x6D4690 binds the free men
         // to the week's groups afterwards and deletes what no man was bound to
-        // (L714-L768, ai_bind_week). The handlers below still step a unit cursor
+        // (ai_bind_week). The handlers below still step a unit cursor
         // per order (their per-unit staging); its slot list now repeats the free
         // men up to kAiPlanSlots, so the cursor no longer caps what is planted
         // (each planner keeps its own retail caps: 10 a batch, the scout budget).
@@ -16333,11 +16332,11 @@ void World::run_weekly_gang_ai() {
         //   None at all plants Expand (@0x6949C4); only prices too dear asks GainMoney.
         // In Scene1: a shop for about $4,000, then its centre lot for $200-450, then the
         // premises for $7,000-17,000, about one step a week per gang.
-        // The premises goes on the centre Lot behind its host shop (UI-SETUP-B (2),
+        // The premises goes on the centre Lot behind its host shop ((2),
         // The centre becomes a type-2 cell, World::install_illegal).
         //     2 a vacant shop that may not host the kind: bought (the settle's
         //       vacant arm razes it to an owned Lot) at the empty-land row's SetupCost *
-        //       (band + 15) / 15 (0x6937D0 L255-L262)
+        //       (band + 15) / 15 (0x6937D0)
         // Reductions: sort ties keep kind order.
         const auto block_cell = [&](std::uint32_t bx, std::uint32_t by, std::uint32_t sub)
             -> const Cell* {
@@ -16350,7 +16349,7 @@ void World::run_weekly_gang_ai() {
             if (static_cast<std::size_t>(legal) >= suspicion_table_->rows()) return 0;
             return suspicion_table_->at(legal, illegal);
         };
-        // PLANNER-SITE-PROBE: each site's class and host are 0x692140's
+        // Each site's class and host are 0x692140's
         // (World::ai_illegal_site_rank), with 0x609F40 and its draw on every type-1 / type-3
         // ring cell, parts included.
         struct IllegalSite {
@@ -16465,7 +16464,7 @@ void World::run_weekly_gang_ai() {
                             if (mark) continue;
                             mark = 1;
                             const Cell* centre = grid_->at(ux * 5 + 2, uy * 5 + 2);
-                            // 0x692AE0 @L69-L70 wants a vacant Lot (vt+0xDC).
+                            // 0x692AE0 @ wants a vacant Lot (vt+0xDC).
                             if (centre && centre->type == 1 && centre->vacant &&
                                 centre->runner_gang < 0)
                                 free_sites.push_back({ux, uy});
@@ -16474,9 +16473,9 @@ void World::run_weekly_gang_ai() {
             std::int64_t dearest = 0;
             bool had = false;
             // S21: the orders carry no money. 0x6937D0 builds each through
-            // the factory 0x6751F0 and writes only the cell (+0x18 / +0x1A; L197-L201,
-            // L274-L278, L618-L622, L662-L666, L780-L784) and a Set Up's mode / kind / host
-            // (+0x4C..+0x50; L349-L355, L426-L435). The money word (task order +0x24, the
+            // the factory 0x6751F0 and writes only the cell (+0x18 / +0x1A) and a Set Up's
+            // mode / kind / host
+            // (+0x4C..+0x50). The money word (task order +0x24, the
             // order's +0x1C) keeps the base ctor's 0 (0x566900 L28), so the settle 0x4CC8F0
             // charges nothing and a Set Up's works pool is 0 (0x4CD2E0). The quote is spent
             // from the +0x518 budget here only. C10's runs book +0x508 = 0 for every AI gang
@@ -16492,10 +16491,10 @@ void World::run_weekly_gang_ai() {
                 if (u >= units.size()) return;
                 plan_for(u++, o);
             };
-            // UI-SETUP-B (2): 0x6937D0 L426-L435, class 4: the record's cell
+            // (2): 0x6937D0, class 4: the record's cell
             // (+0x18 / +0x1A) is the site's own +0 cell, the block centre Lot, and
             // the host shop goes in as the front (+0x4E / +0x50, the order's +70 /
-            // +72). Class 3's legal build names the host Lot (L349-L355).
+            // +72). Class 3's legal build names the host Lot.
             const auto setup = [&](const Cell& c, int mode, int kind,
                                    const Cell* front = nullptr) {
                 Order o;
@@ -16584,7 +16583,7 @@ void World::run_weekly_gang_ai() {
             if (!had) return 0;
             return dearest > 0 ? -static_cast<int>(dearest) : 0;
         };
-        // NEW-HQ (.2): task 43 New HQ 0x4B6320 (thunk 0x404A0C), planted
+        // Task 43 New HQ 0x4B6320 (thunk 0x404A0C), planted
         // only by task 41's 0x4B5DA0. Two sweeps over the site lists ai_new_hq_sites (0x692710,
         // then 0x692ED0 when the first plants nothing), each ranked by 0x692140(list, 10) (the
         // Office's row; +8 := 10 @0x4B63C8 / @0x4B67A9) and, with two sites or more, sorted by
@@ -16781,7 +16780,7 @@ void World::run_weekly_gang_ai() {
             pool.resize(extort_planned.w, extort_planned.h);
             {
                 int hits = 0;
-                // PLANNER-SITE-PROBE: the spiral's test 0x690F50 on each cell not
+                // The spiral's test 0x690F50 on each cell not
                 // yet marked (World::ai_extort_site: 0x609F40 and its draw on every type-3 / 9
                 // master reached, before the gang tests).
                 ring_walk(hq_c, hq_r, extort_planned.w, extort_planned.h, [&](int x, int y) {
@@ -17093,7 +17092,7 @@ void World::run_weekly_gang_ai() {
                     }
                     return child(1, static_cast<int>(price));   // GainMoney {price}
                 }
-                case 32: {   // FBI 0x4B1D50 L22-28
+                case 32: {   // FBI 0x4B1D50
                     if (!ai_fbi_watch(g)) return 0;
                     const bool acct =
                         ai_specialist_live(gangs_[g].accountant_index1);
@@ -17104,8 +17103,8 @@ void World::run_weekly_gang_ai() {
                 }
                 case 3: {    // Buy Legal 0x6958E0 (069/006958E0.txt, asm tail 0x695B10..)
                     // Retail's only planter of 3 is
-                    // task 32 FBI 0x4B1D50 L22-28 (the FBI pressure and an accountant, case
-                    // 32 above). TASK3-CANDIDATES, the handler whole:
+                    // task 32 FBI 0x4B1D50 (the FBI pressure and an accountant, case
+                    // 32 above). the handler whole:
                     //  - 0x68FDD0: the gang runs more than half of its turf's type-3 cells
                     //    -> 0 (@0x69596B);
                     //  - 0x68FAD0 finds no frontier cell -> child 14 {+8 = 4} run at once
@@ -17162,7 +17161,7 @@ void World::run_weekly_gang_ai() {
                     }
                     return 2;
                 }
-                case 43: {   // New HQ 0x4B6320 (NEW-HQ; plan_new_hq above)
+                case 43: {   // New HQ 0x4B6320 (plan_new_hq above)
                     if (!plan_orders || g >= 4 || !econ_state_ || !economy_) return 0;
                     const NewHqStep st = plan_new_hq(t);
                     if (st.ret != 0) return st.ret;
@@ -17194,9 +17193,9 @@ void World::run_weekly_gang_ai() {
                     t.planned = false;
                     if (!t.has_descendant(18))
                         t.planned = run_child(t, 18, -1, 0, false) == 1;
-                    ai_staff_pay(g);   // L128-L129: 0x408F85, then 0x406311 = 0x4B4D40
-                    // Merge 37: 0x4B3C50 L139-L143 order - staff pay 0x406311, the business
-                    // pass 0x405CB8 (W2/W6), then the keeper pass / bribe block (W1).
+                    ai_staff_pay(g);   // 0x408F85, then 0x406311 = 0x4B4D40
+                    // Merge 37: 0x4B3C50 order - staff pay 0x406311, the business
+                    // pass 0x405CB8, then the keeper pass / bribe block.
                     // L141: 0x405CB8 = 0x4B5AF0, the business pass: the open /
                     // close flag writes, and an ORDER 2 Run Business for each site it
                     // lists (planted in list order; the crew byte is the GangOrder ctor's
@@ -17211,7 +17210,7 @@ void World::run_weekly_gang_ai() {
                         plan_for(u, o);
                         if (planned_per_unit[u] >= 4) ++u;
                     }
-                    // NEW-HQ (.1): L142 0x4082BA = 0x4B5DA0, after the
+                    // L142 0x4082BA = 0x4B5DA0, after the
                     // business pass and before the keeper pass. It sets +0x46 (@0x4B5DB1).
                     //  HQ arm: the cell at +0x2D0 (0x664D50) of GetType 2; v2 = a rival's
                     //   vt+0x90 holds on it. Unless a task 42 is below 41 (0x677970), it is
@@ -17278,9 +17277,9 @@ void World::run_weekly_gang_ai() {
                                 run_child(t, 43, -1, 0, false);
                         }
                     }
-                    // W1: L132 0x4B4500 (the keepers over tolerance), then with a count the
-                    // bribe block (L133-L316). Planted: on to the sour test (LABEL_100). Too
-                    // dear: GainMoney {price} (L284-L314): 1 adopts it (+0x44 = 1), 2 deletes
+                    // L132 0x4B4500 (the keepers over tolerance), then with a count the
+                    // bribe block. Planted: on to the sour test (LABEL_100). Too
+                    // dear: GainMoney {price}: 1 adopts it (+0x44 = 1), 2 deletes
                     // it (+0x44 = 0), either skipping the sour test (LABEL_115); 0 deletes it
                     // and the sour test runs.
                     if (ai_keeper_tolerance(g, &attack) > 0) {
@@ -17301,7 +17300,7 @@ void World::run_weekly_gang_ai() {
                             }
                         }
                     }
-                    // L454-466: GainMoney {10,000,000} whenever the wage bill
+                    // GainMoney {10,000,000} whenever the wage bill
                     // differs from the income lanes' low bytes.
                     long wages = 0;
                     for (const Entity& e : entities_.all())
@@ -17437,7 +17436,7 @@ void World::run_weekly_gang_ai() {
                     return 2;
                 }
                 case 19: {   // Dump Assets 0x691DD0
-                    // W1 (.2): the row 0x7BAF28[4 * +0x4B6 + i] (the .data words
+                    // The row 0x7BAF28[4 * +0x4B6 + i] (the .data words
                     // read: personalities 0 / 1 {21, 20, 5, 13}, 2 / 3 {5, 21, 13, 20}); a type
                     // already active is skipped (+0xC + t); each child is created and run once:
                     // 1 adopts it, 2 and 0 delete it, and a 1 or a 2 counts. Counted, or with
@@ -17463,14 +17462,14 @@ void World::run_weekly_gang_ai() {
                 case 13: {   // Sell Business 0x6918C0 (0 or 2): the staged sweep
                     return dump_assets() ? 2 : 0;
                 }
-                case 21: {   // Sell Empty Land 0x691C20 (W1)
+                case 21: {   // Sell Empty Land 0x691C20
                     if (!ai_sell_empty_land(g)) return 0;
                     t.planned = true;   // @0x691D7F: +0x44 = 1, then 2
                     return 2;
                 }
                 case 45: {   // Buy Weapons 0x4B76B0
                     // S22: the GainMoney child only when the budget could not arm every
-                    // unarmed man (L129 -> L136-L148), for the whole unarmed sum (L141).
+                    // unarmed man (L129 ->), for the whole unarmed sum (L141).
                     const long long short_by = ai_buy_weapons(g);
                     if (short_by <= 0) return 0;
                     run_child(t, 1, static_cast<int>(short_by), 0, false);
@@ -17556,7 +17555,7 @@ void World::run_weekly_gang_ai() {
                     const std::size_t tg = static_cast<std::size_t>(t.p8 & 3);
                     const RivalIntel& in = intel_[g & 3][tg];
                     const auto& list = t.type == 55 ? in.illegal : in.legal;
-                    // An empty list only skips the waves (0x73C3B0 L85-89 goes to
+                    // An empty list only skips the waves (0x73C3B0 goes to
                     // LABEL_235, the scout chain).
                     if (!list.empty() && plan_orders) {
                         ai_attack_income(g, tg, t.type, attack);
@@ -17598,7 +17597,7 @@ void World::run_weekly_gang_ai() {
                     run_child(t, 57, t.p8, 0, false);
                     const std::uint32_t acct = gangs_[tg].accountant_index1;
                     // Retail plants this order on itself too: 0x73ED70 has no self test
-                    // (L72-L82 take the accountant of the gang of task+8), and the
+                    // (take the accountant of the gang of task+8), and the
                     // census holds kind 26 x 1 for g1 and g2 each week,
                     // yet its accountant stands through week 12 (run 2 rosters). The
                     // order used to be left out here because the recode's Kill landed;
@@ -17675,7 +17674,7 @@ void World::run_weekly_gang_ai() {
 
         // ---- the team binding, one 0x4917D0 week per team --------
         plan_tags.resize(planned.size());
-        // W1: 0x6D4690's free pool (L228) and its picks skip +0x84 0x40000 (ai_staff_pay).
+        // 0x6D4690's free pool (L228) and its picks skip +0x84 0x40000 (ai_staff_pay).
         if (g < 4 && !ai_week_hot_[g].empty())
             field_units.erase(std::remove_if(field_units.begin(), field_units.end(),
                                              [&](std::size_t i) {
@@ -17687,7 +17686,7 @@ void World::run_weekly_gang_ai() {
         bool recruit_flag = false;
         std::vector<AiTeamWeek> teams =
             ai_bind_week(g, field_units, planned, plan_tags, &recruit_flag);
-        if (recruit_flag)   // S23: step 7, L484-L668 (+0x148 read at L235)
+        if (recruit_flag)   // S23: step 7, (+0x148 read at L235)
             ai_recruit_wave(g, field_units.size(), quota_men, teams);
         muster_ai_teams(g, std::move(teams));
     }
@@ -17697,11 +17696,11 @@ void World::run_weekly_gang_ai() {
     // above bailed early; "all gangs, dead-boss path skips
     // only the planner").
     for (std::size_t g = 0; g < gangs_.size() && g < 4; ++g) {
-        // S23: an eliminated gang's list is emptied too (0x6CFB30 L401-L427, the +0x4CD arm).
+        // S23: an eliminated gang's list is emptied too (0x6CFB30, the +0x4CD arm).
         if (!gangs_[g].active) recruit_lists_[g].clear();
         if (gangs_[g].human || !gangs_[g].active) continue;
         ai_fold_hostility_window(g);
-        // S23: 0x6D6070 L89-L107, after 0x6D7080 and the weekly turn 0x6D4690: every man
+        // S23: 0x6D6070, after 0x6D7080 and the weekly turn 0x6D4690: every man
         // left on +0x27C leaves it (a free one goes back to faction 15 and the city's
         // list), so an accepted man waits one turn at most.
         // S26: the free ones (+0x74 null) are appended to the reserve city+0x124 (0x40829C).
@@ -17717,25 +17716,25 @@ void World::run_weekly_gang_ai() {
 // 0x6D4690. The week's orders are grouped
 // by the creating task's serial (0x6D4290), the groups sorted by their start
 // (0x4027D4 -> 0x6DA340 under the 0x6E9D80 list sort), sized (0x6D5BA0, the
-// wanted crew clamped to 10, L189-L190), and the gang's free men bound to them
-// (L249-L438: ai_assign_men). Each group with men is one team: its orders,
+// wanted crew clamped to 10), and the gang's free men bound to them
+// (ai_assign_men). Each group with men is one team: its orders,
 // sorted by 0x6DA270 (the kind's Crime.xtx AI priority, then the 0x60ACF0
 // distance of the 0x5674D0 location from the HQ), are offered one at a time to
-// 0x4917D0 on the team's list (L769-L864), with retail's reactions:
+// 0x4917D0 on the team's list, with retail's reactions:
 //   -1 / -2 on kinds 7, 12, 15, 18, 19: 0x492E80, then once more, which in the
 //     AI's path cannot change the answer (the trim misses the team's copy);
 //   >= 0 kept; otherwise the order leaves the list, and
-//   -6 sets the weapons flag (gang+0x340 += 5 after the loop, L648-L649),
+//   -6 sets the weapons flag (gang+0x340 += 5 after the loop),
 //   -1 / -2 set the recruit flag;
 //   -3 / -2 with fewer than 4 team cars: a car off the garage and the order
-//     goes to the back of the list (L815-L833), or need-vehicles when empty;
-//   else -6: the team's bomb allowance +0x198 + 1 and to the back (L835-L840).
+//     goes to the back of the list, or need-vehicles when empty;
+//   else -6: the team's bomb allowance +0x198 + 1 and to the back.
 //     0x4917D0 counts ++team+0x19C per Bomb on the list against +0x198, so a
 //     Bomb is never dropped for want of a bomb: with k Bombs in the group the
 //     re-offers end after at most k (the allowance only grows);
 //   else the kind's bit in gang+0x828 (L843).
-// A group no man was bound to has its orders deleted and sets the recruit flag
-// (L714-L768). Reductions: a team with no order kept is dropped (0x48FF60 /
+// A group no man was bound to has its orders deleted and sets the recruit flag.
+//Reductions: a team with no order kept is dropped (0x48FF60 /
 // 0x6D87A0, not read); the team's position is its lieutenant's cell (+0x250);
 // CHOICE: the list sorts take pivot 0 (the AI's sorts do not draw the LCG in the
 // recode, as ai_schedule_week did not); the man an order goes to is the bin
@@ -17743,17 +17742,17 @@ void World::run_weekly_gang_ai() {
 // the lieutenant first; a whole-week order takes the men past the grid), as the
 // dispatch 0x6DBFE0 (not read in full) hands the grid out.
 
-// S14: 0x6D7080's lieutenant quota (L436-L466), as 0x6D6070 orders it. 0x6D6DA0 runs
+// S14: 0x6D7080's lieutenant quota, as 0x6D6070 orders it. 0x6D6DA0 runs
 // first and releases every lieutenant on +0xFC and +0x11C into the pool +0x13C (vt+0x158
 // 0x48D8F0 sends his men there, then a new 0xCC hood record of him), so the quota pass
 // finds the team count +0x128 at 0. While it is under clamp(15 * (2 * pool +0x148) / 100,
 // 1, 3) the pass takes the pool's first best by 0x6D55E0(0) (no criteria bits: Intelligence
 // alone), makes him a fresh 0x284 team (0x48C950 / 0x499F80) and adds the team to +0x11C
-// (0x68BE60). He leaves the pool, so 0x6D4690's free count (L213-L229) is the pool less
+// (0x68BE60). He leaves the pool, so 0x6D4690's free count is the pool less
 // the quota. The recode's pool is `pool` (ai_field_units after the weekly recall), and a
 // quota man is a tag-28 lieutenant with no order and no team of the week's binding.
 // Reductions: with the pool empty, retail falls back to roster +0xFC and then to a
-// type-29 straight off the recruit list +0x27C (L468-L530), which the recode does not
+// type-29 straight off the recruit list +0x27C, which the recode does not
 // keep; the pass stops. The recruit wave that offers its Recruiting orders to the +0x11C
 // teams (0x6D4690 step 7) is not ported, so a quota team holds no order for the week.
 std::vector<std::size_t> World::ai_quota_lieutenants(std::size_t g, std::vector<std::size_t>& pool) {
@@ -17775,10 +17774,10 @@ std::vector<std::size_t> World::ai_quota_lieutenants(std::size_t g, std::vector<
         if (k == SIZE_MAX) break;
         Entity& e = all[pool[k]];
         e.raw_tag = 28;   // a 0x284 team record
-        // (.1): 0x499F80 writes class byte 31 (L31); the base copy
+        // 0x499F80 writes class byte 31 (L31); the base copy
         // 0x409016 and 0x48C950 / 0x49B470 never call 0x460870: wage and demand kept.
         e.type_index = 31;
-        e.team_name = default_team_name(e);   // UI-TEAMNAME: 0x499F80
+        e.team_name = default_team_name(e);   // 0x499F80
         e.crew_leader_index1 = 0;
         made.push_back(pool[k]);
         pool.erase(pool.begin() + static_cast<std::ptrdiff_t>(k));
@@ -17787,7 +17786,7 @@ std::vector<std::size_t> World::ai_quota_lieutenants(std::size_t g, std::vector<
     return made;
 }
 
-// (FLAG-100): Assets' business pass 0x4B5AF0 (thunk 0x405CB8, 0x4B3C50 L141, after
+// Assets' business pass 0x4B5AF0 (thunk 0x405CB8, 0x4B3C50 L141, after
 // the staff pay, on every path). Two walks of the command:
 //  - the legal list +0x1DC (+476): v7 = vt+0x154 (0x626D90: the int16 +0x56, the money
 //    tick's last profit). v7 >= 0: with 0x100 set, an occupier other than the command skips
@@ -17872,7 +17871,7 @@ int World::ai_front_take(const Cell& c) const {
     return static_cast<int>(ig * pr * (static_cast<int>(r.organisation) + r.business) / 6300);
 }
 
-// C19 follow-up 1 (.6): Assets' staff pay 0x4B4D40 (thunk 0x406311, called from
+// C19 follow-up 1: Assets' staff pay 0x4B4D40 (thunk 0x406311, called from
 // 0x4B3C50 L129 after child 18 on every path), the one AI writer that sets a man's wage +0x7E
 // to his demand +0x9A (0x40355D = 0x4633B0, `this[63] = a2`). Each list person in its order:
 // diff = demand - wage; if diff < the budget +0x518, the budget pays diff and the wage becomes
@@ -17880,18 +17879,17 @@ int World::ai_front_take(const Cell& c) const {
 // the lawyer +0x48C, the accountant +0x488 (a held one, +0x84 & 0x80, is released instead,
 // 0x40819D = 0x6D87A0), the pool +0x13C, the posted managers +0x1BC, each lieutenant on +0xFC
 // followed by the men under him (+0x1C0, then each one's +0x114), +0x11C (walked with +0xFC,
-// as weekly_reset_order). C19 (G3-LEAD-CAPTURE): retail's g3 box holders read wage == demand
+// as weekly_reset_order). C19: retail's g3 box holders read wage == demand
 // at every counter (16267: 174 / 174 at counter 1, 224 / 224 at counter 3), so the box's
-// underpaid cut (0x48E140 L262-L290) never fires; the recode raised the demand at the reset
+// underpaid cut (0x48E140) never fires; the recode raised the demand at the reset
 // and kept the wage, and from week 2 every remit cut about 7/8.
-// W1 (.3):
 // - The heat flag: every man the pool and lieutenant walks pay (not the specialists, not the
 //   +0x1BC managers) whose +0x7C (Entity::suspicion, i16) is over 5 * (4 * +0x4BA + 32) takes
 //   +0x84 0x40000. Its readers are the binding of the same plan: 0x6D4690's free pool (L228),
 //   the draft 0x6D55E0 and the promotion 0x6D5870; its clears are the ctor 0x460120 and the
 //   weekly reset 0x460300 (@0x460338), which runs ahead of the next think. So it lives one plan:
 //   ai_week_hot_ holds it (no saved state) and ai_bind_week's pool skips it.
-// - The +0x15C tail (L744-L792): a parked man whose vt+0x10C reads under 32 goes through
+// - The +0x15C tail: a parked man whose vt+0x10C reads under 32 goes through
 //   0x6D8360 (thunk 0x4061EA), and the walk starts again from the head. vt+0x10C of the 0xCC
 //   hood (vt 0x781878, the record 0x48E140 parks) and of the 0x284 lieutenant (vt 0x77E848) is
 //   0x6F95C0, (+0x80 / 4 + the ten skills) / 11 (person_stat_mean). 0x6D8360's +0x15C arm:
@@ -17899,10 +17897,10 @@ int World::ai_front_take(const Cell& c) const {
 //   (0x6F98F0: the crew links +0xBC / +0xC0, then 0x4633C0: goals, order, +0x74 gang, cleared),
 //   +0x24 := dead (0x10000000), and each man on the pool +0x13C takes 0x5A2BB0(g, 16), fear
 //   toward his gang (person_add_fear). No crime, no telegram, no corpse.
-// - Not ported: the +0x1BC arm's business management (L242-L312: +0x150 bit 1 set, then the
+// - Not ported: the +0x1BC arm's business management (+0x150 bit 1 set, then the
 //   ratio 100 * +0x13C / +0x138, the week's skim over the week's take (0x4C3AA0), picks by the
 //   band release 0x6D87A0, the command's take-over vt+0xAC(command) or 0x6D8360). No writer of
-//   person +0x150 bit 1 is in the image (.3 lists the scans), so it never runs in a
+//   person +0x150 bit 1 is in the image (lists the scans), so it never runs in a
 //   game the recode plays.
 void World::ai_staff_pay(std::size_t g) {
     if (g >= gangs_.size() || g > 3) return;
@@ -17982,7 +17980,7 @@ void World::ai_staff_pay(std::size_t g) {
         for (Entity& m : all)
             if (m.crew_leader_index1 == i1) {
                 m.crew_leader_index1 = 0;
-                m.head_index1 = 0;   // ROSTER-LINKS: both links
+                m.head_index1 = 0;   // Both links
             }
         e.crew_leader_index1 = 0;
         e.head_index1 = 0;
@@ -17996,7 +17994,7 @@ void World::ai_staff_pay(std::size_t g) {
     }
 }
 
-// W1 (.2): task 21 Sell Empty Land 0x691C20 (planted only by 19 Dump Assets).
+// Task 21 Sell Empty Land 0x691C20 (planted only by 19 Dump Assets).
 // - The scan: x = 0 .. 5 * blocks wide (outer), y = 0 .. 5 * blocks high (inner), the cell
 //   0x664D50(x, y) of type 1 (vt+0x20) whose vt+0xDC and vt+0x58(g) are true goes on a list
 //   (0x697A80). On a Lot (vt 0x77F710) vt+0xDC = 0x527520 is +0x28 bit 4, which the Lot's
@@ -18041,7 +18039,7 @@ bool World::ai_sell_empty_land(std::size_t g) {
     return true;
 }
 
-// W1 (.1): Assets' keeper pass 0x4B4500 (thunk 0x4089FE, 0x4B3C50 @0x4B3DCA).
+// Assets' keeper pass 0x4B4500 (thunk 0x4089FE, 0x4B3C50 @0x4B3DCA).
 // - For each block of the gang's turf (+0x54C, 0x411D30), rows outer and columns inner, the
 //   inner 3x3 (block +0x18: cells 6, 7, 8 / 11 .. / 16 ..): a cell of type 1..11 (vt+0x20;
 //   types 3 / 9 also need vt+0x11C == 0, and the business 0x626DB0 returns 0) that is its own
@@ -18052,7 +18050,7 @@ bool World::ai_sell_empty_land(std::size_t g) {
 //   200 x 160 bitmap).
 // - With a count, by +0x4BA: 0 -> 0x6753B0(bitmap, kind 19, out): Intimidate tours over those
 //   cells (ai_extort_tour, as task 15's batch, ten at most); 1 -> Torch (28) and 2 -> Bomb (25)
-//   orders (V3, ASSETS-B; @0x4B479F / @0x4B4826): while the bitmap holds a bit (0x4125C0), a
+//   orders (V3; @0x4B479F / @0x4B4826): while the bitmap holds a bit (0x4125C0), a
 //   new order of the kind (0x6751F0), its +0x18 point a random bit (0x414140: rand(0x137) %
 //   the bit count, the k-th set bit with x outer 0..199 and y inner 0..159), the +-5 cell
 //   square round it cleared (0x413090), the point walked off any gang's premises (0x60DCC0,
@@ -18094,7 +18092,7 @@ int World::ai_keeper_tolerance(std::size_t g, AiPlanCtx* c) {
         }
     const int band = static_cast<int>(gd.profile[6]);
     if (count > 0 && c && (band == 1 || band == 2)) {
-        // V3 (ASSETS-B): 0x4B4500's bands 1 / 2, @0x4B479F / @0x4B4826.
+        // V3: 0x4B4500's bands 1 / 2, @0x4B479F / @0x4B4826.
         const OrderKind kind = band == 1 ? OrderKind::TorchBusiness : OrderKind::BombBusiness;
         int planted = 0, orders = 0;
         for (;;) {
@@ -18148,7 +18146,7 @@ int World::ai_keeper_tolerance(std::size_t g, AiPlanCtx* c) {
     return count;
 }
 
-// W1 (.1): Assets' bribe block, 0x4B3C50 L238-L316 (@0x4B3DD7-@0x4B42C6), run when
+// Assets' bribe block, 0x4B3C50 (@0x4B3DD7-@0x4B42C6), run when
 // 0x4B4500 counted a keeper. C19's priest 16281 (class 24, g1 hostility 178) was bribed by g1
 // through this order (0x4D0060 -> 0x4DD6A0 at counter 9).
 // - The turf: the gang's +0x54C spread to a 200 x 160 cell set (0x412BE0).
@@ -18260,9 +18258,9 @@ std::vector<std::size_t> World::ai_field_units(std::size_t g) const {
     std::vector<std::size_t> units;
     for (std::size_t i = 0; i < all.size(); ++i) {
         const Entity& e = all[i];
-        // RIDER-POOL: a man riding a car (goal 10) is in the pool like any
+        // A man riding a car (goal 10) is in the pool like any
         // other team member. 0x6D6DA0 / 0x48D8F0 / 0x4D9720 move every member to
-        // +0x13C with no test of a ride, and 0x6D4690's free count (L222-L236) skips
+        // +0x13C with no test of a ride, and 0x6D4690's free count skips
         // only +0x84 bit 0x40000. The dead and the held stay out (on_map's other arms).
         const bool riding = e.aboard && e.alive && !e.custody;
         if (e.kind != EntityKind::Person || !(e.on_map() || riding)) continue;
@@ -18271,10 +18269,10 @@ std::vector<std::size_t> World::ai_field_units(std::size_t g) const {
             e.source_section != 0xFF)
             continue;
         if (gang_specialist(e)) continue;   // No field unit
-        if (e.parked) continue;   // -B: on +0x15C, not the pool +0x13C, until the reset
+        if (e.parked) continue;   // On +0x15C, not the pool +0x13C, until the reset
         if (stationed[i] || (e.source_section == 15 && e.raw_tag == 28))
             continue;
-        // SG5-05: the DESIGNATED boss is not a field unit. In retail
+        // The DESIGNATED boss is not a field unit. In retail
         // the gang leader IS the GangCommand object itself (kind 30 —
         // its ctor chains the person base 0x460120 and the succession
         // caller reads gang+0x24 life-state), and mission teams draft
@@ -18326,7 +18324,7 @@ std::vector<World::AiTeamWeek> World::ai_bind_week(std::size_t g,
         }
         items[i].priority_byte = priority_byte(planned[i].order.kind);
     }
-    // L175-L176: the groups, sorted by their start.
+    // the groups, sorted by their start.
     std::vector<AiGroup> made = ai_group_orders(items);
     std::vector<AiGroup*> by_start;
     for (AiGroup& x : made) by_start.push_back(&x);
@@ -18335,12 +18333,12 @@ std::vector<World::AiTeamWeek> World::ai_bind_week(std::size_t g,
     }, env.rng);
     std::vector<AiGroup> groups;
     for (AiGroup* x : by_start) groups.push_back(std::move(*x));
-    // L179-L209: sized, the wanted crew clamped to 10.
+    // sized, the wanted crew clamped to 10.
     for (AiGroup& x : groups) {
         ai_size_group(x, items);
         if (x.wanted > 10) x.wanted = 10;
     }
-    // L213-L438: the free men bound to the groups.
+    // the free men bound to the groups.
     std::vector<AiPoolMan> pool;
     for (const std::size_t i : units) {
         AiPoolMan m;
@@ -18352,7 +18350,7 @@ std::vector<World::AiTeamWeek> World::ai_bind_week(std::size_t g,
     std::vector<std::pair<int, int>> sized;   // the log's want / big before the passes
     for (const AiGroup& x : groups) sized.push_back({x.wanted, x.largest});
     ai_assign_men(groups, std::move(pool));
-    // C17GRP's shape (.1): each group's key, start, crew, want / big and the team.
+    // C17GRP's shape: each group's key, start, crew, want / big and the team.
     if (sim_log_enabled()) {
         sim_log("ai bind: g%zu avail %zu groups %zu", g, units.size(), groups.size());
         for (std::size_t n = 0; n < groups.size(); ++n) {
@@ -18378,7 +18376,7 @@ std::vector<World::AiTeamWeek> World::ai_bind_week(std::size_t g,
     long long others_money = 0;   // 0x4917D0 -7: the gang's other teams' money orders
     const int hq_c = me.hq_col, hq_r = me.hq_row;
     for (AiGroup& grp : groups) {
-        if (grp.men.empty()) {   // L714-L768
+        if (grp.men.empty()) {
             for (const std::size_t idx : grp.items) log_drop(planned[idx], "no man for its group");
             recruit_flag = true;
             continue;
@@ -18418,7 +18416,7 @@ std::vector<World::AiTeamWeek> World::ai_bind_week(std::size_t g,
             std::vector<GroupTimePlacement> at;
             int r = group_time_check(team, env, &at);
             const int k = static_cast<int>(o.kind);
-            // L786-L794: on -1 / -2 an area kind (7 / 12 / 15 / 18 / 19) goes through
+            // on -1 / -2 an area kind (7 / 12 / 15 / 18 / 19) goes through
             // 0x492E80 and 0x4917D0 again. 0x492E80 trims the area of the order it is
             // handed, the GangOrder's +8 (`sub_409115(v126 + 8)`), but tests the team's
             // list, which holds the 0x74 copy 0x48F860 made of it (L784, copied by
@@ -18432,7 +18430,7 @@ std::vector<World::AiTeamWeek> World::ai_bind_week(std::size_t g,
             }
             if (r == -6) weapons_flag = true;
             if (r == -1 || r == -2) recruit_flag = true;
-            if ((r == -3 || r == -2) && cars < 4) {   // L815-L833
+            if ((r == -3 || r == -2) && cars < 4) {
                 if (cars_left > 0) {
                     --cars_left;
                     ++cars;
@@ -18440,7 +18438,7 @@ std::vector<World::AiTeamWeek> World::ai_bind_week(std::size_t g,
                     continue;
                 }
                 me.need_vehicles = true;
-            } else if (r == -6) {   // L835-L840: +0x198 + 1, re-offered
+            } else if (r == -6) {   // +0x198 + 1, re-offered
                 ++team.bombs;
                 list.push_back(idx);
                 continue;
@@ -18503,7 +18501,7 @@ std::vector<World::AiTeamWeek> World::ai_bind_week(std::size_t g,
     // into the failed-kind mask +0x828 for its HQ spawn, which retail does not do (L843
     // writes only the other refusals).
     if (recruit_flag_out) *recruit_flag_out = recruit_flag;
-    // S28: 0x6D4690 L669-L670 (@0x6D542E add [eax+340h], 5; eax = the gang,
+    // S28: 0x6D4690 (@0x6D542E add [eax+340h], 5; eax = the gang,
     // k = a1 at L154) raises the gang's +0x340 word, the bomb stock the exec 0x4D2950 reads
     // (@0x4D2CE1). The recode kept the bump in GangDef::armory_budget, a second copy of that
     // word which nothing reads; the field stays (saved) with no writer.
@@ -18511,14 +18509,14 @@ std::vector<World::AiTeamWeek> World::ai_bind_week(std::size_t g,
         armories_[g * kArmorySlots + kArmoryBomb] += 5;
     return teams;
 }
-// S23: 0x6D4690 step 7, L484-L668, the recruit wave. With the recruit
+// S23: 0x6D4690 step 7, the recruit wave. With the recruit
 // flag up (a group with no man, or a -1 / -2 from 0x4917D0) and the pool count +0x148
 // under the cap read at L235 (60 at opponents 0, 80 at 1..3, none above 3), task 30
 // 0x6760B0 plants into a fresh list, which is sorted as L770 sorts a team's orders
 // (0x4079DC: the Crime.xtx AI priority, then the distance from the HQ) and culled from
-// the tail to count / 2 (opponents 0) or 3 * count / 4 (1, 3), at least 1, all at 2
-// (L506-L556). Each team on +0x11C (this week's quota teams, ai_quota_lieutenants) then
-// takes, in turn, every order its 0x4917D0 week still fits (L560-L640); the rest are
+// the tail to count / 2 (opponents 0) or 3 * count / 4 (1, 3), at least 1, all at 2.
+//Each team on +0x11C (this week's quota teams, ai_quota_lieutenants) then
+// takes, in turn, every order its 0x4917D0 week still fits; the rest are
 // destroyed. These Recruiting orders are what fill the +0x27C list the weekly hire
 // draws on. The recode used to stand the wave in with a hood minted at the HQ.
 // Task 30 0x6760B0's site test, 0x675F50 on one cell: a type-3 master (0x5C4610 maps it to
@@ -18706,7 +18704,7 @@ std::vector<CapturedOrder> World::debug_ai_schedule_week(std::size_t g,
     return planned;
 }
 
-// One muster per team ('s meeting machine). The team's first
+// One muster per team (the meeting machine). The team's first
 // man is the group's lieutenant: 0x6D5870 promotes a pool member into a new
 // 0x284 Team record, which the recode reads as raw tag 28 (a tag 31 keeps his
 // rank); the rest are drafted onto him (0x48DE90), crew_leader_index1. Retail's
@@ -18728,11 +18726,11 @@ void World::muster_ai_teams(std::size_t g, std::vector<AiTeamWeek> teams) {
         Entity& head = mall[lead];
         if (head.raw_tag == 29) {
             head.raw_tag = 28;   // 0x6D5870
-            head.team_name = default_team_name(head);   // UI-TEAMNAME: 0x6D5870 -> 0x499F80
+            head.team_name = default_team_name(head);   // 0x6D5870 -> 0x499F80
         }
         if (head.raw_tag == 28) {
             head.crew_leader_index1 = 0;
-            // (.1): the week's head is a fresh 0x284 record (0x6D5870 ->
+            // The week's head is a fresh 0x284 record (0x6D5870 ->
             // 0x48C950 + 0x499F80: class byte 31, wage and demand kept); the release above
             // left every old lieutenant at 29.
             head.type_index = 31;
@@ -18741,7 +18739,7 @@ void World::muster_ai_teams(std::size_t g, std::vector<AiTeamWeek> teams) {
         for (std::size_t k = 1; k < t.men.size(); ++k) {
             if (t.men[k] >= mall.size()) continue;
             mall[t.men[k]].crew_leader_index1 = static_cast<std::uint32_t>(lead) + 1;
-            mall[t.men[k]].head_index1 = 0;   // ROSTER-LINKS: 0x48DE90's +0xBC := 0
+            mall[t.men[k]].head_index1 = 0;   // 0x48DE90's +0xBC := 0
             members.push_back(static_cast<std::uint32_t>(t.men[k]) + 1);
         }
         const std::uint32_t mid =
@@ -18753,7 +18751,7 @@ void World::muster_ai_teams(std::size_t g, std::vector<AiTeamWeek> teams) {
                     orders_.assign(c.unit_index1 - 1, c.order);
                     // S34b / C17.2: each row's man is made a class-28 head under the team, as
                     // MeetingSystem::finish does at a muster's release (0x495C00 @0x495D47).
-                    // ROSTER-LINKS: 0x4D9C20 keeps his +0xC0 (the team draft
+                    // 0x4D9C20 keeps his +0xC0 (the team draft
                     // above) and stores +0xBC := 0.
                     Entity& r = mall[c.unit_index1 - 1];
                     if (c.unit_index1 != lead + 1 && r.raw_tag == 29) {
@@ -18839,7 +18837,7 @@ void World::muster_gang_orders(std::size_t g,
                     if (crew_size[k] < crew_size[smallest]) smallest = k;
                 e.crew_leader_index1 =
                     static_cast<std::uint32_t>(leaders[smallest]) + 1;
-                e.head_index1 = 0;   // ROSTER-LINKS: a team join (0x48DE90)
+                e.head_index1 = 0;   // A team join (0x48DE90)
                 li = smallest;
             }
             ++crew_size[li];
@@ -18928,7 +18926,7 @@ void World::muster_gang_orders(std::size_t g,
                     pool_of[donor].pop_back();
                     mall[h].crew_leader_index1 =
                         static_cast<std::uint32_t>(leaders[k]) + 1;
-                    mall[h].head_index1 = 0;   // ROSTER-LINKS: a team join (0x48DE90)
+                    mall[h].head_index1 = 0;   // A team join (0x48DE90)
                     --cap[donor];
                     ++cap[k];
                     ++telemetry_.wk_drafts;

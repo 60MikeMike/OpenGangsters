@@ -1,6 +1,6 @@
-// (wave 35): the street selection list (UI-STREETSEL), the Order
-// Box's re-layout restore (UI-ORDERBOX-B), the Ground pages' planes
-// (U8-INFER), Set Up's core leftovers (UI-SETUP-B (1) / (4)) and the user's
+// The street selection list, the Order
+// Box's re-layout restore, the Ground pages' planes
+// Set Up's core leftovers ((1) / (4)) and the user's
 // play report (Recruit on the own HQ). "U16".
 #include <algorithm>
 #include <array>
@@ -45,7 +45,7 @@ using goc::game::ui::OrderBox;
 using goc::present::Camera;
 using goc::present::Framebuffer;
 
-// Scene1, week 1, the street camera near the human HQ ('s StreetRig).
+// Scene1, week 1, the street camera near the human HQ (the StreetRig).
 struct StreetRig {
     rev3::BookRig book;
     goc::game::ui::RooftopWindow rooftop{book.assets};
@@ -173,9 +173,9 @@ bool two_men(StreetRig& r, std::size_t& a, std::size_t& b) {
 
 }  // namespace
 
-// ---- UI-STREETSEL -------------------------------------------------------------
+// ---- -------------------------------------------------------------
 
-// 0x708470 L353-L388: a plain press empties the list and selects the man; with
+// 0x708470: a plain press empties the list and selects the man; with
 // Ctrl (byte_8FCC2D / byte_8FCCAD) the list is kept and 0x70C0D0(p, 0)
 // toggles him in or out.
 GOC_TEST(u16_ctrl_press_adds_and_toggles_men_in_the_street_list) {
@@ -195,9 +195,9 @@ GOC_TEST(u16_ctrl_press_adds_and_toggles_men_in_the_street_list) {
     EXPECT(r.street.order_box().open());
 }
 
-// 0x70DC10 L283-L297: the drag box's release toggles each of your men inside
+// 0x70DC10: the drag box's release toggles each of your men inside
 // into the list and opens the Order Box at the mouse; without Ctrl the old
-// selection goes first (L84-L156).
+// selection goes first.
 GOC_TEST(u16_drag_box_selects_every_man_inside_and_opens_the_box) {
     StreetRig r("u16_drag");
     if (skip(r)) return;
@@ -305,7 +305,7 @@ GOC_TEST(u16_armed_go_to_reaches_every_man_in_the_list) {
     EXPECT(r.street.street_marked().empty());
 }
 
-// ---- UI-ORDERBOX-B: the 0x707460 / 0x7073D0 pair -------------------------------
+// ---- the 0x707460 / 0x7073D0 pair -------------------------------
 
 // The Rooftop replaces the street window (0x707B80: this[13] = 1); the new one
 // restores the box and the armed mode while the list is not empty.
@@ -347,7 +347,7 @@ GOC_TEST(u16_view_swap_restores_the_box_and_the_armed_mode) {
     EXPECT(std::holds_alternative<PickIdle>(pick));
 }
 
-// ---- U8-INFER: the Ground pages' planes (0x5AB500) -------------------------------
+// ---- the Ground pages' planes (0x5AB500) -------------------------------
 
 namespace {
 
@@ -463,7 +463,7 @@ GOC_TEST(u16_adjust_patrol_explore_planes_follow_0x5AB500) {
         }
 }
 
-// ---- UI-SETUP-B ------------------------------------------------------------------
+// ---- ------------------------------------------------------------------
 
 // (4) 0x5AB25E-0x5AB271: the Business strip's Buy item is covered exactly when
 // the +0xFC mask is empty (its list count is that arm's own).

@@ -202,7 +202,7 @@ GOC_TEST(p5_losekilled_latches_on_authored_boss) {
 // --- s15 tag-31 lieutenant conversion (ledger2 row 12) + the latch gate -----
 // Stream tag 31 in section 15 is the ScheduledOrg TEAM class (§3.3 "lieutenant
 // + squad"), spawned as raw_tag 28 lieutenants since the
-// wave-9 conversion — raw 31 previously leaked the recode's designated-boss
+// conversion — raw 31 previously leaked the recode's designated-boss
 // rank label ("Boss") onto 1-3 field units per scene. The conversion was
 // GATED on the rebind_boss_latches first-tag-31 fallback not being
 // load-bearing for any stock scene: this walk pins, for EVERY stock .dat the
@@ -504,7 +504,7 @@ GOC_TEST(flow10_type3_tie_no_outcome_and_int32_power) {
 }
 
 // --- the HoF fields +1236/+1240/+1244 are weekly HIGH-WATER marks --
-// (0x6CFB30 L1298-1320): seeded from the authored s6-9 record (Scene1 g0
+// (0x6CFB30): seeded from the authored s6-9 record (Scene1 g0
 // {0, 6, 26, 66019, 1117}), raised at each rollover's finance-core tail to
 // max(blocks, members, the wealth rating), never lowered; GOCS v28 (b)
 // carries them.
@@ -565,7 +565,7 @@ GOC_TEST(flow9_hof_fields_are_weekly_high_water_marks) {
     std::filesystem::remove(path);
 }
 
-// --- the paper's +1260 milestone generators (0x596640 L285-289) ---
+// --- the paper's +1260 milestone generators (0x596640) ---
 // MOBSTER TAKES CONTROL -> the wealth ladder -> the weekly take -> the army,
 // each only while the lead slot is empty, each latching the newly crossed
 // tiers into gang+1260 once per gang and printing the gang with the highest;
@@ -632,7 +632,7 @@ GOC_TEST(flow13_paper_milestone_ladders_and_latches) {
     std::filesystem::remove(path);
 }
 
-// --- the paper's event-book generators (0x596640 L235-283) ------
+// --- the paper's event-book generators (0x596640) ------
 // Shared rig: a Scene1 world on a 100-tick week with every +1260 milestone
 // bit pre-latched (no ladder story can fire), so the lead slot is the event
 // book's alone.
@@ -839,7 +839,7 @@ GOC_TEST(fnd4c_world_team_surgery_and_session_rules) {
         if (e.kind != goc::core::EntityKind::Person || !e.alive) continue;
         if (e.gang == static_cast<int>(human)) {
             if (e.raw_tag == 29 && hood == SIZE_MAX) hood = i;
-            // W5 (main's approval): a page tab (0x5FF5E0 @0x5FF644-@0x5FF66F).
+            // (main's approval): a page tab (0x5FF5E0 @0x5FF644-@0x5FF66F).
             if (goc::core::is_command_tab(*w, static_cast<int>(human), i) && leader == SIZE_MAX &&
                 w->team_size(i) < 9)
                 leader = i;
@@ -865,7 +865,7 @@ GOC_TEST(fnd4c_world_team_surgery_and_session_rules) {
     EXPECT_EQ(all[hood].crew_leader_index1, 0u);
     EXPECT(!w->demote_team_member(rival));
     // promote: 29 -> 28 at the wage; a second promote refuses (not a 29).
-    // (main's approval): 0x67DC90 L37-L48 stores wage := 0x460870(31) and demand :=
+    // (main's approval): 0x67DC90 stores wage := 0x460870(31) and demand :=
     // wage, not the figure the confirm passes.
     const int q31 = goc::core::wage_quote_for_class(all[hood], 31);
     EXPECT(w->promote_member(hood, 175));
@@ -884,7 +884,7 @@ GOC_TEST(fnd4c_world_team_surgery_and_session_rules) {
         EXPECT_EQ(w->assign_to_team(other, hood), 0);
         EXPECT_EQ(w->team_size(hood), 1);
     }
-    // (main's approval): 0x67D3D0 L80-L84 -> 0x6F8C60 -> 0x4614C0 L30-L40 copies the
+    // (main's approval): 0x67D3D0 -> 0x6F8C60 -> 0x4614C0 copies the
     // wage +0x7E and the demand +0x9A; only +0xBC / +0xC0 are cleared. No -50.
     EXPECT_EQ(w->demote_lieutenant(hood), q31);
     EXPECT_EQ(static_cast<int>(all[hood].raw_tag), 29);

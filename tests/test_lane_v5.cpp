@@ -1,4 +1,4 @@
-// (wave 38, 2026-11-20): GEN-IDLE-RAIDS - when the rivals learn the generated-city idle
+// (2026-11-20): when the rivals learn the generated-city idle
 // human's HQ and front (item 1, V4.2 / V4.3).
 #include <algorithm>
 #include <array>
@@ -484,7 +484,7 @@ GOC_TEST(v5_scout_skips_a_non_office_block_centre_0x609CF0) {
     EXPECT(named > 0);   // the order ran: the block's other buildings were named
 }
 
-// (d) 0x6761B0 L25-L33: the scout budget is 9 * max(1, (city+0x86E8 - 1000) /
+// (d) 0x6761B0: the scout budget is 9 * max(1, (city+0x86E8 - 1000) /
 // (8 * CrimeTime[12] + 1900)), and city+0x86E8 is the 12,000 order-time cap,
 // not the week length. The batch is the same whatever the week's tick count.
 GOC_TEST(v5_scout_budget_reads_the_order_cap_not_the_week_0x6761B0) {

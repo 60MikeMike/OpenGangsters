@@ -42,7 +42,7 @@ bool AppAssets::load(const platform::Vfs& vfs) {
     if (auto p = vfs.resolve("Graphics/shadow.spr"))
         shadow = assets::SpriteBank::load(p->string(), *pal);
 
-    // Fire/damage decal bank (R-06): burning cells draw the Damage.dat
+    // Fire/damage decal bank: burning cells draw the Damage.dat
     // flame/scorch overlay once the view is wired in rebuild_view.
     if (auto p = vfs.resolve("Graphics/Damage.dat"))
         damage = assets::DamageBank::load(p->string(), *pal);
@@ -91,7 +91,7 @@ bool AppAssets::load(const platform::Vfs& vfs) {
     else
         std::fprintf(stderr,
                      "[app] Business Suspicion.xtx missing - x4 default\n");
-    // W19-2 generation/combat tables (§9): Cart.xtx melee
+    // generation/combat tables (§9): Cart.xtx melee
     // reactions (loader 0x464A80), Character Generation.xtx archetype
     // rolls (0x4F27D0), Hoods.xtx predefined named hoods (0x650EE0).
     if (auto p = vfs.resolve("Data/Cart.xtx"))
@@ -160,7 +160,7 @@ bool AppAssets::load(const platform::Vfs& vfs) {
     // Help\Tooltips.{idx,dat} hover captions (3). Index format
     // (verified against the shipped asset): u16 count, u32 0x0000CDCD pad,
     // then count x {u16 offset, u16 length} into the packed .dat blob.
-    // Consumers: the building-panel strip + triplet (W19-5: reconciled to
+    // Consumers: the building-panel strip + triplet (reconciled to
     // the authored per-action rows — see draw_biz_tooltip) and the
     // verb-picker caption runs. Parse lives in assets/tooltips_dat (sweep:
     // bounded like the sibling loaders); a corrupt table refuses
@@ -173,7 +173,7 @@ bool AppAssets::load(const platform::Vfs& vfs) {
     }
     if (!tooltips.empty())
         std::printf("[app] Tooltips.dat: %zu captions\n", tooltips.size());
-    // W19-5: Help\Help.{idx,dat} — the HELP topic pages (0x589EA0/0x589F90;
+    // Help\Help.{idx,dat} — the HELP topic pages (0x589EA0/0x589F90;
     // '~' -> newline applied at load). Reader surface: --dump-help N prints
     // a topic (QA/tooling); the retail help WINDOW chrome (0x7368C0/
     // 0x738F00) stays a register-B surface.
@@ -266,10 +266,10 @@ bool AppAssets::load(const platform::Vfs& vfs) {
     if (auto p = vfs.resolve("Graphics/ClockButtons.spr"))
         clock_btns = assets::SpriteBank::load(p->string(), *pal);
 
-    // T17 medium-map POI banks (RA2-05/R-15 art half): Dots.spr
+    // T17 medium-map POI banks (art half): Dots.spr
     // faction rings for the book map's unit layer, Headquarters.spr HQ/POI
     // icons for the book map + the ≤0.5-zoom overview band (the world
-    // minimap that also drew them went with), and
+    // minimap that also drew them went), and
     // MEDMAP_VEHICLES.spr (the spec's part c, adjudicated implementable —
     // the two retail mobile passes agree on the full frame table) for the
     // overview band's vehicle blips. Frame semantics in
@@ -326,7 +326,7 @@ bool AppAssets::load(const platform::Vfs& vfs) {
     // 106: Graphics\TagButtons.spr (0x68DD00, string @007BAB64).
     if (auto p = vfs.resolve("Graphics/TagButtons.spr"))
         tag_buttons = assets::SpriteBank::load(p->string(), *pal);
-    // (.2): the message reader's button bar (factory
+    // The message reader's button bar (factory
     // case 21 layout 0x69AB90 loads Graphics\MessageButtons.spr: fr0 eye +
     // bin plate, fr1 nav plate, fr2-7 pressed, fr8-13 disabled).
     if (auto p = vfs.resolve("Graphics/MessageButtons.spr"))
@@ -339,7 +339,7 @@ bool AppAssets::load(const platform::Vfs& vfs) {
             return assets::SpriteBank::load(p->string(), *pal);
         return std::nullopt;
     };
-    // W-D: the 800 art set — the presentation ladder's hi rung ([MSS]
+    // The 800 art set — the presentation ladder's hi rung ([MSS]
     // §1.1/§1.4: retail >= 800x600 loads Interface\800; 1024 adds the
     // desk surround). Same record/frame model; the few re-authored frame
     // indices (badge fr66->67 etc.) are handled at their draw sites.
@@ -353,7 +353,7 @@ bool AppAssets::load(const platform::Vfs& vfs) {
     mg_lr = load_ibank("LieutenantsRightScreen.spr");
     mg_lr1 = load_ibank("LieutenantsRightScreen1.spr");
     mg_lwr1 = load_ibank("LawyerRightScreen1.spr");
-    // W19-5: ClipboardScreen1.spr — the ledger page-marker art (fr 6/7,
+    // ClipboardScreen1.spr — the ledger page-marker art (fr 6/7,
     // the 5.34 17-px row markers at (276,290+17i)).
     mg_cb1 = load_ibank("ClipboardScreen1.spr");
     mg_lwl = load_ibank("LawyerLeftScreen.spr");
@@ -363,7 +363,7 @@ bool AppAssets::load(const platform::Vfs& vfs) {
     mg_spres = load_ibank("sp_resources.spr");
     // SP_RESOURCES1 = the Resources plates + count digits (SP_Res1).
     mg_spres1 = load_ibank("SP_RESOURCES1.spr");
-    // (.3): the job card's two plates.
+    // The job card's two plates.
     mg_os = load_ibank("OrderScreen.spr");   // The job card furniture
     mg_os1 = load_ibank("OrderScreen1.spr");
     // Orders-block strips: ClipboardB carries the
@@ -372,7 +372,7 @@ bool AppAssets::load(const platform::Vfs& vfs) {
     // provisional pending the live hover pass (§9 Q2).
     mg_cb = load_ibank("ClipboardB.spr");
     mg_cc = load_ibank("ClipboardC.spr");
-    // Graphs-page banks (W-C): GraphScreen carries the 11 authored 32x32
+    // Graphs-page banks: GraphScreen carries the 11 authored 32x32
     // button triples {normal, lit red-ring, cover} of the retail control
     // row (0x7A9DA8); GraphScreen1 fr0 is the 555x422 full-spread plate
     // (framed parchment canvas + scroll header + the four gang legend
@@ -433,7 +433,7 @@ bool AppAssets::load(const platform::Vfs& vfs) {
     news1_bank = load_ibank("NewsScreen1.spr");
     sav_bank = load_ibank("SaveAndLoad.spr");
     sav1_bank = load_ibank("SaveAndLoad1.spr");
-    // W-D hi twins for the news/save spreads (the 800 newspaper.bmp is
+    // Hi twins for the news/save spreads (the 800 newspaper.bmp is
     // the same layout re-authored at 800x600).
     if (auto p = vfs.resolve("Graphics/Interface/800/newspaper.bmp"))
         news8_bmp = assets::load_bmp8(p->string());

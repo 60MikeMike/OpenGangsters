@@ -22,7 +22,7 @@ bool news_upper(unsigned char c) {
            (c >= 0xD8 && c <= 0xDE);
 }
 
-// T1: the generators' name triple, 0x59A510 L87-118: vt+0x70 forename, vt+0x74
+// T1: the generators' name triple, 0x59A510: vt+0x70 forename, vt+0x74
 // surname and 0x406D5C(+0x70, .., 3, ..) the nickname (person_name_parts). Without name
 // pools, the id-keyed fallback with the forename as the nickname, as before.
 void news_name_triple(const data::NamesDat* names, const Entity& e, std::string& first,
@@ -100,7 +100,7 @@ std::string World::news_person_name(std::uint32_t index1) const {
             }
             return first + " `" + nick + "' " + last;
         }
-    std::string first, nick, last;   // T1: retail's getters (0x59A510 L87-118)
+    std::string first, nick, last;   // T1: retail's getters (0x59A510)
     news_name_triple(names_, e, first, nick, last);
     if (e.raw_tag == 28 || e.raw_tag == 29 || e.raw_tag == 31) {
         // detail+0xC bit 0x8000 set, byte0 >= 0: First `Nick' Last.
@@ -116,7 +116,7 @@ std::string World::news_command_display_name(std::size_t g) const {
     return g < gangs_.size() ? gangs_[g].name : std::string();
 }
 
-// 0x596640 L265-304 / L377-398: if the week booked any type-6 record the
+// 0x596640: if the week booked any type-6 record the
 // header goes first, then pass 1 prints the command deaths (byte0 bit 7)
 // and pass 2 the rest (its own header is guarded by the cat-6 count, so it
 // never prints twice). Each line is 0x59A510's list item:
@@ -293,8 +293,8 @@ std::string World::news_person_type_name(std::uint32_t index1) const {
     return e.gender == 2 ? "Woman" : "Man";
 }
 
-// 0x596640 L233 (tips age), L290-304 (type 9 -> 0x5983D0), L305-318 (court
-// cases with byte0 == 3 -> 0x5987A0), L516-580 (0x598140 per docket crime).
+// 0x596640 L233 (tips age), (type 9 -> 0x5983D0), (court
+// cases with byte0 == 3 -> 0x5987A0), (0x598140 per docket crime).
 // Runs at the rollover's close; the arrest book clears with the rest of the
 // event log (0x437D70).
 void World::run_weekly_news_justice() {

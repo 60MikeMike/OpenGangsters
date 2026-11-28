@@ -1,4 +1,4 @@
-// (wave 36): the police raid's site work and its raze, the lawyer's
+// The police raid's site work and its raze, the lawyer's
 // Employ Police card. Retail reads are
 #include <algorithm>
 #include <cstddef>
@@ -186,8 +186,8 @@ void click_cell(BookRig& r, Shot& s, const PageSpace& ps, int fc, int fr) {
 
 }  // namespace
 
-// EMPLOY-POLICE-AREA: the lawyer page's Employ Police (730) opens job card page
-// 0x1A (0x5E8D70 L201-L222 -> 0x5B1D70 case 0x1A), whose 0x5B6DA0 arms the map
+// The lawyer page's Employ Police (730) opens job card page
+// 0x1A (0x5E8D70 -> 0x5B1D70 case 0x1A), whose 0x5B6DA0 arms the map
 // in cell mode 3; the picked cells go block-reduced into the order's area
 // (0x5B8DC0 case 0x1A) and the lawyer gets order kind 0x26. At base the card
 // armed nothing and Confirm ran the stand-in (the nearest unpaid
@@ -255,7 +255,7 @@ GOC_TEST(x6_lawyer_employ_police_card_picks_an_area_and_books_the_order) {
     EXPECT_EQ(r.st.law_order, -1);
 }
 
-// RAID-TICK-B (X6.1): the raid squad is retail's FBI detail (0x4F6ED0, tag 20),
+// (X6.1): the raid squad is retail's FBI detail (0x4F6ED0, tag 20),
 // so the occupant's notify-22 handler 0x4C9A60 takes its non-18 arm 0x406E9C =
 // 0x480C60: the human's site telegram is "The F.B.I. are raiding my site!".
 // At base the squad's entry filed the police one (0x480A90, the tag-18 arm).
@@ -309,7 +309,7 @@ std::vector<std::size_t> pick_heads(goc::core::World& w, int g, std::size_t n) {
 
 }  // namespace
 
-// RAID-RAZE-LINK (X6.2): 0x584940's tail books window bit 0x80 on the dest
+// (X6.2): 0x584940's tail books window bit 0x80 on the dest
 // (not an Office) instead of tearing anything down; the weekly per-block pass
 // 0x557A40 razes the master through 0x557AF0 (a Lot the gang keeps, timer 4).
 // At base the work removed the premises at once and closed the front 4 weeks.
@@ -341,7 +341,7 @@ GOC_TEST(x6_raid_books_the_raze_and_the_weekly_pass_razes_it) {
     EXPECT_EQ(static_cast<int>(after->pending_disposal()), 0);
 }
 
-// RAID-TICK-B (X6.1): 0x585CB0 holds one captive per detail (+0xB8): the first
+// (X6.1): 0x585CB0 holds one captive per detail (+0xB8): the first
 // occupant whose vt+0x104 accepts (two unarmed heads: 0x4D9FB0 case 0x14 scores
 // 161, both would submit) is the only one taken. At base every officer took
 // one occupant (two arrests).
@@ -373,7 +373,7 @@ GOC_TEST(x6_raid_takes_one_captive) {
     EXPECT_EQ(target1, static_cast<std::uint32_t>(heads[0]) + 1);
 }
 
-// RAID-TICK-B (X6.1): an armed head facing a larger detail scores 64 +
+// (X6.1): an armed head facing a larger detail scores 64 +
 // Intelligence + (rand & 31) - 16 (0x4D9FB0 case 0x14); at Intelligence 44
 // that is 92..123, inside 20..128, so he refuses and runs to his gang's HQ
 // (at Intelligence 60 it was 108..139, and a draw over 20 submitted)
@@ -414,7 +414,7 @@ GOC_TEST(x6_raid_armed_head_runs_to_his_hq) {
     }
 }
 
-// RAID-TICK-B (X6.1): a refusal hands the detail goal 26 (0x1A, KillPerson) on
+// (X6.1): a refusal hands the detail goal 26 (0x1A, KillPerson) on
 // the man through 0x406EF1 = 0x587310, which makes it the detail's current goal;
 // with no captive after the walk the detail ends on it. The squad's leader takes
 // KillPerson on the armed head who ran (0x4D9FB0 case 0x14: 92..123). At
@@ -445,7 +445,7 @@ GOC_TEST(x6_raid_refusal_seeds_the_squads_kill) {
     }
 }
 
-// RAID-TICK-B (X6.1): under 20 (0x4D9FB0 case 0x14) the head fights: vt+0x14C
+// (X6.1): under 20 (0x4D9FB0 case 0x14) the head fights: vt+0x14C
 // (the detail) = 0x4C8520 engages the detail's first man (0x6F7360, a Shoot
 // goal pushed on him). An armed head of Intelligence 0 facing a larger detail
 // scores 64 + 0 + (rand & 31) - 16 = 48..79, so the test drops the detail's

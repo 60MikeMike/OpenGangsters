@@ -77,7 +77,7 @@ GOC_TEST(city_plan_footprint_sizes_0x4EBCD0) {
 
 GOC_TEST(city_plan_border_frames_and_zone_labels) {
     // lowborders fr 0 L / 1 R / 2 T / 3 B / 4 TL / 5 TR / 6 BL / 7 BR on the
-    // -1 / W / -1 / H block ring (0x4EE5B0 L377-430).
+    // -1 / W / -1 / H block ring (0x4EE5B0).
     EXPECT_EQ(CityPlanView::border_frame(-1, 3, 40, 32), 0);
     EXPECT_EQ(CityPlanView::border_frame(40, 3, 40, 32), 1);
     EXPECT_EQ(CityPlanView::border_frame(3, -1, 40, 32), 2);
@@ -168,7 +168,7 @@ GOC_TEST(city_plan_footprint_press_and_label) {
     EXPECT_EQ(wy, 480 * (200 - CityPlanWindow::kOriginY - CityPlanWindow::kStripH +
                          w.fp_h() / 2 + w.cam_y()) / 32);
     // 104 over a rooftop footprint switches to the street one; 104 again
-    // disarms (0x4EB620 L27-45); 103 over 103 disarms.
+    // disarms (0x4EB620); 103 over 103 disarms.
     w.toggle_footprint(false);
     EXPECT(w.footprint_armed() && !w.footprint_rooftop());
     EXPECT(w.click(*grid, px, py, 1, wx, wy) ==

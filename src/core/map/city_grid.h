@@ -54,11 +54,11 @@ struct CellPremises {
     // prominence: stock census 255 ×49 landmark / 254 ×2 / 47 ×1 / 0 ×4
     // covert — Scene1/Scene10 O'Malley HQ is authored 0); 0x6EC950 re-bases
     // it to coverMult x Crime.suspicion off the +0x56 front - at a runtime
-    // install and (PREMISES-WEEKLY-RESTAMP) in EVERY premises weekly
+    // install and in EVERY premises weekly
     // 0x6ED000 (@0x6ED304; not on the sale-pending 0x200 return), so the
     // authored bytes last until the first rollover; the weekly finance pass
     // then adds (launderPool-1000)/1000 (0x6CFB30 tail) — dirty accountant
-    // money heats/reveals every premises. Read by the W3 scout front-door
+    // money heats/reveals every premises. Read by the scout front-door
     // gate (0x4C63E0: prominence + stealth > 60), the FBI racket filing
     // (0x4F7750: the case value) and the recode raid-target picker.
     std::uint8_t suspicion = 0;
@@ -115,14 +115,14 @@ struct Cell {
     // 20/41/>=56 unroutable. attr (cell+0x28): bit0 pavement, bit1 road-net.
     std::uint8_t shape = 0xFF;    // 0xFF = not a type-0 cell
     std::uint8_t attr = 0;
-    // Y4 (GEN-ROSTER-B (3)): retail's +0x2C bit 0x10, the vertex gate the road-junction
+    // Y4 ((3)): retail's +0x2C bit 0x10, the vertex gate the road-junction
     // cell ctor 0x6737A0 sets. A generated city's 0x5382B0 pass 3 replaces each junction
     // patch with those cells (0x673F10 copies the old +0x2C but bit 4); 0x6161E0's parking
     // spiral refuses a gated lane cell. Set by the generator only (a scenario's cells keep 0).
     bool vertex_gate = false;
     // Street furniture placed on this cell (trees/lamps/hydrants/benches/bins).
     std::vector<CellProp> props;
-    // Business fields baked in section 2 (the full 33-byte econ tail map in),
+    // Business fields baked in section 2 (the full 33-byte econ tail map),
     // present for types 3/5/9 (and BusinessB secondaries); defaults otherwise.
     std::uint8_t biz_kind = 0x80;     // economics file-order index; 0x80 = none
     std::int16_t biz_profit = 0;      // profit/loss $ this week (baked)
@@ -184,7 +184,7 @@ struct Cell {
     // city-run business sets 8 — 0x626DC0 @0x626EAB); for Lots = the develop
     // cooldown (develop requires 0; demolition writes the inherited timer).
     std::uint8_t closed_weeks = 0;
-    // (SHOP-VACATE): the vacant flag, retail's +0x28 bit 4 (vt+0xDC =
+    // The vacant flag, retail's +0x28 bit 4 (vt+0xDC =
     // 0x527520 reads it; vt+0xD8 = 0x5274F0 writes it, forced to 1 on a type-1 Lot whatever
     // the argument: set_vacant below). Loaded from the cell pack's byte 0 bit 4 (0x5243B0).
     // Set by 0x525710's null arm (vacate_cell), the money tick 0x626DC0 on a negative till,
@@ -194,7 +194,7 @@ struct Cell {
     // 0x52C8D0 / 0x55EBF0, the buy settle 0x4CC8F0, the class code 0x61F870, task 6's site
     // class 0x692140. GOCS v89.
     bool vacant = false;
-    // (NIBBLES-40.1): retail's per-gang nibbles of +0x40 (bits 8..23,
+    // Retail's per-gang nibbles of +0x40 (bits 8..23,
     // one per gang; vt+0xA4 = 0x527980 writes min(v, 4), vt+0xA0 = 0x527920 reads). Kept here
     // as nibble g at bits 4g..4g+3 (gang_nibble / set_gang_nibble below). Loaded from the cell
     // pack's bytes 3..4 (0x5243B0: n0 | n1 << 4 | n2 << 8 | n3 << 12). The value 1 is the
@@ -203,7 +203,7 @@ struct Cell {
     // Read by the setup cover's Smash / Torch / Bomb, Assault, Intimidate and Kill page planes
     // (0x5AB500). GOCS v92.
     std::uint16_t gang_nibbles = 0;
-    // The booked Shut Down / Sell Business state. FLAG-100: the
+    // The booked Shut Down / Sell Business state. the
     // bookings write the real flag bits (Cell::order_flags): the Shut Down 0x686610
     // `flags & ~0x100 | 0xC0` (the raid 0x584940 `| 0x80`), the Sell 0x686740
     // `flags & ~0x340 | 0x240`. Consumed at the WEEKLY rollover: 0x200 -> the sale pass
@@ -226,8 +226,8 @@ struct Cell {
     // Knownness (Round-3): "does gang g know this building" —
     // the retail cell +0x28 low nibble, one bit per gang 0..3, tested by
     // Cell_IsKnownToGang 0x5256A0 (vt+0x90). Written by the
-    // writer set (arrival W1, watch/scout order W2/W3, interrogation W4,
-    // newspaper W5, occupier install W6, know-all civic seeds W7 + the
+    // writer set (arrival, watch/scout order interrogation,
+    // newspaper, occupier install, know-all civic seeds the
     // rebuild copy 0x527CE0 — churn does NOT reset this field). The ONLY
     // clear is the occupier-removal teardown arm (0x525710/0x526570). NO
     // decay. Serialized sparsely in the GOCS v18 tail; retail packs the
@@ -242,7 +242,7 @@ struct Cell {
     // clear writer is not located; the recode clears the word at the week
     // rollover (OrderSystem::tick on the week change — reduction). GOCS v40
     // tail (b), sparse.
-    // FLAG-100 (.4): the word is retail's 11 bits (+0x38 bits 3..13,
+    // The word is retail's 11 bits (+0x38 bits 3..13,
     // vt+0x88 0x5275A0 `(this[14] >> 3) & 0x7FF`, vt+0x8C 0x5275B0), loaded from the cell
     // pack's bytes 6..7 (0x5243B0). 0x40 = not operational (the 0x627A20 window), 0x80 =
     // raze, 0x100 = operational (kOpFlag), 0x200 = sale pending, 0x400. The rollover keeps
@@ -252,7 +252,7 @@ struct Cell {
     // inputs — resistance(g) = (hostility[g] - fear[g] + 256) >> 1.
     std::uint8_t occ_hostility[4] = {128, 128, 128, 128};
     std::uint8_t occ_fear[4] = {128, 128, 128, 128};
-    // S40 (.1): the tag-15 occupier's +0x24 bits 20..23 (0x5A4720 /
+    // S40: the tag-15 occupier's +0x24 bits 20..23 (0x5A4720 /
     // 0x5A4780; its ctor 0x5A1580 clears them): bit g = the keeper tipped the police
     // off about gang g - the Collect (0x4CD730) and Extort (0x4DD9C0) refusals and
     // Intimidate's keeper arm (0x4DE030), each after the crime it files. Kept on the
@@ -420,7 +420,7 @@ public:
     // The block's event counters. +0x76 (i16) counts
     // the cell event-byte sets in the block since its last clear; +0x74 (u8)
     // is the weekly-normalised heat 255*(+0x76)/max over all blocks
-    // (0x65FA00 L156-203). Both zero at block init (0x545890 L58). GOCS v53.
+    // (0x65FA00). Both zero at block init (0x545890 L58). GOCS v53.
     struct BlockEvents {
         std::int16_t count = 0;   // +0x76
         std::uint8_t heat = 0;    // +0x74
@@ -452,7 +452,7 @@ public:
     void or_event_flags(Cell& c, std::uint8_t bits) {
         set_event_flags(c, static_cast<std::uint8_t>(c.event_flags | bits));
     }
-    // 0x65FA00 L156-203: every block +0x74 = 0, max = max(+0x76); when max
+    // 0x65FA00: every block +0x74 = 0, max = max(+0x76); when max
     // != 0, +0x74 = 255*(+0x76)/max (i16 maths, truncating).
     void normalise_block_heat() {
         const std::size_t n = static_cast<std::size_t>(width_) * height_;
@@ -513,12 +513,12 @@ public:
     // never loads a section 2 (the generated city) keeps 0.
     std::uint32_t appearance_seed() const { return appearance_seed_; }
 
-    // ---- (PLANNER-5F2F60 (a)): the car planners' map data ---------
+    // ---- ((a)): the car planners' map data ---------
     // The 4 + 4 avenue records city+800+68i (the vertical ones: a block COLUMN)
     // and city+1072+68i (the horizontal ones: a block ROW), dword +0 of each
     // 17-dword record (the rest is runtime state: vehicle list heads,
     // iterators). The master loader 0x657D90 reads them from section 2's
-    // header (L707-L716: 4 x {col_i, row_i} dwords at stream +70..+101, after
+    // header (4 x {col_i, row_i} dwords at stream +70..+101, after
     // the 16 bytes read into city+9624); the generator writes them for a
     // generated city (CityGenResult::avenue_cols / avenue_rows). Data\street.ver
     // and street.hor are NOT the records: 0x6548A0 is the street-name pool
@@ -540,8 +540,8 @@ public:
     }
     // The river band bytes city+5336 (0x14D8, the band's top fine row) and
     // city+5337 (0x14D9, its bottom fine row): section 0 on an authored city
-    // (0x657D90 L645-L650, Section0Global::b5336 / b5337), the 0x5330C0 march
-    // on a generated one (L642-L643 / L668-L669 / L833-L836: 5 * min row and
+    // (0x657D90, Section0Global::b5336 / b5337), the 0x5330C0 march
+    // on a generated one (5 * min row and
     // 5 * max row + 4; no river: 5H and H + 4). 0x5F2F60 reads both
     // (0x5F3040-0x5F306A) to choose the flood 0x5F6880 over the greedy tracer.
     // A city that never set them keeps zeros.
@@ -608,7 +608,7 @@ private:
     std::vector<std::string> street_h_;           // section 13 (H+1 names)
 };
 
-// ---- (wave-15): the Buy Premises SETTLEMENT CONTRACT ------------------
+// ---- the Buy Premises SETTLEMENT CONTRACT ------------------
 // The exact cell set Person_PurchasePropertyAtTile 0x4CC8F0 can transfer,
 // shared verbatim by the stage gate (game/target_gate.h) and the settle
 // (OrderSystem::settle_buy) so they can never disagree again.
@@ -667,7 +667,7 @@ inline BuyTarget buy_target_class(const CityGrid& grid, int fc, int fr) {
 // install passes.
 inline void set_vacant(Cell& c, bool v) { c.vacant = c.type == 1 ? true : v; }
 
-// (NIBBLES-40): the +0x40 nibbles. vt+0xA0 = 0x527920 returns gang g's nibble (0
+// The +0x40 nibbles. vt+0xA0 = 0x527920 returns gang g's nibble (0
 // for g outside 0..3); vt+0xA4 = 0x527980 stores min(v, 4) (any other g writes nothing).
 inline int gang_nibble(const Cell& c, int g) {
     if (g < 0 || g > 3) return 0;
@@ -680,7 +680,7 @@ inline void set_gang_nibble(Cell& c, int g, int v) {
     c.gang_nibbles = static_cast<std::uint16_t>((c.gang_nibbles & ~(0xFu << sh)) |
                                                 (static_cast<unsigned>(n) << sh));
 }
-// 0x525710 L127-L131: a change of occupier (vt+0xAC with a new object, the null one
+// 0x525710: a change of occupier (vt+0xAC with a new object, the null one
 // included) writes vt+0xA4(g, 0) for g = 0..3.
 inline void clear_gang_nibbles(Cell& c) { c.gang_nibbles = 0; }
 

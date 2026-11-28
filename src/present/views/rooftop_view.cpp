@@ -2,17 +2,17 @@
 // for the retail model and anchors.
 //
 // Recode notes (reductions, each documented against the retail line):
-//  * Tint chain (L456-679, first match wins, in retail's order 8, 4, 2,
+//  * Tint chain (first match wins, in retail's order 8, 4, 2,
 //    0x1000, 1+mode 7, 0x20, 0x100, 0x10, 0x80, 0x200, 0x400, 1): drawn are
 //    0x10 Land Value and 0x80 Security, 0x200 Hostility
 //    and 0x400 Crime Hot Spots. Bits 8 (the lieutenant legend's follow
-//    target v200, L456-459), 0x20 / 0x100 (the Controlled / Business
-//    legend picks v198/v199 over the business-kind bases map[614..630],
-//    L486-602) and the view-request grids 1/2/4/0x1000 (job-card pickers,
-//) have no recode source yet: their cells fall through the
+//    target v200), 0x20 / 0x100 (the Controlled / Business
+//    legend picks v198/v199 over the business-kind bases map[614..630],)
+//    and the view-request grids 1/2/4/0x1000 (job-card pickers,)
+//    have no recode source yet: their cells fall through the
 //    chain. The layer-1 known-block co-gate (`(layers & 1) == 0 ||
 //    0x411D30`) is never armed by the recode.
-//  * Security (L616-634): a type 1..10 cell known to the local gang shades
+//  * Security: a type 1..10 cell known to the local gang shades
 //    ramp[vt+0xE4 >> 1]; vt+0xE4 = 0x524720 on the master (0x6FDB50
 //    forwards a part): owner = the racket gang (vt+0xB0, cell+0x30), else
 //    the vt+0xA8 person's gang (kinds 28-31: the recode's runner_gang),
@@ -20,15 +20,15 @@
 //    0x11-0x14 when the owner is 15, gang kinds 0x1C-0x1F of the owner's
 //    gang - capped at 15. The chain = the persons standing on the master
 //    cell (riders and the jailed are off it; corpses stay on it).
-//  * Hostility (L638-658): the same gate plus a vt+0xA8 record; shade
+//  * Hostility: the same gate plus a vt+0xA8 record; shade
 //    ramp[0x5A4400(record, local) >> 5] = ((h - f + 256) >> 1) >> 5 of the
 //    runner person (runner_entity) or the tag-15 occupier (occ_hostility /
 //    occ_fear); a gang-run cell with neither has no record (reduction: the
 //    recode keeps no HQ boss record on the cell).
-//  * Crime Hot Spots (L663-670): a content cell (GetType != 0) in a block
+//  * Crime Hot Spots: a content cell (GetType != 0) in a block
 //    whose event counter +0x76 != 0 shades ramp[block +0x74 >> 5]
 //    (CityGrid::block_events).
-//  * The 0x40 event icons (L807-826): every map cell's event byte (cell
+//  * The 0x40 event icons: every map cell's event byte (cell
 //    vt+0x28 = Cell::event_flags) draws one Headquarters.spr frame (the
 //    window+0xA8 bank) at the cell's top-left: value 2 (a death) fr 7, else
 //    1 (bomb) fr 6, else 4 (fire) fr 5, else 0x40 fr 4.
@@ -300,7 +300,7 @@ void RooftopView::render(Framebuffer& fb, int x0, int y0, int w, int h,
     const int remx = f.cam_x - kCell * col0;
     const int remy = f.cam_y - kCell * row0;
     const int ncols = (w + kCell - 1) / kCell + 1;
-    // The shared kind index, once per frame (0x756FE0 L77-99).
+    // The shared kind index, once per frame (0x756FE0).
     goc::core::BusinessRows biz_rows;
     if (f.econ && (f.layers & (kLayerControlled | kLayerTypes)) != 0)
         biz_rows = goc::core::BusinessRows::of(*f.econ);
@@ -339,7 +339,7 @@ void RooftopView::render(Framebuffer& fb, int x0, int y0, int w, int h,
             // The tint chain (implemented arms only; see the file notes).
             int tint = -1;
             const bool lot = c->type >= 1 && c->type <= 10;
-            // L456-459 (mask 8) ahead of L498-602 (0x20, 0x100).
+            //  (mask 8) ahead of (0x20, 0x100).
             bool picked = false;
             if ((f.layers & kLayerLieutenant) && c->type != 0 && f.lt_blocks) {
                 const std::size_t bi =
@@ -402,7 +402,7 @@ void RooftopView::render(Framebuffer& fb, int x0, int y0, int w, int h,
                 }
             }
             if (!art_.hq) continue;
-            // The block-centre icon (L714-806), sub (2,2) only.
+            // The block-centre icon, sub (2,2) only.
             int icon = -1;
             if (c->fine_col % 5 != 2 || c->fine_row % 5 != 2) {
                 // not a block centre: no icon
@@ -424,7 +424,7 @@ void RooftopView::render(Framebuffer& fb, int x0, int y0, int w, int h,
                 if (lg >= 0 && m->runner_gang == lg) icon = 38;
             }
             if (icon >= 0) sprite(fb, clip, *art_.hq, icon, sx, sy);
-            // The 0x40 event icons (L807-826), every cell.
+            // The 0x40 event icons, every cell.
             if (f.layers & kLayerEvents) {
                 const int ev = c->event_flags;
                 const int efr = (ev & 2) ? 7 : (ev & 1) ? 6 : (ev & 4) ? 5
@@ -434,7 +434,7 @@ void RooftopView::render(Framebuffer& fb, int x0, int y0, int w, int h,
         }
     }
 
-    // ---- 2. the mobile pass (L837-1082) --------------------------------
+    // ---- 2. the mobile pass --------------------------------
     if (entities && (art_.dots || art_.medmap)) {
         const int vc1 = col0 + w / kCell + 2;
         const int vr1 = row0 + h / kCell + 2;
@@ -501,7 +501,7 @@ void RooftopView::render(Framebuffer& fb, int x0, int y0, int w, int h,
                     }
                     break;
                 }
-                case 0x1E: {   // no alive gate on this arm (L1022-1047)
+                case 0x1E: {   // no alive gate on this arm
                     const int g = e.gang;
                     const bool known = f.local_gang >= 0 &&
                                        e.identity_known_to(f.local_gang);
@@ -523,7 +523,7 @@ void RooftopView::render(Framebuffer& fb, int x0, int y0, int w, int h,
                                                 static_cast<std::uint32_t>(e.fine_row));
             if (c == nullptr) continue;
             draw_one(e, *c);
-            // 0x4A9F60 LABEL_135 (L606-613), after every chain
+            // 0x4A9F60 LABEL_135, after every chain
             // entry whether it drew or not: the watched man's 2-px 8x8 rect.
             // Only while he is on a cell chain: boarding (0x460AE0 case 1 ->
             // 0x712810, cell vt+0x34) takes a rider off it; the jailed are
@@ -566,7 +566,7 @@ void RooftopView::render(Framebuffer& fb, int x0, int y0, int w, int h,
             }
     }
 
-    // ---- 5. the 0x800 territory edge planes (L1208-1586) ---------------
+    // ---- 5. the 0x800 territory edge planes ---------------
     if (f.layers & kLayerTerritory) {
         const int bw = static_cast<int>(grid_.width());
         const int bh = static_cast<int>(grid_.height());
@@ -607,12 +607,12 @@ void RooftopView::render(Framebuffer& fb, int x0, int y0, int w, int h,
         }
     }
 
-    // ---- 6. the tail (L1590-1707) ---------------------------------------
+    // ---- 6. the tail ---------------------------------------
     if (f.flash) {
         outline(fb, clip, x0 + f.fl_x0 - f.cam_x, y0 + f.fl_y0 - f.cam_y,
                 x0 + f.fl_x1 - f.cam_x, y0 + f.fl_y1 - f.cam_y, 2,
                 pal[f.flash_colour]);
-        if (f.flash_inner)   // L1613-1640
+        if (f.flash_inner)
             outline(fb, clip, x0 + f.fl_x0 + 20 - f.cam_x, y0 + f.fl_y0 + 20 - f.cam_y,
                     x0 + f.fl_x1 - 20 - f.cam_x, y0 + f.fl_y1 - 20 - f.cam_y, 2,
                     pal[f.flash_colour]);

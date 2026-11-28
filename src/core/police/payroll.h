@@ -43,7 +43,7 @@
 // quicksort with the 0x7610B0 resistance comparator, whose operands Hex-Rays
 // folds) is not ported — the list stays in enlistment order; the officer's
 // vt+0x5C notify after enlistment and the bark are not modeled.
-// EMPLOY-POLICE-AREA (.3): the order with page 0x1A's block area
+// The order with page 0x1A's block area
 // finds its officer itself (0x75E0E0's ring search and the squad's consent
 // 0x74A090; OrderSystem::execute_employ_police_area); the named-officer order
 // above is the path of an order with no area.

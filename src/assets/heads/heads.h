@@ -84,7 +84,7 @@ public:
     // Returns an empty sprite if the descriptor is out of range.
     // `photo` = the newspaper PHOTO style (0x53E090, spec §A.5/§B.4): flat
     // palette-100 fill instead of the painterly backdrop; every layer pass
-    // still runs (byte-verified L186-279). Retail feeds photos from the
+    // still runs (byte-verified). Retail feeds photos from the
     // separate "Hatless" catalog (dword_7AFA04) whose ASSEMBLY DATA lacks
     // hats — that data split is un-RE'd (filed residue), so photo composes
     // ride the main catalog's assemblies.

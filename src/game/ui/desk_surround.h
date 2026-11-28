@@ -1,5 +1,5 @@
 // The 1024-model desk surround (newspaper1024.bmp) the book spread and the
-// newspaper page share (W-D): scaled by the page scale and anchored so the
+// newspaper page share: scaled by the page scale and anchored so the
 // bmp's page origin (112,84) lands on the canvas origin — at exactly
 // 1024x768 / s=1 that is the authored 1:1 composition; other window shapes
 // keep the desk under the borders and fall back to felt where the bmp runs

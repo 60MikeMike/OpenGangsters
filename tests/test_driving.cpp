@@ -102,8 +102,8 @@ std::size_t find_gang_unit(const goc::core::EntityStore& entities, int gang) {
 // tag-13 record on all stock scenes): a
 // STRAIGHT lane cell — shapes 0-3/8-11, never junction corners 4..19, never
 // boulevard/tram 54 — subs {travel 48, cross 44/52 = 4px inside the
-// carriageway from the kerb line at 48 (sub_610F50 road placement,
-//)}, facing along the lane (0/4/8/12 by direction). The
+// carriageway from the kerb line at 48 (sub_610F50 road placement,)
+// }, facing along the lane (0/4/8/12 by direction). The
 // 24/72 mid-lane points are the DRIVING offsets (planNextStep / lane
 // assignment), not park spots — mid-lane parking was the "car parked in the
 // middle of the road" QA report.
@@ -129,7 +129,7 @@ bool legal_park_pose(const goc::core::World& w, const goc::core::Entity& e) {
 
 // Census of ILLEGALLY parked cars: every driverless tag-13 that is not the
 // ambient traffic is a parked car; each must hold the legal park pose.
-// AMBIENT-DRIVERS (GOCS v96): retail's traffic spawn 0x53B0A0 makes each car
+// (GOCS v96): retail's traffic spawn 0x53B0A0 makes each car
 // with no person and the car moves itself (0x615E80 -> 0x7125C0), so a
 // driverless ambient car is moving traffic, not a parked one.
 std::size_t misparked(const goc::core::World& w, bool print = false) {
@@ -161,7 +161,7 @@ GOC_TEST(driving_ambient_cars_carry_drivers) {
     EXPECT(w.has_value());
     if (!w) return;
 
-    // AMBIENT-DRIVERS (GOCS v96): retail's traffic spawn 0x53B0A0 makes each
+    // (GOCS v96): retail's traffic spawn 0x53B0A0 makes each
     // car with no person (the 0x168 / 0x164 constructors allocate nothing; no
     // stock scene holds a tag 11 / 12 / 8 / 9 person) and the car moves itself
     // (vt+4 0x615E80 -> 0x7125C0). No neutral tag-13 car on a drivable roadway
@@ -284,7 +284,7 @@ GOC_TEST(driving_board_alight_round_trip) {
             if (p.vehicle_index1 != 0) {
                 seen_car1 = p.vehicle_index1;
                 const auto& car = all[seen_car1 - 1];
-                // KILL-RIDER-CELL (main's approval 2026-11-19): the hidden
+                // (main's approval 2026-11-19): the hidden
                 // rider keeps the cell he boarded at. Goal 10's phase 2 (0x460AE0)
                 // writes no Pos, and the car's setPos 0x615E80 -> 0x7125C0 moves the
                 // car alone; phase 3 sets him at the car (checked below).
@@ -393,7 +393,7 @@ GOC_TEST(driving_week_commutes_end_no_orphans) {
 
     // Let in-flight journeys finish: every stage is bounded (walk = the
     // progress watchdog + kWalkHardUnits, drive = route consumption with
-    // pedestrian last-metre holds (USER-PED: no longer strictly open-loop,
+    // pedestrian last-metre holds (no longer strictly open-loop,
     // a crossing crowd can stall a leg for a while), whole trip =
     // kJourneyHardUnits), so this drain ALWAYS terminates them: a journey
     // started at the drain's first tick ages past the hard watchdog within
@@ -408,13 +408,13 @@ GOC_TEST(driving_week_commutes_end_no_orphans) {
                 w->driving().journeys_recalled);
     EXPECT_EQ(w->driving().active_journeys(), 0u);
     // Every started journey ended one of the three ways — parked, aborted
-    // (rider restored) or RECALLED (SG4-02 cancel_stale_fetch: the fetch
+    // (rider restored) or RECALLED (cancel_stale_fetch: the fetch
     // dropped with its re-tasked order, car reservation released); nothing
     // is left hanging. Re-pin: with Scene1's 434 stock rackets bound
     // the weekly AI books racket collections across the week boundary, so a
     // recall now occurs here (the old started == completed + aborted form
     // held only while stock scenes were racket-free).
-    // ('s literal 0x4BFE00 gate starts car fetches the old 19-cell
+    // (the literal 0x4BFE00 gate starts car fetches the old 19-cell
     // rule walked, so a mid-fetch re-task stays likely in this window.)
     EXPECT_EQ(w->driving().journeys_started,
               w->driving().journeys_completed + w->driving().journeys_aborted +

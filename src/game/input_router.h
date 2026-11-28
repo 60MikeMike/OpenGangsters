@@ -55,11 +55,11 @@ enum class Action : std::uint8_t {
     ReaderCat3,
     RestartSame,      // R on the outcome overlay (0x7045F0)
     RestartNew,       // G on the outcome overlay (0x7047D0)
-    ViewSwap,         // Space on the street / Rooftop (0x709380 L366-394 /
-                      //   0x754E30 L184-207): swap the full-screen view
+    ViewSwap,         // Space on the street / Rooftop (0x709380
+                      //   0x754E30): swap the full-screen view
     CityPlanKey,      // Insert on the street / Rooftop: id 102
-    FootprintRooftopKey,   // Home on the City Plan (0x4EC770 L57-62)
-    FootprintStreetKey,    // PgUp on the City Plan (0x4EC770 L63-68)
+    FootprintRooftopKey,   // Home on the City Plan (0x4EC770)
+    FootprintStreetKey,    // PgUp on the City Plan (0x4EC770)
     // The book's Organizer keys.
     BookLieutenants,  // F1
     BookAccountant,   // F2
@@ -90,7 +90,7 @@ enum class Action : std::uint8_t {
     RosterSlot6,
     RosterSlot7,
     RosterSlot8,
-    TeamKey1,         // 1-8 on the street (0x709380 L148-L358, DIK 2..9):
+    TeamKey1,         // 1-8 on the street (0x709380, DIK 2..9):
     TeamKey2,         //   step through lieutenant n and his team, centre
     TeamKey3,         // on the man and show his label
     TeamKey4,

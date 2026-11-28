@@ -1,7 +1,7 @@
 // The business info popup (factory case 10),
 // moved out of app.cpp's run() as a Screen for the window stack:
 // its layout, draw, hover captions, cursor slots, click routing (the strip,
-// the triplet, the wage page and the wave-16 confirm page) and the commands
+// the triplet, the wage page and the confirm page) and the commands
 // it issues — every world write goes through SimCommands.
 //
 // One floating window skinned with the original chrome, laid out to the
@@ -92,7 +92,7 @@ struct BizHover {
 class BizPopupWindow final : public Screen {
 public:
     // The cached composed portrait for a stable seed (the book's face
-    // cache — the popup's occupier plate shows the same head, UX8-07).
+    // cache — the popup's occupier plate shows the same head).
     using PortraitFn = std::function<const assets::Sprite*(std::uint32_t)>;
 
     // `roster` / `roster_sel` = the book's roster rows + selection (the
@@ -108,7 +108,7 @@ public:
     // Body-row pitch = the panel font's line height (font 4 semantics).
     int row_h() const { return row_h_; }
     BizLayout layout_for(const Selection& s, const core::Cell* cell) const;
-    // W19-5: pixel-mask hit for the 26x25 BuildingWindow triplet button i.
+    // Pixel-mask hit for the 26x25 BuildingWindow triplet button i.
     bool btn_mask_hit(int i, float mx, float my, int cx0, int cyc,
                       int S) const;
     // The captioned widget under the cursor: strip slots -> 100..103,

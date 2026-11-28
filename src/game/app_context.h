@@ -3,7 +3,7 @@
 // run()'s scope (the old `[&]` capture-everything lambdas). Built once in
 // run() after the services exist; every member outlives every module.
 //
-// Purity rule (.3): `world` is the UI's const view; `sim_world` (the
+// Purity rule: `world` is the UI's const view; `sim_world` (the
 // owner) is for the session lifecycle and the frame driver only — UI-layer
 // code writes through `cmd` (SimCommands).
 #pragma once

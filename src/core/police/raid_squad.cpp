@@ -79,7 +79,7 @@ void PoliceRaidSquads::tick(EntityStore& entities, OrderSystem& orders,
                             std::uint32_t ticks_per_week, int tick_scale) {
     ++pump_tick_;
     if (squads_.empty()) return;
-    // Phase watchdog budgets in SCALED units (SG4-02: ticks_per_week is a
+    // Phase watchdog budgets in SCALED units (ticks_per_week is a
     // scaled budget — a real-tick age wedges at 10X): HALF a week each to
     // assemble and to drift home. The squad walks (the retail detail rides
     // a police car spawned at the HQ, 0x4F73D0 — the recode's driving

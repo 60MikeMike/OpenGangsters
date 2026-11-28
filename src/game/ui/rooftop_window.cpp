@@ -73,7 +73,7 @@ void RooftopWindow::centre_world(int fbw, int fbh, int S, int& wx,
 void RooftopWindow::tick(const core::CityGrid& grid, double dt, float mx,
                          float my, bool rmb, int fbw, int fbh, int S) {
     if (!active_) return;
-    // 0x754E30 runs 0x7368C0 first; its L55-62 colour cycle.
+    // 0x754E30 runs 0x7368C0 first; its colour cycle.
     blink_left_ -= dt;
     if (blink_left_ < 0.0) {
         blink_left_ = 0.4;
@@ -99,7 +99,7 @@ void RooftopWindow::tick(const core::CityGrid& grid, double dt, float mx,
     }
     clamp(grid, cw, ch);
     // The footprint follows the pointer over the client, hidden on the
-    // strip or while dragging (0x754E30 L102-120).
+    // strip or while dragging (0x754E30).
     if (fp_armed_ && !dragging_ && dmy >= static_cast<float>(kStripH)) {
         fp_x0_ = static_cast<int>(dmx);
         fp_y0_ = static_cast<int>(dmy) - kStripH;

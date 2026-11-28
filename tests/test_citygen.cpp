@@ -1050,7 +1050,7 @@ GOC_TEST(citygen_sim2_starting_businesses_grant) {
     for (int k : rk) EXPECT_EQ(k, 4);   // the front + the office + 2 granted
 }
 
-// (review4 R-13, re-shot at HEAD on --new-game --seed 1): the
+// (review4, re-shot at HEAD on --new-game --seed 1): the
 // pavement seam joins are the literal 0x5382B0 passes, so every avenue
 // crossing reads exactly like the stock Scene1 crossing at (8,4): the four
 // blocks diagonal to it end in junction pavement 0x14 (attr 1) on the
@@ -1296,7 +1296,7 @@ GOC_TEST(citygen_gang_bootstrap) {
     EXPECT_EQ(humans, 1);
     EXPECT_EQ(hqs.size(), 4u);   // distinct HQs
     // rosters: per gang one boss (31), one lieutenant (28), hoods (29), plus
-    // the HQ front's tag-28 host (re-pin: 0x6566A0 L427-452 + L563, ctor
+    // the HQ front's tag-28 host (re-pin: 0x6566A0 L563, ctor
     // 0x4C3760 sets +10 = 28; the old count of 1 left the front unhosted).
     for (int gi = 0; gi < 4; ++gi) {
         int boss = 0, lt = 0, hoods = 0;
@@ -1309,7 +1309,7 @@ GOC_TEST(citygen_gang_bootstrap) {
         EXPECT_EQ(boss, 1);
         EXPECT_EQ(lt, 2);      // the roster lieutenant + the front host
         // G2 re-pin (main's approval): default crew 6 -> the command + v74 + v73 + 3 hoods
-        // (0x654C50 L1367 passes crew - 1; 0x6CC190 builds v73, L456-L492, and a2 - 2 more).
+        // (0x654C50 L1367 passes crew - 1; 0x6CC190 builds v73, and a2 - 2 more).
         EXPECT_EQ(hoods, 4);
     }
     // police stack at the Police HQ + tag-24 civic anchors + civilians
@@ -1512,9 +1512,9 @@ GOC_TEST(citygen_ai_plans_frontier_extortion) {
     };
     // Re-pinned (S16, main's ruling): the plan read is week 0's, not week 1's.
     // Since 89f15a35 a generated gang's pool of 4-5 men loses one to 0x6D7080's
-    // lieutenant quota (L436-L466, minimum 1), so in week 1 three men meet five
+    // lieutenant quota (minimum 1), so in week 1 three men meet five
     // groups, the Extort group (fourth by start) gets none, and 0x6D4690 drops
-    // its orders (L714-L768). Week 0's Extort group is manned and keeps one.
+    // its orders. Week 0's Extort group is manned and keeps one.
     int guard = 0;
     w.advance(0.25);   // the week-0 plan runs on the first tick
     const int week0 = extort_in_flight();
@@ -1682,7 +1682,7 @@ GOC_TEST(citygen_ai_survives_twelve_weeks) {
 }
 
 // / VERIFY instrument — seed 20260712, 20 full-fidelity 10X weeks
-// (the QA round-2 repro seed). Opt-in via GOC_SOAK=1 (~10-20 min): wars must
+// (the repro seed). Opt-in via GOC_SOAK=1 (~10-20 min): wars must
 // be ABLE to ignite (hostility leaves the Peace floor via the task-25 power
 // escalation + event feed) and the map leader must survive post-saturation
 // (downsizing/dump-assets instead of the round-2 payroll crash).
@@ -1702,7 +1702,7 @@ GOC_TEST(citygen_soak_seed20260712_20wk) {
         }
 #endif
     }
-    // CITYGEN-GEN-TABLES: the app's generator inputs (Session::generate_scene): the
+    // The app's generator inputs (Session::generate_scene): the
     // Constants, the Character Generation table and DEFAULT_MONEY (6,000).
     static goc::platform::Vfs gvfs(GOC_GAME_ROOT);
     static goc::game::AppAssets ga;
@@ -1788,7 +1788,7 @@ GOC_TEST(citygen_soak_seed20260712_20wk) {
     EXPECT(ai_active >= 2);
 }
 
-// SG8-01 geometry pin (round-8 soak watch item): the (125,119) -> car
+// Geometry pin (round-8 soak watch item): the (125,119) -> car
 // (139,137) -> dest (151,139) fetch on the seed-20260901 city aborted
 // walk-overdue at age 12010 (the kWalkHardUnits cap + one 10X tick), six
 // identical snapshots with the walker frozen AT his start cell. This
@@ -1870,7 +1870,7 @@ GOC_TEST(citygen_sg801_fetch_geometry_pin) {
                                              kAbortWalkOverdue]);
 }
 
-// SG9-02 dead-end fossil census (the soil SG8-01 grew from) — seed 20260901
+// Dead-end fossil census (the soil grew from) — seed 20260901
 // strands ambient cars at lane-graph dead-ends from week 1 (an eastbound
 // queue whose head presses into a westbound shape-10 lane it can never
 // enter; pick_direction fails every jam-break cycle). Post-SG9-01 those
@@ -1880,7 +1880,7 @@ GOC_TEST(citygen_sg801_fetch_geometry_pin) {
 // ambient car on a fresh lane), which the recode's
 // respawn_at_edge already implements. This pin runs the ambient fleet to a
 // week-3 horizon at the 10X tick math and censuses cars that NEVER move:
-// with the recycle OFF (the pre-SG9-02 behaviour) fossils persist; with it
+// with the recycle OFF (the earlier behaviour) fossils persist; with it
 // ON (the default) the week-3 census is clean.
 GOC_TEST(citygen_sg902_deadend_fossil_recycle) {
     auto count_frozen = [](std::uint32_t seed, bool recycle,
@@ -2016,8 +2016,8 @@ GOC_TEST(citygen_gang_names_align_with_boss_identity) {
             if (e.raw_tag == 31 && e.gang == gi) { boss = &e; break; }
         EXPECT(boss != nullptr);
         if (!boss) continue;
-        // GEN-NAMES (main's approval): the gang name is the boss's team name,
-        // 0x6CC190 L428-L452: his FORENAME (0x406D5C = 0x58DEC0(+0x3C, ethnic, part 1,
+        // (main's approval): the gang name is the boss's team name,
+        // 0x6CC190: his FORENAME (0x406D5C = 0x58DEC0(+0x3C, ethnic, part 1,
         // gender)) + "'s team" / "' team" (exe strings @0x7BD30C / 0x7BD304), off the
         // identity bytes the roster roll gave him. Was: the id-keyed surname + "'s Team".
         EXPECT(boss->ethnic != 0 || boss->first_name != 0 || boss->second_name != 0);
@@ -2097,7 +2097,7 @@ GOC_TEST(citygen_saved_gang_names_survive_regeneration) {
     std::filesystem::remove(save_p, ec);
 }
 
-// F2 (wave-13, soak finding — FORMALIZED DEVIATION of record): retail
+// F2 (soak finding — FORMALIZED DEVIATION of record): retail
 // citygen is FIXED 40x32 (city[178]/[179] stock dims; the retail
 // New Game carries no map-size input — money/hoods/opponents only), so the
 // cold-load chain regenerating a "New City #" scene can never rebuild a
@@ -2157,7 +2157,7 @@ GOC_TEST(citygen_custom_dims_save_refuses_fixed_regeneration) {
 }
 
 // ---------------------------------------------------------------------------
-// GOCS v24 GENERATION IDENTITY — the wave-13 v0.13.132 filed caveat, pinned.
+// GOCS v24 GENERATION IDENTITY — the v0.13.132 filed caveat, pinned.
 //
 // The caveat: generated-city regeneration took its inputs from the LIVE
 // SESSION instead of the save — the settings-derived leader name, and (the
@@ -2353,7 +2353,7 @@ GOC_TEST(citygen_v24_regen_determinism_pair_over_seam) {
 }
 
 // (1): the generated city's newspaper orgs take the
-// step-18 office scan (0x654C50 L533-570) — every office is its block's
+// step-18 office scan (0x654C50) — every office is its block's
 // kind-139 Newspaper master, so the settle_buy bonus can fire on all.
 GOC_TEST(citygen_newspaper_org_offices_are_the_step18_scan) {
     auto r = gen(3);

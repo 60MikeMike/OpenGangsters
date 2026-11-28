@@ -198,7 +198,7 @@ GOC_TEST(weekplan_hold_commit_release_into_orders) {
 
     // Commit: plan cleared, phase Working, the muster releases the booked
     // orders. Park the crew at the ACTUAL anchor (create() anchors at the
-    // host's cell but may nudge it clear of the roadway, SG5-01) ->
+    // host's cell but may nudge it clear of the roadway) ->
     // instant check-in, whose queue clear means the released orders land
     // as each attendee's CURRENT order; any far-away roster stragglers
     // bound to the crew fall to the watchdog finish.

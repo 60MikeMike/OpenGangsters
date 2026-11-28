@@ -2,7 +2,7 @@
 // dependency. The street's scroll clamp is not here: retail clamps only the
 // map point under the client centre (0x7079B0 / 0x7078E0 / 0x7090C0;
 // IsoView::clamp_focus_to_grid). The viewport-box clamp of
-// wave-11 R3 (clamp_focus) lost its last caller there and was removed.
+// R3 (clamp_focus) lost its last caller there and was removed.
 // Offscreen fit-to-extent renders (minimap, book map) use
 // their own unclamped Camera objects.
 #pragma once

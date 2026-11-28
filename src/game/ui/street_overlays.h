@@ -74,7 +74,7 @@ private:
 // ---- PRE-WEEK PLANNING plaque (world layer, top-centre): the week line +
 // the bracketed begin-week hotspot, a view-side GO command that requests the
 // week start (retail FSM state 4) and raises the "Begin the Working Week?"
-// confirm over the management book (wave-11 R1). A recode surface until
+// confirm over the management book. A recode surface until
 // retires it.
 class PlanningPlaque final : public Screen {
 public:

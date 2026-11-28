@@ -1,5 +1,5 @@
-// Retail orders-book VERB-PICKER tables — wave-7 finisher plus
-// this lane's +5344 resolution (static corpus, wave-7 verb-picker lane).
+// Retail orders-book VERB-PICKER tables —  finisher plus
+// this lane's +5344 resolution (static corpus, verb-picker lane).
 //
 // THE SURFACE: the right orders page draws ONE of FOUR authored 16-byte
 // strip records (right-page-common table +286+16k, mgmt spec §2.1/§2.2):
@@ -8,7 +8,7 @@
 // frame with every verb face BAKED IN plus two per-item frame runs:
 // state 1 = lit/selected face (frState1+i, red-ring highlight authored),
 // state 2 = parchment cover that HIDES the slot (frState2+i — the roster
-// strip fr71 cover model, QA7-03), state 0 = nothing drawn (the baked
+// strip fr71 cover model), state 0 = nothing drawn (the baked
 // face shows). Widget ids 743+i in every variant.
 //
 // THE +5344 RESOLUTION (the finisher's one open datum, resolved static):

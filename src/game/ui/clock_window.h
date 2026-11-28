@@ -35,9 +35,9 @@ struct ClockState {
     int anchored_w = 0, anchored_h = 0;  // fb size the berth was placed for
     int scale = 1;                // the chrome tier of the last draw
     float drag_dx = 0.0f, drag_dy = 0.0f;
-    // (wave-15): the retail press latch (+0x38 "last pressed") — a
+    // The retail press latch (+0x38 "last pressed") — a
     // speed-lug press draws the PRESSED frame (minus fr 1 / plus fr 4,
-    // 0x74DF90 L52-105) while the button is held.
+    // 0x74DF90) while the button is held.
     int pressed_lug = 0;   // 0 none / 1 slower / 2 faster
 };
 

@@ -1,4 +1,4 @@
-// (wave 45): RAID-CREW-HOLD and ESCORT-CUFF-SOLVE.
+//  and .
 //  - 0x4D9FB0 / 0x49A530 LABEL_102 (a class 28 / 31 submits to the F.B.I. detail): his gun goes
 //    (0x6F8F90's non-29 arm -> 0x6F8D70), every man of his +0x114 list gets +0x84 |= 0x80 and
 //    drops his gun (0x6F8D70), loses his goals (0x5631B0) and walks to the detail's spot over a
@@ -337,7 +337,7 @@ GOC_TEST(e3_station_waits_for_the_crew_then_banks_them_on_the_fbi_list) {
 }
 
 // 0x580360 at the F.B.I. weekly: with the case, each crew man is delivered as the head is: on
-// the list, a suspect of the case (0x723A10), the press record on the case. SK01-ORDER:
+// the list, a suspect of the case (0x723A10), the press record on the case.
 // the custody walk (0x4F4340 @0x4F4710) then sends the crew men home, not wanted, before the
 // crime loop's case 4 (@0x4F4A06) marks the case's suspects wanted.
 GOC_TEST(e3_fbi_weekly_delivers_the_crew_to_the_case) {
@@ -367,7 +367,7 @@ GOC_TEST(e3_fbi_weekly_delivers_the_crew_to_the_case) {
     }
 }
 
-// ESCORT-CUFF-SOLVE: the detail's cuff solves no police crime naming the head and books no
+// The detail's cuff solves no police crime naming the head and books no
 // press record; at the station the press record is the F.B.I. docket's (0x4F7FC0).
 GOC_TEST(e3_detail_cuff_solves_nothing_and_the_station_books_the_fbi_press) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }

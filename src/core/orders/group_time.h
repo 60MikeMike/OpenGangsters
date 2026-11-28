@@ -27,7 +27,7 @@
 //   The recode's plan entries carry no per-order assignee (+0x58), so pass 2
 //   never runs (its -4 / group -1 have no recode input).
 //
-// The pass-3 bin-packer (0x4917D0 L908-1205, 0x493230 via thunk
+// The pass-3 bin-packer (0x4917D0, 0x493230 via thunk
 // 0x4016C7; decoded 2026-11-05):
 //   * Pass 1 sorts the team list with the random-pivot list quicksort
 //     0x4A1FB0 / 0x4A3BF0 (pivot rand(0x272) / rand(0x271) % n, 3-way,
@@ -39,7 +39,7 @@
 //     bit 2 & bit 8 (var_DC), !bit 2 & !bit 8 (var_FC), !bit 2 & bit 8
 //     (var_11C), packed in that order onto one grid: `free` person rows
 //     (+0x240) x dword_7C4750 slots (= weekLen 720000 / (60 * (12000/24))
-//     = 24) of dword_7C4754 = 12000/24 = 500 sim-ms (0x450F80 L702-704).
+//     = 24) of dword_7C4754 = 12000/24 = 500 sim-ms (0x450F80).
 //   * 0x493230, per list: re-sort by +0x68; then for each slot s, each row
 //     r whose cell is free: every row k of the rest gets a position (s 0 or
 //     1: the team position +0x250; else the 0x5674D0 location of row
@@ -55,8 +55,8 @@
 //     whole return) and leaves the list. No order placed at a cell with
 //     r == 0 -> -1. Return 0 when the list empties, else -2.
 //   * team +0x174 = (24·(Σwhole-week crew + Σgroup crew) + the filled
-//     cells) · 12000 / (24·(people + 1)) (L1158-1189) — the book card's
-//     time dial input (0x5FF5E0 L320-324) and GroupTime's return.
+//     cells) · 12000 / (24·(people + 1)) the book card's
+//     time dial input (0x5FF5E0) and GroupTime's return.
 //
 // 0x5B9C00's area fixup 0x492E80: a -1/-2 on an area order (kinds 7, 12,
 // 15, 18, 19) binary-searches the largest nearest-first trim of its area
@@ -81,7 +81,7 @@ namespace goc::core {
 // city+0x86E8 (12000 sim-ms) — the per-team order-time budget
 // GroupTime and 0x5679E0 compare against; a GoTo takes all of it.
 inline constexpr int kGroupTimeBudget = 12000;
-// dword_7C4750 / dword_7C4754 (0x450F80 L702-704): the bin grid's slots per
+// dword_7C4750 / dword_7C4754 (0x450F80): the bin grid's slots per
 // person row and the slot length in sim-ms.
 inline constexpr int kGroupTimeSlots = 24;
 inline constexpr int kGroupTimeSlotMs = kGroupTimeBudget / kGroupTimeSlots;

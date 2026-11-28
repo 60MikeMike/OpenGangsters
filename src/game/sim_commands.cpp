@@ -120,7 +120,7 @@ CmdResult SimCommands::stop_unit(const StopUnitCmd& c) {
     return fire(CmdId::StopUnit, done());
 }
 
-// (.5): 0x487EF0 cases 14-16, the single-player
+// 0x487EF0 cases 14-16, the single-player
 // arm - applied at once, a dead man (0x38000000) skipped by the core verbs.
 CmdResult SimCommands::watch_cancel_order(const StopUnitCmd& c) {
     note(c);
@@ -309,7 +309,7 @@ CmdResult SimCommands::hire_as_member(const HireAsMemberCmd& c) {
     note(c);
     const auto& all = w_.entities().all();
     if (c.leader >= all.size()) return fire(CmdId::HireAsMember, refused());
-    // (CLASS30-READERS group D): 0x6808C0 / 0x680980 take the gang page's
+    // (group D): 0x6808C0 / 0x680980 take the gang page's
     // selected tab (page +0x158 + 0x214 * +0x13C), a man of the command's +0xFC list
     // (0x5FF5E0 @0x5FF644-@0x5FF66F), whose 0x284 team method 0x48DE90 takes the hire: never the
     // boss (class 30; was: any tag 28 / 31 man).
@@ -669,7 +669,7 @@ CmdResult SimCommands::qa_plant_works(const CellCmd& c) {
     if (!wcell) return fire(CmdId::QaPlantWorks, refused());
     wcell->works_state = 4;
     wcell->works_weeks = 3;
-    // W19-6: mirror the real state-4 build path — the ground-only
+    // Mirror the real state-4 build path — the ground-only
     // under-works mask drives the 537 slab cap.
     core::set_under_works_mask(*wcell, /*rebuild=*/false);
     return fire(CmdId::QaPlantWorks, done());

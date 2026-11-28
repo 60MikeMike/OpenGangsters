@@ -1,6 +1,6 @@
 // (third part): the weekly person reset. Retail's 0x460300 runs, for a person
 // with an employer (+0x74), the wage demand ratchet, the loyalty step and the leave
-// test in one block (L104-L207); World::run_weekly_crew_morale is the recode's port of
+// test in one block; World::run_weekly_crew_morale is the recode's port of
 // that block. Each case sets up employed hoods of Scene1's human gang by hand and
 // runs the pass once; all skip without the install.
 #include <cstdint>
@@ -78,7 +78,7 @@ inline constexpr int kLoose[4] = {10, 8, 11, 15};       // 44: the mobile list's
 
 }  // namespace rev5_reset_test
 
-// 0x460300 L139-L153 (0x460594-0x4605BF): a member paid his demand gains 4, and the
+// 0x460300 (0x460594-0x4605BF): a member paid his demand gains 4, and the
 // byte saturates: v = +0x9C + 4, over 255 stores 255. (The recode added 4 only under
 // 251, so 251..255 never moved and the byte topped out at 254.)
 GOC_TEST(rev5_reset_paid_member_heals_four_up_to_255) {
@@ -101,7 +101,7 @@ GOC_TEST(rev5_reset_paid_member_heals_four_up_to_255) {
     }
 }
 
-// 0x460300 L200-L201: `(+0x84 & 0x80) == 0 && (+0x9C < 0x10 || +0x84 & 0x100000)`.
+// 0x460300: `(+0x84 & 0x80) == 0 && (+0x9C < 0x10 || +0x84 & 0x100000)`.
 // Bit 0x80 is the arrest bit: a member under arrest does not walk out, whatever his
 // loyalty; the same man at large does. (Custody was already passed over by the pass.)
 GOC_TEST(rev5_reset_arrested_member_does_not_walk_out) {
@@ -121,19 +121,19 @@ GOC_TEST(rev5_reset_arrested_member_does_not_walk_out) {
     EXPECT_EQ(all[men[0]].gang, 0);                               // held: he stays
     EXPECT_EQ(static_cast<int>(all[men[0]].deserted_gang), -1);
     // Re-pinned (main's approval): the step (+4), then men[1]'s
-    // walk-out costs the lists 2. 0x460300 L104-L107 sets +0x84 0x200000 for every
+    // walk-out costs the lists 2. 0x460300 sets +0x84 0x200000 for every
     // employed person ahead of the step; the leave at L201 goes to the release 0x6D87A0,
-    // whose L38-L39 calls 0x6D40A0(-2) on every list person, men[0] (held, still listed)
+    // whose calls 0x6D40A0(-2) on every list person, men[0] (held, still listed)
     // included. Walk order: men[0] is stepped before men[1] leaves, because the recode
     // walks the store in index order and men[0] has the lower index (both are section-6
     // hoods, loaded in the file's list order). Retail walks the gang's lists in 0x6CFB30's
-    // order (L936-L1228); that the store order is that order is not established here.
+    // order; that the store order is that order is not established here.
     EXPECT_EQ(static_cast<int>(all[men[0]].loyalty), 2);          // the step, then the toll
     EXPECT_EQ(all[men[1]].gang, -1);                              // at large: he leaves
     EXPECT_EQ(static_cast<int>(all[men[1]].deserted_gang), 0);
 }
 
-// 0x460300 L131-L199: the step reads the stored demand +0x9A against the wage +0x7E.
+// 0x460300: the step reads the stored demand +0x9A against the wage +0x7E.
 // diff = demand - wage: none or negative +4, up to 20 nothing, over 20 by the ratio
 // 100 * wage / demand: over 76 -4, over 51 -8, over 26 -16, over 1 -32, else -64.
 // (The recode compared the wage with the bare class figure, 50 or 100, so a man paid
@@ -171,7 +171,7 @@ GOC_TEST(rev5_reset_loyalty_step_reads_the_stored_demand) {
     }
 }
 
-// L131-L135, the ratchet ahead of the step: the demand never sits under the wage,
+// the ratchet ahead of the step: the demand never sits under the wage,
 // and when it runs more than $20 behind the role figure (0x460A20's formula, here
 // wage_quote) it jumps to it. The step then reads the raised demand in the same pass.
 GOC_TEST(rev5_reset_demand_ratchets_before_the_step) {
@@ -205,7 +205,7 @@ GOC_TEST(rev5_reset_demand_ratchets_before_the_step) {
 }
 
 // The order in the week. Retail's gang weekly 0x6CFB30 calls every member's reset
-// (L956-L1228: ratchet, loyalty step, leave test) and only then its pay ladder
+// (ratchet, loyalty step, leave test) and only then its pay ladder
 // (L1248, 0x6D3D20: a week nobody is paid takes 48 off every list member). A man the
 // week's no-pay hit takes under 16 is still in the gang when that rollover ends, and
 // walks out at the next one. (The recode ran the ladder first and lost him at once.)
@@ -344,7 +344,7 @@ GOC_TEST(rev5_pay_ladder_hits_the_list_people_only) {
     }
 }
 
-// 0x4C3AA0 L33-L102, the class-28 / 31 weekly: with +0x150 bit 0 set (a manager
+// 0x4C3AA0, the class-28 / 31 weekly: with +0x150 bit 0 set (a manager
 // posted at a cell, the cell's occupier) it banks the cell's take and returns; only
 // the other branch calls the base reset (L102 -> 0x6F9950 -> 0x460300). A posted
 // manager takes no ratchet, no loyalty step and no leave test while he holds the
@@ -421,7 +421,7 @@ GOC_TEST(rev5_reset_passes_over_a_posted_manager) {
     }
 }
 
-// 0x460300 L183-L198: a loss week writes the loyalty and then adds 4 to the member's
+// 0x460300: a loss week writes the loyalty and then adds 4 to the member's
 // hostility to his own gang (vt+0x6C). The role figure reads that hostility (a
 // quarter of it), so it follows. A member short by 20 or less, or paid, gains none.
 GOC_TEST(rev5_reset_loss_week_adds_four_hostility) {
@@ -497,7 +497,7 @@ GOC_TEST(rev5_quote_scene1_list_people_match_their_authored_demand) {
     EXPECT_EQ(total, 93);
 }
 
-// The demand ratchet (0x460300 L131-L135) sits in the reset's `if (+0x74)` block, and
+// The demand ratchet (0x460300) sits in the reset's `if (+0x74)` block, and
 // the reset is not reached at all by a manager posted at a cell (0x4C3AA0 L45). After
 // a real rollover the stored demand of Scene1's 44 mobile-list units, four posted
 // owners and four commands is still the authored word, though each one's feeling for

@@ -111,7 +111,7 @@ struct B10Fixture {
 
 // Gang A's head (tag 28) and gang B's head two cells apart on a
 // quiet road square; both crews detached so only the fixture counts.
-// CLASS30-READERS (set-up change approved by main): scenario_load maps
+// (set-up change approved by main): scenario_load maps
 // section-15 tag 31 to raw 28, so raw 31 is now only the gang's class-30 command
 // (the boss), whose vt+0x5C is 0x5D6B70, not 0x4C9A60, and whom 0x4C9A60's tables
 // (@0x4CA497 / @0x4C9FB6) send to def_4C9B8E as a target. Class 28 heads reach
@@ -330,7 +330,7 @@ GOC_TEST(ai12b_event0_gates) {
 
 // --- (I7): the 1-in-64 runners -----------------------------------
 // 0x5D25A0 rolls order+12 bit 4 = (rand(0x281) & 0x3F) == 0 after the
-// destination; 0x568870 L60-63 copies it into the Walk goals' speed byte
+// destination; 0x568870 copies it into the Walk goals' speed byte
 // (+0x10 = 1 Run) and 0x5D7110 goal 2 sets action := the speed byte. A
 // directed walker with the bit walks the Run row; order_goto clears it.
 GOC_TEST(sweep20_run_bit_walks_the_run_row) {
@@ -382,7 +382,7 @@ GOC_TEST(savestate_v46_run_bit_ladder) {
 }
 
 // --- the zone byte +0x6C and the boulevard / median run --------
-// 0x5D2740 L770-L790: on each cell entry +0x6C := the cell's +0x29 shape (41
+// 0x5D2740: on each cell entry +0x6C := the cell's +0x29 shape (41
 // on a built cell, 54 off the map, 0x5D1E50); a shape-54 boulevard or a
 // 37/38 median forces the walk goal to Run (+0x64 bit 1), any other cell
 // drops the forced run.

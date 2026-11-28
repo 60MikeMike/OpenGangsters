@@ -299,7 +299,7 @@ GOC_TEST(ownership_finance_levy_and_skim) {
     EXPECT_EQ(gangs[0].ledger.legal_income, snap[0].legal_income);
 }
 
-// + (0x6CFB30 L1266-1291 + 0x4BF180 + 0x4BEF30): the skim gate
+// + (0x6CFB30 0x4BF180 + 0x4BEF30): the skim gate
 // is the RETAINED accountant (+0x488) AND (his evade toggle OR an AI gang);
 // an arrested accountant skims nothing; skim = base*skill/256 lands in the
 // launder pool and this week's evasion-ring slot (the accountant weekly
@@ -598,7 +598,7 @@ GOC_TEST(ownership_wealth_rating_business_and_premises_terms) {
     biz->works_state = 0;
     biz->order_flags = static_cast<std::uint16_t>((biz->order_flags & ~0x100u) | 0xC0u);     // booked shutdown (+0x88 bit 7)
     EXPECT_EQ(delta(), 0LL);
-    // W2 (main's approval): a booked sale with no shut left standing - the 0x280 clear,
+    // (main's approval): a booked sale with no shut left standing - the 0x280 clear,
     // then the Sell 0x686740 write.
     biz->order_flags = static_cast<std::uint16_t>(((biz->order_flags & ~0x280u) & 0xFCBFu) | 0x240u);     // a booked sale keeps it listed
     EXPECT_EQ(delta(), 6LL * val / 5);
@@ -752,7 +752,7 @@ GOC_TEST(ownership_econ3_strength_knob_reaches_every_lane) {
     }
 }
 
-// (0x6CFB30 L1292-1297): the +0x518 AI budget is stored signed —
+// (0x6CFB30): the +0x518 AI budget is stored signed —
 // cash 1000, full wages 800 -> treasury 200, free 200 - 800 = -600: the
 // Passive (0) branch keeps -300, an active difficulty 4/5 = -480.
 GOC_TEST(ownership_econ20_ai_budget_is_signed) {
@@ -1162,7 +1162,7 @@ GOC_TEST(ownership_warehouse_weekly_income_and_crate_installments) {
                 static_cast<int>(pa), static_cast<int>(pb), rb.stolen_left,
                 static_cast<long long>(gangs[0].ledger.protection_paid));
 
-    // W20-3 (Q2 settled-static): GUN crates — content byte 4 in
+    // (Q2 settled-static): GUN crates — content byte 4 in
     // the cell's +0x38&7 state slot — route their installments to the
     // +0x508 SETUP ledger ("+0x508 = business-setup installments + GUN
     // crate installments"); everything else keeps +0x504 (pinned above).

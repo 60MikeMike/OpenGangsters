@@ -21,7 +21,7 @@ using goc::game::ui::RooftopWindow;
 using goc::present::RooftopView;
 
 GOC_TEST(rooftop_geometry_ctor_clamp_centre) {
-    // ctor L96-104 at the 632x455 client: (31>>1)+1 = 16 -> 20 cells,
+    // ctor at the 632x455 client: (31>>1)+1 = 16 -> 20 cells,
     // (22>>1)+1 = 12 -> 15 cells.
     EXPECT_EQ(RooftopView::margin_cells(632), 20);
     EXPECT_EQ(RooftopView::margin_cells(455), 15);
@@ -47,7 +47,7 @@ GOC_TEST(rooftop_geometry_ctor_clamp_centre) {
 
 GOC_TEST(rooftop_border_frames_0x756FE0) {
     // medborders fr 0 L / 1 R / 2 T / 3 B / 4 TL / 5 TR / 6 BL / 7 BR on the
-    // -1 / 5W / -1 / 5H ring; black beyond (L377-447).
+    // -1 / 5W / -1 / 5H ring; black beyond.
     EXPECT_EQ(RooftopView::border_frame(-1, 10, 200, 160), 0);
     EXPECT_EQ(RooftopView::border_frame(200, 10, 200, 160), 1);
     EXPECT_EQ(RooftopView::border_frame(10, -1, 200, 160), 2);

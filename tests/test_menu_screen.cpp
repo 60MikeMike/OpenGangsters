@@ -191,7 +191,7 @@ GOC_TEST(menu_screen_main_layout_and_widget_list) {
 // Click routing: a press on an enabled button runs its action and rings the
 // click cue AFTER it (0.7); a press on a disabled one (Multiplayer) falls
 // through: no cue, and a press on nothing drops the edit focus. New Game
-// is an R-11 page swap: the page changes only at black.
+// is an page swap: the page changes only at black.
 GOC_TEST(menu_screen_click_routes_and_swaps_at_black) {
     Rig r("click");
     r.step({});
@@ -215,7 +215,7 @@ GOC_TEST(menu_screen_click_routes_and_swaps_at_black) {
 
 // (retail-exact): the COLD main page ignores ESC and Quit quits at
 // once — retail 0x63C090 page 1 (+0x1A0C): sound, fade 10, pending mode 1,
-// no confirm. With a session live ESC on Main resumes it (wave-10 flip).
+// no confirm. With a session live ESC on Main resumes it (flip).
 GOC_TEST(menu_screen_escape_and_quit_no_confirm) {
     Rig r("esc");
     r.step({});

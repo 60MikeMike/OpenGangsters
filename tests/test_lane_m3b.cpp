@@ -1,4 +1,4 @@
-// (wave 41, 2026-11-22): PLANNER-5F2F60 part (b), retail's car planner whole.
+// (2026-11-22): part (b), retail's car planner whole.
 // Route_planSegment 0x5F2F60 (opposite banks -> the bridge waypoint 0x5F26D0 + two floods,
 // an end strictly inside the river band +-5 -> the flood 0x5F6880, else the greedy tracer
 // 0x5F4E70), wired into DrivingSystem::plan_route (at boarding, to retail_car_target) and

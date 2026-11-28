@@ -254,9 +254,9 @@ void hof_fill_scored(HofRecord& nr, const HofLiveMetrics& m, int bonus,
 }
 
 int hof_insert(std::vector<HofRecord>& rows, const HofRecord& nr) {
-    // 0x667DA0 L147-239: the career key is the +96 id (cmd+2084);
+    // 0x667DA0 the career key is the +96 id (cmd+2084);
     // while a caller leaves it unset the +80 seed stands in (the recode's
-    // pre- records carry the career stamp there). Default rows never
+    // earlier records carry the career stamp there). Default rows never
     // match a live key.
     const auto key_of = [](const HofRecord& r) {
         return r.career != 0 ? r.career : r.seed;

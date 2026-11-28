@@ -1,4 +1,4 @@
-// Retail orders-book VERB-PICKER pins (wave-7 verb-picker surface lane).
+// Retail orders-book VERB-PICKER pins (verb-picker surface lane).
 //
 // Pins the finisher strip records + this lane's +5344
 // resolution against ui/verb_picker.h, and (install-gated, the

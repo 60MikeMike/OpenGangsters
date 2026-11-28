@@ -1,4 +1,4 @@
-// (wave 45): NEW-HQ - task 41 moves a compromised HQ / hideaway (0x4B5DA0) and
+// Task 41 moves a compromised HQ / hideaway (0x4B5DA0) and
 // task 43 New HQ (0x4B6320) with its site lists 0x692710 / 0x692ED0.
 //
 // 0x4B5DA0 (task 41 Assets 0x4B3C50 L142): the HQ cell (gang +0x2D0, GetType 2) is compromised

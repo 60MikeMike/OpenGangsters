@@ -1,6 +1,6 @@
-// (wave 41 fix): the director's yield on an order stops the dropped
+// (fix): the director's yield on an order stops the dropped
 // errand's step where the civilian stands (0x407FD1 = 0x5631B0 empties the goal
-// stack; the step is the walk goal's own, 0x5D2740 L605-L610).
+// stack; the step is the walk goal's own, 0x5D2740).
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>

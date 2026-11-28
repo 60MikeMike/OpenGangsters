@@ -576,7 +576,7 @@ GOC_TEST(deep49_scene1_opening_plan_runs_before_the_first_week) {
 // rackets has to stay ahead of that: each week his people collect what he holds and
 // extort the nearest free shops.
 //
-// R11 (DEEP49-ANCHOR.1; main's set-up ruling): the plan runs as retail can
+// R11 (main's set-up ruling): the plan runs as retail can
 // book it. Scene1's human has 3 lieutenants (1 / 0 / 0 hoods) and 18 pool hoods
 // (gang +0x13C), and retail books every order on a team, priced against its man-weeks
 // ((+0x1AC + 1) x 12,000, 0x4917D0). So at the week-0 planning screen the pool hoods go

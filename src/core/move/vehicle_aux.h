@@ -2,11 +2,11 @@
 //
 // Retail keeps per vehicle a part count byte +0x18 (the type record
 // city+0x940 [16*type + 8]), a PHASE byte array *(+0x1C) and a DIRECTION
-// byte array *(+0x20), both new'd by the vehicle init 0x610F50 (L66-79:
+// byte array *(+0x20), both new'd by the vehicle init 0x610F50 (
 // phases 0xFF = -1, directions 0). 0x615240(i) sets dir[i] = +1 (open),
 // 0x615260(i) dir[i] = -1 (close), 0x615360(i) tests "fully open"
 // (max - phase == 1), 0x6153F0(i) reads the phase (-1 past the count). The
-// vehicle update 0x611300 L157-190 (every kind but 8) steps each part:
+// vehicle update 0x611300 (every kind but 8) steps each part:
 // phase += dir; below 0 -> phase -1, dir 0; at or past max -> phase max-1,
 // dir 0, where max = byte +2 of the type record's part i entry for the
 // vehicle's facing +0x0E (city+0x940 [16*type + 12] -> +8*i + 4 -> +8*facing).
@@ -65,7 +65,7 @@ inline bool aux_vehicle(const Entity& e) {
     return e.kind == EntityKind::Vehicle && (e.raw_tag == 13 || e.raw_tag == 14);
 }
 
-// 0x610F50 L66-79: the count from the type record, phases -1, dirs 0.
+// 0x610F50: the count from the type record, phases -1, dirs 0.
 inline void aux_init(Entity& e, const VehicleAuxTable& t) {
     const std::size_t n = t.parts(e.sprite_row);
     e.aux_n = static_cast<std::uint8_t>(n < kAuxParts ? n : kAuxParts);
@@ -122,10 +122,10 @@ inline std::uint8_t aux_pick_door(Entity& car, const Entity& person,
     return car.aux_cursor;
 }
 
-// 0x615B90 L93-96: the weekly re-seat closes every part.
+// 0x615B90: the weekly re-seat closes every part.
 inline void aux_reseat(Entity& e, const VehicleAuxTable& t) { aux_init(e, t); }
 
-// 0x611300 L157-190, one vehicle update.
+// 0x611300, one vehicle update.
 inline void aux_step(Entity& e, const VehicleAuxTable& t) {
     if (e.aux_n == 0xFF) aux_init(e, t);
     for (std::size_t i = 0; i < e.aux_n; ++i) {

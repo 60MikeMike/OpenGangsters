@@ -41,7 +41,7 @@ $version = $Matches[1]
 Write-Host "OpenGangsters $version"
 
 if ($Clean -and (Test-Path $BuildDir)) { Remove-Item -Recurse -Force $BuildDir }
-& $cmake -S $root -B $BuildDir -A x64 -DGOC_BUILD_TESTS=OFF -DGOC_STATIC_CRT=ON -DGOC_TRIM_PATHS=ON
+& $cmake -S $root -B $BuildDir -A x64 -DGOC_BUILD_TESTS=OFF -DGOC_STATIC_CRT=ON -DGOC_TRIM_PATHS=ON -DGOC_GUI_SUBSYSTEM=ON
 if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed' }
 & $cmake --build $BuildDir --config Release --target OpenGangsters --parallel
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
@@ -60,6 +60,10 @@ if ($dumpbin) {
         }
     }
     Write-Host 'Runtime check: no MSVC runtime DLL dependencies.'
+    # The game must open no console window beside it (GOC_GUI_SUBSYSTEM).
+    $headers = & $dumpbin /nologo /headers $exe | Out-String
+    if ($headers -notmatch '\(Windows GUI\)') { throw "$exe is not a windowed (no console) program" }
+    Write-Host 'Subsystem check: windowed, no console.'
 } else {
     Write-Warning 'dumpbin not found; skipped the runtime dependency check.'
 }

@@ -1,6 +1,6 @@
 // The newspaper page (mode 11; Newspaper_Construct 0x594EA0, layout table
 // 0x7A9B50 records), moved out of app.cpp's
-// run(): the masthead pick, the front page's lead story + the W19-4
+// run(): the masthead pick, the front page's lead story + the
 // photo layout, the six section pages and the page art. The paper reads the
 // sim-side rollover digest (core/sim/news_digest.h) and the World; the
 // story composition is split from the pixels so it unit-tests headless.
@@ -28,7 +28,7 @@ class WorldQueries;
 
 namespace goc::game::ui {
 
-// Newspaper section names (Newspaper_Construct 0x594EA0 L62-68).
+// Newspaper section names (Newspaper_Construct 0x594EA0).
 inline constexpr const char* kNewsSections[6] = {
     "Business Moves", "Law Enforcement", "Crimes",
     "Charitable Acts", "Deaths", "Political News"};
@@ -107,7 +107,7 @@ public:
     void draw(present::Framebuffer& out, int news_tab,
               const core::NewsDigest& d, int news_sub = 0);
 
-    // W19-4: the newspaper PHOTO-style head (0x53E090 via the Hatless
+    // The newspaper PHOTO-style head (0x53E090 via the Hatless
     // catalog — flat colour-100 fill, no hat over-layers) for a stable seed,
     // cached (same seed as the book's portraits, a distinct style — the
     // retail catalogs 0x7AFA00 / 0x7AFA04 are likewise distinct).

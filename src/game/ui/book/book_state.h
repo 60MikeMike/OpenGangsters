@@ -3,7 +3,7 @@
 // book confirm dialog, moved out of app.cpp so the page modules
 // (game/ui/book/*) read and write ONE state object. Fields, defaults and
 // comments are the run() structs' verbatim; per-session fields reset in
-// run()'s reset_session_ui ('s one list).
+// run()'s reset_session_ui (the one list).
 //
 // Fullscreen book rendered in 640x480 layout space (the recovered record
 // coordinates), scaled to the window: the (3,2) default spread — gang page
@@ -107,7 +107,7 @@ struct BookState {
     // The per-section sub-page index (mgmt+0x3B90.., widgets
     // 108 prev / 109 next); clamped to the section's pages at draw.
     std::array<int, 6> news_sub{};
-    // Week-end presentation state (P2-4): the paper auto-presents at
+    // Week-end presentation state: the paper auto-presents at
     // each rollover; a click anywhere then dismisses back to the city.
     bool news_auto = false;      // current paper was auto-presented
     // (autoplay only): seconds the auto paper has been up + the
@@ -179,12 +179,12 @@ struct BookState {
     // save&load: the picked slot row 0..11 (16820, -1 = none;
     // the 0x703A20 reset and Reject 104 clear it).
     int slot_sel = -1;
-    // U13 (UI-SAVENAME): the save-name edit over record +1024 (0x703E70): its
+    // U13: the save-name edit over record +1024 (0x703E70): its
     // text (a used slot's pick fills it with the slot's name, an empty one's
     // leaves it empty) and whether it has the keyboard (0x5FBB70 at the pick).
     std::string save_name;
     bool save_name_focus = false;
-    // U17 (UI-SAVENAME-B): the edit's caret +296 and blink (+312 / +316, as the
+    // U17: the edit's caret +296 and blink (+312 / +316, as the
     // team line's below), and Accept's state byte +16815 (0 live, 2 dead): the
     // pick 0x703E70 sets 0 for a used slot and 2 for an empty one; the vault's
     // message-9 handler 0x703630 sets it after each edit key (edit_line.h).
@@ -205,7 +205,7 @@ struct BookState {
     bool res_buy = false;
     bool res_sell = false;
     int res_kind = -1;
-    // Orders book (wave-7 finisher, ui/verb_picker.h):
+    // Orders book (finisher, ui/verb_picker.h):
     // opened by the LieutLeft fr28/29 icon pair; the 4 order-category
     // tabs (retail ids 729-732, left page (243,44)) pick the RIGHT-page
     // verb strip variant (ids 743+i at (324,43)) -> target pick on the
@@ -225,31 +225,31 @@ struct BookState {
     // 228 Retry Order is once per result (0x4AF560 clears the order's bit).
     int report_gang = 0;         // Deaths: the colour strip 743-746 (+5332 = 0)
     ClipboardState cb;           // The Clipboard (hotkey C, spine plate 230)
-    // UI-TEAMNAME: the gang card's team-name line, the text-entry control 0x687170
+    // The gang card's team-name line, the text-entry control 0x687170
     // builds (0x62A1D0, record gang+132) and 0x687030 commits on a roster-tab switch
     // and on leaving the page (team_line_sync).
     std::size_t team_ent = SIZE_MAX;   // the lieutenant the line holds (SIZE_MAX none)
     std::string team_text;             // its text
     bool team_focus = false;           // it has the keyboard (dword_7B3B80)
-    // UI-TEAMNAME-B (U15.5): the edit's caret index +296 and its
+    // The edit's caret index +296 and its
     // blink (+312 the deadline on clock_ms, +316 shown). The ctor 0x5FA5A0
     // starts it hidden with the deadline 500 ms out; every key restarts it
-    // shown (0x5FAAF0 L40-42); the draw 0x5FA7B0 flips it each 500 ms.
+    // shown (0x5FAAF0); the draw 0x5FA7B0 flips it each 500 ms.
     std::size_t team_caret = 0;
     std::uint32_t team_blink_ms = 500;
     bool team_caret_on = false;
-    // UI-PAYCLIP (U11.3): the card Pay button's money clip. 'j' (106) opens it on
+    // (U11.3): the card Pay button's money clip. 'j' (106) opens it on
     // the card's man (0x417E40(1): his record +373 := 1, +5206 := 1) with the
     // staged wage +16696 := his +0x7E; 160 / 161 step it; any close commits it
     // (0x416A70(1) -> 0x67FC90; pay_clip_close / pay_clip_sync).
     std::size_t pay_clip_ent = SIZE_MAX;   // the man the clip is open on (SIZE_MAX shut)
     int pay_clip_value = 0;                // the staged wage (+16696), 0..999
-    // U13: the hood sheet's clip, the same records at +134..+190 (0x471280 L117-L132):
+    // U13: the hood sheet's clip, the same records at +134..+190 (0x471280):
     // 'p' (112) opens it on the sheet's hood (0x417EB0(1): his row +112 := 1, +5211 :=
     // 1, +16696 := his +0x7E); 162 / 163 step it; 0x416B20(1) -> 0x67FE60 commits.
     // The two clips share +16696, and each one's open closes the other first.
     bool pay_clip_hood = false;
-    // U13 (U8-TIP): the book's clock (ms, advanced by the frame step) and the verb
+    // U13: the book's clock (ms, advanced by the frame step) and the verb
     // caption's tooltip clock (Tooltip_Update 0x42B600, ui/tip_clock.h).
     std::uint32_t clock_ms = 0;
     ui::TipClock verb_tip;
@@ -291,7 +291,7 @@ struct BookState {
     // +432 went with the layer's off message {0x800000, 8} (0x759DA0 /
     // 0x4F03E0), and only an arm's pick-mode message sets it again.
     bool area_band_dead = false;
-    // (.2): the book map's Rooftop child's base colour
+    // The book map's Rooftop child's base colour
     // cycle (0x7368C0 via its update 0x754E30; a new child at each entry of
     // the Rooftop level, base ctor 0x736DA0: this[54] = this[58] = 0), which
     // the Set Up hover rect reads (this[55 + this[54]], 177 / 182). The level
@@ -300,7 +300,7 @@ struct BookState {
     int map_blink = 0;
     std::uint32_t map_blink_due = 0;
     // The book map's plain-press label - at the City Plan
-    // level the City Plan child's block label (0x4EC770 L156-168 ->
+    // level the City Plan child's block label (0x4EC770 ->
     // 0x4EC3D0), at the Rooftop level the Rooftop child's name chip (0x754420
     // -> 0x754570); 4 s each (GetTickCount() + 4000). Top-left in world px
     // (it scrolls with the map, as retail's map-px rect), size in window px,
@@ -323,8 +323,8 @@ struct BookState {
     // The job-card options for the pending order —
     // the retail panel bytes +11701..+11704 (0x5B8DC0 packs them into
     // OrderTarget flags bits 1/2/9/8) + the people spinner (right-click
-    // decrements per).
-    // ('s authored-manpower band and its wrap are
+    // decrements).
+    // (the authored-manpower band and its wrap are
     // withdrawn): the spinner is retail's +11706 + 1 (0x5B8DC0 writes the
     // order's crew byte +13 = +11706 + 1): 1 at a card open (0x5B1D70
     // tail), up while below the cap (0x5B10E0 case 0xC0), down while above
@@ -341,13 +341,13 @@ struct BookState {
     int opt_crew_cap = 1;        // +11824
     // U9: the per-page card state 0x5B1D70 sets at a card open.
     // Adjust Protection (page 5): the level +12604, 0..4 = Zero .. Very high,
-    // 2 at the open (0x5B1D70 L258); 197 / 198 step it (0x5B1600 L156-L230)
+    // 2 at the open (0x5B1D70 L258); 197 / 198 step it (0x5B1600)
     // and 0x5B8DC0 case 5 packs it into the order's +28 (Order::money).
     int prot_level = 2;
     // U9.3: Recruit (page 0xB): the person class +12649, 26 accountant / 27
     // lawyer / 29 hood, 29 at the open (0x5B1D70 L371); the strip 754-756 picks
-    // it (0x5B10E0 L104-L170). Card state only: 0x4CF0A0 never reads the
-    // record's +32 copy (.3).
+    // it (0x5B10E0). Card state only: 0x4CF0A0 never reads the
+    // record's +32 copy.
     int recruit_class = 29;
     // U9.1: Set Up Business (page 2): the type picker over the lower-left page
     // and the type it staged (setup_picker.h). Opened by the card (0x5B1D70
@@ -427,7 +427,7 @@ struct BookConfirm {
 
 // The setMode port (0x414BA0): Restore (1) = the restore-previous token;
 // the +284/+288 stash only updates from non-map modes; the lawyer page
-// insists on its right half (degrade guard L146-157); the graphs own the
+// insists on its right half (degrade guard); the graphs own the
 // spread. News / Save&Load ride the page bools the draw pass keys off.
 // Every switch clears the pending order target and tears down a pending
 // confirm (the retail dialog is owned by the spread that raised it).
@@ -483,7 +483,7 @@ void reset_session(BookState& st);
 // back to row 0.
 void rebuild_roster(BookState& st, const core::World& w);
 
-// U15 (U8-TIP for the other hint chips): post the hovered non-verb hint of
+// U15 (for the other hint chips): post the hovered non-verb hint of
 // this frame (the first non-zero post of a clock_ms wins; id 0 posts
 // nothing), and run the book's Tooltip clock once for the frame: the verb id
 // when one is hovered, else the posted one (0x42B4C0 + 0x42B600). Returns

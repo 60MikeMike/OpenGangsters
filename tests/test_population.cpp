@@ -276,7 +276,7 @@ GOC_TEST(population_sim1_door_exits_land_on_pavement) {
             good = door != 0xFF && cross == door && near_edge;
         }
         if (!good) ++bad;
-        // The pre- anchor for comparison: first walkable ring cell.
+        // The earlier anchor for comparison: first walkable ring cell.
         for (int r = 1, done = 0; r <= 2 && !done; ++r)
             for (int yy = -r; yy <= r && !done; ++yy)
                 for (int xx = -r; xx <= r && !done; ++xx) {

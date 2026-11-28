@@ -1,4 +1,4 @@
-// (wave 37): the gang page's tabs (CLASS30-READERS group D), the Clipboard's
+// The gang page's tabs (group D), the Clipboard's
 // rival-boss list, the Set Up hover's predicate and the generated city's command.
 #include <algorithm>
 #include <cstddef>
@@ -88,7 +88,7 @@ GOC_TEST(w5_page_tabs_are_the_commands_list_without_the_boss) {
 }
 
 // The team assignment's leader is the selected tab (0x67ED30): a hood dropped on the
-// boss is refused; on a tab he joins. Red before W5: the boss (raw_tag 31) led.
+// boss is refused; on a tab he joins. Red the boss (raw_tag 31) led.
 GOC_TEST(w5_a_hood_cannot_join_the_bosss_team) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = scene1();
@@ -110,7 +110,7 @@ GOC_TEST(w5_a_hood_cannot_join_the_bosss_team) {
 }
 
 // 0x680980 @0x680996 / @0x680B79: the Team hire goes to the selected tab's 0x284 (0x48DE90). With
-// the boss as the leader the hire is refused and the man stays listed. Red before W5.
+// the boss as the leader the hire is refused and the man stays listed. Red.
 GOC_TEST(w5_the_team_hire_takes_no_boss_leader) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = scene1();
@@ -133,7 +133,7 @@ GOC_TEST(w5_the_team_hire_takes_no_boss_leader) {
 }
 
 // SimCommands::hire_as_member (net cmd 15, 0x6808C0 / 0x680980) gates on the same
-// selected tab: the boss is refused before the register is reached. Red before W5.
+// selected tab: the boss is refused before the register is reached. Red.
 GOC_TEST(w5_hire_as_member_refuses_the_boss) {
     rev3::BookRig rig{"w5_hire_member"};
     if (!rig.load()) { std::puts("  SKIP: no scene"); return; }
@@ -158,7 +158,7 @@ GOC_TEST(w5_hire_as_member_refuses_the_boss) {
 
 // 0x682980 @0x682985: the Assault's Fists / Intelligence are the tabs' best. A boss with
 // Fists 200 does not count: one blow takes 10 off (the tabs' Fists) and adds
-// (4 * 10 - 32) / 32 + 8 = 8. Red before W5 (the boss's 200 was read).
+// (4 * 10 - 32) / 32 + 8 = 8. Red (the boss's 200 was read).
 GOC_TEST(w5_the_assault_reads_the_page_tabs_only) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = scene1();
@@ -208,7 +208,7 @@ GOC_TEST(w5_the_assault_reads_the_page_tabs_only) {
 
 // 0x501C80 puts each rival gang's command on list 11 when he is known and not dead
 // (+0x24 & 0x38000000 != 0x10000000): a burning boss (state 4) stays on it, and the
-// list holds the bosses alone. Red before W5: the burning boss (alive false) fell off.
+// list holds the bosses alone. Red the burning boss (alive false) fell off.
 GOC_TEST(w5_clipboard_list_11_is_the_known_rival_commands) {
     rev3::BookRig rig{"w5_clip11"};
     if (!rig.load()) { std::puts("  SKIP: no scene"); return; }
@@ -257,7 +257,7 @@ GOC_TEST(w5_clipboard_list_11_is_the_known_rival_commands) {
 
 // 0x756790 tests the panel's +0x2E08, the staged row's mask: an illegal row (mode 2,
 // size 1) lights a block centre in the mask whose land value is outside the type's
-// LVMin..LVMax, which the card's setup_site_ok refuses. Red before W5 (the hover used
+// LVMin..LVMax, which the card's setup_site_ok refuses. Red (the hover used
 // setup_site_ok).
 GOC_TEST(w5_setup_hover_tests_the_rows_mask_alone) {
     rev3::BookRig rig{"w5_hover"};

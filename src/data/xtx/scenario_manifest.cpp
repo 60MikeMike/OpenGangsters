@@ -61,7 +61,7 @@ std::optional<ScenarioManifest> ScenarioManifest::parse(const std::string& text)
             parts.push_back(t);
             if (t.find(']') != std::string::npos) break;
         }
-        // Engine-exact description join (0x647C20 L107-146).
+        // Engine-exact description join (0x647C20).
         std::string desc;
         for (const std::string& p : parts) {
             std::string q = (!p.empty() && p[0] == '[') ? p.substr(1) : p;

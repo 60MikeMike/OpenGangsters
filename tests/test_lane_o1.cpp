@@ -1,4 +1,4 @@
-// (wave 43, 2026-11-24): KILL-PARTY-PICKUP - a party man takes the Kill when its hunter
+// (2026-11-24): a party man takes the Kill when its hunter
 // dies at the door (capture C30). Retail's entry 0x665A90 fights the hunter AND his
 // live +0x114 party against the building's defenders, head against head until a side is empty
 // (0x40385F appends the attackers, @0x666429..0x66644F the roll). A head who falls runs his
@@ -75,7 +75,7 @@ std::unique_ptr<O1Ctx> o1_scene1() {
     return ctx;
 }
 
-// ---- the generated idle city wired as the app wires it ('s n4_boot_app) ----
+// ---- the generated idle city wired as the app wires it (the n4_boot_app) ----
 
 bool o1_env(const char* name) {
 #if defined(_MSC_VER)

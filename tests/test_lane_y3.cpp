@@ -1,4 +1,4 @@
-// (wave 39): NIBBLES-40 - the per-gang +0x40 nibbles of a cell (vt+0xA4 = 0x527980,
+// The per-gang +0x40 nibbles of a cell (vt+0xA4 = 0x527980,
 // vt+0xA0 = 0x527920), their writers and the four setup-cover planes that read them
 // (0x5AB500).
 #include <algorithm>
@@ -147,7 +147,7 @@ GOC_TEST(y3_census_stock_nibbles) {
     }
 }
 
-// 0x525710 L127-L131: any change of occupier (the null arm, a gang host's install, a keeper's
+// 0x525710: any change of occupier (the null arm, a gang host's install, a keeper's
 // install) writes vt+0xA4(g, 0) for every gang; 0x526570 L167 writes 0 for the racket's new
 // owner. Red before Y3: the store did not exist.
 GOC_TEST(y3_occupier_change_clears_the_nibbles) {

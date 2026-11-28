@@ -17,7 +17,7 @@
 //   arm_keys()       — right-click disarm, F1-F4 arm modes 0-3,
 //                      End = STOP on the selection (0x70D680);
 //   camera_input()   — the cursor-anchored wheel zoom + the drag/arrow pan
-//                      (SP_MOUSE reversal, the QA5-01 flip negation);
+//                      (SP_MOUSE reversal, the flip negation);
 //   glide_step()     — the rotate glide flight (0x707EB0);
 //   view_input()     — the view-swap keys + the Rooftop /
 //                      City Plan client (after the window routing);
@@ -72,8 +72,8 @@ struct StreetHooks {
     std::function<void(bool to_rooftop, int wx, int wy)> leave_city_plan;
     std::function<void()> open_rooftop;                       // id 103
     std::function<void(int wx, int wy)> close_rooftop;
-    // W19-5: the outcome overlay's R / G (the session's own city fresh /
-    // a new city), each behind the R-11 fade.
+    // The outcome overlay's R / G (the session's own city fresh /
+    // a new city), each behind the fade.
     std::function<void()> restart_same;
     std::function<void()> restart_new;
     // The clock window's rect (dword_7C0020 +0..+12) the Order
@@ -127,7 +127,7 @@ public:
 
     // ---- the Order Box (game/ui/order_box.h) ----
     const OrderBox& order_box() const { return box_; }
-    // UI-STREETSEL (.1): the street selection is
+    // The street selection is
     // retail's list (the local command's +0x2DC, count +0x2E8, the marked
     // count +0x328). street_selection() = its first live man (SIZE_MAX none);
     // street_selection_list() = every live man in list order, once each;
@@ -141,13 +141,13 @@ public:
     // The Esc block 0x709380 L449 (labels aside): 0x70DA90(0) + the
     // selection emptied. The PickMode layer's disarm runs cancel_pick.
     void esc_block();
-    // A press on the open box (0x70BC00 hit + 0x709380 L757-778): 413..416
+    // A press on the open box (0x70BC00 hit + 0x709380): 413..416
     // arm modes 0-3, 417 = the End stop on `actor`, 418 = Cancel. True =
     // the box took the press (call before the armed machines / the city).
     bool box_press(FrameContext& fc, const platform::InputFrame& in,
                    PickMode& pick, std::size_t actor, SimCommands& cmd,
                    UiCues& cues);
-    // One frame of the box: the button states (0x709380 L594-607, with the
+    // One frame of the box: the button states (0x709380, with the
     // left button up) and the hover caption's 400 ms arm.
     void box_frame(const platform::InputFrame& in, const PickMode& pick,
                    double dt);
@@ -160,7 +160,7 @@ public:
     }
     // The street's session keys through the action table — the
     // clock speed step (0x74E2C0, street-only), the LMB+RMB slam
-    // (0x74E470; not in `autoplay`), P pause (0x46AF90), the W19-5 outcome
+    // (0x74E470; not in `autoplay`), P pause (0x46AF90), the outcome
     // restarts (`session_restart_pick` = the play-again target), the
     // cheat matcher (0x62D850) and the B cut-away on `view_ptr`.
     void session_keys(const ActionFrame& act, const platform::InputFrame& in,
@@ -202,22 +202,21 @@ public:
     // The same person's body box in framebuffer px; false when not drawn.
     bool person_box(const FrameContext& fc, std::size_t ent, int& x0, int& y0,
                     int& x1, int& y1) const;
-    // T1 (0x708470 L230-L415): a press on a drawn person empties the list
+    // T1 (0x708470): a press on a drawn person empties the list
     // and labels him. False = no person under the press. `ctrl` = a Ctrl
     // key held (byte_8FCC2D / byte_8FCCAD, DIK 0x1D / 0x9D): the selection
     // is not emptied first and the man is toggled in or out (0x70C0D0(p, 0)).
     bool person_click(const FrameContext& fc, float x, float y, bool ctrl = false);
-    // T2 (0x709380 L148-L358): key n (0-7) steps through lieutenant n and
+    // T2 (0x709380): key n (0-7) steps through lieutenant n and
     // his team, centres the camera on the man and adds his label. False =
     // no such lieutenant / nobody to show.
     bool team_key(int n, present::Camera& cam);
-    // T3 (0x709380 L610-L634 + 0x70DC10): one frame of the drag box. The
+    // T3 (0x709380 0x70DC10): one frame of the drag box. The
     // press world_click took anchors it; a held, moved pointer grows it
     // (not while `armed`: this[120] != -1); the release labels every drawn
     // person wholly inside (at most 30), after emptying the label list, the
     // selection and the Order Box unless `in.ctrl`; each of your men inside
-    // is toggled into the selection and opens the box (UI-STREETSEL,
-    // 0x70DC10 L84-L156 / L283-L297).
+    // is toggled into the selection and opens the box (0x70DC10).
     void box_track(const FrameContext& fc, const platform::InputFrame& in,
                    bool armed);
     bool box_live() const { return box_live_; }
@@ -232,7 +231,7 @@ public:
     void view_input(FrameContext& fc, const ActionFrame& act,
                     platform::InputFrame& in, bool book_open, bool playing,
                     bool window_hit, double dt);
-    // UI-ORDERBOX-B (.2): retail destroys the street
+    // Retail destroys the street
     // window when the Rooftop / City Plan replaces it (0x707B80: this[13] = 1)
     // and builds a new one on the way back. Call once a frame after
     // view_input: on the street's going it runs the teardown 0x707460 (the
@@ -275,7 +274,7 @@ private:
     // The Order Box, the street selection, the box's lit mode
     // (the 0x709380 state pass) and its hover caption.
     OrderBox box_;
-    // UI-STREETSEL: the selection list (+0x2DC; an entry is the entity slot
+    // The selection list (+0x2DC; an entry is the entity slot
     // and its id, so a reused slot drops out) and the marked men (+0x84 bit
     // 0x1000, by id). An issue clears the marks and keeps the list (0x70C780
     // / 0x70CB40 / 0x70CF00 / 0x70D2F0 / 0x70D680); a plain press, the drag
@@ -288,7 +287,7 @@ private:
     std::vector<std::uint32_t> sel_marks_;
     // 0x70C0D0(p, 0): add an unmarked man (marked), drop a marked one.
     void select_toggle(std::size_t ent);
-    // Every member's mark cleared and the list freed (0x708470 L330-L380).
+    // Every member's mark cleared and the list freed (0x708470).
     void select_empty();
     // The issue tail: each member's mark cleared, the list kept.
     void select_unmark();
@@ -298,7 +297,7 @@ private:
     // `actor` (the recode's roster fallback) when the list is empty.
     std::vector<std::size_t> issue_targets(std::size_t actor);
     int box_mode_ = -1;
-    // UI-ORDERBOX-B: whether the street was up last frame, and the values
+    // Whether the street was up last frame, and the values
     // 0x707460 saves (dword_9008C8 / 9008CC / 9008BC: process globals, zero
     // until the first save).
     bool street_up_ = true;

@@ -1,4 +1,4 @@
-// (wave 30): the remaining book / street UI rows. Retail reads are in
+// The remaining book / street UI rows. Retail reads are in
 // The rig is R1's (tests/rev3_rig.h).
 #include <cstddef>
 #include <cstdint>
@@ -118,7 +118,7 @@ const goc::core::Cell* master_of(const goc::core::CityGrid& g, int x, int y) {
     return c;
 }
 
-// 0x5AB500's three Recruit bitmaps (.1), written out independently.
+// 0x5AB500's three Recruit bitmaps, written out independently.
 bool hood_site(const goc::core::CityGrid& g, int x, int y) {
     const goc::core::Cell* c = g.at(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
     if (!c) return false;
@@ -140,7 +140,7 @@ bool lawyer_site(const goc::core::CityGrid& g, int x, int y) {
 
 }  // namespace
 
-// RECRUIT-LIT (U11.1): the Recruit card's eligibility plane is the class's
+// (U11.1): the Recruit card's eligibility plane is the class's
 // page bitmap, which 0x5AB500 builds from buildings: hoods +12408 = kinds 57 /
 // 91 / 124 and the Exchange (type 8 sub-kind 2); accountants +12424 = type 3
 // kinds 0 / 67; lawyers +12440 = type 3 kind 70 and the type-8 sub-kind 1
@@ -207,7 +207,7 @@ GOC_TEST(u11_recruit_class_lights_its_own_sites) {
     EXPECT(r.st.target_staged);
 }
 
-// UI-PROMOTE (U11.2): the promotion confirms 0x5EDA60 / 0x5EDB40 read
+// (U11.2): the promotion confirms 0x5EDA60 / 0x5EDB40 read
 // q = 0x460870(31) on the hood (thunk 0x406D48) and d = his demand +0x9A
 // (s16): q <= d promotes with no dialog (0x40849F / 0x405EF2), otherwise the
 // dialog shows "an extra $%i each week" with q - d.
@@ -255,9 +255,9 @@ GOC_TEST(u11_promote_confirm_shows_the_class31_quote_over_the_demand) {
     EXPECT_EQ(static_cast<int>(all[hood].raw_tag), 28);
 }
 
-// UI-PAYCLIP (U11.3): the card's Pay button 106 'j' opens the money clip
+// (U11.3): the card's Pay button 106 'j' opens the money clip
 // (0x5E5E70 'j' -> 0x417E40(1): the staged wage +16696 := his +0x7E); 160 / 161
-// step the staged figure by one, 0..999 (0x5E6C20 L371-L390); the second 'j'
+// step the staged figure by one, 0..999 (0x5E6C20); the second 'j'
 // shuts it and commits (0x416A70(1) -> 0x67FC90 -> 0x40355D). Nothing is paid
 // while the clip is open.
 GOC_TEST(u11_pay_button_opens_the_money_clip_and_its_close_commits) {

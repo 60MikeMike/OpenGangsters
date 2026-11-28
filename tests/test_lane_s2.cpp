@@ -148,7 +148,7 @@ GOC_TEST(s2_scene1_rivals_collect_most_of_their_rackets) {
     wire_app_crime_table(*w);   // the app's CrimeTime
     wire_app_economics_table(*w);   // and its Economics
     wire_app_people_bank(*w);       // and its people bank's strides
-    // S39 (AI-HIRE, main's approval): retail always loads the table (0x6F1BE0 -> 0x4F2730);
+    // S39 (main's approval): retail always loads the table (0x6F1BE0 -> 0x4F2730);
     // the app wires it in Session::inject_tables.
     wire_app_chargen_table(*w);
     w->set_ticks_per_week(24000);
@@ -182,7 +182,7 @@ GOC_TEST(s2_scene1_rivals_collect_most_of_their_rackets) {
         // (on main's ruling): each rival's 60% paid-share floor, unchanged,
         // is held on the median of 9 RNG streams by q1_s2_paid_share_median_of_streams
         // (test_lane_q1.cpp, GOC_SOAK class). g2's share moves 59.7-68.7% between streams
-        // (.2), so this one game prints its reading.
+        // So this one game prints its reading.
         income += led.legal_income + led.illegal_income;
     }
     EXPECT(income >= 40000);   // the three together; retail's week 4 is 61,000

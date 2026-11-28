@@ -169,7 +169,7 @@ public:
     }
     // EconTable_DemandRatio 0x46F1F0 (T:0x4071E4)
     // — `NP ? 100·CC / NP : 0` over the live record (CC +0x58, NP +0x64).
-    // Its sole caller is BizPanel::populate 0x6B10A0 (L131-139), which
+    // Its sole caller is BizPanel::populate 0x6B10A0, which
     // stores it at panel+0x158 for lot types 3/5/9 and lets the panel body
     // 0x6B1840 print the banded "Market:" row after "Status:"
     // (market_band). Illegal premises (type 2, kind != 10) feed the same

@@ -59,7 +59,7 @@ void LedgerPage::layout(const PageSpace& ps, WidgetList& wl) const {
                    });
     }
     // No week markers. 0x474F80 draws none, and the records
-    // 0x7A8FDC / 0x7ADCCC the old W19-5 markers sat on are table +5096 + 1396,
+    // 0x7A8FDC / 0x7ADCCC the old markers sat on are table +5096 + 1396,
     // the LEFT accountant table, which is why the 800 run landed on the spine.
     // Retail has no ledger paging (0x5207F0 is the report close, not a page flip).
     // B24 removed the recode's banked weeks on PgUp / PgDn, by the user's decision.
@@ -172,7 +172,7 @@ void LedgerPage::draw(const BookPaint& p) const {
     value(530, 154, 666, 166, led.setup_paid);
     label(451, 182, 568, 200, "Other Costs:");
     value(530, 182, 666, 200, led.protection_paid);
-    // 0x474F80 L61-70: gang +0x51C picks the plaque beside OUTGOINGS: 0 fr2, 1 fr3,
+    // 0x474F80: gang +0x51C picks the plaque beside OUTGOINGS: 0 fr2, 1 fr3,
     // nothing at the full-pay 2. (+1108 / +1114; the 800 berths differ.)
     if (led.pay_level == 0)
         p.put_hotB(bx_.app.assets.mg_ar, 2, ui::B{489, 105, 619, 108});

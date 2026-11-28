@@ -1,4 +1,4 @@
-// (wave 39, 2026-11-21): GEN-ROSTER-B (3) - a generated city's starting car parked
+// (2026-11-21): (3) - a generated city's starting car parked
 // as 0x6CC190 parks it (vt+0x3C with the command's +0x2D0 -> 0x614E10 -> 0x6161E0's spiral),
 // the junction patches' vertex gate (0x5382B0 pass 3) and GOCS v93.
 #include <algorithm>
@@ -90,7 +90,7 @@ const Entity* y4_starting_car(const World& w, int g) {
     return nullptr;
 }
 
-// 0x6161E0 LABEL_109 as read (.1), written out on its own: the spiral from the
+// 0x6161E0 LABEL_109 as read, written out on its own: the spiral from the
 // HQ cell, north first, then east / south / west, runs 1, 1, 2, 2, ...; the cell must sit
 // inside the 5-cell margin, be type 0, carry no vehicle, no vertex gate and a lane code
 // 0/8 (partner x + 1), 1/9 (x - 1), 2/A (y + 1) or 3/B (y - 1), the partner a type-0 cell
@@ -139,7 +139,7 @@ bool y4_retail_spiral(const CityGrid& grid, const std::vector<std::pair<int, int
 
 }  // namespace
 
-// GEN-ROSTER-B (3): 0x6CC190's first loop parks each starting car through vt+0x3C (0x5FA380
+// (3): 0x6CC190's first loop parks each starting car through vt+0x3C (0x5FA380
 // -> 0x614E10) with the command's +0x2D0, the HQ position: 0x6161E0's spiral from it picks
 // the first free two-lane cell, and 0x614E10 sets the subs and +0x4A by the lane code
 // (0/8 (52, 48) 8, 1/9 (44, 48) 0, 2/A (48, 52) 12, 3/B (48, 44) 4). Red before: the cars
@@ -186,7 +186,7 @@ GOC_TEST(y4_starting_car_parks_by_the_hq_spiral) {
     }
 }
 
-// GEN-ROSTER-B (3): 0x5382B0 pass 3 replaces each junction patch with 0x6737A0 cells (+0x2C
+// (3): 0x5382B0 pass 3 replaces each junction patch with 0x6737A0 cells (+0x2C
 // bit 0x10). A minor x minor crossing's 2 x 2 is gated and the lane cells beside it are
 // not; an avenue crossing's strips are gated across the avenue. Red before: no gate.
 GOC_TEST(y4_generated_junction_patches_carry_the_vertex_gate) {

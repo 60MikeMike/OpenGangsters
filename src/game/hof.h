@@ -65,14 +65,14 @@ std::optional<std::vector<HofRecord>> hof_defaults_from_hst(
 // strictly-greater entry in its ascending 21-value table (20 when the
 // metric tops the table). Tables read from the pristine exe .data
 // image.
-// W19-3: the caller feeds the retail
+//  the caller feeds the retail
 // composites — blocks + gang+1236, members + gang+1240, wealth +
 // gang+1244, crime = gang+1248 + the lifetime +1264/+1268 income
-// accumulators (128).
+// accumulators.
 int hof_score_points(std::int64_t territory, std::int64_t manpower,
                      std::int64_t wealth, std::int64_t crime);
 
-// W19-3 end bonus (the "difficulty/victory modifiers" of coverage_09 —
+// End bonus (the "difficulty/victory modifiers" of coverage_09 —
 // its "difficulty (map+5840)" label is a mislabel: byte 5840 IS the
 // outcome code city+0x16D0). For outcome > 1 the scorer reads the
 // evaluator's humBonus cmd+1252 (20 for the type-win/eliminate outcomes,
@@ -106,7 +106,7 @@ struct HofLiveMetrics {
 void hof_fill_scored(HofRecord& nr, const HofLiveMetrics& m, int bonus,
                      std::uint32_t person_id, std::uint32_t career);
 
-// Same-person dedupe + sorted insert, 0x667DA0 L147-239: first a
+// Same-person dedupe + sorted insert, 0x667DA0 first a
 // slot must QUALIFY — a row the score beats-or-ties that is not this
 // career's own; none -> nothing is written and an older row of the career
 // stands. Then the career's old row (key: +96 career id, or the +80 seed

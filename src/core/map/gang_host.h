@@ -15,8 +15,8 @@ namespace goc::core {
 // step per change of the cell's gang host (Cell::runner_gang) carries both. A change from
 // gang a to gang b is a's teardown and b's install; no change steps nothing (a new manager
 // stationed on a gang's own cell, a host that stays).
-// (CLAIM-ARMS, main's approval): the install arm's racket follow-up. A gang
-// occupier's install (0x525710's class-28/31 arm L637-L650, class-30 arm L671-L676) ends
+// (main's approval): the install arm's racket follow-up. A gang
+// occupier's install (0x525710's class-28/31 arm, class-30 arm) ends
 // `if (!vt+0x60(g)) vt+0xB4(command, 0)`: vt+0x60 = 0x61FCA0 is true only when the cell's
 // racket owner (vt+0xB0) is gang g, and vt+0xB4 = 0x526570 is the racket setter - the old
 // owner's teardown (vt+0x98, its known bit; the claim -1 @0x5265E4) and the new owner's
@@ -40,13 +40,13 @@ inline void host_takes_racket(CityGrid& grid, Cell& m, int g) {
                          : 2;
 }
 
-// S41 (CLAIM-ARMS): 0x525710's class-15 install arm (a new keeper: the sale's vt+0xE8 =
+// S41: 0x525710's class-15 install arm (a new keeper: the sale's vt+0xE8 =
 // 0x626FA0 builds one, 0x5A1580, and installs it through vt+0xAC) ends vt+0xB4(0, 0): the
 // racket is cleared through 0x526570's teardown (the owner's known bit, vt+0x98, and its
 // claim -1 @0x5265E4).
 inline void keeper_install_clears_racket(CityGrid& grid, Cell& m) {
-    set_vacant(m, false);   // W6: the keeper's install, 0x525710's tail vt+0xD8(0)
-    clear_gang_nibbles(m);  // Y3: a new occupier, 0x525710 L127-L131
+    set_vacant(m, false);   // The keeper's install, 0x525710's tail vt+0xD8(0)
+    clear_gang_nibbles(m);  // Y3: a new occupier, 0x525710
     if (m.racket_gang < 0) return;
     conceal_cell_from_gang(m, m.racket_gang);
     grid.step_block_claim(m.fine_col, m.fine_row, m.racket_gang, -1);
@@ -55,7 +55,7 @@ inline void keeper_install_clears_racket(CityGrid& grid, Cell& m) {
     m.biz_prot_demand = 0;
 }
 
-// S41 (CLAIM-ARMS): an install also runs the racket follow-up (host_takes_racket), also
+// S41: an install also runs the racket follow-up (host_takes_racket), also
 // when the host gang stays (a new manager is a new occupier: 0x525710 returns early only
 // for the same occupier object). A teardown (gang -1) leaves the racket to its caller: the
 // null arm clears it (vacate_cell), a keeper install clears it (keeper_install_clears_racket);
@@ -63,8 +63,8 @@ inline void keeper_install_clears_racket(CityGrid& grid, Cell& m) {
 // release_gang_member).
 inline void set_gang_host(CityGrid& grid, Cell& m, int gang) {
     const int old = m.runner_gang;
-    // (NIBBLES-40): a gang host's install (a new occupier object) or teardown is
-    // 0x525710 with a new occupier, which writes vt+0xA4(g, 0) for g = 0..3 (L127-L131).
+    // A gang host's install (a new occupier object) or teardown is
+    // 0x525710 with a new occupier, which writes vt+0xA4(g, 0) for g = 0..3.
     if (old != gang || gang >= 0) clear_gang_nibbles(m);
     if (old != gang) {
         grid.step_block_claim(m.fine_col, m.fine_row, old, -1);
@@ -73,19 +73,19 @@ inline void set_gang_host(CityGrid& grid, Cell& m, int gang) {
     }
     if (gang >= 0) {
         host_takes_racket(grid, m, gang);
-        set_vacant(m, false);   // W6: 0x525710's install tail vt+0xD8(0) (a Lot stays vacant)
+        set_vacant(m, false);   // 0x525710's install tail vt+0xD8(0) (a Lot stays vacant)
     }
 }
 
-// (SHOP-VACATE): 0x525710 with a null occupier (cell vt+0xAC(0)) on
+// 0x525710 with a null occupier (cell vt+0xAC(0)) on
 // a business master. The old occupier leaves: a class-28/31 / class-30 gang host steps the
 // block claim down (the teardown arm, set_gang_host(-1)); a class-15 keeper is taken off the
 // map (vt+8 = 0x5A3830). Then vt+0x9C (0x527910: +0x28 &= ~0xF, every gang's known bit) and
-// the null arm (L589-L593): vt+0xD8(1) (+0x28 bit 4, the vacant flag), vt+0xBC(4) (+0x34 := 4,
+// the null arm: vt+0xD8(1) (+0x28 bit 4, the vacant flag), vt+0xBC(4) (+0x34 := 4,
 // the closure the money tick 0x626DC0 counts down before the shop trades again) and
 // vt+0xB4(0, 0) (0x526570's teardown: the racket owner's claim step @0x5265E4, the racket
 // cleared, @0x5264A4). The vacant flag is kept (Cell::vacant). The
-// per-gang +0x40 nibbles go to 0 (vt+0xA4(g, 0), L127-L131); the racket clear takes the
+// per-gang +0x40 nibbles go to 0 (vt+0xA4(g, 0)); the racket clear takes the
 // demand word with it.
 inline void vacate_cell(CityGrid& grid, Cell& m) {
     set_gang_host(grid, m, -1);
@@ -98,7 +98,7 @@ inline void vacate_cell(CityGrid& grid, Cell& m) {
     m.racket_level = 0;
     m.biz_prot_demand = 0;
     m.closed_weeks = 4;
-    set_vacant(m, true);   // W6: the null arm's vt+0xD8(1) (L589)
+    set_vacant(m, true);   // The null arm's vt+0xD8(1) (L589)
 }
 
 // The head of the business master's weekly cell tick 0x6272B0 (vt+0x18 of vt 0x780AC0, the

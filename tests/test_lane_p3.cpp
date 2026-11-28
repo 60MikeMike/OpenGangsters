@@ -1,4 +1,4 @@
-// (wave 39 fix, 2026-11-21): the AI's on-site lawyer / accountant hire leaves the
+// (fix, 2026-11-21): the AI's on-site lawyer / accountant hire leaves the
 // city's reserve city+0x124, so the next site supply does not take him back.
 #include <algorithm>
 #include <cstdint>
@@ -41,14 +41,14 @@ bool p3_on_reserve(const World& w, std::uint32_t i1) {
 
 }  // namespace
 
-// Retail's Recruit Lawyer 0x676D60 hires only a man off the gang's +0x27C list (L83-L107),
-// whom the Recruit sweep's accept has already taken off the reserve city+0x124 (0x4CF0A0
-// L632-L720). The recode's reduction also hired a free lawyer standing on a site the gang
+// Retail's Recruit Lawyer 0x676D60 hires only a man off the gang's +0x27C list,
+// whom the Recruit sweep's accept has already taken off the reserve city+0x124 (0x4CF0A0).
+// The recode's reduction also hired a free lawyer standing on a site the gang
 // knew, straight off the reserve. Left there, the next site supply 0x661160 (the lawyer
 // arm: a reserve man of the tag whose faction bits are not 15, L500 / L1411) moved him back
 // onto the site as a free man and emptied the gang's +0x48C slot, every week: task 50
 // (0x6AFA90) never saw a lawyer and the gang never entered the race (P3,
-// politics_two_candidate_war_on_campaigner_live at a7a6fec5). ON-SITE-HIRE (main's
+// politics_two_candidate_war_on_campaigner_live at a7a6fec5). (main's
 // approval): the on-site hire is gone; the lawyer is listed as the sweep's accept lists him.
 GOC_TEST(p3_ai_site_lawyer_hire_leaves_the_reserve) {
     auto w = p3_scene1();
@@ -65,8 +65,8 @@ GOC_TEST(p3_ai_site_lawyer_hire_leaves_the_reserve) {
         if (e.kind == EntityKind::Person && e.gang == static_cast<int>(g) && e.raw_tag == 27)
             e.alive = false;
     w->debug_set_gang_cash(g, 10000000);   // affordable (treasury / 20 > the wage bill)
-    // ON-SITE-HIRE (Z2): the first free reserve lawyer is listed on the gang's +0x27C as the
-    // sweep's accept lists him (off the reserve, 0x4CF0A0 L632-L720).
+    // (Z2): the first free reserve lawyer is listed on the gang's +0x27C as the
+    // sweep's accept lists him (off the reserve, 0x4CF0A0).
     int free_lawyers = 0;
     for (std::size_t i = 0; i < all.size(); ++i) {
         const Entity& e = all[i];

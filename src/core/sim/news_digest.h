@@ -8,7 +8,7 @@
 // state. The app owns one feed per session (rebased with every session
 // build, the reset_session_ui) and the paper reads digest().
 //
-// The deaths seam (wave-13 F1): the corpse
+// The deaths seam: the corpse
 // baseline is reconstructible from serialized state alone — corpses persist
 // in the entity store, every mid-week death runs through
 // SimTelemetry::count_kill and the rollover-pass removals land BEFORE the
@@ -31,7 +31,7 @@ class World;
 struct NewsDigest {
     // Deaths during the last completed week (the corpse-count delta).
     int deaths = 0;
-    // W19-4 secondary photos (rec +0x146 grid): the entity IDS of the
+    // Secondary photos (rec +0x146 grid): the entity IDS of the
     // week's NEW dead, diffed from the previous rollover's corpse set (up to
     // 8 — the retail mgmt+0x3C14 slot count; the retail WRITER of those
     // slots is un-RE'd, spec B.6#1 — this casualty roundup is the recode's

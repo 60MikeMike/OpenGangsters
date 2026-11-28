@@ -2,7 +2,7 @@
 // manpower drop.
 //
 //  . Widget 107 with the team list shown and no hood sheet up: the
-//     hit pre-pass 0x58F810 L41-L43 lays it out (rec+62), and 0x5E5E70 case
+//     hit pre-pass 0x58F810 lays it out (rec+62), and 0x5E5E70 case
 //     107 (@0x5E6198) runs 0x417390(1), which takes the list down and puts
 //     the selected lieutenant's skills sheet up (rec+50 = 1, +5203 = 1)..
 //  The human's Recruit order lists the man on the human's
@@ -10,7 +10,7 @@
 //     (0x680980 / 0x680E40 / 0x681460 / 0x681980) register him through 0x6D8D10;
 //     the next Begin frees the rest (0x6D6860 @0x6D6A28-@0x6D6AA0).
 //  ORD follow-up. The meeting's crew prune drops by the kind's authored manpower
-//     (0x522EA0 L86-L101) and cuts a kept order's crew to the men (0x494D50 L444).
+//     (0x522EA0) and cuts a kept order's crew to the men (0x494D50 L444).
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
@@ -98,7 +98,7 @@ int u7_human(const World& w) {
 }
 
 // A free man of `tag` at (c, r), as the weekly supply 0x661160 stations one, with
-// skills on Character Generation's scale (the sweep's 0x4CF0A0 L600-L614 gates).
+// skills on Character Generation's scale (the sweep's 0x4CF0A0 gates).
 std::size_t u7_free_man(World& w, std::uint8_t tag, int c, int r, std::uint32_t id) {
     goc::core::EntityStore& ents = w.entities_mutable();
     Entity fa;
@@ -133,7 +133,7 @@ int u7_members(const World& w, int g) {
 
 // ---- the human's Recruit order lists his man ---------------------
 
-// 0x4CF0A0 (L553-L866, the sweep at the order's building) appends the men it talks
+// 0x4CF0A0 (the sweep at the order's building) appends the men it talks
 // round to the recruiter's gang +0x27C and sets their faction bits (L862), human or
 // AI alike. The recode joined the human's at once (the reduction).
 GOC_TEST(u7_human_recruit_order_lists_the_man_not_the_roster) {
@@ -219,7 +219,7 @@ GOC_TEST(u7_hire_commands_register_listed_men) {
     const int h = u7_human(*w);
     if (h < 0) return;
     const auto hg = static_cast<std::size_t>(h);
-    // W5 (main's approval): the leader is a page tab (0x5FF5E0 @0x5FF644-@0x5FF66F).
+    // (main's approval): the leader is a page tab (0x5FF5E0 @0x5FF644-@0x5FF66F).
     const auto tabs = goc::core::command_tabs(*w, h);
     const std::size_t lt = tabs.empty() ? SIZE_MAX : tabs[0];
     EXPECT(lt != SIZE_MAX);
@@ -264,7 +264,7 @@ GOC_TEST(u7_hire_commands_register_listed_men) {
 
 // ---- cmd 47 ------------------------------------------------------------
 
-// 0x681980 L146-L150: every listed man not a tag 26 / 27 is registered and goes to the
+// 0x681980: every listed man not a tag 26 / 27 is registered and goes to the
 // hood pool; the accountant stays listed (coverage_10 and the row called it a
 // dismiss; corrects that).
 GOC_TEST(u7_cmd47_hires_the_hoods_and_keeps_the_specialists_listed) {
@@ -296,7 +296,7 @@ GOC_TEST(u7_cmd47_hires_the_hoods_and_keeps_the_specialists_listed) {
 
 // ---- Begin frees the unhired --------------------------------------------
 
-// 0x6D6860 L132-L149: every man left on the human's +0x27C leaves it at the end of the
+// 0x6D6860: every man left on the human's +0x27C leaves it at the end of the
 // planning window; one with no employer takes faction 15 and goes back on the city's
 // reserve (0x40829C -> 0x434960).
 GOC_TEST(u7_begin_frees_the_unhired_recruits) {
@@ -320,8 +320,8 @@ GOC_TEST(u7_begin_frees_the_unhired_recruits) {
 
 // ---- ORD follow-up: the queue's manpower drop ------------------------------------
 
-// 0x522EA0 L86-L101 drops a queued order only when its kind's AUTHORED manpower
-// (Crime.xtx +4) passes the group's men; 0x494D50 L440-L444 cuts a kept order's crew
+// 0x522EA0 drops a queued order only when its kind's AUTHORED manpower
+// (Crime.xtx +4) passes the group's men; 0x494D50 cuts a kept order's crew
 // to the men. The recode's prune tested the order's own crew, so a human card booked
 // for more men than came was dropped though its kind needs fewer.
 // Every stock Crime.xtx row authors manpower 1, so with the stock file retail drops
@@ -406,7 +406,7 @@ GOC_TEST(u7_widget107_with_the_list_shows_the_skills_sheet) {
     if (hoods.size() < 2) return;
     const PageSpace ps = goc::game::ui::page_space(640, 480);
     const book::GangPage& gang = r.screen->gang;
-    // The list is shown, no sheet is up: 107 is laid out (0x58F810 L41-L43).
+    // The list is shown, no sheet is up: 107 is laid out (0x58F810).
     EXPECT(!r.st.show_skills);
     EXPECT_EQ(r.st.team_sel, SIZE_MAX);
     EXPECT(u7_laid_out(gang, ps, book::kTeamRowId0));

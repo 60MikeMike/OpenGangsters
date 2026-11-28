@@ -78,7 +78,7 @@ std::vector<goc::core::Order> booked(const BookRig& r, OrderKind kind) {
 }  // namespace
 
 // U9.2 (M3): Adjust Protection's card opens at level 2 (0x5B1D70 L258), 197 /
-// 198 step it within 0..4 (0x5B1600 L156-L230; a button at its end takes no
+// 198 step it within 0..4 (0x5B1600; a button at its end takes no
 // press), and the confirm packs the level into the order's +28 (0x5B8DC0 case
 // 5 L227). The book always booked 0.
 GOC_TEST(u9_adjust_protection_card_books_the_picked_level) {
@@ -133,7 +133,7 @@ GOC_TEST(u9_adjust_protection_card_books_the_picked_level) {
 }
 
 // U9.4 (the audit's unverified Donate amount): retail has no picker and no
-// constant. 0x5B8920 L83-L100 quotes +12612 = 0x55EC80 on the target's cell =
+// constant. 0x5B8920 quotes +12612 = 0x55EC80 on the target's cell =
 // 1250 * (block LV >> 4) + 2500 and 0x5B8DC0 case 7 packs it into +28. The
 // book booked nothing, so the settle took its $500 fallback.
 GOC_TEST(u9_donate_card_books_the_retail_amount) {
@@ -198,7 +198,7 @@ bool clip_press_person(BookRig& r, const PageSpace& ps, std::size_t ent) {
 
 }  // namespace
 
-// U9.3 (M5): the Recruit card's type strip 754-756 (0x5B10E0 L104-L170) sets
+// U9.3 (M5): the Recruit card's type strip 754-756 (0x5B10E0) sets
 // the class (29 at every open, 0x5B1D70 L371), names it on line 2 (0x5BB570)
 // and swaps the Clipboard's mask (0x5BB160 / 0x5BC170: people for hoods only).
 // 0x4CF0A0 never reads the record's class; the class reaches the order as the
@@ -360,7 +360,7 @@ GOC_TEST(u9_setup_card_books_the_picked_type_legal_and_illegal) {
     const std::size_t lead = r.st.roster[static_cast<std::size_t>(r.st.roster_sel)];
     const PageSpace ps = ui::page_space(640, 480);
     r.world.debug_set_gang_cash(static_cast<std::size_t>(h), 500000);
-    // U12 (.3): the human holds a free block's inner 3x3 as Lots,
+    // U12: the human holds a free block's inner 3x3 as Lots,
     // so Set Up is live with cap 9 and the illegal list (the centre).
     int bx = -1, by = -1;
     EXPECT(free_block(g, &bx, &by));
@@ -439,7 +439,7 @@ GOC_TEST(u9_setup_card_books_the_picked_type_legal_and_illegal) {
     }
 
     // ---- illegal: a type of the illegal list on the held vacant centre ----
-    // U12 (.1): the illegal sites are the held vacant block
+    // U12: the illegal sites are the held vacant block
     // centres (+0x10C); the centre is still in this phase's mask.
     goc::core::Cell* centre = const_cast<goc::core::CityGrid&>(g).at_mutable(
         static_cast<std::uint32_t>(5 * bx + 2), static_cast<std::uint32_t>(5 * by + 2));

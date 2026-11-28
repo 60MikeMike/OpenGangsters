@@ -173,12 +173,12 @@ std::uint8_t dir_bit_of(int dx, int dy) {
     return dy > 0 ? kS : kN;
 }
 
-// SG9-02 lane-graph legality census: a "dead-end feeder" is a straight
+// Lane-graph legality census: a "dead-end feeder" is a straight
 // directed-lane cell (shapes 0-3/8-11) whose only continuation for a car
 // arriving along its flow is ILLEGAL — none of straight / right-turn /
 // left-turn lands on a cell whose entry mask admits that direction (reverse
 // is excluded: a U-turn into oncoming, blocked in practice by the car
-// behind). These are exactly the cells the SG8-01 capture named at (129,119)
+// behind). These are exactly the cells the capture named at (129,119)
 // — an eastbound lane pressing into a westbound shape-10 lane. They exist on
 // authored nets too (retail recycles the cars that reach them —
 // replaceOnRoute); the census counts them so the fix's scope is pinned.
@@ -213,7 +213,7 @@ std::size_t count_deadend_feeders(const goc::core::CityGrid& g,
 
 // Ambient cars that NEVER move over a 3-week (10X) horizon = permanent
 // fossils. Standalone TrafficSystem census (the carriageway-half pattern):
-// toggles the SG9-02 recycle to measure before/after.
+// toggles the recycle to measure before/after.
 int count_frozen_ambient(goc::core::World& w, bool recycle) {
     auto& store = const_cast<goc::core::EntityStore&>(w.entities());
     goc::core::TrafficSystem ts;
@@ -819,7 +819,7 @@ GOC_TEST(traffic_cars_ride_the_carriageway_half) {
     EXPECT_EQ(bad_10x, 0u);
 }
 
-// QA7-01 — the cell-bucketed road-ped index (pedhead_/pednext_ chains)
+// The cell-bucketed road-ped index (pedhead_/pednext_ chains)
 // answers the car-side last-metre probe IDENTICALLY to the flat whole-list
 // scan it replaced. The probe's hit predicate is the public point_in_box
 // (|along| < 24, |across| < 14, strict), and a hit at 24 px reach can only
@@ -907,7 +907,7 @@ GOC_TEST(traffic_ped_index_neighbourhood_identity) {
     EXPECT_EQ(mismatches, 0u);
 }
 
-// QA7-01 re-pin (GOC_SOAK=1) — tutorial-map traffic workload stays FLAT and
+// Re-pin (GOC_SOAK=1) — tutorial-map traffic workload stays FLAT and
 // SMALL to week 9 at the app's exact 10X week math. Asserts DETERMINISTIC
 // work volumes (ped_in_path box tests via the [tperf] counters, forced on
 // through the test hook), not wall time — this box never goes quiet during
@@ -966,7 +966,7 @@ GOC_TEST(traffic_soak_tutorial_map_workload_flat) {
     // 9 week-length windows of 2400 master ticks (24000 scaled units),
     // snapshotting + resetting the counters per window.
     // (the user's ruling of 2026-11-26): the windows run past a latched outcome.
-    // Tutorial1's game end moves with the AI economy (week 9 -> 7 at S32, -> 6 at wave 43:
+    // Tutorial1's game end moves with the AI economy (week 9 -> 7 at S32, -> 6:
     // + O3 together), and this test measures traffic.
     std::vector<long long> tests, px;
     std::vector<double> ms;
@@ -1008,9 +1008,9 @@ GOC_TEST(traffic_soak_tutorial_map_workload_flat) {
     EXPECT(tests.back() < tests.front() * 2);
 }
 
-// SG9-02 dead-end fossil audit — the lane-graph legality census across the
+// Dead-end fossil audit — the lane-graph legality census across the
 // authored nets + the recycle census on the nets that carry dead-ends. The
-// generated-seed half (seed 20260901, the SG8-01 city, + two more) lives
+// generated-seed half (seed 20260901, the city, + two more) lives
 // beside its clean-room geometry pin in test_citygen.cpp
 // (citygen_sg902_deadend_fossil_recycle). This half enumerates dead-end
 // feeder cells on EVERY authored .dat in the install (the full Scenarios

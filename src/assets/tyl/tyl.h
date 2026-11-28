@@ -1,5 +1,5 @@
 // .tyl tile-bank decoder. Headerless banks of fixed-size 8bpp tiles (validated
-// against the real files by):
+// against the real files):
 //   maptiles.tyl / EcoOverlay.tyl : 80 x (32x32)      (81920 B)
 //   mediumroofs.tyl               : 178 x (20x20)     (71200 B)
 //   locations.tyl                 : 3103 x {1024B 32x32 px, u16 id, u16 field2}

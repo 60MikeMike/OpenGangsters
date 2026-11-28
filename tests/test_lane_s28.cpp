@@ -43,8 +43,8 @@ std::size_t s28_first_ai_gang(const World& w) {
 
 // S28 step 2: the gang's six stock words +0x32C..+0x340 (203..208) are read in order by the
 // scenario gang loader 0x4474A0 (@0x4475E2..@0x447669) and hold one gun code each: the hire
-// 0x6D8D10 L39-L56 (code 10 -> +0x32C, 9 -> +0x330, 2 -> +0x334, 1 -> +0x338, 3 -> +0x33C),
-// the dispatch arming 0x6DBFE0 L905-L960 (+812 -> 10, +828 -> 3, +824 -> 1, +820 -> 2, +816 ->
+// 0x6D8D10 (code 10 -> +0x32C, 9 -> +0x330, 2 -> +0x334, 1 -> +0x338, 3 -> +0x33C),
+// the dispatch arming 0x6DBFE0 (+812 -> 10, +828 -> 3, +824 -> 1, +820 -> 2, +816 ->
 // 9) and cmd27 0x683270 agree. The recode's gun slots are gun_armory_slot's (pistol 0, shotgun
 // 1, tommy 2, rifle 6, twin pistols 7); the load wrote word 203 + k into slot k, so Scene1's
 // twin pistols read as pistols, its rifles as a sedan and its tommies as bombs.
@@ -66,7 +66,7 @@ GOC_TEST(s28_scene1_stock_words_load_onto_their_gun_slots) {
     EXPECT_EQ(a[World::kArmoryArmour], 0);
 }
 
-// S28 step 2: task 45's unarmed count is 0x6D8B80 less v2[203..207] (0x4B76B0 L53-L54), all five
+// S28 step 2: task 45's unarmed count is 0x6D8B80 less v2[203..207] (0x4B76B0), all five
 // gun words. The recode summed slots 0, 1, 2, 4, 5, so a gang whose men hold rifles and twin
 // pistols (slots 6 / 7: hired men's guns, 0x6D8D10) read them unarmed and paid the pistol word
 // for each, every week.
@@ -94,7 +94,7 @@ GOC_TEST(s28_unarmed_count_reads_all_five_gun_words) {
 }
 
 // S28 step 2: the rebalance arm. Its ratios are v29 = [203] (twin pistols), v30 = [207] (tommy),
-// v31 = [206] (rifle), each 100 x word / (armed - [204]) (L59-L75), and every branch writes
+// v31 = [206] (rifle), each 100 x word / (armed - [204]), and every branch writes
 // [206] += 2 (Block = v2 + 206, L83 / L96 / L119): the rifle word, slot 6. With pistols only, the
 // ratios read 0 and the first branch buys at 2 x word 4771 (750).
 GOC_TEST(s28_rebalance_writes_word_206_the_rifles) {
@@ -132,8 +132,8 @@ GOC_TEST(s28_rebalance_writes_word_206_the_rifles) {
     EXPECT_EQ(a[World::kArmoryRifle], 6);
 }
 
-// S28 step 2, the bomb stock: 0x6D4690 sets v101 on 0x4917D0's -6 (L826-L827) and then raises the
-// gang's +0x340 word by 5 (L669-L670, @0x6D542E; k = a1, the gang, L154). That word is the bomb
+// S28 step 2, the bomb stock: 0x6D4690 sets v101 on 0x4917D0's -6 and then raises the
+// gang's +0x340 word by 5 (@0x6D542E; k = a1, the gang, L154). That word is the bomb
 // stock (kArmoryBomb). The recode added the 5 to GangDef::armory_budget, which nothing reads.
 GOC_TEST(s28_minus_six_bump_lands_on_the_bomb_word) {
     if (!s28_install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -229,7 +229,7 @@ GOC_TEST(s28_bomb_exec_reads_the_bomb_word) {
 // 0x405ECA @0x6D61B6) right before the weekly hire 0x6D7080 (@0x6D61BD). 0x6D6DA0 releases every
 // lieutenant through vt+0x158 = 0x48D8F0, whose first call (0x409313 -> 0x48D830) adds his arms
 // +0x184..+0x198 to the gang's words +0x32C..+0x340 and zeroes his. Scene1's AI lieutenants load
-// with arms (section 15 +0x184..; 0x44AFB0 L283-L295), so from counter 1 the gang's stock holds
+// with arms (section 15 +0x184..; 0x44AFB0), so from counter 1 the gang's stock holds
 // them and task 45's unarmed count drops by as many. The recode never handed them back.
 GOC_TEST(s28_weekly_turn_hands_the_lieutenants_arms_to_the_stock) {
     if (!s28_install_present()) { std::printf("  (skipped: no install)\n"); return; }

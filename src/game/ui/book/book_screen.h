@@ -130,7 +130,7 @@ public:
     // right-click verbs and the right-tap back-out.
     void input(FrameContext& frame, platform::InputFrame& in,
                DragLatch& drag_latch, DragPayload& drag);
-    // UX8-05: the spine-tab hover arm/decay (gang page only).
+    // The spine-tab hover arm/decay (gang page only).
     void spine_hover_step(const FrameContext& frame,
                           const platform::InputFrame& in, double dt,
                           BizHover& spine_hover) const;

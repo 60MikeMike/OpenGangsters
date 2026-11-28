@@ -1,7 +1,7 @@
-// (wave 41, 2026-11-22): LONG-ROUTE-B - the end snap of the person route 0x564060
+// (2026-11-22): the end snap of the person route 0x564060
 // (0x4083F0 = 0x608140, with 0x608090 / 0x608B00 / 0x609060), its short hop (0x60C3C0) and
 // its flagged connector legs (0x565120 a5 = 1, which 0x565F00 / 0x562990 do not roll), for
-// every directed walk through PedRouter::route (.5 / M4).
+// every directed walk through PedRouter::route (M4).
 #include <cstdint>
 #include <cstdio>
 #include <algorithm>

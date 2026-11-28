@@ -54,7 +54,7 @@ auto& people_of(World& w) {
 // 0x6D8D10 (L302, L421, L510), and the register stamps the gang into +0x84, quotes him
 // with 0x460A20 (L32 via the thunk 0x404A16) and pays exactly that: +0x7E := +0x9A
 // (L34). The recode's hire wave drew 24 + 8 * rand(4) and left the demand at 0, so the
-// first weekly reset (0x460300 L131-L135) raised the demand to the quote and the man,
+// first weekly reset (0x460300) raised the demand to the quote and the man,
 // paid a quarter to a half of it, lost 16 to 32 loyalty a week and walked out.
 GOC_TEST(s12_ai_weekly_hire_pays_the_quote) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -123,7 +123,7 @@ GOC_TEST(s12_ai_weekly_hire_pays_the_quote) {
     EXPECT_EQ(demand_is_wage, hires);
 }
 
-// 0x460300 L72-L91: the weekly person reset deletes the member's order and, for a
+// 0x460300: the weekly person reset deletes the member's order and, for a
 // person with an employer who is not held, sets his position (vt+0x04, the canonical
 // setPos 0x7125C0) to the employer's +0x2D0, the gang's HQ cell. Retail's run 2 / run 3
 // ROSTER rows (+0x04 / +0x06) put 85-95% of every gang on its HQ cell at each dumped
@@ -194,7 +194,7 @@ GOC_TEST(s12_weekly_reset_puts_the_members_at_the_hq) {
         w->advance(w->scheduler().tick_seconds());
     }
     EXPECT_EQ(w->week(), 2u);
-    // L72-L78: the human's man lost the walk with his order; L91: he is in the HQ.
+    // the human's man lost the walk with his order; L91: he is in the HQ.
     EXPECT(!w->orders().queue(mine) || !w->orders().queue(mine)->has_current());
     EXPECT_EQ(static_cast<int>(w->entities().all()[mine].fine_col), w->gangs()[0].hq_col);
     EXPECT_EQ(static_cast<int>(w->entities().all()[mine].fine_row), w->gangs()[0].hq_row);
@@ -229,7 +229,7 @@ GOC_TEST(s12_weekly_reset_puts_the_members_at_the_hq) {
 }
 
 // The Recruit order 0x4CF0A0 does not set a wage: an accepted offer puts the man on the
-// recruiter's gang pool (+0x27C, L209-L345 targeted, L728-L866 at a site) and the weekly
+// recruiter's gang pool (+0x27C, targeted, at a site) and the weekly
 // 0x6D7080 hires him from it through the same register 0x6D8D10. The recode's executor
 // joins him at once (pool-insert = join, documented there), so the register's wage and
 // demand are stamped at the join. Before: a free man (wage 0) drew 24 + 8 * rand(4) and
@@ -273,9 +273,9 @@ GOC_TEST(s12_recruit_order_hire_pays_the_quote) {
     if (dest_c < 0) return;
     // Three free hoods beside the spot, as the weekly supply 0x661160 stations them, with
     // skills on Character Generation's scale (0..63) so the quote is not the base alone.
-    // S25 set-up re-pin (main's approval): 0x4CF0A0 ph3 (L553-L861) sweeps the occupant chain
+    // S25 set-up re-pin (main's approval): 0x4CF0A0 ph3 sweeps the occupant chain
     // of the type 1..10 building at the order's cell, so the men stand on the site itself, and
-    // it refuses a hood whose top skill passes (40 + Intelligence) / 4 (L600-L604), so their
+    // it refuses a hood whose top skill passes (40 + Intelligence) / 4, so their
     // skills sit low on that scale (top = Intelligence / 4, 10..15).
     const std::size_t first = all.size();
     for (int k = 0; k < 3; ++k) {
@@ -315,7 +315,7 @@ GOC_TEST(s12_recruit_order_hire_pays_the_quote) {
     w->set_victory(v);
     w->debug_set_gang_cash(1, 1000000);
     // S24 set-up re-pin (main's approval): a failed Explore on +0x828 (C4: retail's opening plan
-    // drops 13-15 Explores a gang), which 0x6F9F60 reads for a free man (0x6D7080 L285-L286).
+    // drops 13-15 Explores a gang), which 0x6F9F60 reads for a free man (0x6D7080).
     w->debug_set_gang_failed_kinds(1, 1u << 12);
     w->debug_run_ai_recruit(1);
     int hired = 0;
@@ -430,7 +430,7 @@ GOC_TEST(s12_ai_week_has_no_armed_crew_gate) {
     const Entity& e = w->entities().all()[u];
     for (int s = 0; s < World::kArmorySlots; ++s) w->debug_set_armory(static_cast<std::size_t>(g), s, 0);
     // S28 (main's approval): the -6 bump raises the gang's +0x340 word, the bomb stock
-    // (0x6D4690 L669-L670 @0x6D542E), not GangDef::armory_budget.
+    // (0x6D4690 @0x6D542E), not GangDef::armory_budget.
     const int before = w->armory(static_cast<std::size_t>(g))[World::kArmoryBomb];
     auto raid = plan(u, goc::core::OrderKind::Raid, e.fine_col + 3, e.fine_row);
     raid.order.crew = 4;
@@ -450,14 +450,14 @@ GOC_TEST(s12_ai_week_has_no_armed_crew_gate) {
     EXPECT_EQ(raids, 1);
     EXPECT_EQ(kills, 1);
     EXPECT_EQ(crew_cut, 0);
-    // Retail 0x6D4690 L835-L840 keeps a -6 Bomb (++team+0x198, re-offered);
+    // Retail 0x6D4690 keeps a -6 Bomb (++team+0x198, re-offered);
     // 1790cbc7's drop was a misreading.
     EXPECT_EQ(bombs, 1);
     EXPECT_EQ(w->armory(static_cast<std::size_t>(g))[World::kArmoryBomb] - before, 5);   // +0x340 += 5, once
     // Two Bombs with one bomb in the gang's stock (the stock is no longer read).
     w->debug_set_armory(static_cast<std::size_t>(g), World::kArmoryBomb, 1);
     const auto two = w->debug_ai_schedule_week(static_cast<std::size_t>(g), {bomb, bomb});
-    // Retail 0x6D4690 L835-L840 keeps a -6 Bomb (++team+0x198, re-offered);
+    // Retail 0x6D4690 keeps a -6 Bomb (++team+0x198, re-offered);
     // 1790cbc7's drop was a misreading. Both are kept.
     EXPECT_EQ(two.size(), 2u);
 }
@@ -532,7 +532,7 @@ GOC_TEST(s12_men_leaving_the_hq_together_all_arrive) {
     // S33 (main's approval): the AI gang with the most eligible men at the sample (ties: the
     // lowest index), so the precondition does not hang on one gang's week-1 losses; it was g2,
     // which loses 4 of its 10 hoods by mid-week 1 once the meetings step on the person-update
-    // tick (MEETING-CADENCE, 0x663EF0 L526-L540).
+    // tick (0x663EF0).
     int g = -1, g_men = -1;
     for (int k = 0; k < static_cast<int>(w->gangs().size()) && k < 4; ++k) {
         if (w->gangs()[static_cast<std::size_t>(k)].human) continue;
@@ -596,12 +596,12 @@ GOC_TEST(s12_men_leaving_the_hq_together_all_arrive) {
     std::uint64_t longest = 0;
     // S33 (main's ruling): the bound counts the path's cells, not its nodes (a node can be a
     // straight leg of several cells), and allows one kerb wait of 480 for each roadway half
-    // the walk steps onto (the modelled 0x5DC8C0-style crossing rule). S39 (.2):
+    // the walk steps onto (the modelled 0x5DC8C0-style crossing rule). S39:
     // retail's men leave g3's HQ (82,67) by the door (80,67) with no hold there (0x5D2740's
     // kerb scan runs on lane-to-lane quadrant crossings only, not on the step out of the
     // building); their holds come later, at corners such as (80,69), (80,74) and (85,65), a
     // held man re-scanning every 80, a hold lasting median 160, p90 360, max 760 (counters
-    // 0-7). The 480 a roadway half stands for those corner holds. ('s trace read the
+    // 0-7). The 480 a roadway half stands for those corner holds. (the trace read the
     // recode's old door cell (80,65), its radius-2 ring's first walkable cell, held about 240
     // at that kerb; the door is now the door scan's, 0x564060 -> 0x6071E0.)
     std::vector<std::uint32_t> cells(men.size(), 0), roads(men.size(), 0);

@@ -350,7 +350,7 @@ GOC_TEST(rev7_r7_layer_off_leaves_the_area_cards_band_dead) {
 }
 
 // Item 3 (b): with the layer on and no lieutenant on the card (+480 null) no
-// band opens at all: the draw 0x756FE0 (L317-331) clears +432 whenever the
+// band opens at all: the draw 0x756FE0 clears +432 whenever the
 // layer is on without +480, the card's enable with it. Gave a
 // non-lieutenant card its own band back under the layer.
 GOC_TEST(rev7_r7_layer_without_a_lieutenant_opens_no_band) {
@@ -632,10 +632,10 @@ GOC_TEST(rev7_r7_search_box_takes_retails_characters) {
 // Item 10: the flip badge. Retail paints WindowIcons (dword_80CA24) frame 79
 // right after the compose whenever the view is flipped, at the sprite's own
 // hotspot (0x6A0820 adds the frame's +4 / +6):
-//  - the street draw 0x7074E0 (L58-62, @0x7075AB-0x7075E7): x = the client
+//  - the street draw 0x7074E0 (@0x7075AB-0x7075E7): x = the client
 //    x (+0xB8) + the window's OUTER width (0x738490) - w(79) - 10, y = the
 //    client y (+0xBC, under the title and the strip) + 5;
-//  - the watch window draw 0x4A8D10 (L40-47): x = the view x (this[46]) +
+//  - the watch window draw 0x4A8D10: x = the view x (this[46]) +
 //    its client width - w(79) - 10, y = the view y (this[47], below the
 //    strip) + 5.
 // Both clip to the window (this+168 / this+42). The recode drew no badge.

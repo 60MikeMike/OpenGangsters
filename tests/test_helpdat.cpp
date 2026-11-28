@@ -1,4 +1,4 @@
-// W19-5: Help\Help.{idx,dat} reader (0x589EA0/0x589F90) + the hover-caption
+// Help\Help.{idx,dat} reader (0x589EA0/0x589F90) + the hover-caption
 // reconciliation vs the shipped Help\Tooltips.{idx,dat} — the consumed
 // caption ids (strip 77-80 = widget-23, triplet 420-422
 // 0x6B10A0) are pinned against the authored file so id drift can never
@@ -56,7 +56,7 @@ GOC_TEST(helpdat_caption_ids_reconcile) {
     EXPECT(tips.has_value());
     if (!tips) return;
     EXPECT_EQ(tips->size(), 547u);
-    // W19-5 reconciliation FINDING: the "widget-23" law
+    // Reconciliation FINDING: the "widget-23" law
     // (77-80/420-422) lands on message-filter captions ("Repair
     // Business"/"All"/"Return to Base") — the AUTHORED popup-strip family
     // is rows 76-79 (widget-24: Commence-Trading/Repair/Shutdown/Sell).

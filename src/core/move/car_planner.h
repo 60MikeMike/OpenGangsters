@@ -1,4 +1,4 @@
-// (wave 41, PLANNER-5F2F60 part (b)): retail's car planner, whole.
+// (part (b)): retail's car planner, whole.
 //
 // Route_planSegment 0x5F2F60 (the dispatch) with its three arms - the bridge
 // waypoint 0x5F26D0 + two ray floods, the ray flood 0x5F6880 (arrival test
@@ -198,7 +198,7 @@ void spiral_first_step(std::uint8_t facing, const Cell* car_cell, IRng& rng, int
 // 3/B (24, 24). A building cell keeps the random subs.
 void lane_point_607b10(const CityGrid& grid, CarPos& p, IRng& rng);
 
-// 0x618360's start heading when the route has no step node (L16-L80): the
+// 0x618360's start heading when the route has no step node: the
 // cell code 0/8 (0, 1) subX 72, 1/9 (0, -1) subX 24, 2/A (-1, 0) subY 72,
 // 3/B (1, 0) subY 24; else the facing (n = 16): 0 (0, -1), n/4 (1, 0), n/2
 // (0, 1), 3n/4 (-1, 0), another (0, 0), the subs pulled to 24 / 72.

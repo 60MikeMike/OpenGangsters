@@ -1,5 +1,5 @@
-// (wave 40): the area orders' door probe (AREA-DOOR-PROBE: 0x609CF0 in full in
-// 0x4D8EA0's cases 7 / 0xF / 0x12 / 0x13) and the Buy exec's phase-1 site test (VACANT-B (2):
+// The area orders' door probe (0x609CF0 in full in
+// 0x4D8EA0's cases 7 / 0xF / 0x12 / 0x13) and the Buy exec's phase-1 site test ((2):
 // 0x609F40 with its Lot arm, 0x60DB50).
 #include <algorithm>
 #include <cstdint>
@@ -86,7 +86,7 @@ std::size_t z4_spawn(World& w, int gang, int c, int r) {
 
 }  // namespace
 
-// AREA-DOOR-PROBE (.4 / Z4.1): 0x4D8EA0's Extort arm (case 0x12) calls 0x408C33 =
+// (Z4.1): 0x4D8EA0's Extort arm (case 0x12) calls 0x408C33 =
 // 0x609CF0 on the point (@0x4D915A) after its type 3 / 9 test, so a shop cell whose template
 // opens no door onto a pavement cell is no candidate and the extorter's 0x4D8950 search passes
 // it for the next one. Scene1's free shop masters all have a door; 992 of its 2,678 type 3 / 9
@@ -172,7 +172,7 @@ int z4_run_buy(World& w, int g, int fc, int fr) {
         w.debug_run_ticks(1);
         ++t;
     }
-    // HUMAN-BUY-SETTLE (main-approved): no Buy settles on arrival; the vacant
+    // (main-approved): no Buy settles on arrival; the vacant
     // stand's record waits on the +0x258 book until the rollover's 0x49B700 case 6
     // (@0x49B8B5) settles it.
     w.debug_settle_week_buys();
@@ -183,7 +183,7 @@ int z4_run_buy(World& w, int g, int fc, int fr) {
 
 }  // namespace
 
-// VACANT-B (2) (.3 / Z4.2): the Buy exec's phase-1 test 0x609F40 (0x4CC470 phase 1,
+// (2) (Z4.2): the Buy exec's phase-1 test 0x609F40 (0x4CC470 phase 1,
 // @0x4CC587). A vacant Lot whose own door fails 0x60DB50 is bought only through a cell of its
 // block's inner ring that has a door (0x60DB50) and that the gang runs or protects; with none
 // the test fails and the order ends (bark, Msg_OrderFailed, done bit) with no settle. Red
@@ -226,8 +226,8 @@ GOC_TEST(z4_lot_buy_needs_a_held_inner_cell_with_a_door) {
     // No held ring cell: refused, the Lot stays free.
     EXPECT_EQ(z4_run_buy(w, g, lot->fine_col, lot->fine_row), -1);
     // The gang protects the ring cell's building (vt+0x60). The racket word is the master's,
-    // and a part forwards vt+0x58 / vt+0x60 to it (+0x6C: 0x6B7AB0 / 0x6B7AD0,
-    // RING-MASTER-FORWARD), so the word goes on inner's master: the Lot arm finds the ring
+    // and a part forwards vt+0x58 / vt+0x60 to it (+0x6C: 0x6B7AB0 / 0x6B7AD0,),
+    // so the word goes on inner's master: the Lot arm finds the ring
     // cell and the Buy settles.
     Cell* held = inner;
     if (inner->master_col != 0xFFFF || inner->master_row != 0xFFFF)

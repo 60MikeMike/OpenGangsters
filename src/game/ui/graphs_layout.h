@@ -1,4 +1,4 @@
-// Graphs-page geometry — W-C (wave 23): the AUTHORED full-spread page.
+// Graphs-page geometry — the AUTHORED full-spread page.
 //
 // THE RETAIL SURFACE (640-set widget table 0x7A9DA8, records dumped with
 // both berth columns;

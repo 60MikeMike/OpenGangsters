@@ -40,7 +40,7 @@ inline std::vector<std::string> scenario_menu_entries(
     return rows;
 }
 
-// W19-5: what "play this city again" re-boots for a session resumed from a
+// What "play this city again" re-boots for a session resumed from a
 // save of `scene` - the UNDERLYING city, fresh (retail 0x7047D0 restarts the
 // level, never the snapshot): a generated city replays its seed ("New City
 // #<seed>" -> "new:<seed>"), anything else is its own pick. Session::

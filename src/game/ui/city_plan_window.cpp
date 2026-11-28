@@ -84,7 +84,7 @@ void CityPlanWindow::toggle_footprint(bool rooftop) {
 void CityPlanWindow::tick(const core::CityGrid& grid, double dt, float mx,
                           float my, bool rmb, int fbw, int fbh, int S) {
     if (!active_) return;
-    // 0x4EC770 runs 0x7368C0 first (L38); its L55-62 colour cycle
+    // 0x4EC770 runs 0x7368C0 first (L38); its colour cycle
     // (this[57] = -1 ends the two-entry list, so it alternates 1 / 0).
     blink_left_ -= dt;
     if (blink_left_ < 0.0) {
@@ -149,7 +149,7 @@ CityPlanWindow::Press CityPlanWindow::click(const core::CityGrid& grid,
         wy = 480 * (dy + fp_h_ / 2 + cam_y_) / CityPlanView::kBlock;
         return fp_rooftop_ ? Press::OpenRooftop : Press::OpenStreet;
     }
-    // 0x4EC770 L156-168: select the block under the pointer, 4-s label.
+    // 0x4EC770: select the block under the pointer, 4-s label.
     const int bc = (cam_x_ + dx) >> 5;
     const int br = (cam_y_ + dy) >> 5;
     if (bc < 0 || br < 0 || bc >= static_cast<int>(grid.width()) ||

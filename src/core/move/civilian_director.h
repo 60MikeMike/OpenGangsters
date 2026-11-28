@@ -90,9 +90,9 @@ public:
     int weekly_replenish(EntityStore& entities, MovementSystem& movement,
                          IRng& rng, int target);
 
-    // (I9-I11, the mode-3 redistribute): the weekly civ16 reset
+    // (the mode-3 redistribute): the weekly civ16 reset
     // 0x5D1EC0 (the 0x660B70 bank walk's vt+0x50) sets order+0x0C bits
-    // 10-14 := 3; the next 0x5D2740 update's mode-3 arm (L494-498) rolls
+    // 10-14 := 3; the next 0x5D2740 update's mode-3 arm rolls
     // 0x606DC0 and teleports the civilian there (vt+4, sub 48/48), mode 0.
     // 0x606DC0: a threshold by rand%10 {10,160,160,130,110,90,70,50,30,20};
     // uniform fine-cell samples of a building type 2..11 whose 0x6071E0
@@ -136,22 +136,22 @@ public:
     // 0x609CF0, the weekly recruiting-site road-exit gate (one
     // rand % 4 draw once the front gate passes; null rng = a no-draw probe). The front gate
     // and an office's link cell: GetType 1..10, flags & 0x480 clear, works state 0
-    // (SITE-GATE-FLAG-WINDOW), a part answering with its master.
+    // A part answering with its master.
     bool site_gate(int fc, int fr, const MovementSystem& movement,
                    IRng* rng) const;
-    // VACANT-B (2): 0x60DB50 (thunk 0x4041AB), the cell's own door test: a type 1..10
+    // (2): 0x60DB50 (thunk 0x4041AB), the cell's own door test: a type 1..10
     // cell at (fc, fr) whose template opens a door onto a pavement cell, sides 0..3 in
     // order (no draw, no block-centre arm, no flag window).
     bool own_door(int fc, int fr, const MovementSystem& movement) const;
-    // RING-MASTER-FORWARD: vt+0x58(gang) || vt+0x60(gang), the "runs or protects" test of
+    // vt+0x58(gang) || vt+0x60(gang), the "runs or protects" test of
     // the 0x609F40 / 0x607530 rings and the AI planners; a part forwards both to its master
     // (0x6B7AB0 / 0x6B7AD0), whose +0x07 must be 1..10 (0x61FBE0 / 0x61FCA0).
     bool gang_holds(const Cell& c, int gang) const;
-    // RING-PART-TYPE-FORWARD: the cell that answers c's GetType (vt+0x20) and vacant flag
+    // The cell that answers c's GetType (vt+0x20) and vacant flag
     // (vt+0xDC). A part (class 0x781260) forwards both to its master (0x6B79A0 / 0x6B7990);
     // every other cell answers for itself. Null for a part whose master is missing.
     const Cell* type_cell(const Cell& c) const;
-    // VACANT-B (2): 0x609F40 (thunk 0x4046A6), the Buy exec's phase-1 site test
+    // (2): 0x609F40 (thunk 0x4046A6), the Buy exec's phase-1 site test
     // (0x4CC470 phase 1) for gang `gang` on (fc, fr): 0x609CF0's front gate, then a vacant
     // Lot without its own door takes the block's inner cell the gang runs or protects with
     // one (0x60DB50), a block centre the office link or the ring (0x609CF0 on each held
@@ -204,7 +204,7 @@ private:
     // The door scan proper (start side, the first door onto pavement, the point).
     bool door_scan(int col, int row, const Cell& cell, const MovementSystem& movement,
                    IRng& rng, DoorPoint& out) const;
-    // The pre- anchor (nearest walkable cell, radius 1 then 2): the
+    // The earlier anchor (nearest walkable cell, radius 1 then 2): the
     // doorless-building fallback.
     bool find_anchor(int bcol, int brow, const MovementSystem& movement,
                      int& acol, int& arow) const;

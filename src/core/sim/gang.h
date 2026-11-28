@@ -18,8 +18,8 @@ enum : std::uint8_t {
 };
 
 // The gang money-ledger block (gang+0x4F0..+0x51C / +0x830 — the weekly
-// income/expense counters Gang_WeeklyFinanceCore 0x6CFB30 nets out;
-//). The three income and four expense
+// income/expense counters Gang_WeeklyFinanceCore 0x6CFB30 nets out;).
+// The three income and four expense
 // lanes accumulate during the week; the finance pass computes
 //   net  = (legal + illegal + sales) − (setup + protection + wages + purchases)
 //   levy = 20% of positive net (the BOSS'S cut — it leaves the gang economy),
@@ -96,14 +96,14 @@ struct GangDepot {
 
 // One per-rival intel block (gang+0x5A4 +
 // 0x94·i, element ctor 0x6DEC60), rebuilt by 0x6DEED0(me, rival) every
-// WeeklyAIThink (0x6D6070 L80-88, after the stop-winner and stance passes).
+// WeeklyAIThink (0x6D6070, after the stop-winner and stance passes).
 // Cells are packed (fine row << 16) | fine col; people are entity indices.
 // Transient: rebuilt before every read, never serialized.
 struct RivalIntel {
     // +0x00 the rival's income-attack task id (54..57). The ctor writes 56
     // (0x6DEC60 tail `*this = 56`); the weekly writer is the income
-    // classifier 0x6DF4C0 (World::run_weekly_income_classifier
-    //). Survives the rebuild; GOCS v51 tail.
+    // classifier 0x6DF4C0 (World::run_weekly_income_classifier).
+    // Survives the rebuild; GOCS v51 tail.
     std::int32_t income_task = 56;
     std::vector<std::uint8_t> blocks;        // +0x04 known-territory bitmap (bleed applied)
     std::vector<std::uint32_t> illegal;      // +0x14 rival-OWNED known type-2 cells
@@ -122,7 +122,7 @@ struct GangDef {
     std::int64_t cash = 0;      // starting treasury
     int hq_col = -1;            // HQ fine coords (or -1 if unplaced)
     int hq_row = -1;
-    // NEW-HQ: the command's second tile record +0x2D6 / +0x2D8, the hideaway
+    // The command's second tile record +0x2D6 / +0x2D8, the hideaway
     // (section 15's second Pos6, part A #5; Scene1 g0 (87,37)). A generated city
     // (0x6566A0 @0x657790) and a successor (0x6D1410 @0x6D23C5) set it to the HQ cell.
     // Task 41's 0x4B5DA0 tests it (its second arm) and moves it (0x6DBC40). GOCS v103 with
@@ -163,7 +163,7 @@ struct GangDef {
     std::array<std::array<std::uint8_t, 4>, 4> hostility_window{};
     // Week the gang was eliminated (0 = still standing) — the
     // digest tombstone row. Serialized with `active` in the GOCS v15
-    // tombstone tail (SG4-01: scene-rebuilding load topologies otherwise
+    // tombstone tail (scene-rebuilding load topologies otherwise
     // resurrect eliminated gangs with a restamped week).
     std::uint16_t elim_week = 0;
     // Personality profile (+0x4B4 u8[7], §6.3): [0] calm damper, [1]
@@ -188,18 +188,19 @@ struct GangDef {
     std::uint32_t accountant_index1 = 0;
     std::uint32_t attorney_index1 = 0;
     // The strategy object's "no specialist known"
-    // latches — bit 0 = byte +0x49 (task 39 Recruit Lawyer 0x676D60
-    // L279-283), bit 1 = byte +0x4A (task 53 Recruit Accountant 0x6768D0).
+    // latches — bit 0 = byte +0x49 (task 39 Recruit Lawyer 0x676D60),
+    // bit 1 = byte +0x4A (task 53 Recruit Accountant 0x6768D0).
     // A turn in which the gang knows no candidate batches the kind-15
     // Recruiting orders and sets the latch; the next turn's root walk
     // 0x677DE0 clears both before the tree runs (@0x677DF1 / @0x677DF5, lane
     // P6), as does SetRoot (a fresh strategy at succession, 0x6D1410). GOCS v41.
     std::uint8_t ai_recruit_latch = 0;
     // The GangCommand's FBI suspicion word (gang +0x7C i16 — the 0x844
-    // GangCommand is a person-class object, so this is its notoriety word;
-    //). Rises weekly by the 0x4F5860 income-mix term (clamped 0..255,
+    // GangCommand is a person-class object, so this is its notoriety
+    // word;).
+    // Rises weekly by the 0x4F5860 income-mix term (clamped 0..255,
     // the word capped at 255 — JusticeSystem::fbi_gang_suspicion_weekly),
-    // decays a tenth in the GangCommand weekly (0x6CFB30 L675-678 —
+    // decays a tenth in the GangCommand weekly (0x6CFB30
     // weekly_finance_pass); above 200 it arms the FBI op record
     // {18 extortion, Crime[18].suspicion}. The recode keeps the GangCommand
     // as this record + the designated-boss entity, whose own
@@ -212,7 +213,7 @@ struct GangDef {
     // 0x4D0F90 / 0x49B0F0 / 0x49AE90 add the moved till) plus the kind 7/18
     // handback 0x495770 (adds the head's own till); +0x83C = the kind-21
     // handback's. Zeroed at the top of every gang's weekly AI process
-    // (0x6D6070 / 0x6D6860 L4-6), which runs after the finance cores; the
+    // (0x6D6070 / 0x6D6860), which runs after the finance cores; the
     // in-week handbacks accumulate until the next rollover. GOCS v51 tail.
     std::int32_t week_protection_take = 0;
     std::int32_t week_raid_take = 0;
@@ -221,7 +222,7 @@ struct GangDef {
     // Vehicles, cleared at the top of each plan; garage_vehicles counts the
     // +0x19C garage list. armory_budget: S28 has no writer;
     // the -6 bump's +0x340 word is the bomb stock World::kArmoryBomb
-    // (0x6D4690 L669-L670). Kept for the save layout.
+    // (0x6D4690). Kept for the save layout.
     bool need_vehicles = false;
     std::int32_t armory_budget = 0;
     std::int32_t garage_vehicles = 0;
@@ -240,8 +241,8 @@ struct GangDef {
     GangDepot depot;
 };
 
-// Scenario victory objective (section-25 40-byte blob → city+0x25A8;
-//). +24/+28/+32 feed only the sandbox
+// Scenario victory objective (section-25 40-byte blob → city+0x25A8;).
+// +24/+28/+32 feed only the sandbox
 // new-game path; economy_strength is applied only there too (the scenario
 // boot never writes city+0xA04 — original behavior, [fix] note).
 struct VictoryInfo {
@@ -254,12 +255,12 @@ struct VictoryInfo {
     int starting_cash = 0;     // sandbox gang setup defaults
     int starting_hoods = 0;    // (clamped 2..50 by sub_654C50)
     int starting_blocks = 0;   // (clamped 1..50 by sub_6566A0)
-    // G2B (W5.4 (c), GOCS v88): a generated city's starting cars per gang, Constants[6]
+    // G2B (GOCS v88): a generated city's starting cars per gang, Constants[6]
     // (dword_9028F0, 1): 0x6CC190's first loop builds that many class-13 0x168 cars
     // (0x5FA0D0, model 0 by 0x5FA220(0)) on the command's garage +0x19C at the HQ. -1 = the
     // staged garage (a scenario; a pre-v88 generated city). Not saved: the generator sets it.
     int starting_vehicles = -1;
-    // Y4 (GEN-ROSTER-B (3), GOCS v93): each starting car is parked as 0x6CC190 parks it:
+    // Y4 ((3), GOCS v93): each starting car is parked as 0x6CC190 parks it:
     // vt+0x3C (0x5FA380 -> 0x614E10) with the command's +0x2D0, the HQ position, whose
     // 0x6161E0 spiral takes the first free two-lane cell (DrivingSystem::seed_gang_garages).
     // Off: the recode's lane berth (a pre-v93 generated city). Not saved: the generator sets it.

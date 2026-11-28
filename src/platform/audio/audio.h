@@ -49,7 +49,7 @@ public:
     void set_sfx_enabled(bool on) { sfx_enabled_ = on; }
     bool sfx_enabled() const { return sfx_enabled_; }
 
-    // ---- mixer volumes (A-03; MIXER_SFX_VOLUME / MIXER_CD_VOLUME) ----
+    // ---- mixer volumes (MIXER_SFX_VOLUME / MIXER_CD_VOLUME) ----
     // Master SFX gain 0..1 (registry default 200/255), applied on top of
     // per-call gains to one-shots, panned one-shots and loop voices (loops
     // pick the change up within one ~150 ms refill slice).

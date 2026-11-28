@@ -1,10 +1,9 @@
-// Graphs-page layout pins — W-C (wave 23): the AUTHORED full-spread page
+// Graphs-page layout pins — the AUTHORED full-spread page
 // (GraphScreen1 fr0 plate + the retail 11-icon control row, widget table
-// 0x7A9DA8; records with both berth columns in
-//).
+// 0x7A9DA8; records with both berth columns in).
 //
-// History: P2- (visual audit) killed the text-chip/toggle collisions
-// of the old half-page reflow; W-C replaces that reflow with the retail
+// History: (visual audit) killed the text-chip/toggle collisions
+// of the old half-page reflow; replaces that reflow with the retail
 // spread — these pins hold the authored geometry: the one 11-icon row at
 // (129+35i, 385), frames 3t/3t+1/3t+2, the plate berth, the measured
 // parchment plot rect and the legend plaque centres.

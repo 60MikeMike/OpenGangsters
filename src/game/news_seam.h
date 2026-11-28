@@ -1,4 +1,4 @@
-// Newspaper deaths-delta seam (wave-13 F1).
+// Newspaper deaths-delta seam.
 //
 // The paper's deaths story is an app-side corpse-count delta between weekly
 // rollovers (clip.news_prev_dead). Every load path used to rebase the
@@ -9,7 +9,7 @@
 // The truthful baseline is reconstructible from serialized state alone:
 // corpses persist in the entity store (nothing erases dead persons), every
 // mid-week death runs through SimTelemetry::count_kill (order-executor kills,
-// fire/blast deaths), and the rollover-pass removals (prisoner outcomes W4,
+// fire/blast deaths), and the rollover-pass removals (prisoner outcomes,
 // conviction removals) land BEFORE the weekly telemetry reset — so between
 // rollovers `wk_kills` IS the corpse delta since the last rollover, and
 //
@@ -46,7 +46,7 @@ inline int news_dead_baseline(const core::World& w) {
     return core::NewsDigestFeed::dead_baseline(w);
 }
 
-// W19-4: the corpse-ID set for the secondary-photo diff (the id analog of
+// The corpse-ID set for the secondary-photo diff (the id analog of
 // news_dead_count). Load paths seed the PREVIOUS set with all current
 // corpses — the pre-load week's kill identities are not reconstructible,
 // so a load's first paper shows the toll count without their photos

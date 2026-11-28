@@ -78,7 +78,7 @@ void Soundtrack::tick(platform::AudioSystem& audio, Settings& settings,
         !audio.music_paused()) {
         const bool ended = !audio.music_playing();
         // Advance on end-of-track (the MCI end-of-track callback 0x704E10 ->
-        // Jukebox_NextTrack(mgmt open)) honouring ContPlay, or - -
+        // Jukebox_NextTrack(mgmt open)) honouring ContPlay, or -
         // at a book open / close when the two ambient options differ
         // (0x738AA0 NextTrack(1) / 0x738C50 NextTrack(0) on +3 != +4).
         const bool swapped = started_ && interface_view != last_interface_;
@@ -97,7 +97,7 @@ void Soundtrack::tick(platform::AudioSystem& audio, Settings& settings,
             const platform::SoundBuffer& tr =
                 slot >= 0 ? bank_->tracks[static_cast<std::size_t>(slot)] : kNoTrack;
             if (tr.valid()) {
-                // Plays at MIXER_CD_VOLUME (A-03); the original persisted
+                // Plays at MIXER_CD_VOLUME; the original persisted
                 // the advancing track number.
                 audio.play_music(tr);
                 started_ = true;

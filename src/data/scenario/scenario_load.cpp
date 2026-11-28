@@ -76,7 +76,7 @@ bool parse_gangs(const std::vector<Section>& secs, bool save_dialect,
         g.cash = d.cash;                    // gang+0x514, exact
         g.hq_col = d.hq_col;
         g.hq_row = d.hq_row;
-        g.hideaway_col = d.hideaway_col;   // NEW-HQ: gang +0x2D6 / +0x2D8
+        g.hideaway_col = d.hideaway_col;   // Gang +0x2D6 / +0x2D8
         g.hideaway_row = d.hideaway_row;
         g.colour_index = detail.colour[i];
         g.human = (i == detail.human);
@@ -93,7 +93,7 @@ bool parse_gangs(const std::vector<Section>& secs, bool save_dialect,
 
 // Section 0 — fixed 326 bytes: u8[320] river-course table (40 per-column
 // records); u8 river top row; u8 river bottom row; u32 rail column
-// (loader 0x450F80 L779-L789).
+// (loader 0x450F80).
 Section0Global parse_section0(const Section& s) {
     Section0Global out;
     LE r{s.data.data(), s.data.size()};
@@ -561,7 +561,7 @@ ScenarioContent parse_scenario_content(const std::vector<Section>& sections,
                 case 26: case 27: case 28: case 29: case 36:
                     e.kind = goc::core::EntityKind::Person; break;
                 case 16: case 21: case 22:
-                    // / L1-18: the runtime
+                    // The runtime
                     // cohort a retail SAVE carries in section 15 — tag-16
                     // civilians (0x70 big family, the CIV16 brain), tag-21
                     // judges (0x84), tag-22 attorneys — are the same person

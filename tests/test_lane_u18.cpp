@@ -1,13 +1,13 @@
-// (2026-11-19): the UI leftovers of wave 36.
+// (2026-11-19): the UI leftovers of .
 //
-//  1. WATCH-STRIP-B: the City Plan's flash rect cycles 177 / 182 (0x4EC770 runs
-//     0x7368C0 first; 0x4EE5B0 L1099-1122 reads this[55 + this[54]]); a
+//  1. The City Plan's flash rect cycles 177 / 182 (0x4EC770 runs
+//     0x7368C0 first; 0x4EE5B0 reads this[55 + this[54]]); a
 //     re-centre of the open Rooftop keeps its cycle (0x754180).
-//  2. WATCH-STRIP-B: the book map's Set Up hover rect on the Rooftop (0x542540
-//     mode 6 -> 0x756790), and the +444 == 8 inner rect (0x756FE0 L1613-1640).
-//  3. WATCH-STRIP-B: a right press on a watch window raises it and is not the
+//  2. The book map's Set Up hover rect on the Rooftop (0x542540
+//     mode 6 -> 0x756790), and the +444 == 8 inner rect (0x756FE0).
+//  3. A right press on a watch window raises it and is not the
 //     street's (0x7357E0 / 0x62D850's this[3]).
-//  4. R11-NOTES (2): begin_working_week re-points the systems of a moved World.
+//  4. (2): begin_working_week re-points the systems of a moved World.
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -62,7 +62,7 @@ FrameDiff diff(const Framebuffer& a, const Framebuffer& b, const Rgba& from, con
 
 }  // namespace
 
-// ---- 1. WATCH-STRIP-B: the City Plan's flash colour ---------------------------
+// ---- 1. The City Plan's flash colour ---------------------------
 
 // The plan's 2-s flash rect cycles 182 / 177 every 400 ms from the first update
 // of a new window (red before U18: 177 only, so frames a and c matched); a
@@ -245,7 +245,7 @@ GOC_TEST(u18_setup_hover_rect_per_size_class) {
 }
 
 // The draw: the flash rect in the given colour and, with `flash_inner`, a second
-// rect 20 px in (L1613-1640; new API).
+// rect 20 px in (new API).
 GOC_TEST(u18_rooftop_view_draws_the_inner_flash_rect) {
     rev3::BookRig rig{"u18_inner"};
     if (!rig.load() || !rig.world.grid() || !rig.assets.pal || !rig.assets.roof_tiles ||
@@ -413,12 +413,12 @@ GOC_TEST(u18_watch_right_press_is_not_the_streets) {
     EXPECT(p2.rmb_down);
 }
 
-// ---- 4. R11-NOTES (2): begin_working_week on a moved World -----------------------
+// ---- 4. (2): begin_working_week on a moved World -----------------------
 
 // A Scene1 World moved into the optional (the tests' returns), parked in planning
 // and committed before its first pump: begin_working_week re-points the systems
 // itself (red before U18: the muster ran the order system through the moved-from
-// World's context and segfaulted.2).
+// World's context and segfaulted).
 GOC_TEST(u18_begin_working_week_on_a_moved_world) {
     auto w = deep49::deep49_world();
     if (!w || !w->grid()) {

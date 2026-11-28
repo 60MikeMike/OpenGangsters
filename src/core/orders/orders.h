@@ -15,7 +15,7 @@
 
 namespace goc::core {
 
-// Kind 0x0F is RECRUIT (UX8-01/SG8-03 adjudication, this wave): the early
+// Kind 0x0F is RECRUIT (adjudication, this wave): the early
 // port carried the "Combat at destination" reading, but
 // the retail exec 0x4CF0A0 is the recruiting machine end to end — its hire
 // arm filters tag-26/27/29 CIVILIANS (faction 15 at +0x84), rolls the offer
@@ -54,7 +54,7 @@ enum OrderFlags : std::uint16_t {
     kOrderRouteAlt = 1u << 3,
     kOrderPlanned = 1u << 4,
     kOrderReport = 1u << 5,
-    // ESCORT-CAPTIVE-FBI-LIST: a recode mark, not a retail bit. The ArrestEscort is
+    // A recode mark, not a retail bit. The ArrestEscort is
     // the F.B.I. detail's goal 32 (the raid squad's, 0x585CB0), whose deliveries (0x583DC0
     // case 3 at the station, 0x580360 at the F.B.I. weekly) append the captive to the force's
     // +0xF8 list; Order::money then holds the detail's +0xBC case (a crime serial, 0 = none).
@@ -72,11 +72,11 @@ inline constexpr std::uint8_t kOrderPhaseUnreported = 31;
 
 // A Kill whose pursuit goal (0x5DF4C0 for a gang hunter; its
 // twin 0x5DE990) is in its search phase (goal
-// +0x1C == 1, L217-L269): bar to bar, asking. The order's blob A holds the bars picked
+// +0x1C == 1): bar to bar, asking. The order's blob A holds the bars picked
 // (order +0x28, 0x60BA00), the slot's chase cell the walk point.
 inline constexpr std::uint8_t kOrderPhaseKillSearch = 5;
 
-// KILL-PARTY-PICKUP (capture C30): retail's phase 4 of the Kill exec 0x4D6E40's person
+// (capture C30): retail's phase 4 of the Kill exec 0x4D6E40's person
 // arm. Phase 3 sets it before the entry 0x665A90 (@0x4D7930); whoever holds the order when the
 // entry is over (the intruder, or the man of his party who took a copy of it, 0x4C8450) strikes
 // 0x4E0220 on his next exec (@0x4D7947). The recode's phase 4 is its done marker, so the strike
@@ -106,7 +106,7 @@ struct OrderFeedback {
     std::uint32_t entity_index = 0;
     OrderKind kind = OrderKind::Stand;
     int reason = kRefusalNone;   // OrderRefusal, or 0 = plain order-failed
-    // Exchange cell for the refusal-branch barks (wave-17):
+    // Exchange cell for the refusal-branch barks:
     // the business-exchange executors fill their counter cell so the
     // counterpart's NotPaying line is voiced (and gendered) AT the
     // business, matching the racket-flip sweep's owner convention.
@@ -185,15 +185,15 @@ struct Order {
     // bkind = the economics/illegal type row.
     std::uint8_t setup_mode = 3;
     std::uint8_t bkind = 0;
-    // UI-SETUP-B (2) (.1): an illegal set-up's front, the
-    // record's +70 / +72 (0x6937D0 L426-L435 writes the AI's host there, the
+    // (2): an illegal set-up's front, the
+    // record's +70 / +72 (0x6937D0 writes the AI's host there, the
     // book 0x69DAB0's pick). 0x4CD2E0 case 2 copies +70..+75 into the new
     // premises cell's +86..+91 (the tile record, CellPremises::tile_col /
     // tile_row). 0xFFFF = none. GOCS v77 tail.
     std::uint16_t front_col = 0xFFFF;
     std::uint16_t front_row = 0xFFFF;
-    // DOOR-ANCHOR-B: the GoTo exec 0x4CB870's in-place 0x607530 conversion of a
-    // built destination (L176-L192 / L208-L215), the point 0x4C5810 decides the car
+    // The GoTo exec 0x4CB870's in-place 0x607530 conversion of a
+    // built destination, the point 0x4C5810 decides the car
     // against and walks to. 0xFFFF = not converted yet, 0xFFFE = scanned, no door (the
     // walk keeps 0x564060's own door arm). Kept through the car fetch and the ride.
     // GOCS v83 tail (the order book).

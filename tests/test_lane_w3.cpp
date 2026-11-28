@@ -1,4 +1,4 @@
-// The AI's Torch / Bomb site picks (SIM-EXTORT-RESIST's next read)
+// The AI's Torch / Bomb site picks (the next read)
 // and the X6 / X5 police leftovers.
 #include <algorithm>
 #include <cstdint>
@@ -151,7 +151,7 @@ EmployRig employ_rig(World& w) {
 
 }  // namespace
 
-// EMPLOY-POLICE-AREA's refusal (0x75E0E0 @0x75E2D8..0x75E329): when the refusing
+// the refusal (0x75E0E0 @0x75E2D8..0x75E329): when the refusing
 // officer's +0x20 channel toward the gang runs over 200 (0x5A4380, ecx = him), the
 // order's kind byte goes 17 for the 0x7615F0 crime file (+0x24 += 5, 0x43AED0) and then
 // 0x4062A3 = 0x5A4780 sets his +0x24 bit 0x100000 << g: the tip mark (Entity::tip_marks,

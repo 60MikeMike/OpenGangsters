@@ -61,7 +61,7 @@ GOC_TEST(settings_write_through_roundtrip) {
 }
 
 GOC_TEST(settings_mixer_and_gender_keys_roundtrip) {
-    // A-03/R6: the mixer volumes, the jukebox options and the leader gender
+    // /R6: the mixer volumes, the jukebox options and the leader gender
     // persist under the ORIGINAL registry value names and survive a reload.
     const auto path = temp_ini("goc_settings_t4.ini");
     {
@@ -170,8 +170,8 @@ GOC_TEST(settings_parses_hand_edited_file) {
 
 GOC_TEST(settings_registry_names_bind_literally_ui12) {
     // Every exe path binds DEFAULT_SECONDNAME -> the surname (+2603)
-    // and DEFAULT_NICKNAME -> the nickname (+2617) (0x636C60 L95-96,
-    // 0x63C090 L972-982, 0x647710 L31-32; caption "%s \"%s\" %s" = first,
+    // and DEFAULT_NICKNAME -> the nickname (+2617) (0x636C60,
+    // 0x63C090, 0x647710; caption "%s \"%s\" %s" = first,
     // +2617, +2603). This install's registry pair SECONDNAME=Hothouse /
     // NICKNAME=Drake therefore imports as stored and reads back as
     // Louie "Drake" Hothouse, the way retail shows it (the old import swap

@@ -1,7 +1,7 @@
-// Rider pins ('s fade remainder): the R-11 page-
+// Rider pins (the fade remainder): the page-
 // transition service (game/page_transitions.h) the menu, the street view
 // and the session paths share — the deferred swap runs once at black, a
-// begin mid-fade never loses its action, and the UX8-04 buffered click
+// begin mid-fade never loses its action, and the buffered click
 // re-delivers ONE click on the first post-fade frame while every other
 // input stays eaten.
 #include <functional>
@@ -74,7 +74,7 @@ GOC_TEST(page_transitions_begin_mid_fade_runs_immediately) {
     EXPECT_EQ(second, 1);
 }
 
-// UX8-04: the FIRST click of a fade window is buffered (coordinates kept),
+// The FIRST click of a fade window is buffered (coordinates kept),
 // a second click in the same window is dropped, every other input is eaten;
 // the first post-fade frame re-delivers exactly the buffered click.
 GOC_TEST(page_transitions_buffered_click_delivers_once) {

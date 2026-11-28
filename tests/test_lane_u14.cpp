@@ -1,13 +1,12 @@
-// (2026-11-16): the watch window's 101 Change View and its mini map
-// (UI-WATCHSTRIP-101).
+// (2026-11-16): the watch window's 101 Change View and its mini map.
 //
-//  1. 101 'e' toggles +332 (0x4A97F0 L131-133); set, the client draws the
+//  1. 101 'e' toggles +332 (0x4A97F0); set, the client draws the
 //     0x4A9F60 mini map in place of the street and face 101 (fr 31, slot 1)
-//     is not drawn (0x4A8D10 L37-41, L59-60). A second press restores the
+//     is not drawn (0x4A8D10). A second press restores the
 //     street.
 //  2. The mini map is centred on the follow target by 0x4A9380's +332 arm
 //     (20 * cell + sub / 5 - view / 2) and marks the watched man with an 8x8
-//     2-px rect at the cell's left + sub / 5 - 4 (0x4A9F60 L606-613): for a
+//     2-px rect at the cell's left + sub / 5 - 4 (0x4A9F60): for a
 //     man on foot that is the view's (w / 2 - 4, h / 2 - 4).
 //  3. The rect's colour is the base window's 400 ms cycle (0x7368C0):
 //     177 / 182.
@@ -114,7 +113,7 @@ struct U14Win {
     // 8x8 rect at view (x, y)).
     int ring(int x, int y, const Rgba& col) const {
         // U15 (main's approval): the order band sits between the strip and the view for a
-        // local-gang 27..31 man (0x4A91C0 L51-78, 0x4AB250, 0x4A8D10 L31-35.1).
+        // local-gang 27..31 man (0x4A91C0, 0x4AB250, 0x4A8D10).
         const int band = goc::game::ui::WatchWindows::has_band(rig.world, man) && rig.assets.tip_font
                              ? rig.assets.tip_font->line_height()
                              : 0;

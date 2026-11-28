@@ -11,7 +11,7 @@
 //  - apply 0x755FF0: a TOGGLE over the eligibility mask — mode 3 toggles
 //    the eligible cells in the rect, modes 4 / 7 every eligible cell of
 //    each touched 5x5 block (dragging again removes an area).
-// Arming (RE-E; (8)): the job-card senders
+// Arming ((8)): the job-card senders
 // 0x5B6DA0 / 0x5B7040 / 0x5B85F0 send op 0x409 (mode 3), 0x809 (mode 4) or
 // 0x40000009 (mode 7): the page flag +12676 is set on Collect 4, Protection
 // 5, Patrol 9, Explore 0xA and Ambush 0x17; page 5 picks 7, the others 4;
@@ -133,7 +133,7 @@ inline void band_track(AreaBand& bd, int mx, int my, int sx, int sy, int cx,
     bd.shown = true;
 }
 
-// The release (0x754E30 L586-597): reset [107] = 0, [105] = -1.
+// The release (0x754E30): reset [107] = 0, [105] = -1.
 inline void band_release(AreaBand& bd) {
     bd.shown = false;
     bd.ax = -1;

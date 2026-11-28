@@ -272,7 +272,7 @@ GOC_TEST(ai12_acquire_target_picks_kept_rival) {
 }
 
 // --- the cadence ticks + the cooldown decay ---------------------------
-// Every heavy tick decays +0x5C (0x5D2740 L436-449); a standing hood steps
+// Every heavy tick decays +0x5C (0x5D2740); a standing hood steps
 // its +0x44 byte twice per person tick (the goal-1 arm + the base executor).
 GOC_TEST(ai12_cooldown_decay_and_stop_tick) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -343,7 +343,7 @@ GOC_TEST(regrade34_demand_ratio_and_market_bands) {
 }
 
 // --- event 21 — a hood's death makes his boss look and acquire -------
-// 0x6F84B0 L289-292 sends boss.vt+0x5C(dead, 21); 0x4C9A60 case 21 runs
+// 0x6F84B0 sends boss.vt+0x5C(dead, 21); 0x4C9A60 case 21 runs
 // LookNow + AcquireTarget(0). With a known rival in range at war the pick
 // is non-null (its consumer 0x4CA710 is the unported dispatch).
 GOC_TEST(ai12_event21_boss_looks_on_a_death) {

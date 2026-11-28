@@ -73,7 +73,7 @@ struct Place13 {
     std::uint8_t first_name = 0, second_name = 0, ethnic = 0;
     std::uint8_t nick_name = 0;   // T1: +0x70 the nickname index (AO2 byte 1)
     // The +0x24 face bits (stream 34..39) and the +0x28 bit-0
-    // gender (stream 44), 0x44CC60 L55-L83.
+    // gender (stream 44), 0x44CC60.
     std::uint32_t face_bits = 0;
     std::uint8_t gender_bit = 0;
     std::uint8_t home_col = 0, home_row = 0;
@@ -90,8 +90,8 @@ struct Place13 {
     bool order_ended = false;     // HOODREC tail byte 11 -> +0xB8 bit 1
     // The tag-31 armory +0x184..+0x198.
     std::array<std::int32_t, 6> lt_armory{};
-    std::string team_name;        // UI-TEAMNAME: the tag-31 +352 blob
-    // / L1-18: the PCORE packed flag bytes (0x610430): +96 bit 0
+    std::string team_name;        // The tag-31 +352 blob
+    // The PCORE packed flag bytes (0x610430): +96 bit 0
     // -> flags96 bit 7 (suppressed), +84 bit 5 -> flags84 bit 2 (mounted).
     bool suppressed = false;
     bool mounted = false;
@@ -198,7 +198,7 @@ void person_bytes_onto(MobileRecord& e, const Place13& p) {
     e.weapon = p.weapon;
     e.has_ao2 = p.has_ao2;
     e.lt_armory = p.lt_armory;              // (tag 31)
-    e.team_name = p.team_name;              // UI-TEAMNAME (tag 31 +352)
+    e.team_name = p.team_name;              // (tag 31 +352)
     if (p.has_skills) {                     // The five unnamed
         e.skills_aux = {p.skills[0], p.skills[1], p.skills[2], p.skills[5],
                         p.skills[8]};
@@ -331,7 +331,7 @@ Place13 rd_m48(Cur& r, std::uint32_t& id, std::uint8_t* hostility = nullptr,
     p.home_col = r.u8();          // +0x3E home cell x (stream 32)
     p.home_row = r.u8();          // +0x3F home cell y (stream 33)
     {
-        // 0x44CC60 L55-L69 - the +0x24 face word, one byte per
+        // 0x44CC60 the +0x24 face word, one byte per
         // part: head (& 0x3F), hair << 6 (& 0xC0), eyes << 8 (& 0x700),
         // nose << 11 (& 0x800), mouth << 12 (& 0x7000), bit 15.
         std::uint32_t f = r.u8() & 0x3Fu;
@@ -554,13 +554,13 @@ Place13 rd_scheduled_org(Cur& r, std::uint32_t& id, std::uint32_t& flags84,
     }
     r.skip(1 + 1 + 4);                        // +376, +377, +372
     // +388..+412 = the lieutenant armory dwords
-    // +0x184..+0x198 (0x44AFB0 L283-295) + the +0x19C dword (skipped).
+    // +0x184..+0x198 (0x44AFB0) + the +0x19C dword (skipped).
     for (int k = 0; k < 6; ++k) p.lt_armory[static_cast<std::size_t>(k)] = static_cast<std::int32_t>(r.u32());
     r.skip(4);
     r.skip(4);                                // +636
     r.skip(4 + 4);                            // +360, +364
     { const std::uint32_t ln = r.u32(); r.skip(ln); }   // +368-sized blob
-    {   // +352: the team name (UI-TEAMNAME, U8), a NUL-terminated string blob
+    {   // +352: the team name, a NUL-terminated string blob
         const std::uint32_t ln = r.u32();
         std::string nm;
         for (std::uint32_t k = 0; k < ln && r.ok; ++k) {
@@ -750,7 +750,7 @@ void rd_gangcommand(Cur& r, std::size_t& embedded, GangDetail* d = nullptr) {
         const std::int16_t hc = r.s16();
         const std::int16_t hr = r.s16();
         r.skip(2);
-        // NEW-HQ: the second record's words 0 / 1, the hideaway +0x2D6 / +0x2D8.
+        // The second record's words 0 / 1, the hideaway +0x2D6 / +0x2D8.
         const std::int16_t sc = r.s16();
         const std::int16_t sr = r.s16();
         r.skip(2);
@@ -883,7 +883,7 @@ void rd_gangcommand(Cur& r, std::size_t& embedded, GangDetail* d = nullptr) {
                     d->crew_hoods.push_back({d->lieutenants.size() - 1, std::move(h)});
             }
         }
-        // U17 (ROSTER-B): the first list ends here (+0xFC; the second is +0x11C).
+        // U17: the first list ends here (+0xFC; the second is +0x11C).
         if (d && lst == 0) d->lieutenants_first = d->lieutenants.size();
     }
     {
@@ -1285,9 +1285,9 @@ Section15 parse_section15(const Bytes& payload, bool save_dialect) {
             e.fear[g] = p.fear[g];
             e.crime[g] = p.crime[g];
         }
-        e.suppressed = p.suppressed;        // / L1-18 (PCORE only)
+        e.suppressed = p.suppressed;        // / (PCORE only)
         e.mounted = p.mounted;
-        // (sweep E2-5): the person bytes of the record's own walk. The
+        // (sweep): the person bytes of the record's own walk. The
         // readers are the nested records' (M base 0x44CC60, AO2 0x44A350,
         // HOODREC 0x449F00, the tag-31 armory 0x44AFB0), so a constable, a
         // sergeant and a gang unit on the city's mobile list carry their name

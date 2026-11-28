@@ -130,7 +130,7 @@ std::vector<std::uint32_t> DrivingSystem::legacy_driver_cars(const EntityStore& 
 
 Entity DrivingSystem::legacy_driver(std::uint32_t car_idx, const Entity& car) {
     // The pre-v96 synthetic driver (the buy-vehicle executors' driver pattern, a tag-12
-    // walker riding hidden for the car's whole life). Retail has no such person (W4.3).
+    // walker riding hidden for the car's whole life). Retail has no such person.
     Entity d;
     d.id = 0xFDC00000u + car_idx;
     d.kind = EntityKind::Person;
@@ -290,7 +290,7 @@ std::size_t DrivingSystem::seed_gang_garages(
             ++spawned;
             --need;
         };
-        // Y4 (GEN-ROSTER-B (3)): a generated city's starting cars, as 0x6CC190's first loop
+        // Y4 ((3)): a generated city's starting cars, as 0x6CC190's first loop
         // parks each new 0x168 car: vt+0x3C (0x5FA380 -> 0x614E10) with the command's +0x2D0,
         // the HQ position (0x6566A0 L890), whose 0x6161E0 spiral picks the cell; 0x614E10
         // then sets the subs and +0x4A by the lane code (0/8 (52, 48) n/2, 1/9 (44, 48) 0,
@@ -379,7 +379,7 @@ void DrivingSystem::bind(EntityStore& entities, const CityGrid& grid) {
 
     auto& all = entities.all_mutable();
     // Bindings are transient: reset (the v13 overlay restores the journeys' riders).
-    // AMBIENT-DRIVERS (GOCS v96): no driver is paired with the ambient traffic;
+    // (GOCS v96): no driver is paired with the ambient traffic;
     // retail's 0x53B0A0 cars carry no person and move themselves (0x7125C0).
     for (Entity& e : all) {
         if (e.kind == EntityKind::Person) {
@@ -407,7 +407,7 @@ void DrivingSystem::heal_parked_gang_cars(EntityStore& entities) {
     // Self-heal parked GANG cars (garage berths + journey endings restored
     // from a save, incl. pre-fix saves that left cars on junction corners
     // or the boulevard tram cells): enforce the kerb pose, snapping the
-    // stranded ones to the nearest free lane berth. SG5-02 root cause #1:
+    // stranded ones to the nearest free lane berth. Root cause #1:
     // this used to run INSIDE bind(), where every driver binding had just
     // been reset — a mid-journey gang car (driving pose, driver restored
     // only by the v13 overlay a few lines later) read as "parked" and was
@@ -437,7 +437,7 @@ void DrivingSystem::rebuild_road_index() {
     road_w_ = static_cast<int>(grid_->fine_width());
     road_h_ = static_cast<int>(grid_->fine_height());
     road_.assign(static_cast<std::size_t>(road_w_) * road_h_, 0);
-    // The car route BFS 0x5F6880 (L266-273) refuses only a building cell and
+    // The car route BFS 0x5F6880 refuses only a building cell and
     // shapes 20, 41 and >= 0x38, so retail's cars cross a boulevard through
     // its median (shapes 37..39) where the road runs over it. The ambient
     // whitelist (TrafficSystem::drivable) fences the medians out, which cut
@@ -583,7 +583,7 @@ bool DrivingSystem::maybe_start_journey(EntityStore& entities,
     auto& all = entities.all_mutable();
     if (person_index >= all.size()) return false;
     Entity& p = all[person_index];
-    // RAID-RECLASS stage 3: a command held standing keeps his goals, his rides
+    // Stage 3: a command held standing keeps his goals, his rides
     // with them (0x4616D0 skips class 30); the escorted man does not drive.
     if (p.kind != EntityKind::Person || !p.on_map() || (p.arrested && !p.held_standing))
         return false;
@@ -887,7 +887,7 @@ void DrivingSystem::alight(Journey& j, EntityStore& entities,
         if (&v == &car || v.kind != EntityKind::Vehicle) continue;
         // Moving traffic is not a berth: a driven car, or the ambient traffic, which
         // holds no parked claim (0x6121F0 case 2 tests and sets the cell's +0x2C bit
-        // 0x80 only when a car parks). AMBIENT-DRIVERS: the ambient cars have
+        // 0x80 only when a car parks). the ambient cars have
         // no driver to test.
         if (v.driver_index1 != 0 || (grid_ && ambient_traffic(v, *grid_))) continue;
         if (v.fine_col == car.fine_col && v.fine_row == car.fine_row) {
@@ -1083,7 +1083,7 @@ bool DrivingSystem::drive_step(Journey& j, Entity& car,
             // (Route_insertTurnNodes 0x5F31E0 geometry). The old (48,48)
             // centre settle dragged the footprint over the corner's
             // pavement quadrant — across the pedestrian crossing — and
-            // knotted junctions against the USER-PED last-metre hold.
+            // knotted junctions against the last-metre hold.
             int ldx = 0, ldy = 0;
             if (lane_direction(road_at(tc, tr) & 0x7F, ldx, ldy)) {
                 if (ldx != 0) ay = lane_point(ldx, 0);
@@ -1116,7 +1116,7 @@ bool DrivingSystem::drive_step(Journey& j, Entity& car,
         // 0x5F31E0). The old dominant-axis order cut turns through the
         // corner cell's centre — over the pavement quadrant — which parks
         // the car's footprint across the pedestrian crossing and (with the
-        // USER-PED last-metre hold) knotted junctions against the crowd.
+        // last-metre hold) knotted junctions against the crowd.
         long nx = wx, ny = wy;
         const long adx = std::labs(txp - wx), ady = std::labs(typ - wy);
         int sdx = 0, sdy = 0;
@@ -1133,14 +1133,14 @@ bool DrivingSystem::drive_step(Journey& j, Entity& car,
         }
         nx += sdx;
         ny += sdy;
-        // Crossing interaction (USER-PED): a journey car never advances or
+        // Crossing interaction: a journey car never advances or
         // pivots its footprint over a person on the road — it waits exactly
         // like the ambient mover's last-metre hold (crossers clear in well
         // under the journey watchdogs).
         if (movement.car_step_blocked(static_cast<int>(nx),
                                       static_cast<int>(ny), sdx, sdy)) {
             if (tp) ++dperf_.ped_blocks;
-            // SG5-01: age the hold in scaled units when the whole tick
+            // Age the hold in scaled units when the whole tick
             // passed without one applied pixel; any progress below resets
             // it. Past kStationarySweepUnits the sweep rebuild stops
             // projecting this car's approach marks (traffic.h) so the
@@ -1248,7 +1248,7 @@ void DrivingSystem::tick(EntityStore& entities, MovementSystem& movement,
                 if (std::abs(static_cast<int>(p.fine_col) - j.pin_col) > 1 ||
                     std::abs(static_cast<int>(p.fine_row) - j.pin_row) > 1 ||
                     // A crossing-held walker is WAITING at a kerb for
-                    // traffic (USER-PED), not plan-starved/oscillating —
+                    // traffic, not plan-starved/oscillating —
                     // holds re-stamp the pin so a busy junction never eats
                     // the stall budget (kWalkHardUnits stays the bound).
                     movement.crossing_held(j.person1 - 1)) {
@@ -1285,11 +1285,11 @@ void DrivingSystem::tick(EntityStore& entities, MovementSystem& movement,
                         if (d <= 1 ||
                             (d <= 2 && movement.goto_arrived(j.person1 - 1))) {
                             movement.cancel_goto(j.person1 - 1);
-                            // DRIVE-BOARD-STEP: the car goal's boarding phase (goal
+                            // The car goal's boarding phase (goal
                             // 10, +12 == 1: 0x4C3DD0 case 10, 0x4BF5D0's arm) runs once the walk
                             // goals that brought him are popped; it opens the door (0x4050FB),
                             // tests it (0x4077DE) and waits for the squad with no position
-                            // write, and the step is the walk goal's own (0x5D2740 L605-L610).
+                            // write, and the step is the walk goal's own (0x5D2740).
                             // He stands where he is through the door wait, not at his leg's end.
                             movement.halt_walk(p, j.person1 - 1, plan_rng);
                             j.stage = Journey::Stage::Board;
@@ -1357,7 +1357,7 @@ void DrivingSystem::tick(EntityStore& entities, MovementSystem& movement,
                             j.stage = Journey::Stage::Alight;
                             j.dwell = kDoorDwellTicks;
                         }
-                        // KILL-RIDER-CELL: the hidden rider keeps the Pos he boarded
+                        // The hidden rider keeps the Pos he boarded
                         // at. Goal 10's phase 2 (0x460AE0) only counts and delivers, phase 3
                         // setPos's him at the car (alight); the car's own setPos 0x615E80 ->
                         // 0x7125C0 moves the car alone, 0x611300's walk of its occupant list

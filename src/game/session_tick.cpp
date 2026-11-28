@@ -72,7 +72,7 @@ void SessionTick::rollover(std::uint32_t week_before,
         // the speech queue; the entity loops re-arm from the next
         // observed frame.
         snd.stop_all();
-        // W19-3: the retail rollover chain re-scores the human
+        // The retail rollover chain re-scores the human
         // gang's HoF row EVERY week (0x66071F-0x660785: evaluate →
         // score per human gang; the file rewrites, the same-career
         // row updates in place). The final pass — outcome latched,
@@ -82,8 +82,8 @@ void SessionTick::rollover(std::uint32_t week_before,
         // management ctor 0x5FC8F0 at every entry, whose 0x594EA0 zeroes the
         // section sub-pages (+0x3B90..): no carry-over between papers.
         clip.news_sub = {};
-        // Weekly rotating autosave (Autosave_WeeklySave 0x7041E0,
-        //): two slots alternating on week parity (the
+        // Weekly rotating autosave (Autosave_WeeklySave 0x7041E0,)
+        // : two slots alternating on week parity (the
         // original's "Week %i.011"/".012"), each write replacing the
         // previous same-parity file; skipped once the outcome has
         // latched (the world+0xB0 saving-gate equivalent). Continue

@@ -79,7 +79,7 @@ GOC_TEST(input_router_pause_p_street_only) {
     sp.space = true;
     EXPECT(!ActionFrame::route(sp).fired(Action::PauseToggle));
     // On the street Space swaps Street <-> Rooftop (0x709380
-    // L366-394 / 0x754E30 L184-207); the book page keeps its level key.
+    // / 0x754E30); the book page keeps its level key.
     EXPECT(ActionFrame::route(sp).fired(Action::ViewSwap, kCtxStreet));
     EXPECT(!ActionFrame::route(sp).fired(Action::ViewSwap, kCtxBookPage));
 }

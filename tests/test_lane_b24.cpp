@@ -181,7 +181,7 @@ GOC_TEST(b24_gocs_v58_roundtrip) {
     EXPECT(found);
 }
 
-// 0x460300 L201-206: the walk-out is recorded, so 0x4ADD10 can print "(DESERTED)".
+// 0x460300: the walk-out is recorded, so 0x4ADD10 can print "(DESERTED)".
 GOC_TEST(b24_walkout_records_the_gang_it_left) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = scene1();

@@ -1,5 +1,5 @@
-// (wave 40, 2026-11-22): SEED-KNOWN-RIDER - a scenario's people load their identity
-// bits (person +0x84 bits 8..11) as authored; GEN-IDLE-KILLED / GEN-IDLE-RAIDS pins.
+// (2026-11-22): a scenario's people load their identity
+// bits (person +0x84 bits 8..11) as authored; pins.
 #include <array>
 #include <cstdint>
 #include <cstdio>
@@ -59,7 +59,7 @@ std::map<std::uint32_t, std::uint32_t> z3_authored_flags84(
 
 }  // namespace
 
-// SEED-KNOWN-RIDER (.3): 0x44A350 reads a person's +0x84 whole and a scenario load
+// 0x44A350 reads a person's +0x84 whole and a scenario load
 // runs no occupier install (0x524500 binds by id), so no reveal's identity rider (0x4615A0 via
 // 0x4077C0) runs: every loaded person's identity bits are its record's bits 8..11 (the own
 // gang's bit implied, not stored). The census of the ten scenes: people with a rival's bit

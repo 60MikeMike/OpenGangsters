@@ -110,7 +110,7 @@ GOC_TEST(hof_score_points_tables) {
 
 GOC_TEST(hof_outcome_bonus_modifiers) {
     using goc::game::hof_outcome_bonus;
-    // W19-3: the evaluator's humBonus (cmd+1252) —
+    // The evaluator's humBonus (cmd+1252) —
     // 20 for every win except become-mayor (10) and go-straight (1).
     // Re-pin: 0x667DA0 adds the bonus only when it is > 1 (and docks
     // 5 only when it is 0), so go-straight's 1 scores NOTHING (was +1).
@@ -120,7 +120,7 @@ GOC_TEST(hof_outcome_bonus_modifiers) {
     EXPECT_EQ(hof_outcome_bonus(5, 2), 20);   // win money
     EXPECT_EQ(hof_outcome_bonus(6, 1), 20);   // win territory
     EXPECT_EQ(hof_outcome_bonus(7, 3), 20);   // win power
-    // §4 L130-142: losing a TYPE-0 open game docks 5; typed losses carry
+    // §4: losing a TYPE-0 open game docks 5; typed losses carry
     // no modifier; a running/aborted game scores flat.
     for (int lose = 8; lose <= 15; ++lose) {
         EXPECT_EQ(hof_outcome_bonus(lose, 0), -5);
@@ -152,7 +152,7 @@ GOC_TEST(hof_insert_same_person_dedupe) {
     EXPECT_EQ(s1, 8);   // above the 40 (ties insert above)
     EXPECT_EQ(rows.size(), goc::game::kHofRecords);
     // Week 2: the SAME career re-scores 55 — the old row dedupes away,
-    // one row per career (0x667DA0 L147-239), table still 11 deep. The
+    // one row per career (0x667DA0), table still 11 deep. The
     // walk stops AT the default 55 row (ties insert above it) -> slot 5.
     me.score = 55;
     const int s2 = hof_insert(rows, me);

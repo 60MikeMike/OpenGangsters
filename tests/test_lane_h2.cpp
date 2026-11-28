@@ -1,10 +1,10 @@
-// (wave 46, 2026-11-27): BURN-DEATH-KILL - a man who burns to death books his death (lane
-// E4's reduction.5 / H2). Retail sends Msg_Dead 0x480530 from the Die or the fall's end,
-// never from a kill site: the class-31 Die 0x496FF0 L613-L614, the fall's end 0x5D2740 case 4
-// L1712-L1713 (the base Die 0x5DB940 pushes the fall, goal 4; the hood 0x4C0150 and class 28
+// (2026-11-27): a man who burns to death books his death (lane
+// E4's reduction, H2). Retail sends Msg_Dead 0x480530 from the Die or the fall's end,
+// never from a kill site: the class-31 Die 0x496FF0, the fall's end 0x5D2740 case 4
+// (the base Die 0x5DB940 pushes the fall, goal 4; the hood 0x4C0150 and class 28
 // 0x4C7700 reach it through 0x4633F0 / 0x6F84B0). The fall's end then files the type-6 death-book
-// record 0x43AB60(this, 2) (L1715-L1716), which skips a person already on the book (0x43AB60
-// L39-L46): a building-blast victim was booked at the ignition (0x524820 L386, cause kind != 1),
+// record 0x43AB60(this, 2), which skips a person already on the book (0x43AB60)
+// : a building-blast victim was booked at the ignition (0x524820 L386, cause kind != 1),
 // so his later death files nothing new. The burning run's end is the Die (0x5D2740 case 9 ->
 // vt+0x30). Nobody is credited there: the Die and the fall take no killer, 0x5DC080 keeps no
 // igniter, and the gang+1232 HoF field has no in-play writer in the corpus.
@@ -164,7 +164,7 @@ GOC_TEST(h2_burnt_out_man_books_his_death_with_no_credit) {
 
 // A man set on fire by a building blast was booked at the ignition (0x524820 L386: 0x43AB60
 // then vt+0x90 0x5DC080). Struck later (0x4E0220
-// -> his Die, whose gate takes 0x20000000), he files no second record (0x43AB60 L39-L46), so the
+// -> his Die, whose gate takes 0x20000000), he files no second record (0x43AB60), so the
 // strike counts and credits him no second time; the Die's Msg_Dead is the only one he sends.
 // A man lit on the street (0x7224D0, no record) and struck is booked by the strike as before.
 // Before the port the strike booked the blast victim again: kills +1, the striker's gang +1.
@@ -230,7 +230,7 @@ GOC_TEST(h2_blast_lit_man_struck_later_counts_once) {
     EXPECT(note != nullptr && note->cause == 0);
     EXPECT_EQ(h2_dead_events(w, v), 1);
     // The street-lit man: no record at his ignition, so the strike books him (cause 2; no credit:
-    // KILL-CREDIT, retail's +0x4D0 has no in-play writer.1).
+    // Retail's +0x4D0 has no in-play writer).
     w.orders().clear(lit);
     EXPECT(h2_set_burning(w, all[lit], 0));
     w.telegram_feed().raw().clear();
@@ -333,8 +333,8 @@ GOC_TEST(h2_blast_victim_sends_msg_dead_at_his_death_not_the_ignition) {
 }
 
 // The street bomb's walk (0x722610 -> vt+0x30, the base Die 0x5DB940) starts a fall (goal 4);
-// its end (0x5D2740 case 4) books the death: Msg_Dead (L1712-L1713) and the record 0x43AB60(this,
-// 2) (L1715-L1716). On the animSet-12 arm (L892-L915) Msg_Dead alone. Before the port the fall's
+// its end (0x5D2740 case 4) books the death: Msg_Dead and the record 0x43AB60(this,
+// 2). On the animSet-12 arm Msg_Dead alone. Before the port the fall's
 // end booked nothing.
 GOC_TEST(h2_fall_end_books_the_death) {
     if (!h2_install()) { std::printf("  (skipped: no install)\n"); return; }

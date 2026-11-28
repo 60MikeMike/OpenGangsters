@@ -1,11 +1,11 @@
 // The book's composed-portrait cache — the faces the gang page, the
 // hire / personnel rows, the drag ghost and the business popup's occupier
-// plate share (UX8-07). Moved out of app.cpp's run() lambdas; the cache
+// plate share. Moved out of app.cpp's run() lambdas; the cache
 // rides the book state (BookState::faces).
 //
 // Retail has no separate "128x96 body
 // card" - every person face is the Heads.dat PORTRAIT bank dword_7AFA00
-// (the book init 0x5FDF90 L458-468: 64x64 at 640x480, else 80x80) composed
+// (the book init 0x5FDF90: 64x64 at 640x480, else 80x80) composed
 // by 0x53D690: srand(person id + map+0x16E0), the outfit class from the
 // kind byte +0x0A (person_outfit_class below), the head row / feature
 // variants from the person's packed appearance +0x24 (bits 0-5 head, 6-7
@@ -55,7 +55,7 @@ const assets::Sprite* person_portrait(BookState& st, const AppAssets& a,
 std::uint32_t face_seed_bias(const core::World& w);
 
 // The portrait seed of a name with no entity: FNV-1a over the name, low bit
-// set. Its one caller is the newspaper's lead photo for a pre- save's
+// set. Its one caller is the newspaper's lead photo for an earlier save's
 // subject_name (the rolled pool's candidate; the sim no longer writes it).
 std::uint32_t name_seed(const std::string& n);
 

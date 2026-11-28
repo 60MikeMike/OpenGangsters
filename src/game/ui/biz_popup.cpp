@@ -179,7 +179,7 @@ void BizPopupWindow::draw(FrameContext& fc) {
         }
     }
     const int cyc = cy0 + L.content_y * S;   // content origin (below strip)
-    // UX8-07 (adjudicated): the retail plate is TWO-ARM (0x6B09B0 steps
+    // (adjudicated): the retail plate is TWO-ARM (0x6B09B0 steps
     // 3-4). Step 3: when the panel holds an occupier PORTRAIT (+0x114,
     // created by 0x6B4BC0 from the in-game Heads.dat manager 7C0018 when
     // "selectable" +0x170 — the KNOWN-branch of build_text) it draws the
@@ -205,7 +205,7 @@ void BizPopupWindow::draw(FrameContext& fc) {
             const core::Entity& re = all_e[ri];
             // 0x6B4BC0 @0x6B4C2E / @0x6B4C33 tests the class byte 1Ah-1Fh: accountants
             // and lawyers (26 / 27) and the command (30) show their face too
-            // (CLASS30-READERS group B).
+            // (group B).
             if (re.kind == core::EntityKind::Person && re.alive && re.raw_tag >= 26 &&
                 re.raw_tag <= 31 && re.identity_known_to(human))
                 occupier = &re;
@@ -240,7 +240,7 @@ void BizPopupWindow::draw(FrameContext& fc) {
             const core::Entity& re = all_e[ri];
             // Star rating = the occupier's skills — identity intel, gated
             // with the portrait (the same step-3 branch).
-            // CLASS30-READERS: 0x6B10A0 @0x6B15F0-@0x6B15FE rates classes 28-29 or 31;
+            // 0x6B10A0 @0x6B15F0-@0x6B15FE rates classes 28-29 or 31;
             // the gang's command (class 30, the recode's raw_tag-31 boss) gets none.
             const bool command = re.gang >= 0 && re.gang < 4 &&
                                  app_.world.designated_boss_index1(
@@ -385,7 +385,7 @@ void BizPopupWindow::draw(FrameContext& fc) {
     }
 }
 
-// W19-5: the retail 0x6B0CF0 buttons hit-test their frame masks (the
+// The retail 0x6B0CF0 buttons hit-test their frame masks (the
 // 0x6A1420 sprite_mask_hit_test discipline the clock buttons already use),
 // not their bounding rects; the group base frame (0/3/6) carries the same
 // silhouette as its pressed/disabled variants. Falls back to the old rect
@@ -421,7 +421,7 @@ int BizPopupWindow::widget_at(const Selection& s, float mx, float my,
     const int cyc = cy0 + L.content_y * S;
     if (my >= cy0 && my < cy0 + kBizStripH * S && mx >= cx0 &&
         mx < cx0 + 96 * S) {
-        // 0x6B0CF0 L23-34: strip slots gate on state != 2 before the
+        // 0x6B0CF0: strip slots gate on state != 2 before the
         // tooltip push — disabled plates stay caption-less. (The strip is
         // the style-7 24px slot run over a solid bar — positional
         // addressing IS the retail hit model for it.)
@@ -436,7 +436,7 @@ int BizPopupWindow::widget_at(const Selection& s, float mx, float my,
                                ga.sell_ok ? 0 : 2};
         return states[slot] == 2 ? 0 : 100 + slot;
     }
-    // W19-5: triplet tooltips ride the PIXEL mask (L35-77: the tooltip
+    // Triplet tooltips ride the PIXEL mask (the tooltip
     // anchors before the state-2 -> code-11 downgrade).
     for (int i = 0; i < 3; ++i)
         if (btn_mask_hit(i, mx, my, cx0, cyc, S)) return 408 + i;
@@ -457,7 +457,7 @@ void BizPopupWindow::arm_hover(int widget, double dt) {
 void BizPopupWindow::draw_caption(FrameContext& fc) const {
     const AppAssets& A = app_.assets;
     if (hover.id == 0 || hover.t < 0.4 || A.tooltips.empty()) return;
-    // W19-5 caption reconciliation vs the AUTHORED table: the old
+    // Caption reconciliation vs the AUTHORED table: the old
     // widget-23 law (0x6B10A0) indexes into message-filter
     // captions ("Repair Business"/"All") — the shipped popup strip family
     // sits at rows 76-79 (Commence-Trading/Repair/Shutdown/Sell, widget-24).
@@ -523,7 +523,7 @@ void BizPopupWindow::issue(int kind, const Selection& s, const char* verb) {
     o.kind = static_cast<core::OrderKind>(kind);
     o.dest_col = cc->fine_col;
     o.dest_row = cc->fine_row;
-    // The one planning-vs-live routing (.1b): during the planning halt
+    // The one planning-vs-live routing: during the planning halt
     // the panel's order books into the week plan like the order book and
     // the armed click (the begin-week muster releases it).
     app_.cmd.issue_order({static_cast<std::uint32_t>(human_gang_slot(app_.world)),
@@ -647,8 +647,8 @@ int BizPopupWindow::hit(const FrameContext& fc, float mx3, float my3) const {
             }
         } else if (my3 >= cyc + kBizBtnY * S &&
                    my3 < cyc + (kBizBtnY + 25) * S) {
-            // 26x25 triplet (408 sack / 409 raid / 410 rate): sack (wave-16
-            // LIVE), raid and the wage page gate like their clicks. W19-5:
+            // 26x25 triplet (408 sack / 409 raid / 410 rate): sack (LIVE),
+            // raid and the wage page gate like their clicks.
             // the cursor rides the PIXEL mask like the click (0x6A1420
             // discipline).
             const int hg = human_gang_idx(app_.world);
@@ -776,7 +776,7 @@ bool BizPopupWindow::click(FrameContext& fc, float click_x, float click_y) {
         // 26x25 triplet row (408/409/410).
         const bool in_btns = click_y >= cyc + kBizBtnY * S &&
                              click_y < cyc + (kBizBtnY + 25) * S;
-        // W19-5: triplet clicks land on the PIXEL mask (0x6A1420
+        // Triplet clicks land on the PIXEL mask (0x6A1420
         // discipline) — corner clicks between the rounded button faces fall
         // through like retail.
         const auto btn = [&](int bx2) {
@@ -801,11 +801,11 @@ bool BizPopupWindow::click(FrameContext& fc, float click_x, float click_y) {
             }
         } else if (slot == 1) {
             // 'e' widget 101: collect the racket; disabled when the racket
-            // is not ours. (wave-15): the disabled click DENIES audibly
+            // is not ours. the disabled click DENIES audibly
             // with an in-panel reason — retail's model is the authored
             // greyed face + the deny cursor + a dead click (0x6B0CF0 id 11),
             // which the audit proved unlearnable; the deny line is the
-            // recode teaching surface the deny-split precedent (UX10-01a)
+            // recode teaching surface the deny-split precedent
             // established.
             if (racket_ours) {
                 issue(0x07, sel, "Collection");
@@ -814,8 +814,8 @@ bool BizPopupWindow::click(FrameContext& fc, float click_x, float click_y) {
                 cues_.play(UiCue::Invalid);
             }
         } else if (slot == 2 || slot == 3) {
-            // 'f'/'g' shut/sell (wave-16 LIVE): the shared disposal gate
-            // opens the retail confirm page (mode 2/3, 0x6B0CF0 L480-549);
+            // 'f'/'g' shut/sell (LIVE): the shared disposal gate
+            // opens the retail confirm page (mode 2/3, 0x6B0CF0);
             // every denied arm beeps + explains (surface).
             const BizActionGates ga = wq_.biz_action_gates(sel.fc, sel.fr);
             const bool ok2 = slot == 2 ? ga.shut_ok : ga.sell_ok;
@@ -840,7 +840,7 @@ bool BizPopupWindow::click(FrameContext& fc, float click_x, float click_y) {
                 cues_.play(UiCue::Invalid);
             }
         } else if (btn(kBizBtnX[0])) {
-            // 408 sack (wave-16 LIVE): our stationed manager -> the mode-5
+            // 408 sack (LIVE): our stationed manager -> the mode-5
             // confirm with the retail sack string (0x7A5290 form); denied
             // arms explain.
             const BizActionGates ga = wq_.biz_action_gates(sel.fc, sel.fr);

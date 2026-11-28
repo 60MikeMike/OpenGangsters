@@ -85,7 +85,7 @@ void ReporterPatrol::hand_out(EntityStore& entities, MovementSystem& movement,
     for (std::size_t oi = 0; oi < orgs_.size(); ++oi) {
         Org& o = orgs_[oi];
         while (!o.queue.empty()) {
-            // Free: alive, and no order, or the way back, or still at the office (L55-60).
+            // Free: alive, and no order, or the way back, or still at the office.
             Walker* free = nullptr;
             for (Walker& w : walkers_) {
                 if (w.org != oi || w.entity_index >= all.size()) continue;
@@ -174,7 +174,7 @@ bool ReporterPatrol::step_walker(Walker& w, EntityStore& entities, MovementSyste
         w.mode = 0;
         return false;
     }
-    // Mode 2: 0x702B40 L47-149.
+    // Mode 2: 0x702B40.
     if (w.stepping) {
         const int dx = w.step_x - e.sub_x, dy = w.step_y - e.sub_y;
         if (dx == 0 && dy == 0) {
@@ -232,7 +232,7 @@ bool ReporterPatrol::step_walker(Walker& w, EntityStore& entities, MovementSyste
         return false;
     }
     // Odd: another spot in the cell, 16 * (rand % 6) + 8 on each axis, not this one and not
-    // the last one (L141-144).
+    // the last one.
     IRng& rng = movement.press_rng();
     std::int8_t nx = w.step_x, ny = w.step_y;
     while (nx == w.step_x || nx == e.sub_x)

@@ -95,7 +95,7 @@ private:
     float press_y_ = 0.0f;
 };
 
-// (wave-15): the card PAY editor step ("+$5 / right-click
+// The card PAY editor step ("+$5 / right-click
 // -$5"). The adjustment starts from the EFFECTIVE wage the card displays —
 // authored members carry wage 0 (they bill inside baked running costs)
 // and show the retail-style flat $40 placeholder, so a bare `0 + 5` set

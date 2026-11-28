@@ -62,7 +62,7 @@ void r10_set_list_loyalty(World& w, int g, int v) {
 
 }  // namespace
 
-// The release 0x6D87A0 L38-L39 `if (man+0x84 & 0x200000)
+// The release 0x6D87A0 `if (man+0x84 & 0x200000)
 // 0x6D40A0(-2)`: a man who has had a reset with his gang (the reset sets the bit at L106)
 // costs every person on its lists 2 loyalty when he goes, himself included (he is still on
 // his list). The recode's release took nothing.
@@ -142,7 +142,7 @@ GOC_TEST(r10_sim11_unsettled_hire_costs_nothing_until_his_first_reset) {
 }
 
 // An accepted Recruit offer on a man of another gang sets +0x84
-// 0x100000 and clears 0x200000 (0x4CF0A0 L348-L350); he stays on his old gang's lists and
+// 0x100000 and clears 0x200000 (0x4CF0A0); he stays on his old gang's lists and
 // leaves at its next reset (0x460300 L201, released from his +0x74 gang), whose end clears
 // the bit (L209). Before, the bit had no state and the man stayed until the poacher's weekly
 // hire took him.
@@ -301,7 +301,7 @@ std::size_t r10_human_hood(World& w, int* human_out) {
 
 }  // namespace
 
-// The hire screen's promotion (cmd 6, apply 0x67DC90 L37-L48) builds a
+// The hire screen's promotion (cmd 6, apply 0x67DC90) builds a
 // class-31 0x284 lieutenant and sets wage := 0x460870(31), demand := wage. The recode kept
 // the class at 29 -> 28 with no class byte (wage_quote read base 50 afterwards) and stored
 // the wage the confirm passed in.
@@ -348,8 +348,8 @@ GOC_TEST(r10_sim14_promotion_keeps_a_demand_within_twenty) {
     EXPECT_EQ(static_cast<int>(p.wage_demand), q31 - 20);
 }
 
-// The demand ratchet runs once, in the reset (run_weekly_crew_morale, 0x460300
-// L131-L135); the later person upkeep no longer repeats it.
+// The demand ratchet runs once, in the reset (run_weekly_crew_morale, 0x460300);
+// the later person upkeep no longer repeats it.
 GOC_TEST(r10_sim14_person_upkeep_does_not_ratchet_the_demand) {
     auto w = r10_scene1();
     if (!w) { std::printf("  (skipped: no install)\n"); return; }
@@ -406,7 +406,7 @@ GOC_TEST(r10_savestate_v68_class_byte_ladder) {
     fs::remove(tmp, ec);
 }
 
-// ('s last item): +0x9D is kept live. 0x460300 L97-L99 adds a
+// (the last item): +0x9D is kept live. 0x460300 adds a
 // week of service for every person whose weekly reaches it; a manager posted at his cell
 // (0x4C3AA0 L45) and the command person never reach it and stand still; a man in custody
 // is walked and ages. The recode derived every person's byte from the week.
@@ -525,7 +525,7 @@ GOC_TEST(r10_legacy_age_derivation) {
 }
 
 // An unposted lieutenant's weekly 0x48E140 stages his +0x180 box into
-// the illegal lane (L270-L300) before it reaches his reset (the tail L1312 -> 0x4C3AA0 ->
+// the illegal lane before it reaches his reset (the tail L1312 -> 0x4C3AA0 ->
 // 0x6F9950 -> 0x460300), so one who walks out has banked it. The recode released him first
 // and the finance pass, which no longer saw him as a member, never booked the box.
 GOC_TEST(r10_sim13_leaving_lieutenant_banks_his_box) {

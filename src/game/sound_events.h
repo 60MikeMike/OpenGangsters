@@ -12,7 +12,7 @@
 //      emits playback commands (the app maps them onto the platform device):
 //      camera-gated speech queue (0x6ABEA0/0x6AC400: <= 3 slots, one bark at
 //      a time, only within 535 px and at game speed <= 1), order-transition
-//      barks, the executors' refusal/fail branches (wave-17: 0x5BBEE0
+//      barks, the executors' refusal/fail branches (0x5BBEE0
 //      reasoned refusal voices + the NotPaying/NoBribe/... fail barks off
 //      the OrderSystem feedback surfaces), kill gunshot/scream/death-voice,
 //      arrest Freeze/GotMe, racket-flip exchanges, sustained combat gunfire,
@@ -51,15 +51,15 @@ std::string refusal_rel_path(int reason, bool female);
 // Woman*.wav (the RE doc's "Women*" reading does not match the shipped rip).
 std::string death_rel_path(bool female);
 
-// Assault-resolution voices (OnAssaultResolved 0x682980,
-//): the VICTIM's line at the end of an assault mission -
+// Assault-resolution voices (OnAssaultResolved 0x682980,)
+// : the VICTIM's line at the end of an assault mission -
 // Man/WomanKillAssault when the target died (retail kill mask
 // desc[0x24] & 0x38000000), Man/WomanAssault when they survived; gender =
 // the victim's identity bit (desc[0x28] & 1). Shipped names are Woman*
 // (the same orig-quirk fix as the death voice).
 std::string assault_rel_path(bool female, bool killed);
 
-// ---- person gender (A-01) ----------------------------------------------------
+// ---- person gender ----------------------------------------------------
 // The original keys every voice on the person's identity bit0 (bark
 // gender = `entity flags & 1`, death voice = `person+0x28 & 1`). The recode
 // models it as the ADDITIVE `Entity::gender` field (0 unauthored / 1 male /
@@ -156,7 +156,7 @@ struct EntitySoundRow {
 extern const EntitySoundRow kEntitySoundTable[];
 extern const std::size_t kEntitySoundTableSize;
 
-// Observable-state rows the service drives directly (A-02: the previously
+// Observable-state rows the service drives directly (the previously
 // dormant class-0xC/0xD rows are wired to the observable sim states - see
 // the loop/one-shot sections in the .cpp).
 inline constexpr int kSampleTramBell = 1;        // class 8, the second voice
@@ -167,7 +167,7 @@ inline constexpr int kSampleSiren = 14;          // class 0xD, siren condition
 inline constexpr int kSampleHorn = 21;           // class 0xD, +88 == 6/7
 inline constexpr int kSampleSirenPrecinct = 69;  // class 0xD, precinct scan
 
-// ---- construction-site loops (wave-18; rows) ---------------
+// ---- construction-site loops (rows) ---------------
 // ConstructionSounds_Load 0x702270 loads the five
 // Sound\*.raw beds - Bulldozer, Saw, Hammering, Excavator, Jackhammer, in
 // that order - as static DSBuffers (loader 0x733460: headerless mono s16
@@ -271,7 +271,7 @@ struct AudioEvent {
     std::string rel_path;
     float left = 1.0f;
     float right = 1.0f;
-    bool combat = false;         // a combat one-shot (label only: -
+    bool combat = false;         // a combat one-shot (label only:
                                  // retail music never follows combat)
     const char* what = "";       // debug-log label (GOC_SND_DEBUG)
     int ex = 0, ey = 0;          // emitter iso world px (debug)
@@ -304,7 +304,7 @@ public:
     const PanCurve& pan_curve() const { return curve_; }
     // Sound.dat defs for per-clip volume/distance/doppler (nullable).
     void set_sound_dat(const assets::SoundDat* dat) { dat_ = dat; }
-    // R6/A-01: DEFAULT_GENDER identity bit for the human gang's designated
+    // R6/ DEFAULT_GENDER identity bit for the human gang's designated
     // boss - overrides person_female() for that one entity.
     void set_human_leader_female(bool f) { leader_female_ = f; }
 
@@ -384,8 +384,8 @@ private:
         std::int8_t sx = 0, sy = 0;
         double moved_t = 1e9;        // seconds since the entity last moved
         int prev_dist = -1;          // doppler memory (0x6AABD0)
-        double horn_cd = 0.0;        // blocked-vehicle horn cadence (A-02)
-        bool was_moving = false;     // engine start edge detect (A-02)
+        double horn_cd = 0.0;        // blocked-vehicle horn cadence
+        bool was_moving = false;     // engine start edge detect
     };
     struct QueuedBark {
         int id = 0;
@@ -394,7 +394,7 @@ private:
         const char* what = "";
     };
 
-    // UX9-02: one city-global ambient bed (the AmbientDef consumer). Retail
+    // One city-global ambient bed (the AmbientDef consumer). Retail
     // model, adjudicated from the corpus (see the .cpp note): each 60-byte
     // def owns a persistent emitter whose clip re-fires as a plain one-shot
     // every refire_base + rand()%refire_rand ms at a freshly rolled volume
@@ -473,7 +473,7 @@ private:
     std::uint32_t human_boss_index1_ = 0;   // refreshed per update
     core::Msvc1998Rng rng_{0x51D5EEDu};
     core::Msvc1998Rng second_rng_{0x2B7E151u};
-    // UX9-02 ambient-bed state. Own RNG (the retail rand() clone, matching
+    // Ambient-bed state. Own RNG (the retail rand() clone, matching
     // the roll idiom bit-for-bit): the bed rolls must not perturb the
     // established bark/pick sequences fed by rng_.
     std::vector<AmbientBed> beds_;

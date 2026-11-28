@@ -1,4 +1,4 @@
-// (wave 46): CONSTABLE-CUFF-SOLVE.
+//  .
 //  - The street escort's cuff and station bank solve nothing: the bank is the tag-18 squad's
 //    goal 32 (0x746950 case 3): the custody append and the police docket's press record
 //    (0x578A30 -> 0x438C80, @0x746FA8 / @0x746FB9).

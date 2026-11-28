@@ -585,7 +585,7 @@ GOC_TEST(u4_rotate_glide_targets_the_block_centre) {
     EXPECT_EQ(g.ty, static_cast<int>(ty));
 }
 
-// The watch window's follow view (0x4A9380 L113-L135): his map point sits
+// The watch window's follow view (0x4A9380): his map point sits
 // 48 view px below the client centre, plain and flipped.
 GOC_TEST(u4_watch_follow_puts_his_map_point_48px_below_centre) {
     goc::core::Entity e;

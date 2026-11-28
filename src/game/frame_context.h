@@ -31,7 +31,7 @@ struct Selection {
     std::string location;
 };
 
-// UX8-03: the floating-window chrome scale is a client-size TIER, like
+// The floating-window chrome scale is a client-size TIER, like
 // retail's two interface banks (Interface\640 vs \800 select by resolution):
 // 1x below the certified 1280x720 baseline, 2x from 1280x720 up.
 inline int wnd_tier(int w, int h) { return (w >= 1280 && h >= 720) ? 2 : 1; }

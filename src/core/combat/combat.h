@@ -20,8 +20,8 @@ enum class ShotResult { MissOrGraze, Killed };
 // shooter's gunshot from its sound event when the firing cycle starts
 // (SoundMgr_UpdateEntitySound 0x6A89D0, the person classes 0x10..0x22: not
 // yet latched and the owner's anim frame +0x0F < 5, then the latch bit 0x10
-// of ev+0x0A is set — ONE one-shot per firing cycle, no machine-gun spam,
-//); the recode's firing cycle IS the per-weapon release
+// of ev+0x0A is set — ONE one-shot per firing cycle, no machine-gun spam,);
+// the recode's firing cycle IS the per-weapon release
 // cadence (fire_cadence_ticks), so the feed carries one row per shot the
 // resolver releases, positioned where the shooter stood when it fired.
 struct ShotRelease {

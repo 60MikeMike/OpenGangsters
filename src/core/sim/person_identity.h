@@ -1,8 +1,8 @@
-// The ONE person display-identity seed chain (UX8-05, v0.13.87 + its noted
+// The ONE person display-identity seed chain (v0.13.87 + its noted
 // follow-up): every surface that names a person derives from the SAME
 // id-keyed Names.dat pick — World::telegram_from's From slot, the app's
 // book/roster surfaces (person_name), and citygen's gang display names
-// (GEN-NAMES: "<boss forename>'s team", 0x6CC190 L428-L452, off the identity
+// ("<boss forename>'s team", 0x6CC190, off the identity
 // bytes the roster roll gave him). Before this header existed, citygen
 // rolled the gang surname on its own decor draw, so an AI/CLI boss's
 // telegram identity and his gang's stripped-header surname could disagree.
@@ -20,7 +20,7 @@
 
 namespace goc::core {
 
-// The id-keyed display seed — the exact constant pair the UX8-05 wiring
+// The id-keyed display seed — the exact constant pair the wiring
 // pinned (app person_name == World::telegram_from == citygen gang names).
 inline std::uint32_t person_identity_seed(std::uint32_t entity_id) {
     return entity_id * 2654435761u + 12345u;
@@ -57,7 +57,7 @@ inline std::string person_display_name(const data::NamesDat* names,
 // 0x461A90, both 0x406D5C -> 0x58DEC0(+0x3C, (+0x28 >> 1) & 0xF, 1, +0x28 & 1)): the cell
 // groups[ethnic].{male | female}[first-name index], whole (a forename may hold a space,
 // "Li Jian"). CHOICE: a person without a rolled identity (ethnic, first and surname bytes all
-// 0: the generated city's persons outside its gang rosters, GEN-NAMES) or with an index
+// 0: the generated city's persons outside its gang rosters) or with an index
 // outside the pools keeps the id-keyed display forename, cut at its first space.
 inline std::string person_forename(const data::NamesDat* names, const Entity& e) {
     if (!e.name_first.empty() || !e.name_last.empty()) return e.name_first;   // G2B: +2036
@@ -81,15 +81,15 @@ inline std::string person_forename(const data::NamesDat* names, const Entity& e)
 // 0x77EC80 carry 0x461A90 / 0x461AC0 at +0x70 / +0x74 (thunks 0x408918 / 0x40623F). The same
 // CHOICE as person_forename: no identity bytes, or an index outside a pool, takes the id-keyed
 // Names.dat pick for the whole triple (its forename up to the first space, the rest the
-// surname, its own nickname lane). A generated city's gang rosters roll theirs (GEN-NAMES,
-// 0x58DD20 in city_gen); its other persons are still such persons. false only without any
+// surname, its own nickname lane). A generated city's gang rosters roll theirs (0x58DD20 in
+// city_gen); its other persons are still such persons. false only without any
 // name pools.
 struct PersonName {
     std::string first, nick, sur;
 };
 inline bool person_name_parts(const data::NamesDat* names, const Entity& e, PersonName& out) {
     out = {};
-    // G2B (W5.4 (a)): a command's own strings +2036 / +2064 / +2050 (vt+0x70 / +0x12C / +0x74).
+    // G2B: a command's own strings +2036 / +2064 / +2050 (vt+0x70 / +0x12C / +0x74).
     if (!e.name_first.empty() || !e.name_last.empty()) {
         out.first = e.name_first;
         out.nick = e.name_nick;

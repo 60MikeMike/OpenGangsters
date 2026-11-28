@@ -1,14 +1,14 @@
 // Retail's ROOFTOP VIEW (factory window type 1, class
 // 0x7534F0, draw vt+0x14 0x756FE0) — the top-down 20-px-per-cell map that
 // the Street view's 103 "Rooftop View" (0x707B80) and Space open. Spec:
-// -§9.3 (+ the RE-E closures §9.10)
+// -§9.3 (+ the closures §9.10)
 // (window rects, filter bits, legend binding, palette-exact reference frames
 // *.png).
 //
 // Geometry (design px; the window's client is 632x455 at 640x480, the strip
 // rows sit at the client top and the MAP starts below them):
 //   * 20 px per fine cell, 100 px per 5x5 block; extent 5W x 5H cells;
-//   * the off-map margin (ctor 0x7534F0 L96-104): mx = ((clientW/20)>>1)+1,
+//   * the off-map margin (ctor 0x7534F0): mx = ((clientW/20)>>1)+1,
 //     my = ((clientH/20)>>1)+1, each rounded UP to a multiple of 5;
 //   * camera clamp 0x753910: X in [-20mx, 20(5W+mx) - clientW], Y in
 //     [-20my, 20(5H+my) + stripH - clientH];
@@ -43,7 +43,7 @@
 //      (Headquarters fr 8 at clipR-w-16, clipT while layers & 0x690), the
 //      footprint rect (1 px, colour 188).
 //
-// Tint picks implemented (the 0x756FE0 L456-679 first-match chain; the
+// Tint picks implemented (the 0x756FE0 first-match chain; the
 // others are gated off — see the recode notes in rooftop_view.cpp):
 //   * 0x10 Land Value: content cells, ramp[block+0x68 >> 5];
 //   * 0x80 Security / 0x200 Hostility / 0x400 Crime Hot Spots and the 0x40
@@ -83,7 +83,7 @@ struct RooftopFrame {
     std::uint32_t layers = 0;    // +0x200, the 108-117 filter bits
     int local_gang = -1;         // map+0x505
     int plane_phase = 0;         // +484, the 0x800 rotation (0..3)
-    // The legend picks (0x756FE0 L77-115). Rows of the shared kind
+    // The legend picks (0x756FE0). Rows of the shared kind
     // index (core/sim/business_rows.h): -1 v199 = all for 0x20, none for
     // 0x100; v198 0 All / 1 Owned / 2 Protected. `lt_blocks` = the mask-8
     // follow target's block grid (+356).
@@ -94,22 +94,22 @@ struct RooftopFrame {
     // The footprint rect this[75..78] (client px, x0 = -1 hidden).
     int fp_x0 = -1, fp_y0 = 0, fp_x1 = 0, fp_y1 = 0;
     // The 2-s flash rect this[80..83] (map px) while `flash`, in palette
-    // `flash_colour`: this[55 + this[54]] (L1606-1611). The
+    // `flash_colour`: this[55 + this[54]]. The
     // Rooftop's update 0x754E30 runs the base update 0x7368C0 first, so the
     // rect cycles 177 / 182 every 400 ms as the watch marker does.
     bool flash = false;
     int fl_x0 = 0, fl_y0 = 0, fl_x1 = 0, fl_y1 = 0;
     std::uint8_t flash_colour = 177;
-    // +444 == 8 (L1613-1640): a second rect 20 px inside the flash
+    // +444 == 8: a second rect 20 px inside the flash
     // rect, same colour. Only the book map's Set Up hover sets +444 (0x759DA0
     // mode 6 <- 0x542540, a size-8 row); the street's Rooftop leaves it 0.
     bool flash_inner = false;
     // The watch window's Change View mini map (0x4A9F60) runs this
     // draw's passes with two changes. `borders` false: no medborders ring,
-    // every off-map cell is the black COLORFILL (L237-246). `marker`: the
+    // every off-map cell is the black COLORFILL. `marker`: the
     // watched man (this[82]); when the mobile pass meets him in a cell's
     // chain it draws an 8x8 2-px rect at the cell's left + sub / 5 - 4
-    // (L606-613) in palette `marker_colour` (this[55 + this[54]]).
+    //in palette `marker_colour` (this[55 + this[54]]).
     static constexpr std::uint8_t kMarkerColour0 = 177;   // base ctor this[55]
     static constexpr std::uint8_t kMarkerColour1 = 182;   // base ctor this[56]
     bool borders = true;
@@ -142,7 +142,7 @@ public:
         : grid_(grid), art_(art) {}
 
     // ---- the retail geometry (pure; test-pinned) ----
-    // The off-map margin in cells for a client extent (ctor L96-104).
+    // The off-map margin in cells for a client extent (ctor).
     static int margin_cells(int client_px);
     // 0x753910: clamp a camera for a city of `fine_w` x `fine_h` cells.
     static void clamp_camera(int fine_w, int fine_h, int client_w,

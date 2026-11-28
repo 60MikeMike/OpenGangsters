@@ -1,9 +1,9 @@
-// (wave 42): CANCEL-GOTO-REVIEW - where retail empties a walker's goals (the
+// Where retail empties a walker's goals (the
 // order install / delete 0x407FD1 = 0x5631B0, or the pop of the goal that owns the step),
-// the step he was on goes with them (the step is the walk goal's own, 0x5D2740 L605-L610),
+// the step he was on goes with them (the step is the walk goal's own, 0x5D2740),
 // so he stands where he is. cancel_goto alone left him in Walk mode and the wander arm of
-// MovementSystem::tick finished his leg to the next cell's centre ('s D5 finding).
-// VAN-SOUND-ROWS - 0x6A89D0's class 0xC (van) rows and the class 0xD (car) first voice.
+// MovementSystem::tick finished his leg to the next cell's centre (the D5 finding).
+// 0x6A89D0's class 0xC (van) rows and the class 0xD (car) first voice.
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -111,7 +111,7 @@ void n3_print(const char* what, std::size_t i, const Entity& a, const Entity& b)
 
 }  // namespace
 
-// The weekly reset 0x460300 deletes the man's order with its goal stack (L63-L67) and sets
+// The weekly reset 0x460300 deletes the man's order with its goal stack and sets
 // him on the HQ point (vt+4 with gang +0x2D0). Red at cff72f61: he walked on from the HQ
 // point in the direction of the step he had been on.
 GOC_TEST(n3_weekly_reset_member_stands_on_the_hq_point) {
@@ -173,8 +173,9 @@ GOC_TEST(n3_weekly_reset_member_stands_on_the_hq_point) {
     }
 }
 
-// The hire register 0x6D8D10 (here by the human's Pool hire) sets the man on the HQ point (L28) and deletes his order
-// (L61-L65). Red at cff72f61: the step he was on carried him off it.
+// The hire register 0x6D8D10 (here by the human's Pool hire) sets the man on the HQ point (L28) and deletes his
+// order.
+//Red at cff72f61: the step he was on carried him off it.
 GOC_TEST(n3_hired_walker_stands_on_the_hq_point) {
     if (!n3_install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = n3_world("Scene1");

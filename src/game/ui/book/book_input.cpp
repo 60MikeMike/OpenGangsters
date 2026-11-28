@@ -44,7 +44,7 @@ void BookScreen::confirm_key(ActionFrame& act) {
 }
 
 // The Organizer's Ctrl+Q (widget 420, 0x593080 -> 0x5E4500
-// L405-430: exit state 4 + the quit latch) leaves for the main menu with no
+// exit state 4 + the quit latch) leaves for the main menu with no
 // confirm. The platform's Ctrl+Q also raises Esc (the street's overlay); the
 // book eats that one. Like every key of 0x593080 it does nothing while the
 // Clipboard's search box has the keyboard (`!dword_7B3B80`).
@@ -151,10 +151,10 @@ void BookScreen::key_input(FrameContext& frame, ActionFrame& act,
         // section keys and chords here, the team and C / H / V / W keys below.
         // Read once for the frame (the Return that gives the keyboard back
         // is the last key the box takes).
-        // UI-TEAMNAME: the card's team-name line is the same kind of edit box.
+        // The card's team-name line is the same kind of edit box.
         ui::book::team_line_sync(bx_, page_space(fb.w, fb.h).hi);
-        ui::book::pay_clip_sync(bx_);   // UI-PAYCLIP (U11.3)
-        // U13 (UI-SAVENAME): the vault's save-name edit too.
+        ui::book::pay_clip_sync(bx_);   // (U11.3)
+        // U13: the vault's save-name edit too.
         const bool typing = ui::book::clipboard_has_keyboard(clip) ||
                             ui::book::team_line_has_keyboard(clip) ||
                             ui::book::save_name_has_keyboard(clip);
@@ -183,7 +183,7 @@ void BookScreen::key_input(FrameContext& frame, ActionFrame& act,
                     clip.news_tab = 0;
                     break;
                 case Action::BookGraphs:
-                    // W-C: graphs = the full spread (retail 705
+                    // Graphs = the full spread (retail 705
                     // -> setMode(12,12)).
                     clip_set_pages(BookLeft::Graphs, BookRight::Graphs);
                     break;
@@ -271,7 +271,7 @@ void BookScreen::key_input(FrameContext& frame, ActionFrame& act,
         // anywhere (1998), but the recode's street view zooms on
         // wheel and the one-binary inconsistency (wheel dead over
         // the book map only) read as a broken control in the
-        // wave-22 audit. No new zoom values, just the authored
+        // audit. No new zoom values, just the authored
         // rungs — CURSOR-ANCHORED (the world point under the
         // wheel stays put; the strip buttons keep their
         // centre-held step).
@@ -305,18 +305,18 @@ void BookScreen::key_input(FrameContext& frame, ActionFrame& act,
             // U13: the save-name edit's keys (the same 0x5FAAF0 edit).
             ui::book::save_name_type(clip, in.text);
             if (in.backspace) ui::book::save_name_backspace(clip);
-            // U17 (UI-SAVENAME-B): the caret keys and Delete.
+            // U17: the caret keys and Delete.
             for (const platform::Key k : in.keys) {
                 ui::book::EditKey ek{};
                 if (ui::book::edit_key_from(k, ek)) ui::book::save_name_key(clip, ek);
             }
             if (in.enter) clip.save_name_focus = false;
         } else if (typing && ui::book::team_line_has_keyboard(clip)) {
-            // UI-TEAMNAME: the line's keys (the 0x5FAAF0 edit, as the box's).
+            // The line's keys (the 0x5FAAF0 edit, as the box's).
             const bool hi_rung = page_space(fb.w, fb.h).hi;
             ui::book::team_line_type(bx_, in.text, hi_rung);
             if (in.backspace) ui::book::team_line_backspace(bx_);
-            // U15 (UI-TEAMNAME-B): the caret keys 0x83 / 0x84 / 0x80 / 0x85;
+            // U15: the caret keys 0x83 / 0x84 / 0x80 / 0x85;
             // U17: and 0x89 Delete (platform::Key::Delete).
             for (const platform::Key k : in.keys) {
                 ui::book::EditKey ek{};
@@ -327,7 +327,7 @@ void BookScreen::key_input(FrameContext& frame, ActionFrame& act,
             ui::book::clipboard_type(bx_, in.text, page_space(fb.w, fb.h).hi);
             // The edit box's Backspace (0x5FAAF0 case 8).
             if (in.backspace) ui::book::clipboard_backspace(bx_);
-            // Return gives the keyboard back (0x5FAAF0 L43-47).
+            // Return gives the keyboard back (0x5FAAF0).
             if (in.enter) ui::book::clipboard_return(bx_);
         }
         for (const ActionEvent& e : act.events()) {
@@ -423,11 +423,11 @@ void BookScreen::input(FrameContext& frame, platform::InputFrame& in,
     UiCues& ui_cues = bx_.cues;
     const present::Framebuffer& fb = frame.fb;
     drag_latch.step(in.lmb_down, in.mouse_x, in.mouse_y);
-    // UI-TEAMNAME: commit on a switch / leave; U17: the refill is cut to the
+    // Commit on a switch / leave; U17: the refill is cut to the
     // rung's capacity (0x5FB5F0).
     ui::book::team_line_sync(bx_, page_space(fb.w, fb.h).hi);
-    ui::book::pay_clip_sync(bx_);    // UI-PAYCLIP (U11.3): likewise
-    // (8): the armed area pick's band (0x754E30 L548-597).
+    ui::book::pay_clip_sync(bx_);    // (U11.3): likewise
+    // (8): the armed area pick's band (0x754E30).
     if (clip.open && !clip.news && !clip.saveload && !book_confirm.active &&
         map.band_step(page_space(fb.w, fb.h), drag_latch.press_x(),
                       drag_latch.press_y(), in.mouse_x, in.mouse_y,
@@ -480,7 +480,7 @@ void BookScreen::input(FrameContext& frame, platform::InputFrame& in,
         //   hire-page row portraits = the retail hire-market rows
         //     (payload 6, pool_row).
         if (drag_latch.latched() && !drag.active()) {
-            // Portrait berth mirrors the draw pass (W-B: the
+            // Portrait berth mirrors the draw pass (the
             // card plate's photo pane — one constant rect, clear
             // of the category column).
             if (clip.left_mode == BookLeft::Gang &&
@@ -650,7 +650,7 @@ void BookScreen::input(FrameContext& frame, platform::InputFrame& in,
         // confirm, help, the paper / vault, the tab strips, the
         // pages, the chrome tail, the map).
         click(frame, in.click_x, in.click_y);
-        // UX9-01: the book had this click — spend it for the rest
+        // The book had this click — spend it for the rest
         // of the frame. The world click chain below guards on
         // !clip.open, which correctly walls off every click while
         // the book STAYS open but re-admits the SAME press when a
@@ -728,7 +728,7 @@ void BookScreen::spine_hover_step(const FrameContext& frame,
                                   BizHover& spine_hover) const {
     const BookState& clip = bx_.st;
     const present::Framebuffer& fb = frame.fb;
-    // U13 (U8-TIP): the book's clock for the tooltip (0x42B600 reads GetTickCount).
+    // U13: the book's clock for the tooltip (0x42B600 reads GetTickCount).
     if (dt > 0.0) bx_.st.clock_ms += static_cast<std::uint32_t>(dt * 1000.0 + 0.5);
     int shov = 0;
     if (clip.open && !clip.news && !clip.saveload &&

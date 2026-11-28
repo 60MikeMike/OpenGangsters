@@ -1,5 +1,5 @@
-// (wave 39, 2026-11-21): SURVIVE-B (0x6D1410's survive path leftovers) and
-// SEED-KNOWN-CENTRE (the scenario load's known bits).
+// (2026-11-21): (0x6D1410's survive path leftovers) and
+// (the scenario load's known bits).
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
@@ -133,7 +133,7 @@ int y1_successor_men(const World& w, const Y1Stage& st) {
 
 }  // namespace
 
-// SURVIVE-B (1): the +0x27C walk 0x6D1410 L355-L372 (@0x6D1699-@0x6D1712), between 0x6D6DA0
+// (1): the +0x27C walk 0x6D1410 (@0x6D1699-@0x6D1712), between 0x6D6DA0
 // and v194: every man on the dead command's +0x27C leaves it (0x4A8430), and one with no
 // employer (+0x74 null) takes faction 15 and goes on the city's reserve city+0x124 (0x40829C =
 // 0x434960, add-unique). The successor's command (0x6CAB20) starts with an empty list. Red
@@ -174,7 +174,7 @@ GOC_TEST(y1_survive_frees_the_dead_commands_recruit_list) {
     }
 }
 
-// SURVIVE-B (2): a lieutenant's +0x1E0 men (held at his weekly, 0x48E140 @0x48EEF6 /
+// (2): a lieutenant's +0x1E0 men (held at his weekly, 0x48E140 @0x48EEF6 /
 // @0x48F056) go to the command's +0x15C in his vt+0x158 (0x48D8F0 @0x48DA35), not the pool:
 // +0x148 does not count them (v194 43), the pool walk does not take them, and 0x6E01B0 gives
 // each his vt+0x108 (@0x6E068D-@0x6E06E8) once the first successor is built. men[35]
@@ -207,7 +207,7 @@ GOC_TEST(y1_survive_parks_a_lieutenants_held_man) {
     EXPECT_EQ(cash, 118541LL * (100 * 20 / 43) / 100);   // Block 46: 54,528
 }
 
-// SURVIVE-B (4): a posted head (+0x150 bit 0; the recode's posted manager, a cell's runner)
+// (4): a posted head (+0x150 bit 0; the recode's posted manager, a cell's runner)
 // stands on the command's +0x1BC (0x48E140 @0x48F0CD-@0x48F0FF), which 0x6D6DA0 does not walk:
 // the +0x1BC walk past L384 re-makes him, so +0x148 does not count him. Head men[44] is put
 // under lieutenant men[0] and named the runner of one of g3's cells. Red before: 0x6D6DA0's
@@ -246,7 +246,7 @@ GOC_TEST(y1_survive_posted_head_walks_in_the_1bc_walk) {
     EXPECT_EQ(static_cast<int>(all[head].raw_tag), 29);
 }
 
-// SEED-KNOWN-CENTRE: every type 1..10 cell deserializer opens with 0x5241B0 (vt thunk
+// Every type 1..10 cell deserializer opens with 0x5241B0 (vt thunk
 // 0x407E64), which writes the pack's byte 0 low nibble over the known bits +0x28 & 0xF; the
 // scenario load installs no occupier (0x524500 writes +0x2C / +0x30 by id), so nothing reveals
 // a racket's block centre (0x525710's class-30 arm @0x5260EA) or sets the civic ctors' 0xF.
@@ -312,11 +312,11 @@ GOC_TEST(y1_scene_loads_the_authored_known_bits) {
     }
 }
 
-// RUINS-KNOWN-BITS (main's ruling): 0x527640's state-3 arm runs vt+0xF0, ending in
+// (main's ruling): 0x527640's state-3 arm runs vt+0xF0, ending in
 // vt+0xAC(0); 0x525710 returns at once when the new occupier is the one the cell holds
 // (@0x525742), so a blazing civilian master with no occupier (no keeper, no runner) keeps its
 // known bits, closure count and vacant flag, and 0x557A40's raze copies them into the Lot.
-// W6's staging (w6_ruins_lots_copy_their_own_cell) with the keeper taken off. Red before: the
+// the staging (w6_ruins_lots_copy_their_own_cell) with the keeper taken off. Red before: the
 // ruins arm ran vacate_cell on every master (known 0).
 GOC_TEST(y1_ruins_master_without_occupier_keeps_its_known_bits) {
     if (!y1_install_present()) { std::printf("  (skipped: no install)\n"); return; }

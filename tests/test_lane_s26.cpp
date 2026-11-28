@@ -72,7 +72,7 @@ GOC_TEST(s26_supply_staffs_the_exchange_at_its_0x5C4A60_anchor) {
 }
 
 // S26: the site supply's hood arm moves only a man on the city's reserve
-// city+0x124 whose home is no hood site (0x661160 L547-L584). Section 5's L5 hoods stand on
+// city+0x124 whose home is no hood site (0x661160). Section 5's L5 hoods stand on
 // city+0x64 (0x45C670 @0x453AAC), which it never walks; the recode moved nine of them to
 // the short hood sites at Scene1's first supply (18676 from (168,32) to (92,28), ...).
 GOC_TEST(s26_supply_leaves_the_l5_hoods_where_they_stand) {
@@ -101,8 +101,8 @@ GOC_TEST(s26_supply_leaves_the_l5_hoods_where_they_stand) {
 }
 
 // S26: the reserve holds section 5's L6 men at the load (0x434960 @0x453BC8) and every man
-// the supply mints is appended to it (0x40829C); a man the sweep accepts leaves it (0x4CF0A0
-// L632-L720).
+// the supply mints is appended to it (0x40829C); a man the sweep accepts leaves it
+// (0x4CF0A0).
 GOC_TEST(s26_reserve_list_l6_then_the_mints) {
     auto w = s26_scene1();
     if (!w) { std::printf("  (skipped: no install)\n"); return; }

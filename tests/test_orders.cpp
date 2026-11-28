@@ -112,7 +112,7 @@ GOC_TEST(orders_goto_reaches_destination) {
     EXPECT(!w->orders().queue(who)->has_current());     // order completed
 }
 
-// SG10-01 (wave-10 shape (b) — mode 0): a gang field
+// (shape (b) — mode 0): a gang field
 // unit whose order queue EMPTIES while standing on a drivable road cell
 // is re-berthed off the traffic bands at the go-idle seam — retail's
 // order pump actively manages idle stand placement (ReturnHome re-issue;
@@ -301,7 +301,7 @@ bool composed_contains(const goc::core::World& w, const char* needle) {
 
 }  // namespace
 
-// UX8-01 = SG8-03 (round-8 P2): kind 0x0F is RECRUIT — the retail 0x4CF0A0
+// = (round-8 P2): kind 0x0F is RECRUIT — the retail 0x4CF0A0
 // body is the offer/pool-insert machine (orders.h adjudication note), the
 // canonical 0xF name is "recruit" and the status row is
 // "Recruiting". The old CombatAtDestination port must be gone: a picker
@@ -312,7 +312,7 @@ GOC_TEST(orders_recruit_kind_adjudication) {
     EXPECT_EQ(static_cast<int>(OrderKind::Recruit), 0x0F);
     EXPECT_EQ(std::string(goc::core::order_name(OrderKind::Recruit)),
               std::string("Recruit"));
-    // Neighbour pins — the wave-8 42-kind audit (verb table
+    // Neighbour pins — the 42-kind audit (verb table
     // rows around 0xF; the rest of the table is pinned by usage tests).
     EXPECT_EQ(std::string(goc::core::order_name(OrderKind::Patrol)),
               std::string("Patrol"));
@@ -342,9 +342,9 @@ GOC_TEST(orders_recruit_executor_hires_no_combat) {
     // now exist only where the weekly supply (0x661160) stations them, so
     // the test stations three free hoods (gang code 15) on the spot itself
     // — what the supply pass does at a recruiting site.
-    // S25 set-up re-pin (main's approval): 0x4CF0A0 ph3 (L553-L861) sweeps the occupant chain
+    // S25 set-up re-pin (main's approval): 0x4CF0A0 ph3 sweeps the occupant chain
     // of the type 1..10 building at the order's cell (a street cell finds nobody) and refuses a
-    // hood whose top skill passes (40 + Intelligence) / 4 (L600-L604). The spot is the nearest
+    // hood whose top skill passes (40 + Intelligence) / 4. The spot is the nearest
     // type-3 master with no free man on it, the three hoods on it with low skills.
     int dest_c = -1, dest_r = -1, best = 1 << 30;
     for (const auto& c : w->grid()->cells()) {
@@ -404,7 +404,7 @@ GOC_TEST(orders_recruit_executor_hires_no_combat) {
     std::printf("  recruit: %d ticks, roster %zu -> %zu, deaths %zu\n", t,
                 before, after, deaths);
     // (re-pinned on main's approval): 0x4CF0A0 has no human arm - the men go
-    // on the human's +0x27C list (L730-L866) and wait for his hire screen.
+    // on the human's +0x27C list and wait for his hire screen.
     EXPECT_EQ(after, before);
     EXPECT(after <= before + 5);     // retail's 5-per-visit cap
     EXPECT_EQ(w->recruit_list(static_cast<std::size_t>(g)).size(), std::size_t{3});
@@ -504,7 +504,7 @@ GOC_TEST(population_recruit_site_supply_quotas_ai11) {
     EXPECT_EQ(short_sites, 0);
 }
 
-// SG8-02 (round-8 P3): Export (0x1F) is the truck-route/unload chain — the
+// (round-8 P3): Export (0x1F) is the truck-route/unload chain — the
 // dispatch-default no-op with its false "completed" wire is dead. Stock
 // leaves the staged source, the load lands in the gang depot's FOR-SALE
 // pools (sale lane; the weekly liquidation prices it per the

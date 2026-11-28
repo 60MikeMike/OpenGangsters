@@ -1,4 +1,4 @@
-// (wave 35): UI-SETUP-B (2) the illegal settle's type-2 premises
+//  (2) the illegal settle's type-2 premises
 // cell and its front, (3) the size 3 / 8 / 9 legal builds, and the rest of
 // 0x5AB220's strip covers. "S37".
 #include <algorithm>
@@ -223,7 +223,7 @@ GOC_TEST(s37_run_guard_collect_extort_planes_follow_0x5AB500) {
         }
 }
 
-// ---- UI-SETUP-B (2): the illegal settle (0x4CD2E0 case 2 -> 0x556110 case 2) -----
+// ---- (2): the illegal settle (0x4CD2E0 case 2 -> 0x556110 case 2) -----
 
 // The held centre Lot becomes a type-2 premises cell (cell+0x07 := 2): the
 // premises behind the order's front (+70 -> +86), status 4, the order's money in
@@ -364,7 +364,7 @@ GOC_TEST(s37_v77_order_front_round_trips) {
     std::filesystem::remove(path, ec);
 }
 
-// ---- UI-SETUP-B (3): the size 3 / 8 / 9 legal builds (0x556110 case 3) ----------
+// ---- (3): the size 3 / 8 / 9 legal builds (0x556110 case 3) ----------
 
 namespace {
 

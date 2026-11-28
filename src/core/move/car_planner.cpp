@@ -12,7 +12,7 @@ constexpr int kRingSize = 20000;    // 0x5F6880's BfsQueueEntry ring (0x7C5E58)
 constexpr int kTraceCap = 10000;    // 0x5F4E70 `v83 > 10000 -> return 0`
 
 // 0x5F2F60 / 0x5F6880 / 0x5F4E70 append: the tracer's appends drop a node equal
-// to the tail (x, y and step; 005F4E70.txt L374-L381 / L445-L450).
+// to the tail (x, y and step; 005F4E70.txt).
 void append_dedup(std::vector<CarRouteNode>& list, const CarRouteNode& n) {
     if (!list.empty()) {
         const CarRouteNode& t = list.back();

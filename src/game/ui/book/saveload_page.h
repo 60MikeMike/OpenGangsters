@@ -46,14 +46,14 @@ std::string listed_slot_file(int i);
 // U15: a file name of the autosave pattern "Week <n>.011" / ".012".
 bool is_autosave_name(const std::string& filename);
 
-// U13 (UI-SAVENAME): the vault's save-name edit (0x703E70 builds the text-entry
+// U13: the vault's save-name edit (0x703E70 builds the text-entry
 // control 0x62A1D0 over the vault table record +1024: 640 (196,180) / 800
 // (227,214), capacity 12; it takes the keyboard at once, 0x5FBB70). Live while a
 // save-list row is picked.
 inline constexpr std::size_t kSaveNameMax = 12;
 bool save_name_has_keyboard(const BookState& st);
-// Typed text, Backspace, Return (gives the keyboard back, 0x5FAAF0 L43-47).
-// U17 (UI-SAVENAME-B): the same control as the team line (edit_line.h): a typed
+// Typed text, Backspace, Return (gives the keyboard back, 0x5FAAF0).
+// U17: the same control as the team line (edit_line.h): a typed
 // character passes 0x5FB7A0's charset, then inserts at the caret (refused on a
 // full line); the caret keys and Delete (save_name_key). Every key that posts
 // message 9 (Backspace, Delete, a charset character) runs the vault's handler
@@ -66,7 +66,7 @@ bool save_name_has_keyboard(const BookState& st);
 void save_name_type(BookState& st, const std::string& text);
 void save_name_backspace(BookState& st);
 void save_name_key(BookState& st, EditKey k);
-// U17: a press on the edit (0x5FAAF0 L90-125): the keyboard, and the caret at the
+// U17: a press on the edit (0x5FAAF0): the keyboard, and the caret at the
 // first column whose left edge is at or past `rel_x` (the space-padded line's
 // character starts in `font` at `scale`); `rel_x` < 0 or no font leaves it at
 // the end.
@@ -77,7 +77,7 @@ class ObjectivesPage;
 // The shell's services (the GOCS files, the session lifecycle, the audio
 // device and the jukebox live outside the book). save(path) writes the slot
 // with the street camera's view; load(path, &rebuilt) runs the in-session
-// reload (QA4: the boot chain); rebuilt() = the session-UI
+// reload (the boot chain); rebuilt() = the session-UI
 // reset + the HQ camera park after a reload that rebuilt the scene;
 // begin_week() = the "Begin the Working Week?" request (the bottom
 // curl while planning). volumes(sfx, cd) applies the
@@ -160,7 +160,7 @@ public:
     // autosave pair (retail "Week %i.011" even weeks / ".012" odd weeks,
     // 0x7041E0) — the recode's saves/auto_even|odd_<scene>.gocsave.
     std::string slot_path(int i) const;
-    // U13 (UI-SAVENAME, 0x703F80 / 0x703730): retail's slot file is
+    // U13 (0x703F80 / 0x703730): retail's slot file is
     // "Saved Games\<name>.0<i+1>" - the save name IS the file stem. The
     // recode writes saves/<name>.0<i+1>.
     static std::string named_slot_path(const std::string& name, int i);
@@ -177,7 +177,7 @@ public:
     std::string slot_label(int i) const;
     std::string slot_date(int i) const;
     bool slot_exists(int i) const;
-    // The save-name edit's Accept (103) is live: U17 (UI-SAVENAME-B), retail's
+    // The save-name edit's Accept (103) is live: U17, retail's
     // +16815 == 0 - set at a used slot's pick (0x703E70) and by the vault's
     // message-9 handler 0x703630 after an edit key (BookState::save_accept).
     // CHOICE (U13, kept): a pre-U13 file has no name, so its pick leaves Accept
@@ -214,7 +214,7 @@ public:
     }
     void draw(const BookPaint& p, float mx = -1.0f, float my = -1.0f) const;
     // The per-frame service (any state): the knob drag while LMB is held
-    // (0x5EC440 L128-157 -> 0x7049D0), the Quit lits dropping with the
+    // (0x5EC440 -> 0x7049D0), the Quit lits dropping with the
     // confirm, the CD panel's per-frame tail, and the Test.wav stream
     // following its lit byte (stopped on the second click, on any reset,
     // on leaving the view or closing the book).

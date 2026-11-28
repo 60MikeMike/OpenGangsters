@@ -222,7 +222,7 @@ GOC_TEST(u1_no_person_label_at_week_start_over_the_hq) {
 }
 
 // The deadline: every trigger arms 4000 ms (view +0x174) and the update
-// drops the whole list once it has passed (0x709380 L119-L145).
+// drops the whole list once it has passed (0x709380).
 GOC_TEST(u1_labels_expire_together_after_4s) {
     LabelRig r("u1_expire");
     if (skip(r)) return;
@@ -290,7 +290,7 @@ GOC_TEST(u1_label_sits_40px_over_the_map_point) {
     EXPECT(edge.r == rule.r && edge.g == rule.g && edge.b == rule.b);
 }
 
-// T1 (0x708470 L230-L415): a press on a DRAWN person empties the list and
+// T1 (0x708470): a press on a DRAWN person empties the list and
 // labels him - anyone, not only the player's men - and the cell under him
 // is not picked.
 GOC_TEST(u1_press_on_a_drawn_person_labels_him) {
@@ -332,7 +332,7 @@ GOC_TEST(u1_press_on_a_drawn_person_labels_him) {
     EXPECT(r.street.labels_left() == goc::game::ui::kLabelSeconds);
     EXPECT(!chip.active);     // the cell was not picked
     EXPECT(!r.sel.active);
-    // A press on another person replaces it (L254-L278 empties the list).
+    // A press on another person replaces it (empties the list).
     r.map_point(other, sx, sy);
     in.click_x = sx;
     in.click_y = sy - 20.0f;
@@ -370,7 +370,7 @@ GOC_TEST(u1_a_man_indoors_is_not_pickable) {
         EXPECT(!r.street.person_click(fc, sx, sy - 20.0f) || !r.labelled(i));
     }
     EXPECT(indoors > 0);
-    // Esc empties the list (0x709380 L449-L535).
+    // Esc empties the list (0x709380).
     const std::size_t hood = r.member(29);
     if (hood == SIZE_MAX) return;
     r.street.show_label(hood);
@@ -381,7 +381,7 @@ GOC_TEST(u1_a_man_indoors_is_not_pickable) {
     EXPECT(r.street.labels().empty());
 }
 
-// 0x70E340 L37-L50: line 1 is the forename (vt+0x70), line 2 the surname
+// 0x70E340: line 1 is the forename (vt+0x70), line 2 the surname
 // (vt+0x74) - for anyone, no rank word, no nickname; "%s %c" with the
 // activity glyph only on the local gang's 28 / 29 / 31.
 GOC_TEST(u1_label_reads_forename_over_surname) {
@@ -418,7 +418,7 @@ GOC_TEST(u1_label_reads_forename_over_surname) {
     EXPECT_EQ(lc.line2, sur);   // not ours: no glyph
 }
 
-// T2 (0x709380 L148-L358): key n steps through lieutenant n and his team -
+// T2 (0x709380): key n steps through lieutenant n and his team -
 // the lieutenant himself only while he has an order - centres the view on
 // the man, APPENDS his label and re-arms the deadline.
 GOC_TEST(u1_team_key_steps_through_a_lieutenants_team) {
@@ -435,7 +435,7 @@ GOC_TEST(u1_team_key_steps_through_a_lieutenants_team) {
     auto fc = r.frame();
     const double dt = 1.0 / 60.0;
     // Week start: the lieutenant has no order, so he is not in his own cycle
-    // (L202-L212); with nobody crewed under him the key does nothing.
+    //with nobody crewed under him the key does nothing.
     EXPECT(!has_order());
     for (std::size_t i = 0; i < r.all().size(); ++i)
         if (r.all()[i].crew_leader_index1 == lt + 1)
@@ -474,7 +474,7 @@ GOC_TEST(u1_team_key_steps_through_a_lieutenants_team) {
         if (!r.street.person_box(fc, who, x0, y0, x1, y1)) ++undrawn;
     }
     // Unlike the press and the drag box, this trigger does not ask whether
-    // the man is drawn (0x709380 L262-L320 has no such test): a team waiting
+    // the man is drawn (0x709380 has no such test): a team waiting
     // inside a building is centred on and labelled all the same.
     EXPECT(undrawn > 0);
     // Once the lieutenant has an order he joins the cycle as its index 0.
@@ -505,7 +505,7 @@ GOC_TEST(u1_team_key_steps_through_a_lieutenants_team) {
     EXPECT(act.fired(goc::game::Action::RosterSlot1, goc::game::kCtxBookPage));
 }
 
-// T3 (0x709380 L610-L634 + 0x70DC10): a held, moved press drags a box; its
+// T3 (0x709380 0x70DC10): a held, moved press drags a box; its
 // release labels every drawn person wholly inside - at most 30 - after
 // emptying the list unless Ctrl is held. No box while an order mode is armed.
 GOC_TEST(u1_drag_box_labels_the_people_inside) {

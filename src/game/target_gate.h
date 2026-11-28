@@ -1,4 +1,4 @@
-// Knownness TARGET-STAGE gate (wave-9 menu item 2 — ledger2 row 11 + the
+// Knownness gate (menu item 2 — ledger2 row 11 + the
 // features obs-1 join). The v0.13.80/84 adjudication: retail gates orders at
 // the TARGET stage through KNOWN-LISTS (the rolodex model), never by
 // covering verb faces — the confirm-736 record builder (0x5B8DC0) reads the
@@ -78,7 +78,7 @@ inline StageTargetClass stage_target_class(core::OrderKind k) {
         case core::OrderKind::BombBusiness:
             return StageTargetClass::KnownBuilding;
         // Everything else stages on ground (Go to / Explore / Recruit /
-        // Ambush / Set up — see the header adjudications). EMPLOY-POLICE-AREA
+        // Ambush / Set up — see the header adjudications).
         // (X6.3): Employ Police 0x26 too - job card page 0x1A's 0x5B6DA0 sends
         // the cell pick, mode 3, with +12648 clear ("Select territory", not
         // "/ person"); its officer is the executor's ring search, not a pick.
@@ -108,7 +108,7 @@ inline bool stage_cell_ok(const core::CityGrid& grid, int fc, int fr,
            (c->premises && c->premises->owner_gang == human_gang);
 }
 
-// (wave-15) kind-aware stage gate: Buy Premises stages ONLY what its
+// Kind-aware stage gate: Buy Premises stages ONLY what its
 // settlement can transfer — the shared contract predicate
 // core::buy_target_class (city_grid.h; retail 0x4CC8F0's acceptance set) —
 // plus the standing knownness arm. Retail refuses at STAGE (the candidate
@@ -121,14 +121,14 @@ inline bool stage_cell_ok(const core::CityGrid& grid, int fc, int fr,
 // denotes the blocks that are available for extortion, currently most of
 // the city!" (archived;
 // carries the same reading). Explore never fed the extort
-// gate in EITHER model — W2/W3 passively reveal only the walker's own
+// gate in EITHER model — / passively reveal only the walker's own
 // cell and rival HQs so the recode's known-list arm on
 // Extort was the divergence that left the explore->extort loop dead: no
 // human action could make a business extortable short of walking a man
 // INTO it. Extort now stages on ANY business master (the exec's
 // confrontation machine owns the outcome); streets/non-business picks
 // keep the misclick deny. Bomb keeps knownness ("shows known
-// businesses"); every other verb keeps the wave-9 known-building gate.
+// businesses"); every other verb keeps the known-building gate.
 inline bool stage_cell_ok(const core::CityGrid& grid, int fc, int fr,
                           int human_gang, core::OrderKind kind) {
     if (kind == core::OrderKind::ExtortBusiness) {
@@ -186,9 +186,9 @@ inline bool stage_intimidate_site_ok(const core::CityGrid& grid, int fc, int fr,
 //  - Explore 0x0C: 0x4D8EA0 kind 0xC - a cell of type 1..11 (the recode's
 //    0x609CF0 door reduction keeps 1..10, as OrderSystem::area_candidate),
 //    its building NOT known to the issuing gang (vt+144), flags & 2 clear.
-//    (The executor's gate; the book lights the page plane instead, U8-INFER.)
+//    (The executor's gate; the book lights the page plane instead.)
 //  - Recruit 0x0F: the card's class (U9.3's type strip 754-756) picks the
-//    plane (RECRUIT-LIT.1). 0x5B10E0 / 0x5B1D70 pass the class's
+//    plane. 0x5B10E0 / 0x5B1D70 pass the class's
 //    page bitmap to 0x5AB150, which copies it into the eligibility plane; the
 //    bitmaps are built from buildings by 0x5AB500 (a master-cell scan, the
 //    bit at the master 0x411E80 and the footprint painted by the cell's
@@ -202,7 +202,7 @@ inline bool stage_intimidate_site_ok(const core::CityGrid& grid, int fc, int fr,
 //    lit cells (the accountant / lawyer lists are always empty: their arms of
 //    0x5AB500 add nothing to the +0x564 list they copy); they light nothing.
 //  - The KnownBuilding verbs: stage_cell_ok (unchanged).
-//  - U8-INFER (.3): the book reads Adjust Protection
+//  - the book reads Adjust Protection
 //    0x05, Patrol 0x0E, Ambush 0x17, Go To 0x00 and Explore 0x0C from their
 //    0x5AB500 page planes (game/setup_cover.h ground_page_plane; the map
 //    page's ground_pick_ok), not from this predicate. Set up has its own
@@ -226,7 +226,7 @@ inline bool pick_explore_cell_ok(const core::CityGrid& grid, int fc, int fr,
 }
 
 // `cls` is the card's recruit class: 29 hood (the default), 26 accountant, 27
-// lawyer (0x5B10E0 L104-L170); any other value lights nothing.
+// lawyer (0x5B10E0); any other value lights nothing.
 inline bool pick_recruit_site_ok(const core::CityGrid& grid, int fc, int fr,
                                  int cls = 29) {
     if (cls != 26 && cls != 27 && cls != 29) return false;
@@ -270,7 +270,7 @@ inline bool pick_cell_ok(const core::CityGrid& grid, int fc, int fr,
     return stage_cell_ok(grid, fc, fr, human_gang, kind);
 }
 
-// UX10-01(a) deny-reason split (wave-10 lane P): retail never had a
+// Deny-reason split (P): retail never had a
 // refusal STRING at all (beep + deny cursor only — the header note), so
 // the recode's deny line is a recode surface free to teach. The split
 // distinguishes the two honest reasons a KnownBuilding pick refuses:

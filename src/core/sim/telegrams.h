@@ -48,7 +48,7 @@ struct TelegramRawEvent {
     std::uint8_t order_kind = 0;         // order reports: the OrderKind byte
     std::int8_t seen_gang = -1;          // SeenRival: the spotted gang
     // SeenRival's spotted person (entity index + 1; 0 = none —
-    // the composer then names the gang, the pre- reduction).
+    // the composer then names the gang, the earlier reduction).
     std::uint32_t seen_index1 = 0;
     std::uint16_t cell_c = 0xFFFF;       // event anchor (reader GOTO)
     std::uint16_t cell_r = 0xFFFF;

@@ -1,5 +1,5 @@
-// (wave 41, 2026-11-22): PLANNER-5F2F60 part (a), the car planners' plumbing. The
-// avenue records city+800 / +1072 (section 2's header, 0x657D90 L707-L716), the river band
+// (2026-11-22): part (a), the car planners' plumbing. The
+// avenue records city+800 / +1072 (section 2's header, 0x657D90), the river band
 // bytes city+5336 / +5337 (section 0) carried to the move systems with the 0x5F2F60 band
 // test, and retail's car target (0x4C3DD0 -> 0x617010 -> 0x617090 -> 0x6161E0). Nothing
 // routes differently yet
@@ -119,7 +119,7 @@ bool m3a_lane(const Cell* c) {
 }  // namespace
 
 // Scene1's avenue records and river band as the install holds them (section 2's header at
-// stream +70..+101, 0x657D90 L707-L716; section 0's bytes 320 / 321, L645-L650). Red
+// stream +70..+101, 0x657D90; section 0's bytes 320 / 321). Red
 // before: CityGrid carried neither (the recode derived the bands from the median shapes and
 // left section 0's bytes in the scenario capture).
 GOC_TEST(m3a_scene1_avenue_records_and_river_band) {

@@ -82,7 +82,7 @@ GOC_TEST(b25_scene1_authors_the_mayor_and_the_fbi_head) {
     EXPECT_EQ(w->official_post(World::kOfficialFbiHead).row, 62);
 }
 
-// 0x75F940 L220-229: the price is paid and the person's +0x24 bit is set; class 0x22 has no
+// 0x75F940: the price is paid and the person's +0x24 bit is set; class 0x22 has no
 // favour arm, so the F.B.I. head gets the mark and nothing else.
 GOC_TEST(b25_bribing_an_embedded_person_marks_him) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -173,7 +173,7 @@ GOC_TEST(b25_prisoner_told_lists_follow_his_age) {
 }
 
 // R10 (main's approval): +0x9D is the live byte; the week no longer adds to it (0x460300
-// L97-L99 steps it at the reset; the old derivation is Entity::legacy_age, pinned in
+// steps it at the reset; the old derivation is Entity::legacy_age, pinned in
 // r10_legacy_age_derivation).
 GOC_TEST(b25_age_counts_weeks_served) {
     goc::core::Entity e;
@@ -253,7 +253,7 @@ GOC_TEST(b25_press_walkers_work_a_crime) {
     std::printf("  out %d home %d shots %d week %u\n", out, home, shots, w->week());
     EXPECT(shots >= 4 && shots <= 7);   // count 8..14, one photograph per even value
 
-    // 0x660B70 L127-168, seen live: at the first rollover all four of Scene1's orgs go, with
+    // 0x660B70, seen live: at the first rollover all four of Scene1's orgs go, with
     // their walkers, because none stands on a newspaper's master.
     w->set_ticks_per_week(100);
     for (int i = 0; i < 2000 && w->week() == 0; ++i) w->advance(0.05);

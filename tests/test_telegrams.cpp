@@ -1,5 +1,5 @@
 // Telegram generation-side mutes + the 12 message builders
-// (wave-6 sim lane follow-on). Pins:
+// (sim lane follow-on). Pins:
 //   1. the twelve verbatim builder strings + the record type bytes
 //      (0x480360..0x481860 corpus, type = record byte +1 = 0..11), the
 //      From "rank \"nick\" surname" slot and the Location slot;

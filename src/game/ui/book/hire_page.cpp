@@ -604,7 +604,7 @@ void HirePage::draw(const BookPaint& p, float mx, float my) const {
     // the hire value (read-only: 0x58F810 hit-tests 162 / 163 on right 5
     // only); the gang cash under it.
     if (!st.hp_clip) return;
-    // B23: the order is plate, L, R, tally, bills, cash (0x471AD0 L2248-2304).
+    // B23: the order is plate, L, R, tally, bills, cash (0x471AD0).
     p.putB(a.mg_ll, 97, ui::kBMoneyPlate);
     p.putB(a.mg_ll, 31, ui::kBMoneyBtnL);
     p.putB(a.mg_ll, 33, ui::kBMoneyBtnR);

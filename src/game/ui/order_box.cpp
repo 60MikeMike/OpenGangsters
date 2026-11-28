@@ -22,14 +22,14 @@ void OrderBox::size_from(const AppAssets& assets, int S) {
 
 void OrderBox::open_at(int mx, int my, const Rect& client,
                        const ClockRect& clock, int screen_w) {
-    // 0x70DA90 L29-45: the mouse, held inside the client for the box size.
+    // 0x70DA90: the mouse, held inside the client for the box size.
     x_ = mx;
     y_ = my;
     if (x_ < client.l) x_ = client.l;
     if (y_ < client.t) y_ = client.t;
     if (w_ + x_ > client.r) x_ = client.r - w_;
     if (h_ + y_ > client.b) y_ = client.b - h_;
-    // L46-58: clear of the clock (inclusive edges, as retail compares).
+    // clear of the clock (inclusive edges, as retail compares).
     if (x_ + w_ >= clock.x) {
         const int clock_r = clock.x + clock.w;
         if (clock_r >= x_ && clock.y + clock.h >= y_ && h_ + y_ >= clock.y) {
@@ -39,7 +39,7 @@ void OrderBox::open_at(int mx, int my, const Rect& client,
                 x_ = clock_r + 1;
         }
     }
-    // L59-70: held inside the client again.
+    // held inside the client again.
     if (x_ < client.l) x_ = client.l;
     if (y_ < client.t) y_ = client.t;
     if (w_ + x_ > client.r) x_ = client.r - w_;
@@ -48,12 +48,12 @@ void OrderBox::open_at(int mx, int my, const Rect& client,
 
 int OrderBox::hit(float mx, float my, int S) const {
     if (!open()) return 0;
-    // 0x70BC00 L44-52: the pointer as a whole pixel (dword_80C9D0 / D4).
+    // 0x70BC00: the pointer as a whole pixel (dword_80C9D0 / D4).
     const int px = static_cast<int>(mx), py = static_cast<int>(my);
     if (x_ + kInset * S > px) return 0;
     if (x_ + (kInset + kButtonW) * S < px) return 0;
     if (py < y_ + kInset * S) return 0;
-    // L53-103: six 22-px bands, 413..418; past y + 136 nothing.
+    // six 22-px bands, 413..418; past y + 136 nothing.
     for (int i = 0; i < 6; ++i)
         if (py < y_ + (kInset + kButtonH * (i + 1)) * S) return kFirstId + i;
     return 0;
@@ -73,7 +73,7 @@ void OrderBox::draw(present::Framebuffer& out, const AppAssets& assets, int S,
                            s.w * S, s.h * S);
     };
     put(kFrameBase, x_, y_);
-    // L111-126 with the 0x709380 L597-607 states: only the armed mode's
+    // With the 0x709380 states: only the armed mode's
     // button is 1 (lit); no button is ever 2 (fr 44).
     if (armed_mode >= 0 && armed_mode < 5)
         put(kFrameLit0 + armed_mode, x_ + kInset * S,

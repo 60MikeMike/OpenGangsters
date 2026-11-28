@@ -4,7 +4,7 @@
 // streets!" 400) + the spine plate and bookmark clips (739/740) + the
 // roster spine tabs (709-716); the 2-button confirm dialog (the 0x406F32
 // factory, confirm slot book[1327]); the in-game HELP
-// pad / topic popup; the curl hint, the UX8-05 spine-tab tooltip and the
+// pad / topic popup; the curl hint, the spine-tab tooltip and the
 // drag ghost. The chrome's widgets ride the frame driver's
 // click chain at their own precedence slots (confirm first, the tabs ahead
 // of the pages, the bookmarks / curls / roster rows after them), so it
@@ -28,7 +28,7 @@ struct DragPayload;
 
 namespace goc::game::ui::book {
 
-// U17 (TIP-CHIPS): a hovered roster tab's text tip, 0x58EFD0 @0x58F084:
+// U17: a hovered roster tab's text tip, 0x58EFD0 @0x58F084:
 // wsprintf("%s \"%s\" %s<newline>%s", vt+0x70(15) forename 0x461A90, vt+0x12C nickname
 // 0x461AF0 (+0x70), vt+0x74(15) surname 0x461AC0, +352 the team name) - the
 // arguments are pushed by the three calls in turn (the 0x284 vtable 0x77E848

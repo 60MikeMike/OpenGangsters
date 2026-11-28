@@ -1,4 +1,4 @@
-// .spr sprite-bank decoder. Format (RE-confirmed, +
+// .spr sprite-bank decoder. Format (RE-confirmed,
 // assets swarm): u32 frameCount, then frameCount x 16-byte directory entries
 //   { u16 width, height, hotspotX, hotspotY, field8, fieldA; u32 dataOffset }
 // followed by 8bpp indexed pixel blocks at dataOffset (stride = width), decoded

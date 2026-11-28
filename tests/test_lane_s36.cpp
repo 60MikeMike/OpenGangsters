@@ -1,4 +1,4 @@
-// (2026-11-18): SIM-EXTORT-RESIST - the shopkeepers' attitude writers retail runs
+// (2026-11-18): the shopkeepers' attitude writers retail runs
 // and the recode lacked (b.1, S36).
 #include <algorithm>
 #include <cstdint>
@@ -263,7 +263,7 @@ GOC_TEST(s36_unserved_racket_keeper_loses_five_fear_a_week) {
     }
 }
 
-// S36 / W19-8 (main's ruling): the racket-tier attitude drift is the business master's
+// S36 / (main's ruling): the racket-tier attitude drift is the business master's
 // weekly cell tick 0x6272B0 (vt+0x18 of vt 0x780AC0, called only by the rollover's 0x557A40
 // block walk, 0x65FA00 L433), so it books once a week: hostility toward the racket owner
 // -16 at tier 0, +10 at tier 4 (block +0x79 + owner). The recode booked 7 x that (a "daily"
@@ -555,7 +555,7 @@ GOC_TEST(s36_gang_host_install_claims_and_teardown_releases) {
     w.orders().clear(man);
     w.orders().assign(man, buy);
     for (int t = 0; t < 3000 && w.orders().queue(man)->has_current(); ++t) w.debug_run_ticks(1);
-    // HUMAN-BUY-SETTLE: 0x4CC470 never settles; the buyer stands posted at phase 4
+    // 0x4CC470 never settles; the buyer stands posted at phase 4
     // (@0x4CC7D2 / @0x4CC8A4) until the rollover's report settles him (0x49B700 -> 0x4C7DE0 case 6
     // @0x4C7EDB -> 0x4CC8F0), for every gang (no gang test in the exec).
     w.debug_settle_week_buys();
@@ -563,8 +563,8 @@ GOC_TEST(s36_gang_host_install_claims_and_teardown_releases) {
                 shop->fine_col, shop->fine_row, shop->runner_gang, (*cl1)[1], blocks1,
                 grid->claimed_blocks(1));
     EXPECT_EQ(static_cast<int>(shop->runner_gang), 1);
-    // S41 re-pin (CLAIM-ARMS, main's approval): the install arm's racket follow-up
-    // (0x525710 L637-L650 / L671-L676: !vt+0x60(g) -> vt+0xB4(command, 0); vt+0x60 =
+    // S41 re-pin (main's approval): the install arm's racket follow-up
+    // (0x525710: !vt+0x60(g) -> vt+0xB4(command, 0); vt+0x60 =
     // 0x61FCA0, vt+0xB4 = 0x526570) steps the byte again: host +1, racket +1 @0x52682A.
     EXPECT_EQ(static_cast<int>((*cl1)[1]), 2);
     EXPECT_EQ(grid->claimed_blocks(1), blocks1 + 1);

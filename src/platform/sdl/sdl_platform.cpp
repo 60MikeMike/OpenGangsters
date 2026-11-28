@@ -16,7 +16,7 @@
 namespace goc::platform {
 
 namespace {
-// UX8-02 present-path profiler ([pprof]; header note at the declarations).
+// Present-path profiler ([pprof]; header note at the declarations).
 // Same env gate + ~5 s print cadence as iso_view's [rprof] so one switch
 // arms the whole draw-to-flip attribution chain. Terms:
 //   ui      - app HUD/panel/book CPU compose after the world render
@@ -36,7 +36,7 @@ struct PresentProf {
     bool started = false;
 
     PresentProf() {
-        // getenv_s avoids MSVC's C4996 on getenv (the RA3-01 pattern);
+        // getenv_s avoids MSVC's C4996 on getenv (the pattern);
         // only presence matters — GOC_RENDER_PROF=<anything> enables.
 #if defined(_MSC_VER)
         std::size_t len = 0;
@@ -171,7 +171,7 @@ bool Window::pump(InputFrame& in) {
         if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) notify_window_focus(true);
         if (e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_ESCAPE) in.escape = true;
         if (e.type == SDL_EVENT_MOUSE_WHEEL) {
-            // RA3-03: scale by the (possibly coalesced, possibly
+            // Scale by the (possibly coalesced, possibly
             // fractional) wheel delta — a fixed 1.1x per EVENT undershot
             // fast multi-detent spins.
             if (e.wheel.y != 0.0f) in.zoom_mul *= std::pow(1.1f, e.wheel.y);

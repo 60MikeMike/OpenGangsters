@@ -1,4 +1,4 @@
-// (R54 R-11): the PHOTO / mugshot desaturation remap
+// The PHOTO / mugshot desaturation remap
 // byte_7A4D78, re-read from the shipped exe.
 // Retail: a u32[256] in .data (VA 0x7A4D78, file offset 0x3A2D78,
 // statically initialised; the corpus holds no writer), low byte

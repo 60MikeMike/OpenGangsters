@@ -63,7 +63,7 @@ void draw_chrome_frame(present::Framebuffer& out, const AppAssets& assets,
         put(3, x, y + (21 + 32 * i) * S);
         put(4, x + (cw + 4) * S, y + (21 + 32 * i) * S);
     }
-    // The edge rows stop at the right corner (0x736FA0 L169-171: the clip
+    // The edge rows stop at the right corner (0x736FA0: the clip
     // right = x+w+4-32, so a tile never overdraws it), and the top row starts
     // past the 64 px the cap covers.
     const int clip = x + (cw + 4 - 32) * S;
@@ -120,7 +120,7 @@ int wnd_hit(int S, int x, int y, int cw, int ch, int strip_h, int strip_w,
             float mx, float my) {
     const int m_x = static_cast<int>(std::floor(mx));
     const int m_y = static_cast<int>(std::floor(my));
-    // L52-71: the bands, 4 px wide at the left and top, 8 at the right and
+    // the bands, 4 px wide at the left and top, 8 at the right and
     // bottom (they overlap the border and the client's last pixels).
     if (x > m_x || x + (cw + 8) * S < m_x) return 0;
     if (y > m_y || y + (ch + 25) * S < m_y) return 0;
@@ -146,7 +146,7 @@ int wnd_hit(int S, int x, int y, int cw, int ch, int strip_h, int strip_w,
     } else if (y + 21 * S <= m_y) {
         return 9;
     }
-    // L371-374: style 2 has one box, so past it is all title.
+    // style 2 has one box, so past it is all title.
     return v11 < 25 * S ? 400 : 402;
 }
 

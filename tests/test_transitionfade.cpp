@@ -1,4 +1,4 @@
-// R-11 transition-fade ramp pins: the retail
+// Transition-fade ramp pins: the retail
 // palette-fade family translated onto the recode's composed RGBA output.
 //   fade-out 0x5D0030: out = max(c - k*step, 0) per channel, one pass per
 //     1/60 s; all-black after ceil(255/step) passes (step 10 = 26 passes

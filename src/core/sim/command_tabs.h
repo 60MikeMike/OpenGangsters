@@ -1,4 +1,4 @@
-// CLASS30-READERS group D (.1): the gang page's tabs.
+// Group D: the gang page's tabs.
 //
 // The tab builder 0x5FF5E0 (thunk 0x403EE0) zeroes the page's tab count +0x138
 // (@0x5FF5EB) and fills its tab records +0x158 (stride 0x214, the person at +0) from
@@ -57,16 +57,16 @@ inline std::vector<std::size_t> command_tabs(const World& w, int g, std::size_t 
         if (e.source_section == 6 + g &&
             std::find(owners.begin(), owners.end(), e.id) != owners.end())
             continue;
-        // U17 (ROSTER-B): the second authored list (+0x11C).
+        // U17: the second authored list (+0x11C).
         if (e.source_section == 6 + g &&
             std::find(second.begin(), second.end(), e.id) != second.end())
             continue;
-        // U17 (ROSTER-B): a meeting host the recode promoted to rank 28 is retail's
-        // 0x160 (0x5226D0 L187-L196), class byte 28 on type_index. Every +0xFC man
+        // U17: a meeting host the recode promoted to rank 28 is retail's
+        // 0x160 (0x5226D0), class byte 28 on type_index. Every +0xFC man
         // carries class 31 (0x499F80, the listed hire, the authored 0x284 records,
-        // citygen's v74 since G2, 0x6CC190 L246-L330).
+        // citygen's v74 since G2, 0x6CC190).
         if (e.type_index == 28) continue;
-        // RAID-RECLASS stage 2: a raided pool hood re-made a 0x284 is appended to
+        // Stage 2: a raided pool hood re-made a 0x284 is appended to
         // +0x11C (0x68BE60 @0x6F9239), not +0xFC.
         if (e.second_list) continue;
         out.push_back(i);

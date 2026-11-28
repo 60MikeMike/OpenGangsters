@@ -1,5 +1,5 @@
-// (wave 43): RAID-RECLASS stage 3, the raid's tag-30 arm and the F.B.I.'s weekly release
-// (.3 / N1.3 / O4).
+//  stage 3, the raid's tag-30 arm and the F.B.I.'s weekly release
+// (N1.3 / O4).
 //  - 0x585CB0 reads a class-30 occupant (the gang command; the recode's raw-31 boss) through his
 //    vt+0x104 0x4616D0: +0xA4 := the detail, +0x84 |= 0x80, "I've been arrested!" (0x480E30)
 //    for a gang man, and for a class 30 nothing else (no goal flush, no follow, no escort). The
@@ -339,7 +339,7 @@ GOC_TEST(o4_fbi_weekly_holds_the_boss_named_on_its_docket) {
     EXPECT(on_fbi_list(*w, h->boss));
 }
 
-// 0x585CB0 L452-L462: a police-docket crime names him at the raid: the press record on that
+// 0x585CB0: a police-docket crime names him at the raid: the press record on that
 // crime (no crime solved) and the move to the station. The F.B.I.'s weekly then finds no crime
 // on ITS docket and sends him home (the police pass does not walk the F.B.I.'s list).
 GOC_TEST(o4_raid_moves_a_named_boss_to_the_station) {
@@ -424,7 +424,7 @@ GOC_TEST(o4_save_keeps_the_held_command) {
 }
 
 // The bit-0x80 reader audit: the rollover's delete of the human's orders (0x460300 / 0x4C3AA0
-// L22-L27 delete +0x54 before any test) kept a held man's order because the recode's escort
+// delete +0x54 before any test) kept a held man's order because the recode's escort
 // rode on it (N2's CHOICE). A held-standing command has no escort: his order goes like a free
 // man's.
 GOC_TEST(o4_rollover_deletes_the_held_boss_order) {

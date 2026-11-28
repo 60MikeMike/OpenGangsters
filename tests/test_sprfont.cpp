@@ -1,4 +1,4 @@
-// SprFont twin-path tests (R12, QA round-2 menus P1-1 "UL4 REIMAGINED").
+// SprFont twin-path tests (R12, menus "UL4 REIMAGINED").
 //
 // Covers the three halves of the fix:
 //   1. structural glyph-index integrity of BOTH shipped font banks (frame
@@ -279,7 +279,7 @@ GOC_TEST(sprfont_nf1_dot_separation_all_scales) {
     EXPECT_EQ(bad, 0);
 }
 
-// 5. P3- (visual audit): the 800 bank's '.' is authored one row BELOW
+// 5. (visual audit): the 800 bank's '.' is authored one row BELOW
 // the letter baseline (rows 15..16 vs letter bottoms 15); the fractional
 // box filter smears that sub-baseline row into a comma-like tail at twin
 // scales ("V1,4" at 1.6/2.5). The metric repair re-seats the override at

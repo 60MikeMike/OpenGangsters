@@ -1,5 +1,5 @@
 // A full-screen map view's icon strip (WindowIcons.spr, the
-// chrome draw 0x736FA0 L255-315: the style's strip frame (style-1) at the
+// chrome draw 0x736FA0: the style's strip frame (style-1) at the
 // client origin, fr 8 (32x24) filler tiled to the client width).
 // Retail has one strip per map-view window type:
 //
@@ -17,7 +17,7 @@
 //
 // Style 1 (Street view) evidence, re-read
 //  - the ACTION switch is the view's update 0x709380 (vtable+0x0C) on the
-//    press edge while the slot is hovered (L657-735): 100 'd' pause, 101 'e'
+//    press edge while the slot is hovered: 100 'd' pause, 101 'e'
 //    toggle dword_7C0BD8 ('?' help), 105 'i' centre on HQ, 106 'j' tagged
 //    list, 107 'k' clear tagged windows, 108 'l' toggle +0x148 (the Flip
 //    Screen / rotate arm), 109 'm' toggle map+0x984 (Remove Buildings);
@@ -28,9 +28,9 @@
 //    id-61 (1-based): Pause, Help, City Plan, Rooftop View, "" (104),
 //    Center on Headquarters, Tagged Characters, Clear Tagged Windows, Flip
 //    Screen, Remove Buildings;
-//  - the PRESSED face (0x736FA0 L331-338, style 1): while LMB is held on the
+//  - the PRESSED face (0x736FA0, style 1): while LMB is held on the
 //    slot, value = id-90 for 100..109, 104 none; frame value-1 (fr 9..18);
-//  - the LATCHED faces (0x7074E0 L43-47 + L130 through the hover-face
+//  - the LATCHED faces (0x7074E0 L130 through the hover-face
 //    helper 0x737990, style-1 arm = the same id-91 frame, 104 none): 108
 //    while +0x148 (rotate armed), 101 while dword_7C0BD8 (help armed), 109
 //    while map+0x984 == 0 (buildings removed), 100 while game+0x1FC
@@ -46,7 +46,7 @@
 // starts at (4,45). Seen live: ui23_retail_x_button.png, ui19_rooftop_plain.png,
 // ui19_cityplan_plain.png. The close box is hit 400 in all three updates
 // (0x709380, 0x754E30, 0x4EC770 -> 0x738EB0, the quit dialog); Ctrl+Q does the
-// same. Only the street sets a title (0x7074E0 L49-53, below).
+// same. Only the street sets a title (0x7074E0, below).
 #pragma once
 #include <cstddef>
 #include <functional>
@@ -77,10 +77,10 @@ enum class StripAction : unsigned char {
                  // 0x754960
     Rooftop,     // 103 (street): 0x707B80 -> the type-1 Rooftop view
     Footprint,   // 104 (rooftop / city plan): arm the street footprint
-                 // (0x753DD0 L27-49 / 0x4EB620 L27-45)
+                 // (0x753DD0 0x4EB620)
     CityPlan,    // 102 (street / rooftop): 0x707B80 / 0x753DD0 -> the
                  // type-0 City Plan
-    FootprintRooftop,   // 103 (city plan): 0x4EB620 L8-25, arm the
+    FootprintRooftop,   // 103 (city plan): 0x4EB620, arm the
                         // rooftop footprint
     TaggedList,  // 106 (every view): raise / open the type-8 list
     ClearWatch,  // 107 (every view): 0x753150, close the type-6 windows
@@ -94,7 +94,7 @@ struct WorldStripState {
     double hover_t = 0.0;   // how long it has been hovered (s)
     bool dismissed = false; // a press dismissed the caption (0x739130)
     std::string help_popup; // the open '?' topic window text ("" = none)
-    // The street's title (0x7074E0 L49-53: each frame, the line for
+    // The street's title (0x7074E0: each frame, the line for
     // the cell under the pointer, 0x7381B0 -> 0x70A8A0, in ink 255; a cell
     // with no line leaves the last one up).
     std::string title;
@@ -113,7 +113,7 @@ public:
     static constexpr int kBandH = kTitleH + kH;
     static constexpr int kFillFrame = 8;  // 32x24 filler tile
     static constexpr int kFirstId = 100;
-    // The '?' topic window (0x7368C0 L77-102, 0x62CC00 at (100,100)
+    // The '?' topic window (0x7368C0, 0x62CC00 at (100,100)
     // 300x200, design px).
     static constexpr int kHelpX = 100, kHelpY = 100;
     static constexpr int kHelpW = 300, kHelpH = 200;

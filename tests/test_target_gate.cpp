@@ -1,4 +1,4 @@
-// Knownness TARGET-STAGE gate pins (wave-9 menu item 2 — ledger2 row 11 +
+// Knownness gate pins (menu item 2 — ledger2 row 11 +
 // the features obs-1 join; game/target_gate.h): the verb -> target-class
 // table, the known-building cell arm, and the person arms (book stage vs
 // F-key armed) — the pure predicates app.cpp's staging/cursor machines run.
@@ -120,7 +120,7 @@ GOC_TEST(target_gate_cell_arm) {
     EXPECT(!stage_cell_ok(grid, 6, 6, -1));
 }
 
-// --- UX10-01(a): the deny-reason split (intel vs misclick) -------------------
+// --- the deny-reason split (intel vs misclick) -------------------
 // stage_deny_is_intel discriminates the KnownBuilding deny: TRUE only when
 // the pick resolved to a building-family master the human hasn't scouted
 // (the teaching line's arm); bare ground / alleys / known / ours all read
@@ -180,7 +180,7 @@ GOC_TEST(target_gate_intel_deny_split) {
     EXPECT(!stage_deny_is_intel(grid, 2, 2, -1));
 }
 
-// --- (wave-15): the Buy Premises settlement contract --------------------
+// --- the Buy Premises settlement contract --------------------
 // core::buy_target_class IS the settle's acceptance set (0x4CC8F0: open
 // business masters / type-6 warehouses / type-7 soup kitchens / closed
 // 1..11 shells, never a gang-run cell), and the kind-aware stage gate must
@@ -280,7 +280,7 @@ GOC_TEST(target_gate_buy_settlement_contract) {
     EXPECT(stage_cell_ok(grid, 2, 1, 0, OrderKind::BuyPremises));
 }
 
-// --- wave-15 extort adjudication: "most of the city" ----------------
+// --- extort adjudication: "most of the city" ----------------
 // Retail extort is NOT knowledge-gated — the manual walkthrough tints the
 // majority of the map blue while Extort is armed. The kind-aware gate
 // stages extort on ANY business master (known or not); non-business picks

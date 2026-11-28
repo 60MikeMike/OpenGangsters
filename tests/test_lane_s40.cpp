@@ -1,4 +1,4 @@
-// (wave 35): S37's leftovers - the Bribe cover and the tip mark, the Run /
+// S37's leftovers - the Bribe cover and the tip mark, the Run /
 // Guard map picks, 0x556110 cases 6 / 7 (and mode 9), the works latch, the churn's
 // size-3 line. "S40".
 #include <algorithm>

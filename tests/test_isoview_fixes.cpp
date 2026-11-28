@@ -1,7 +1,7 @@
 // Regressions for the bug-review round-1 rendering fixes (fixR lane):
 //
-// 1. R-01/R-05 -> v0.13.232 — NO junction signal heads. R-01 removed a draw
-//    of furniture record 6 (a train carriage) on type-6 cells; R-05 then
+// 1. / -> v0.13.232 — NO junction signal heads. Removed a draw
+//    of furniture record 6 (a train carriage) on type-6 cells; then
 //    drew record 10 as "signal heads" at every lane-crossing corner — but
 //    records 10/11/12 are the in-flight PROJECTILE sprites (0x721AC0: 10
 //    molotov, 11 planted bomb/incendiary, 12 scatter bomb), so the corners
@@ -9,16 +9,16 @@
 //    Retail has no signal heads; pinned behaviourally: static junction
 //    views are pixel-identical across anim times.
 //
-// 2. R-02 — cut-away wedge: the yN/yF band is a FIXED world-space chevron
+// 2. cut-away wedge: the yN/yF band is a FIXED world-space chevron
 //    (reference zoom-1 view rect), so see-inside must produce a nonzero
 //    cut-vs-normal diff at z1 AND z2 AND z4 (it was 0 at z >= 2 when the
 //    band shrank with the world-space window).
 //
-// 3. R-03/R-04 — train-family movement: the view-side followers this file
-//    used to pin were retired at wave 19 for the sim-side RailSystem
-//    (W19-1); the movement invariants live in tests/test_rail.cpp now.
+// 3. / train-family movement: the view-side followers this file
+//    used to pin were retired for the sim-side RailSystem
+//    the movement invariants live in tests/test_rail.cpp now.
 //
-// 4. R-06 — Damage.dat: the bank parses (2 state records, 16-frame flame
+// 4. Damage.dat: the bank parses (2 state records, 16-frame flame
 //    set) and a burning cell renders a visible decal, deterministic for a
 //    fixed anim time.
 #include <array>
@@ -147,7 +147,7 @@ GOC_TEST(isoview_junction_corners_have_no_signal_heads) {
     }
 
     // Every ~211th lane-crossing corner cell (shapes 4..7 minor box, 12..15
-    // avenue inner corners — where R-05 mounted a head): the static view
+    // avenue inner corners — where mounted a head): the static view
     // must not animate. The removed head stepped phase every 48 ticks.
     goc::present::IsoView view(*grid, *banks.atlas, *banks.tpl);
     view.set_furniture(&*banks.furn);
@@ -192,7 +192,7 @@ GOC_TEST(isoview_cutaway_band_zoom_independent) {
         const auto cut = render_view(view, 66, 64, z, kW, kH);
         const std::size_t d = diff_px(normal, cut);
         std::printf("  z%.0f cut-vs-normal diff %zu px\n", z, d);
-        EXPECT(d > 1000u);   // was 0 at z2/z4 (review4 R-02)
+        EXPECT(d > 1000u);   // was 0 at z2/z4 (review4)
     }
 }
 
@@ -244,16 +244,16 @@ GOC_TEST(isoview_remove_buildings_single_level_core_swaps_to_stub) {
     std::printf("  stub-vs-bare diff %zu px\n", d);
     EXPECT(d > 200u);
 }
-// (The R-03/R-04 view-side train followers were retired at wave 19: the
-// W19-1 sim-side RailSystem moves the real entities — coverage lives in
+// (The / view-side train followers were retired: the
+// sim-side RailSystem moves the real entities — coverage lives in
 // tests/test_rail.cpp, which pins determinism, rail confinement, carriage
 // spacing, the terminal stop and the mid-route GOCS round-trip.)
 
 GOC_TEST(isoview_works_mask_draws_backfill_caps) {
-    // W19-6: masked (under-works) levels draw the
+    // Masked (under-works) levels draw the
     // closing-plane back-fill caps (grid 537 ground / 538
     // mid / 539 count-2, unflipped at lift 0) and their own record STILL
-    // draws — the pre-W19 "hide this level and above" divergence retired.
+    // draws — the earlier "hide this level and above" divergence retired.
     // Pixel proof: masking a tall master CHANGES the render (lift-0 caps
     // show around the lifted level art) but the building does NOT vanish
     // (the delta stays well under the old full-footprint blank).
@@ -294,7 +294,7 @@ GOC_TEST(isoview_works_mask_draws_backfill_caps) {
 GOC_TEST(isoview_masked_level_cap_occludes_its_record) {
     // Retail draws a masked level's back-fill cap
     // BEFORE the level's record under top-down first-wins (0x5C7430 L448 ->
-    // the cap L659-722 -> goto LABEL_133 L723), so the cap OCCLUDES its own
+    // the cap -> goto LABEL_133 L723), so the cap OCCLUDES its own
     // record. Pixel proof on level 0 of a tall master: with only bit 0
     // masked, render A (record + cap) and C (the same with level 0's record
     // dropped); D = record dropped, no mask. On every pixel both the record
@@ -473,7 +473,7 @@ goc::core::Entity make_prop(std::uint16_t fc, std::uint16_t fr) {
 }  // namespace
 
 GOC_TEST(isoview_marker_shadow_ellipse_static_family) {
-    // W20: a static marker-family entity on a FLAT cell draws
+    // A static marker-family entity on a FLAT cell draws
     // the shared shadow.spr selection ellipse (map+0x844, tag 4 under kinds
     // 0x10..0x24); on a CONTENT cell the populate
     // branch A draws nothing for building-family statics.
@@ -635,13 +635,13 @@ GOC_TEST(isoview_kerb_drop_settled_three_px) {
 }
 
 GOC_TEST(isoview_door_state_interior_variants) {
-    // RE-PINNED by U3-2 (2026-11-12). This test pinned the W20
+    // RE-PINNED (2026-11-12). This test pinned the
     // stand-in: a hood walking on a built cell drew its ground floor's
     // variant A (views[2]), a hood standing variant B (views[3]) and the
     // furnished floor 540. Retail keys those grids on the cell alone:
-    // 0x5C7430 L452-459 wants cell+0x38 bit 14 (0x529110; set by the fire's
+    // 0x5C7430 wants cell+0x38 bit 14 (0x529110; set by the fire's
     // block notify 0x528170 @0x5281A4) and the works state +0x38 & 7 in
-    // {1, 2}. The vt+204 calls W20 read as "a walk step pushes the door
+    // {1, 2}. The vt+204 calls read as "a walk step pushes the door
     // state" (0x5DE990 / 0x5DF4C0 / 0x5E03A0) are calls on the person. So
     // nobody on the cell changes it: the two deltas below are 0 (they were
     // 11415 px and 11387 px at Scene1 (3,1)), as the resident's always was.
@@ -700,8 +700,8 @@ GOC_TEST(isoview_door_state_interior_variants) {
     const std::size_t d_b = diff_px(fb_none, fb_b);
     std::printf("  a hood walking %zu px / standing %zu px at (%d,%d)\n",
                 d_a, d_b, fc, fr);
-    EXPECT_EQ(d_a, 0u);   // U3-2: was > 50 (variant A)
-    EXPECT_EQ(d_b, 0u);   // U3-2: was > 50 (variant B + the 540 floor)
+    EXPECT_EQ(d_a, 0u);   // Was > 50 (variant A)
+    EXPECT_EQ(d_b, 0u);   // Was > 50 (variant B + the 540 floor)
 
     // An ambient RESIDENT on the same cell changes nothing either.
     person.raw_tag = 16;

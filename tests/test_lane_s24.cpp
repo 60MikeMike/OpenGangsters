@@ -99,10 +99,10 @@ GOC_TEST(s24_task30_batches_the_posting_spots_into_area_orders) {
 
 // S24 (replaces s14_ai_hire_rolls_its_intelligence_off_the_table, whose subject was the
 // retired HQ spawn's chargen roll): what 0x6D7080's hire arm does to a listed free hood.
-// L285-L300 (tag 29, no employer): the register 0x6D8D10 puts him in the gang (+0x74, the
+// (tag 29, no employer): the register 0x6D8D10 puts him in the gang (+0x74, the
 // faction bits L26), sets his position to the HQ +0x2D0 (vt+0x04, L28) and his home
-// +0x3E / +0x3F to it (L29-L31), quotes him (0x404A16 -> 0x460A20, L32) and pays that:
-// +0x7E := +0x9A (L34); his gun goes into the gang's stock and +0xC4 := 0 (L36-L60). Back in
+// +0x3E / +0x3F to it, quotes him (0x404A16 -> 0x460A20, L32) and pays that:
+// +0x7E := +0x9A (L34); his gun goes into the gang's stock and +0xC4 := 0. Back in
 // 0x6D7080 his +0xBC / +0xC0 crew links are zeroed. The recode left him where he stood.
 GOC_TEST(s24_ai_hire_arm_stamps_the_listed_man) {
     auto ct = s24_crimes();
@@ -127,7 +127,7 @@ GOC_TEST(s24_ai_hire_arm_stamps_the_listed_man) {
     const std::size_t man = ents.all().size() - 1;
     w->debug_list_recruit(1, static_cast<std::uint32_t>(man) + 1);
     w->debug_set_gang_budget(1, 50000);
-    // The gang's +0x828 holds a failed Explore, so 0x6F9F60 passes him (L285-L286).
+    // The gang's +0x828 holds a failed Explore, so 0x6F9F60 passes him.
     w->debug_set_gang_failed_kinds(1, 1u << 12);
     long stock0 = 0;
     for (int s = 0; s < World::kArmorySlots; ++s) stock0 += w->armory(1)[s];
@@ -151,7 +151,7 @@ GOC_TEST(s24_ai_hire_arm_stamps_the_listed_man) {
     EXPECT_EQ(e.crew_leader_index1, 0u);
 }
 
-// S24: 0x6D7080 L268-L300 hires a listed hood with no employer only when one of the three
+// S24: 0x6D7080 hires a listed hood with no employer only when one of the three
 // money clauses holds AND he is a tag 29 AND (0x6F9F60(him, +0x828) || +0x148 < 4).
 // 0x6F9F60 is 0 for a man under Intelligence 32; else 1 for a failed kind outside its table
 // (12 Explore among them), or for a tabled kind whose skills he holds at 20 or more. The
@@ -225,9 +225,9 @@ GOC_TEST(s24_ai_recruit_area_order_walks_every_site) {
             if (o.area.test(x, y)) sites.push_back({x, y});
     EXPECT(sites.size() >= 2u);
     // One free hood beside each site, as the weekly supply 0x661160 stations them.
-    // S25 set-up re-pin (main's approval): 0x4CF0A0 ph3 (L553-L861) sweeps only the occupant
+    // S25 set-up re-pin (main's approval): 0x4CF0A0 ph3 sweeps only the occupant
     // chain of the building at the order's cell and refuses a hood whose top passes
-    // (40 + Intelligence) / 4 (L600-L604): each hood stands on its site with low skills.
+    // (40 + Intelligence) / 4: each hood stands on its site with low skills.
     std::vector<std::size_t> men;
     for (std::size_t k = 0; k < sites.size(); ++k) {
         goc::core::Entity fa;

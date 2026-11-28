@@ -1,7 +1,7 @@
 // pins: game/session — the session lifecycle moved out of
 // app.cpp's run(): the boot session, the scenario / generated-city builds,
 // the menu start's pick dispatch and the in-session GOCS reload (the boot
-// construction + snapshot, QA4).
+// construction + snapshot).
 #include <cstdio>
 #include <filesystem>
 #include <cstdint>
@@ -151,7 +151,7 @@ GOC_TEST(session_reload_from_save_rebuilds_then_applies) {
     EXPECT(s.reload_from_save(file, sv));
     EXPECT(sv.present && sv.x == 1.0f && sv.y == 2.0f);
     EXPECT_EQ(r.world.week(), week0);
-    // QA4- the reload REBUILDS the scene before the apply, so live
+    // The reload REBUILDS the scene before the apply, so live
     // state outside the image cannot survive it — two reloads of the same
     // file from differently drifted sessions write identical save sections.
     // (Except the header span's absolute scheduler tick counter: the loader

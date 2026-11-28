@@ -52,7 +52,7 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 // Planning — the city+0x16E8 week-complete latch) and the held per-gang
 // week plans (booked orders awaiting the begin-week commit). Pre-v12
 // files load into the Working phase with empty plans.
-// v13 (QA round-2) adds the SIM-CONTINUITY tail — everything a loaded
+// v13 adds the SIM-CONTINUITY tail — everything a loaded
 // game needs to REPLAY the continuous timeline instead of idling for the
 // rest of the loaded week and reseeding the dice:
 //   A. the world RNG stream state (the single sim stream; presentation
@@ -78,7 +78,7 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 //      civilian wander records, traffic car agents, driver journeys.
 // Pre-v13 files load with the old re-derivation defaults (meetings reset,
 // stranded meeting modes cleared, police beats re-issued).
-// v14 (QA round-3 save lane) adds, in one format bump:
+// v14 (save lane) adds, in one format bump:
 //   1. a BODY CHECKSUM in the header: u32 FNV-1a-32 over every byte
 //      after the checksum field, written right after the version dword. The
 //      loader hashes the body before parsing and refuses mismatches — a
@@ -90,7 +90,7 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 //      i64[4]). A mid-combat save now replays the weekly echo folds
 //      exactly; the v0.13.27 "one echo-step delta" load caveat is retired.
 //   3. the skim_kept rider: person+0x13C pocketed skim
-//      (week-scoped per), per entity (positional, store order).
+//      (week-scoped), per entity (positional, store order).
 //   4. the week-scoped digest counters the v13 tail missed: the justice
 //      filed/witnessed pair and the defection counters (lifetime + week).
 //      A mid-week load restarted them at zero, so the loaded run's next
@@ -99,10 +99,10 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 // Pre-v14 files reset all four to the fresh-world zeros (the documented
 // pre-v14 defaults — makes in-session F9 and fresh-process loads agree).
 // Older files still load (absent fields keep their live values).
-// v15 (QA round-4 soak SG4-01) adds the ELIMINATION TOMBSTONE per gang:
+// v15 (soak) adds the ELIMINATION TOMBSTONE per gang:
 // the `active` enable byte + `elim_week`. Neither rode any earlier
 // version, so every load topology that rebuilds the scene first (fresh
-// boot, menu load, Continue, and the QA4- in-session reroute — the
+// boot, menu load, Continue, and the in-session reroute — the
 // scenario parse re-actives all authored gangs) RESURRECTED eliminated
 // gangs as one-rollover zombies: a spurious second `elimination:` event,
 // the tombstone week restamped to the reload week, WinEliminate blocked
@@ -114,23 +114,23 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 // the documented legacy semantics; elim_week 0): a v14 file of a world
 // with an eliminated gang still resurrects it, by design — only v15+
 // carries the fact.
-// v16 (QA round-5 baseline cert) completes the week-scoped digest counters
-// with the SG4-02 remit row (v0.13.48 added wk_collect_serves/refusals/
+// v16 (baseline cert) completes the week-scoped digest counters
+// with the remit row (v0.13.48 added wk_collect_serves/refusals/
 // take + wk_shakedown_take to SimTelemetry without a save tail): an
 // in-session F9 mid-week reset the four to zero, so the replayed week's
 // `remit:` digest row under-counted the pre-save span — the ONLY digest
 // delta in an otherwise byte-exact replay (cert smoke j: serves 74 vs 99).
 // Same shape as the v14 counters-completion; pre-v16 files reset the four
 // to the fresh-world zeros so in-session and fresh-process loads agree.
-// v17 (QA round-6 movement/save lane, SG5-02) serializes the LIVE
-// movement transients the wave-5 stack made sim-visible: the per-journey
+// v17 (movement/save lane) serializes the LIVE
+// movement transients the stack made sim-visible: the per-journey
 // walk-stall watchdog pin (pin_col/pin_row/pin_since — the documented
 // "loaded journey just re-measures" re-arm handed every in-flight stall up
 // to kWalkStallUnits of extra budget, so replays of busy-world mid-week
 // saves re-paced their collect/movement work and diverged from the
 // continuous timeline: wk-15 39/60 digest lines, wk-2/3 expansion window
 // 44-101 lines in every load topology), the per-journey ped-block hold age
-// (held_ticks — gates the SG5-01 stationary-sweep suppression, equally
+// (held_ticks — gates the stationary-sweep suppression, equally
 // sim-visible), and the per-agent kerb-hold flag (held_now — the journey
 // watchdog's pin re-stamp reads it on the light ticks between heavy
 // movement passes, where a load otherwise sees a stale false). None can be
@@ -138,7 +138,7 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 // flag's exact value depends on the RNG-jittered substep the last heavy
 // tick evaluated. Pre-v17 files keep the documented legacy defaults (pins
 // re-arm, hold ages zero) — in-session and fresh loads agree either way.
-// v18 (wave-6 world-state lane) serializes the KNOWNNESS masks — the
+// v18 (world-state lane) serializes the KNOWNNESS masks — the
 // reserved slot (v0.13.57 sequenced v17 to movement alone and
 // booked the masks for v18): a sparse {cellIdx u32, mask u8} list of every
 // cell with a non-zero per-gang known nibble (retail precedent: the cell
@@ -153,7 +153,7 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 // consumer reads them, documented). The retail-faithful alternative
 // (leave the seeds = week-0 Unknown city) would HIDE intel a v17 session
 // had already shown its player — rejected.
-// v19 (wave-7 save/planning-determinism lane) serializes the
+// v19 (save/planning-determinism lane) serializes the
 // SCHEDULER SPEED LEVEL (one byte, level index 0..4 = 1/2/4/8/10X). Retail
 // precedent: the speed byte lives at city+0x16D8 INSIDE the serialized
 // city block, so every retail load restores it (and the weekly rollover
@@ -163,13 +163,13 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 // committed week's per-tick deltas (tick_count advances by the multiplier
 // per tick), i.e. the same file continued DIFFERENTLY depending on which
 // session/boot flags loaded it (in-session F9 at 10X vs a menu boot at 1X
-// — the QA4- agreement class, masked to date by every harness
+// — the agreement class, masked to date by every harness
 // comparing same-speed legs only). the planning fixtures now carry
 // the halt's own 1X slam, so the committed week's speed is a pure function
 // of serialized state + explicit (parked or later) player edits at every
 // load topology. Pre-v19 files keep the legacy semantics (live session
 // speed persists across the load), documented here.
-// v20 (wave-9 knownness/orders lane — ledger2 rows 7 + 6 SHARING the bump,
+// v20 (knownness/orders lane — ledger2 rows 7 + 6 SHARING the bump,
 // the one-bump lesson's fourth application) carries TWO tails:
 // (a) PERSON IDENTITY KNOWNNESS — sparse {index1 u32, mask u8} over
 // entities with a non-zero identity_known_mask (the retail person +0x84
@@ -189,7 +189,7 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 // files keep the documented self-heal semantics (weekly upkeep sweeps the
 // orphaned holds, the raid re-arms at the next heat check — the round-9
 // fr4c behavior, bounded to one week).
-// v21 (wave-9 traffic lane — the police-car ride, ledger2 row
+// v21 (traffic lane — the police-car ride, ledger2 row
 // 5): the squad registry record grows the RIDE pair {car_index1 u32,
 // riding u8} between the watchdog age and the member list, so a mid-ride
 // load RESUMES the ride (the leader's ride journey + the riders' aboard
@@ -201,7 +201,7 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 // car_index1=0/riding=false are exact: no pre-v21 binary can write a
 // mid-ride save (the ride feature does not exist there), and a
 // dismounted squad's car re-binds on the next boarding.
-// v22 (wave-12 external-audit gap build-out..16): ONE bump for the
+// v22 (external-audit gap build-out..16): ONE bump for the
 // wave's whole new-state family (the one-bump lesson):
 //   (a) mayor-org sentiment channels (hostility+counter u8[4] each);
 //   (b) election race block {race_active|race_by_death byte,
@@ -211,7 +211,7 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 //       armory, WeekStat series, the lagged diplomacy snapshot) — see the
 //       tail comments below. Pre-v22 defaults: zeros/calm channels, no
 //       race, 6-slot armory widened with empty new slots.
-// v23 (wave-13 Q3, the retail snitch person settled from the corpus): the
+// v23 (Q3, the retail snitch person settled from the corpus): the
 //       per-gang snitch identity {quality u8 (retail +0x99, rand%3+1),
 //       hostility i16, fear i16 (the civilian-rolled price-band channels)}.
 //       The per-buy COUNT fields (+0x9C[5]) stay transient — retail's own
@@ -219,13 +219,13 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 //       open by 0x6317B0). Pre-v23: the fresh scene-build rolls stand
 //       (deterministic per scene from the boot RNG; identical across load
 //       topologies, so cold/menu/F9 loads of the same file agree).
-// v24 (the wave-13 v0.13.132 filed candidate): the GENERATION IDENTITY
+// v24 (the v0.13.132 filed candidate): the GENERATION IDENTITY
 //       rides the peekable header — {leaderLen u8 + leader chars (the human
 //       gang's display name), garage u8[4] (per-gang count of the boot-
 //       seeded kSeedSource garage cars in the store)} between ticksPerWeek
 //       and the gang block — so the "New City #<seed>" regeneration chain
 //       (cold menu-load / Continue / in-session F9) can replay the SAVE'S
-//       generation inputs instead of the live session's. The wave-13 soak
+//       generation inputs instead of the live session's. The soak
 //       refusal (`entity count saved 3796 vs live 3775`) was filed as
 //       leader-name sensitivity; the store-shifting half measured out as
 //       the GARAGE SEED VECTOR: finalize_load seeds each gang's garage
@@ -239,7 +239,7 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 //       garage-seed override. Pre-v24: NO identity — the regeneration
 //       chain keeps the live-session knobs (the documented caveat; soak-
 //       era fixtures still need their writing topology).
-// v26 (wave 19 / W19-1 rail movers): the rail agents' mid-route state —
+// v26 (rail movers): the rail agents' mid-route state —
 //       per tag-8 tram {entity_index, authored +388 line byte, shuttle
 //       direction} and the viaduct train's 0x52B940 state machine {master
 //       index1, state, speed word, direction, dwell, ramp cadence}. The
@@ -250,7 +250,7 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 //       deficit arm erases the runtime rail cohort (the stock carriages /
 //       the generated fleet) when the saved count lacks it — the police-
 //       fleet precedent, so every pre-v26 save keeps loading.
-// v27 (wave 21 / kidnap custody): one held byte per abduction —
+// v27 (kidnap custody): one held byte per abduction —
 //       REGISTERED custody (the retail 0x4D45B0 ph6/7 gang+0x17C prisoner
 //       record; the kidnap order is COMPLETE and the captive persists
 //       until the prisoner-choice layer resolves it). The IDA settlement
@@ -369,7 +369,7 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 //       u8 released, u32 n, n x u32 member index1} over the leaders with a
 //       non-empty Entity::squad (the members' squad_leader1 backrefs are
 //       rebuilt from the lists). Pre-v40: no squads (every crew order
-//       runs single-executor, the pre- model).
+//       runs single-executor, the earlier model).
 // v41: 4 x u8 GangDef::ai_recruit_latch,
 //       the strategy's task-39/53 once-only latches (+0x49/+0x4A). Pre-v41:
 //       0 (the next think re-batches the Recruiting orders once).
@@ -551,11 +551,11 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 //       class from the rebuild, as before).
 // v69: +0x9D, a person's weeks of service, kept live. No new
 //       bytes: the v59 tail's {entity index, u8 age_base} list now carries the live byte,
-//       which the reset 0x460300 L97-L99 steps (not for a posted man or the command), the
+//       which the reset 0x460300 steps (not for a posted man or the command), the
 //       hire register sets to 100 and a minted man starts at 0. Pre-v69: the field held
 //       the authored / hire byte and the week was added on read; the load turns it into
 //       the live byte with that derivation (Entity::legacy_age at the saved week).
-// v70: UI-TEAMNAME, a team record's name +352 (.4). Tail: {u32 n, n x
+// v70, a team record's name +352. Tail: {u32 n, n x
 //       {u32 entity index, u8 len, len bytes}} over the persons whose team_name is not
 //       empty (at most 50 bytes, the card's commit 0x687030). Pre-v70 (CHOICE): the scene
 //       rebuild's authored names stay, and a tag-28 lieutenant without one takes the
@@ -573,7 +573,7 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 //       row}} over the entities whose anchor is not -1 / -1. Pre-v76: the scenario load's
 //       cells stay (Scene1's four section-5 L1 priests; -1 / -1, the 0x606340 Pos6 ctor
 //       default, everywhere else).
-// v77 (v76 is the): UI-SETUP-B (2), an order's front +70 / +72
+// v77 (v76 is the): (2), an order's front +70 / +72
 //       (Order::front_col / front_row; 0x6937D0, 0x69DAB0 -> 0x4CD2E0 case 2). Tail: the
 //       orders with a front set, sparse in three parts (week plans, the order book,
 //       the meetings' captured orders), each {u32, u32, u16 col, u16 row}. Pre-v77:
@@ -587,28 +587,28 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 //       +0x24 bits 20..23 (0x5A4720 / 0x5A4780; Entity::tip_marks, Cell::occ_tip_marks).
 //       Tail: {u32 n, n x {u32 entity index, u8 marks}} over the marked persons, then
 //       {u32 n, n x {u32 cell index, u8 marks}} over the marked cells. Pre-v79: none.
-// v80: ROSTER-B3, no new field. The city generator builds a generated gang's
+// v80, no new field. The city generator builds a generated gang's
 //       roster as 0x654C50 / 0x6CC190 do: the 0x844 command is the boss
 //       (tag 31, class 30), the 0x284 v74 the tag-28 / class-31 lieutenant and the 0xCC v73
 //       a hood under him, one person more per gang. A "New City #<seed>" save replays
 //       generation positionally, so a pre-v80 one regenerates the merged roster
 //       (regen_merged_roster -> CityGenParams::merged_roster_pre_v80) and loads as before.
-// v81 (v80 is another lane's): WATCH-SCATTER, person +0x84 bit 0x800000
+// v81 (v80 is another lane's), person +0x84 bit 0x800000
 //       (Entity::watch_scatter; SetTarget 0x4A91C0 sets it, 0x4A8C90 / 0x460300 clear it).
 //       Tail: {u32 n, n x u32 entity index} over the persons holding it. Pre-v81: none.
-// v82: LANE-CHAIN, a walker's in-cell goals (MovementSystem::State::lane,
+// v82, a walker's in-cell goals (MovementSystem::State::lane,
 //       lane_at, lane_stop_x / lane_stop_y; a post man's 0x565F00 copy, his head's
 //       0x565120 route). Tail: {u32 n, n x {u32 agent, u8 lane_at, i8 stop_x, i8 stop_y,
 //       u8 count, count x {i8 sx, i8 sy, i8 gx, i8 gy, u8 cut}}}. Pre-v82: none.
-// v83: DOOR-ANCHOR-B, a GoTo's
+// v83, a GoTo's
 //       0x607530 door point (Order::door_col / door_row / door_sx / door_sy). Tail: the
 //       order book's orders with door_col != 0xFFFF, {u32 entity, u32 slot (0 current,
 //       k+1 pending k), u16 col, u16 row, i8 sx, i8 sy}. Pre-v83: none (0xFFFF).
-// v84 (v80-v83 are other wave-36 lanes', chained by main at the merge): -B,
+// v84 (v80-v83 are other lanes', chained by main at the merge): -B,
 //       the gang +0x15C list's members (Entity::parked: a lieutenant held at his weekly
 //       0x48E140, re-made as a hood and parked until freed). Tail: {u32 n, n x u32 entity
 //       index}. Pre-v84: none (the list had no recode state).
-// v86 (FLAG-100; v80..v85 are other lanes'): the cell order flag word is
+// v86 (v80..v85 are other lanes'): the cell order flag word is
 //       retail's 11 bits (Cell::order_flags, u16). The v40 tail keeps the low byte; this
 //       tail carries the high bits (0x100 operational / 0x200 / 0x400): {u32 n, n x {u32
 //       cell index, u8 flags >> 8}} over the cells that have any. Pre-v86: 0x100 from the
@@ -618,7 +618,7 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 //       (MovementSystem::LaneGoal, a post man's walk across cells): bit 0 cut, bit 1 pass,
 //       bits 2-3 dc and bits 4-5 dr (2-bit two's complement: 0, 1, 3 = -1), so an in-cell
 //       goal writes the v82 byte (0 / 1). Pre-v87: bit 0 is the cut flag (dc, dr, pass 0).
-// v88 (B; v87 is another lane's): W5.4, the generator's command and garage model.
+// v88 (B; v87 is another lane's), the generator's command and garage model.
 //       The generator now gives each command 0x460640's per-gang draws, each roster man the
 //       known bits 0x4615A0, the human command the New Game blob's identity and each gang
 //       0x6CC190's starting cars (Constants[6]) instead of the staged garage, so a pre-v88
@@ -627,34 +627,34 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 //       forename, u8 len, nickname, u8 len, surname}} over the persons with name strings
 //       (Entity::name_first / name_nick / name_last, a command's +2036 / +2064 / +2050).
 //       Pre-v88: none.
-// v89 (SHOP-VACATE; v87 / v88 are other lanes'): the vacant flag, retail's cell
+// v89 (v87 / v88 are other lanes'): the vacant flag, retail's cell
 //       +0x28 bit 4 (Cell::vacant; vt+0xD8 0x5274F0 / vt+0xDC 0x527520). Tail: {u32 n, n x
 //       u32 cell index} over the cells that carry it. Pre-v89: every type-1 Lot (the flag is
 //       forced on a Lot) and every type 2..10 master with no occupier at all (0x525710's
 //       null arm) take it; the rest keep the scenario's bit (the money tick's negative-till
 //       mark on a keeper's shop is not recoverable).
-// v91 (GEN-ROSTER-B; v90 is another lane's): no new tail. The generator now gives
+// v91 (v90 is another lane's): no new tail. The generator now gives
 //       each roster man (v74, v73, the crew) his own 0x460640 draws and their +0x20 byte
 //       (vt+0x78: 0x49B4A0 / 0x6F9720), and the human command the New Game blob's face word
 //       (+0x24 bits 0..14), so a pre-v91 "New City #<seed>" save regenerates the old model
 //       (regen_pre_v91 -> CityGenParams::generator_pre_v91). The face word rides the v38
 //       tail (d) like any other.
-// v92 (NIBBLES-40): the per-gang +0x40 nibbles (Cell::gang_nibbles; vt+0xA4 0x527980
+// v92: the per-gang +0x40 nibbles (Cell::gang_nibbles; vt+0xA4 0x527980
 //       / vt+0xA0 0x527920). Tail: {u32 n, n x {u32 cell index, u16 nibbles}} over the cells
 //       with any non-zero nibble. Pre-v92: the scenario's pack bytes 3..4 (the cells keep what
 //       the scene load gave them; the writers' marks since are not recoverable).
-// v93 (GEN-ROSTER-B (3); v92 is another lane's): no new tail. The generator now
+// v93 ((3); v92 is another lane's): no new tail. The generator now
 //       parks each starting car as 0x6CC190 does (vt+0x3C with the command's +0x2D0, the HQ
 //       position: 0x614E10 -> 0x6161E0's spiral; the junction patches' vertex gate from
 //       0x5382B0 pass 3), not on the recode's lane berth, so a pre-v93 "New City #<seed>"
 //       save regenerates the old placement (regen_pre_v93 ->
 //       CityGenParams::generator_pre_v93).
-// v95 (AI-BUY-SETTLE; v94 is another lane's): the AI Buy's +0x258 book (the done
+// v95 (v94 is another lane's): the AI Buy's +0x258 book (the done
 //       vacant-site records the rollover's 0x49B700 case 6 settles; OrderSystem::buy_book).
 //       Tail: {u32 n, n x {u32 settler index1, u32 buyer index1, order}}. Pre-v95: empty (an
 //       AI vacant-site Buy settled on arrival). An AI buyer posted at an occupied shop rides
 //       the order book's own record (phase 4 and the done bit).
-// v96 (AMBIENT-DRIVERS): no new tail. Retail's traffic spawn 0x53B0A0 makes each
+// v96: no new tail. Retail's traffic spawn 0x53B0A0 makes each
 //       ambient car with no person, and the recode no longer seeds its synthetic tag-12
 //       driver per ambient car (DrivingSystem's old seed_ambient_drivers, a block of store
 //       slots right after the garage cars). A pre-v96 store holds that block: the loader
@@ -662,27 +662,27 @@ constexpr char kMagic[4] = {'G', 'O', 'C', 'S'};
 //       DrivingSystem::legacy_driver_cars walks) and drops the drivers at the end of the
 //       load as tombstones (World::destroy_person, carried by the v66 tail). A v96 file of
 //       such a session holds exactly the block over the live store and takes the same arm.
-// v97 (ROSTER-LINKS; v96 is another lane's): the person's +0xBC crew head
+// v97 (v96 is another lane's): the person's +0xBC crew head
 //       (Entity::head_index1) apart from his +0xC0 team (crew_leader_index1, which kept both
 //       writes before). Tail: {u32 n, n x {u32 entity index, u32 head index1}} over the
 //       persons with a head. Pre-v97: derived from crew_leader_index1 when that names a
 //       class-28 head record (raw 28, type 28: never a +0xC0 team), else 0 (the team join and
 //       the class-28 copy write +0xBC := 0); the team behind such a man is not in the save.
-// v98 (RAID-RECLASS stage 2): the run-time +0x11C mark (Entity::second_list): a raided
+// v98 (stage 2): the run-time +0x11C mark (Entity::second_list): a raided
 //       pool hood re-made a class-31 lieutenant by 0x6F8F90 is appended to his gang's second
 //       list (0x68BE60 @0x6F9239), not the +0xFC page tabs. Tail: {u32 n, n x u32 entity index}
 //       over the marked persons. Pre-v98: none marked (the re-class did not exist).
-// v100 (RAID-RECLASS stage 3; v99 is another lane's): the raid's held commands and
+// v100 (stage 3; v99 is another lane's): the raid's held commands and
 //       the F.B.I.'s custody list. Tail: {u32 n, n x {u32 entity index, u8 held standing,
 //       u32 holder index1}} over the persons with a holder (Entity::held_by1, +0xA4) or the
 //       held-standing mark, then {u32 m, m x u32 entity index1} = JusticeSystem::fbi_custody
 //       (+0xB0) in list order. Pre-v100: nobody held so, the list empty (the arm did not exist).
-// v102 (ESCORT-CAPTIVE-FBI-LIST; v101 is another lane's): each live raid squad's
+// v102 (v101 is another lane's): each live raid squad's
 //       case, the detail's +0xBC (RaidSquad::case_serial, the F.B.I. docket crime its raid
 //       answers). Tail: {u32 n = the registry's squad count, n x u32 crime serial} in registry
 //       order. Pre-v102: 0 (no case: 0x580360's no-case arm). The escort order's F.B.I. mark
 //       and case ride the order book's existing flags / money words.
-// v103 (NEW-HQ): each gang's HQ +0x2D0 / +0x2D2 and hideaway +0x2D6 / +0x2D8, which
+// v103: each gang's HQ +0x2D0 / +0x2D2 and hideaway +0x2D6 / +0x2D8, which
 //       task 41's 0x4B5DA0 now moves at run time (0x6DBC70 / 0x6DBC40; a successor's
 //       0x6D1410 wrote both before and its HQ was not carried). Tail: {u32 n = gangs, n x
 //       {i32 hq col, i32 hq row, i32 hideaway col, i32 hideaway row}}. Pre-v103: what the
@@ -808,7 +808,7 @@ Order get_order(BufReader& in) {
     return od;
 }
 
-// ---- QA state-hash instrument (SG5-02 diff-driven method) -----------------
+// ---- QA state-hash instrument (diff-driven method) -----------------
 // debug_save_section_hashes() re-runs the WRITER against a live world and
 // hashes each layer's byte span — per-subsystem hashes derived from the SAME
 // bytes a save would write, so the instrument can never drift from the
@@ -906,7 +906,7 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
         o.put<std::int32_t>(static_cast<std::int32_t>(w.victory_.starting_cash));
         o.put<std::uint8_t>(byte_of(w.victory_.starting_hoods));
     }
-    // v88 (B): the human command's New Game blob identity (W5.4 (a)), header-resident
+    // v88 (B): the human command's New Game blob identity, header-resident
     // for the regeneration: {u8 len, forename, u8 len, nickname, u8 len, surname, u8 female,
     // u8 ethnic} off the human's designated boss (empty strings: an unnamed blob).
     {
@@ -1052,7 +1052,7 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
     // ---- v2 tail: hire pool, history, relations, armories ------------------
     // The rolled hire pool is retired. Its fields stay in the format (no
     // bump): every site writes World::legacy_hire_pool_n_ placeholder records, 0 in play (a
-    // test sets it to write a pre- image), and the loader reads and drops them.
+    // test sets it to write an earlier image), and the loader reads and drops them.
     o.put<std::uint32_t>(w.legacy_hire_pool_n_);
     for (std::uint32_t k = 0; k < w.legacy_hire_pool_n_; ++k) {
         static constexpr char kName[] = "Legacy";
@@ -1654,7 +1654,7 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
     o.put<std::int32_t>(w.telemetry_.wk_defections);
 
     mk("v14");
-    // ---- v15 tail: elimination tombstones (SG4-01) ---------------------------
+    // ---- v15 tail: elimination tombstones ---------------------------
     // The `active` enable byte + elim_week, per gang in gang order. Every
     // other piece of the collapse already rides earlier tails; without
     // these two the scene-rebuild load topologies resurrect dead gangs.
@@ -1665,7 +1665,7 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
 
     mk("v15");
     // ---- v16 tail: the week-scoped remit digest counters ----------------------
-    // (SG4-02 observability row, v0.13.48) — the same counters-completion
+    // (observability row, v0.13.48) — the same counters-completion
     // shape as the v14 justice/defection tail: without these an in-session
     // F9 zeroed the row and the replayed week's `remit:` digest
     // under-counted the pre-save span.
@@ -1675,7 +1675,7 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
     o.put<std::int64_t>(w.telemetry_.wk_shakedown_take);
 
     mk("v16");
-    // ---- v17 tail: live movement transients (SG5-02) --------------------
+    // ---- v17 tail: live movement transients --------------------
     // Same vector ORDER as the v13 journey/agent layers (counts re-written
     // for validation): the per-journey stall-watchdog pin + ped-block hold
     // age, and the per-agent kerb-hold flag. See the kVersion ledger above.
@@ -1803,7 +1803,7 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
     }
 
     mk("v20");
-    // ---- v22 tail (wave 12): mayor channels + race -------------
+    // ---- v22 tail: mayor channels + race -------------
     for (int g = 0; g < 4; ++g) o.put<std::uint8_t>(w.mayor_.hostility[
         static_cast<std::size_t>(g)]);
     for (int g = 0; g < 4; ++g) o.put<std::uint8_t>(w.mayor_.counter[
@@ -1869,14 +1869,14 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
     }
 
     mk("v22");
-    // ---- v23 tail (wave 13): the snitch person identity -------------------
+    // ---- v23 tail: the snitch person identity -------------------
     for (int g = 0; g < 4; ++g) {
         o.put<std::uint8_t>(w.snitch_[static_cast<std::size_t>(g)].quality);
         o.put<std::int16_t>(w.snitch_[static_cast<std::size_t>(g)].hostility);
         o.put<std::int16_t>(w.snitch_[static_cast<std::size_t>(g)].fear);
     }
     mk("v23");
-    // ---- v25 tail (wave 16): booked disposals + non-master ownership ------
+    // ---- v25 tail: booked disposals + non-master ownership ------
     // Sparse over all cells (the v18 pattern): an entry for every cell
     // carrying a booked Shut Down / Sell (Cell::pending_disposal — the
     // retail flag-window bits 7/9, settled at the weekly rollover) OR gang
@@ -1904,14 +1904,14 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
             for (const std::uint32_t i : dx) {
                 const Cell& c = cells[i];
                 o.put<std::uint32_t>(i);
-                o.put<std::uint8_t>(c.pending_disposal());   // FLAG-100: the bits
+                o.put<std::uint8_t>(c.pending_disposal());   // The bits
                 o.put<std::int8_t>(c.runner_gang);
                 o.put<std::uint32_t>(c.runner_entity);
             }
         }
     }
     mk("v25");
-    // ---- v26 tail (wave 19): rail mover mid-route state --------------------
+    // ---- v26 tail: rail mover mid-route state --------------------
     // What a snapshot cannot re-derive: each tram's chosen shuttle direction
     // (the end-flips are history) + its authored line byte, and the viaduct
     // train's state machine (accel/brake ramps + terminal dwell). Geometry
@@ -1928,28 +1928,28 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
     o.put<std::int8_t>(w.rail_.train_.dir);
     o.put<std::uint16_t>(w.rail_.train_.dwell);
     o.put<std::uint16_t>(w.rail_.train_.ramp);
-    // W19-2 rider on the same wave-19 bump (the one-bump
+    // Rider on the same bump (the one-bump
     // lesson): the 40 predefined-hood used flags (Hoods.xtx +0x00 — the
     // retail save's section-4 hood_used bytes). Scenario loads re-seed
     // from s4; this tail carries the SESSION's hires on top.
     for (const std::uint8_t f : w.hoods_used_) o.put<std::uint8_t>(f);
-    // W19-3 rider (same v26 dialect): the HoF scorer's runtime feeds —
+    // Rider (same v26 dialect): the HoF scorer's runtime feeds —
     // per gang two retired i64 words (they carried "lifetime" +1264/+1268
     // sums: retail resets those lanes weekly, so the crime
     // composite now reads the live ledger; written as the dead fields'
     // zeros, ignored on load) + the old attributed kill counter (+1232's
-    // session delta; KILL-CREDIT: retail never credits a kill, so it
+    // session delta: retail never credits a kill, so it
     // is written as a zero and ignored on load; the authored baselines
     // re-derive from s15 at load) — and the career stamp (retail cmd+2084 GetTickCount id, serialized
     // verbatim row 34; 0 in core-only boots).
     for (std::size_t g = 0; g < 4; ++g) {
         o.put<std::int64_t>(w.hof_lifetime_legal_[g]);
         o.put<std::int64_t>(w.hof_lifetime_illegal_[g]);
-        o.put<std::int32_t>(0);   // the retired kill credit (KILL-CREDIT)
+        o.put<std::int32_t>(0);   // the retired kill credit
     }
     o.put<std::uint32_t>(w.career_stamp_);
     mk("v26");
-    // ---- v27 tail (wave 21): abduction custody flags ---------------
+    // ---- v27 tail: abduction custody flags ---------------
     // Parallel over the v13 abduction list (the v22 action/weeks pattern):
     // held=1 marks REGISTERED custody — the kidnap order completed at the
     // hideout (the retail gang+0x17C prisoner record) and the captive
@@ -3063,7 +3063,7 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
         }
     }
     mk("v68");
-    // ---- v70 tail: UI-TEAMNAME, the team records' names.
+    // ---- v70 tail, the team records' names.
     {
         const auto& pe = w.entities_.all();
         std::vector<std::uint32_t> named;
@@ -3111,7 +3111,7 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
         }
     }
     mk("v76");
-    // ---- v77 tail: UI-SETUP-B (2), the orders' fronts (+70 / +72).
+    // ---- v77 tail: (2), the orders' fronts (+70 / +72).
     // Sparse over the orders whose front is set, in three parts like the v40 (b)
     // areas: {u32 gang, u32 entry} of the week plans, {u32 entity, u32 slot (0
     // current, k+1 pending k)} of the order book, {u32 meeting, u32 entry} of the
@@ -3192,7 +3192,7 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
         }
     }
     mk("v79");
-    // ---- v81 tail: WATCH-SCATTER, the watched persons' +0x84 0x800000, sparse.
+    // ---- v81 tail, the watched persons' +0x84 0x800000, sparse.
     {
         const auto& pall = w.entities_.all();
         std::vector<std::uint32_t> ws;
@@ -3202,7 +3202,7 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
         for (const std::uint32_t i : ws) o.put<std::uint32_t>(i);
     }
     mk("v81");
-    // ---- v82 tail: LANE-CHAIN, the walkers' in-cell goals, sparse.
+    // ---- v82 tail, the walkers' in-cell goals, sparse.
     {
         std::vector<std::uint32_t> lk;
         const auto& ms = w.movement_.states_;
@@ -3221,7 +3221,7 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
                 o.put<std::int8_t>(ms[k].lane[g].sy);
                 o.put<std::int8_t>(ms[k].lane[g].gx);
                 o.put<std::int8_t>(ms[k].lane[g].gy);
-                // v87: the cell facts ride the cut byte (W4).
+                // v87: the cell facts ride the cut byte.
                 const auto& lg = ms[k].lane[g];
                 o.put<std::uint8_t>(static_cast<std::uint8_t>(
                     (lg.cut ? 1 : 0) | (lg.pass ? 2 : 0) | ((lg.dc & 3) << 2) |
@@ -3230,7 +3230,7 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
         }
     }
     mk("v82");
-    // ---- v83 tail: DOOR-ANCHOR-B, the GoTos' converted door points, sparse.
+    // ---- v83 tail, the GoTos' converted door points, sparse.
     {
         std::vector<std::tuple<std::uint32_t, std::uint32_t, const Order*>> dk;
         for (const auto& sl : w.orders_.slots_) {
@@ -3263,7 +3263,7 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
         for (const std::uint32_t i : pk) o.put<std::uint32_t>(i);
     }
     mk("v84");
-    // ---- v86 tail: FLAG-100, the order flag word's high bits, sparse.
+    // ---- v86 tail, the order flag word's high bits, sparse.
     {
         const CityGrid* g = w.grid_ ? &*w.grid_ : nullptr;
         std::vector<std::uint32_t> hc;
@@ -3277,7 +3277,7 @@ bool save_world_state(const World& w, const std::string& scene, const std::strin
         }
     }
     mk("v86");
-    // ---- v88 tail (B): W5.4 (a), the commands' name strings, sparse.
+    // ---- v88 tail (B), the commands' name strings, sparse.
     {
         const auto& pall = w.entities_.all();
         std::vector<std::uint32_t> nm;
@@ -3483,8 +3483,8 @@ std::string entity_count_refusal_message(const std::string& scene,
     // "New City #<seed>" is the generated-scene title the app mints at New
     // Game (and the regeneration chain parses back, prefix at position 0).
     // A census mismatch on one of these is an older/newer city GENERATOR,
-    // not a corrupt file — name the cause (QA round-12 F-1); every other
-    // scene keeps the wave-13 diagnostic byte-identical.
+    // not a corrupt file — name the cause; every other
+    // scene keeps the diagnostic byte-identical.
     if (scene.rfind("New City #", 0) == 0)
         return "REFUSED - save from an older city generator (" + counts +
                ")";
@@ -3614,7 +3614,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
     // 0x6CC190 builds), but it was always in the store: the generator (fcc2930c, GOCS v8)
     // predates v11, and its v8..v10 files hold the roster. A "New City #" load erases nothing.
     bool rosters_erased = false;
-    std::size_t rosters_erased_n = 0;   // AMBIENT-DRIVERS: they sat before the driver slot
+    std::size_t rosters_erased_n = 0;   // They sat before the driver slot
     if (version < 11 && scene.rfind("New City #", 0) != 0) {
         const std::size_t before = ents_vec.size();
         ents_vec.erase(std::remove_if(ents_vec.begin(), ents_vec.end(),
@@ -3669,7 +3669,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
     }
 
     const std::uint32_t ent_n = in.get<std::uint32_t>();
-    // AMBIENT-DRIVERS (GOCS v96): a pre-v96 writer seeded one
+    // (GOCS v96): a pre-v96 writer seeded one
     // synthetic tag-12 driver per ambient car (retail's 0x53B0A0 makes none), a block of
     // store slots right after the garage cars. Its records are positional, so the block is
     // rebuilt in place for the read and the drivers are dropped at the end of the load
@@ -3770,9 +3770,9 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
     // The v14 body checksum covers ent_n, so the deficit test can never be
     // reached by corruption (bit flips refuse at the checksum gate); any
     // other count mismatch refuses below as always.
-    // W20 officials-cohort arm (the same contract, one cohort later): the
+    // Officials-cohort arm (the same contract, one cohort later): the
     // authored s22 OFFICIALS pool (12 judges + 12 attorneys, source 22 —
-    // world.cpp finalize_load) joins the base store at W20; files written
+    // world.cpp finalize_load) joins the base store; files written
     // before it describe a store without the cohort. When the deficit
     // includes exactly this cohort — alone or with the rail/police cohorts
     // the next arms handle — withdraw it: the writer session's own
@@ -3807,7 +3807,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
                     off_n);
         }
     }
-    // W19-1 rail-cohort arm (the same contract, one cohort earlier): pre-v26
+    // Rail-cohort arm (the same contract, one cohort earlier): pre-v26
     // writers describe a store without the runtime rail cohort (the stock
     // scenes' 4 spawned carriages / the generated fleet). When the deficit
     // is exactly that cohort — alone or together with the police fleet the
@@ -3856,7 +3856,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
                     fleet_n);
         }
     }
-    // AMBIENT-DRIVERS: a pre-v96 file the free-men / press arms above (count inequality
+    // A pre-v96 file the free-men / press arms above (count inequality
     // tests) trimmed the live store for holds the block too.
     if (drv_n == 0 && version < 96 &&
         ent_n == w.entities_.size() + w.legacy_driver_cars_.size())
@@ -3864,7 +3864,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
     if (!in.ok || ent_n != w.entities_.all().size()) {
         // Diagnostic (found the snitch-roll stream drift live): a
         // positional-store refusal names the counts under GOC_SIM_DEBUG.
-        // W23 (QA round-12 F-1): a GENERATED city's refusal also names the
+        // A GENERATED city's refusal also names the
         // probable cause — a save from an older city generator whose census
         // diverged. Composed by entity_count_refusal_message (pure, test-
         // pinned); the gate and return path are byte-identical.
@@ -4097,7 +4097,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
                 c.works_funded = false;
                 c.works_marked = false;
                 c.works_pool = 0;
-                // SG5-02: the occupier-attitude channels die with the
+                // The occupier-attitude channels die with the
                 // demolished shop's keeper (lot_churn to_lot does the same
                 // live) — a baked-scenario lot otherwise resurrected its
                 // ORIGINAL occupier bytes when a later develop reopened
@@ -4763,7 +4763,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         w.telemetry_.wk_defections = 0;
     }
 
-    // ---- v15 tail: elimination tombstones (SG4-01) ---------------------------
+    // ---- v15 tail: elimination tombstones ---------------------------
     // Applied directly — nothing in the rebind tail below touches the gang
     // enable flags. Pre-v15 files carry no tombstones: the BASE world's
     // flags stand (a scene rebuild re-actives every authored gang — the
@@ -4793,7 +4793,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         w.telemetry_.wk_shakedown_take = 0;
     }
 
-    // ---- v17 tail: live movement transients (SG5-02) --------------------
+    // ---- v17 tail: live movement transients --------------------
     // Read into the STAGED v13 vectors (the overlay below moves them into
     // the world); counts must match the v13 layers exactly. Pre-v17 files
     // keep the staged defaults — pin re-arm + zero hold ages, the
@@ -4981,7 +4981,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         w.raid_squads_.restore(std::move(squads), next_id, pump);
     }
 
-    // ---- v22 tail (wave 12): mayor channels + race -------------
+    // ---- v22 tail: mayor channels + race -------------
     // Pre-v22 defaults: calm channels + no live race (the load() reset
     // already zeroed both) — those binaries had neither model.
     if (version >= 22) {
@@ -5083,7 +5083,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         // Pre-v22 defaults, applied EXPLICITLY so both load topologies
         // agree (the v16 counter precedent): a fresh-process load gets
         // these from the scene rebuild, but an in-session load would
-        // otherwise leak the live session's wave-12 state into a file
+        // otherwise leak the live session's state into a file
         // written by a binary that had none of it.
         w.mayor_ = CivicSentiment{};                    // calm City Hall
         w.politics_.race_active = false;                // no live race
@@ -5104,7 +5104,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         // (armory rows 6..9 and the graph-series vectors were already
         // reset by the v2 interior reads; hire tags default at parse.)
     }
-    // ---- v23 tail (wave 13): the snitch person identity --------------------
+    // ---- v23 tail: the snitch person identity --------------------
     // Pre-v23: NO overwrite — the fresh scene-build rolls stand. They are
     // deterministic per scene (boot RNG), so cold/menu/F9 topologies agree;
     // an in-session load's live values are replaced by the scene rebuild
@@ -5122,7 +5122,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         }
         if (!in.ok) return false;
     }
-    // ---- v25 tail (wave 16): booked disposals + non-master ownership ------
+    // ---- v25 tail: booked disposals + non-master ownership ------
     // Pre-v25 defaults: no booked disposals (the surface did not exist) and
     // the type-6/7 / gang-lot runner bindings stay lost exactly as those
     // sessions' own binaries lost them (documented legacy default).
@@ -5139,7 +5139,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
             const std::uint32_t re = in.get<std::uint32_t>();
             if (!in.ok || idx >= cells25.size()) return false;
             if (pend > 2 || rg > 3) return false;   // corrupt-field refusal
-            // FLAG-100: the booking is the flag word's bits now; the word's
+            // The booking is the flag word's bits now; the word's
             // tails load later, so the booking's write is replayed after them.
             if (pend != 0) disposal_books.emplace_back(idx, pend);
             cells25[idx].runner_gang = rg;
@@ -5147,7 +5147,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         }
         if (!in.ok) return false;
     }
-    // ---- v26 tail (wave 19): rail mover mid-route state --------------------
+    // ---- v26 tail: rail mover mid-route state --------------------
     // Stream-read here (in order), applied after the rail rebind below.
     struct V26Tram {
         std::uint32_t idx;
@@ -5187,21 +5187,21 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
             v26_train_speed < 0 ||
             v26_train_speed > RailSystem::kTrainTopSpeed)
             return false;
-        // W19-2 rider: the predefined-hood used flags override the scene
+        // rider: the predefined-hood used flags override the scene
         // re-seed (the session's hires stay consumed across the load).
         for (std::size_t i = 0; i < w.hoods_used_.size(); ++i) {
             const std::uint8_t f = in.get<std::uint8_t>();
             if (!in.ok || f > 1) return false;
             w.hoods_used_[i] = f;
         }
-        // W19-3 rider: the HoF runtime feeds + the career stamp override
+        // rider: the HoF runtime feeds + the career stamp override
         // the fresh zeros (the authored s15 baselines re-seeded already).
         // The two old "lifetime" words are skipped — the composite
         // reads the restored live ledger (the v7 ledgers tail) instead.
         for (std::size_t g = 0; g < 4; ++g) {
             (void)in.get<std::int64_t>();
             (void)in.get<std::int64_t>();
-            // KILL-CREDIT: the old session kill credit is read and
+            // The old session kill credit is read and
             // dropped - retail's +0x4D0 holds the authored base all game.
             const std::int32_t k = in.get<std::int32_t>();
             if (!in.ok || k < 0) return false;   // writer never emits <0
@@ -5210,7 +5210,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         if (!in.ok) return false;
         v26_present = true;
     }
-    // ---- v27 tail (wave 21): abduction custody flags ---------------
+    // ---- v27 tail: abduction custody flags ---------------
     // Parallel over the STAGED v13 abduction list (the v22 pattern); the
     // system overlay below moves it into the order system. Pre-v27 files:
     // held=false (exact — their model released every captive at order
@@ -6750,7 +6750,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
             pe[i].type_index = t;
         }
     }
-    // ---- v70 tail: UI-TEAMNAME. Pre-v70 (CHOICE): the rebuild's names, and the
+    // ---- v70 tail. Pre-v70 (CHOICE): the rebuild's names, and the
     // promotion default on a tag-28 lieutenant without one.
     if (version >= 70) {
         auto& pe = w.entities_.all_mutable();
@@ -6809,7 +6809,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
             pe[i].anchor_row = row;
         }
     }
-    // ---- v77 tail: UI-SETUP-B (2), the orders' fronts. Pre-v77: none
+    // ---- v77 tail: (2), the orders' fronts. Pre-v77: none
     // (0xFFFF); a pre-v77 illegal set-up settles with no front tile.
     if (version >= 77) {
         const auto get_front = [&](std::uint16_t& c, std::uint16_t& r) {
@@ -6903,7 +6903,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
             g->cells_mutable()[i].occ_tip_marks = m;
         }
     }
-    // ---- v81 tail: WATCH-SCATTER. Pre-v81: nobody holds the bit.
+    // ---- v81 tail. Pre-v81: nobody holds the bit.
     for (Entity& e : w.entities_.all_mutable()) e.watch_scatter = false;
     if (version >= 81) {
         auto& pall = w.entities_.all_mutable();
@@ -6915,7 +6915,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
             pall[i].watch_scatter = true;
         }
     }
-    // ---- v82 tail: LANE-CHAIN. Pre-v82: no walker holds in-cell goals (the
+    // ---- v82 tail. Pre-v82: no walker holds in-cell goals (the
     // movement states are still staged).
     if (version >= 82) {
         const std::uint32_t n = in.get<std::uint32_t>();
@@ -6934,7 +6934,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
                 g.gx = in.get<std::int8_t>();
                 g.gy = in.get<std::int8_t>();
                 const std::uint8_t bits = in.get<std::uint8_t>();
-                if (version >= 87) {   // W4: the packed cell facts
+                if (version >= 87) {   // The packed cell facts
                     g.cut = (bits & 1) != 0;
                     g.pass = (bits & 2) != 0;
                     const int dc = (bits >> 2) & 3, dr = (bits >> 4) & 3;
@@ -6951,7 +6951,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
             v13_mstates[k].lane_stop_y = sty;
         }
     }
-    // ---- v83 tail: DOOR-ANCHOR-B. Pre-v83: no GoTo holds a converted point
+    // ---- v83 tail. Pre-v83: no GoTo holds a converted point
     // (0xFFFF; the next dispatch converts it again). The order book is still staged.
     if (version >= 83) {
         const std::uint32_t n = in.get<std::uint32_t>();
@@ -6993,7 +6993,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
             pall[i].parked = true;
         }
     }
-    // ---- v86 tail: FLAG-100, the flag word's high bits. Pre-v86: the
+    // ---- v86 tail, the flag word's high bits. Pre-v86: the
     // operational bit from the recode's old fold.
     if (version < 86) {
         if (w.grid_)
@@ -7016,7 +7016,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
             c.order_flags = static_cast<std::uint16_t>((c.order_flags & 0xFF) | (hi << 8));
         }
     }
-    // ---- v88 tail (B): W5.4 (a), the commands' name strings. Pre-v88: none.
+    // ---- v88 tail (B), the commands' name strings. Pre-v88: none.
     for (Entity& e : w.entities_.all_mutable()) {
         e.name_first.clear();
         e.name_nick.clear();
@@ -7179,9 +7179,9 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
             if (!in.ok) return false;
         }
     }
-    // FLAG-100: the v25 tail's booked disposals as the bookings' own writes (the
+    // The v25 tail's booked disposals as the bookings' own writes (the
     // Shut Down 0x686610 `& 0xFEFF | 0xC0`, the Sell 0x686740 `& 0xFCBF | 0x240`), on a
-    // word that does not carry the bit yet (a save written before W2); a W2 save's word
+    // word that does not carry the bit yet (a save written); a save's word
     // already holds it and is kept as saved.
     if (w.grid_)
         for (const auto& [idx, pend] : disposal_books) {
@@ -7210,7 +7210,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
     // roster erase shifted indices; positions moved either way), then apply
     // the v26 mid-route state on top of the fresh derivation.
     if (w.grid_) w.rebind_rail();
-    // CLASS30-READERS: the class-30 readers' copies of the restored boss latches.
+    // The class-30 readers' copies of the restored boss latches.
     w.justice_.set_gang_commands(w.gang_boss_index1_);
     w.meetings_.set_gang_commands(w.gang_boss_index1_);
     if (!v30_present) w.rail_.legacy_reset_trams();
@@ -7335,7 +7335,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         w.meetings_.meetings_ = std::move(v13_meetings);
         w.meetings_.next_id_ = v13_next_meeting_id;
         // Kerb-pose self-heal AFTER the overlay, when driver bindings are
-        // authoritative (SG5-02): inside driving_.bind every binding was
+        // authoritative: inside driving_.bind every binding was
         // still reset, so a mid-journey gang car read as "parked" and was
         // force-kerbed off its true driving pose on every load — the
         // replay's first-tick divergence from the continuous timeline.
@@ -7367,7 +7367,7 @@ bool load_world_state(World& w, const std::string& scene, const std::string& pat
         // parked, so the kerb self-heal is safe right after the binds.
         w.driving_.heal_parked_gang_cars(w.entities_);
     }
-    // AMBIENT-DRIVERS (GOCS v96): drop a pre-v96 writer's synthetic drivers. No
+    // (GOCS v96): drop a pre-v96 writer's synthetic drivers. No
     // car keeps one; each becomes a tombstone (no person, not alive, off the map, on no
     // list; the v66 tail carries it for this session's own saves).
     if (drv_n > 0) {

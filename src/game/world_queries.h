@@ -81,7 +81,7 @@ struct BizLine {
 
 // ---- the HoF scorer's inputs ------------------------------------
 // HoF_ScoreAndWrite 0x667DA0's live reads for gang g: v58 = the claimed
-// block count (0x6DEAE0), v59 = the gang's live members (the W19-3 count),
+// block count (0x6DEAE0), v59 = the gang's live members (the count),
 // v60 = the 0x6DD2A0 total-wealth rating (not the treasury), the
 // +1236/+1240/+1244 weekly high-water bases, the crime composite and the
 // +1232 kills.
@@ -92,7 +92,7 @@ std::uint32_t command_person_id(const core::World& w, std::size_t g);
 
 // ---- the identity / place / order / business query layer -----------------
 // Bound once per process to the live world (its order queues read through
-// World's const orders() since) and the startup tables (Names.dat
+// World's const orders()) and the startup tables (Names.dat
 // pools and the Economics table — both may be absent: the queries degrade
 // exactly like the app's former lambdas).
 class WorldQueries {
@@ -101,7 +101,7 @@ public:
                  const data::EconomicsTable* econ)
         : w_(world), names_(names), econ_(econ) {}
 
-    // -- person identity (UX8-05) --
+    // -- person identity --
     // Deterministic display name for a person entity (Names.dat pools; the
     // owner display uses the same roll). Empty when the pools are absent.
     std::string person_name(const core::Entity& e) const;
@@ -134,7 +134,7 @@ public:
     // The Buy Premises purchase quote for a staged target (0 when the
     // target is outside the settlement contract).
     std::int32_t buy_quote_at(int fc, int fr) const;
-    // U9.4: Donate's amount for a staged target (0x5B8920 L83-L100: +12612 =
+    // U9.4: Donate's amount for a staged target (0x5B8920: +12612 =
     // 0x4038DC = 0x55EC80 on the target's cell, 1250 * (block LV >> 4) +
     // 2500); 0 off the grid.
     std::int32_t donate_quote_at(int fc, int fr) const;
@@ -142,7 +142,7 @@ public:
     // -- orders --
     // person_order_status_text (0x68E120).
     std::string order_status_text(std::size_t ent_idx) const;
-    // WATCH-STRIP-B: 0x68E120's line as retail builds it, for the
+    // 0x68E120's line as retail builds it, for the
     // watch window's order band (no leading tab, no queued count; a hood shows
     // his squad leader's order). world_queries.cpp has the reductions.
     std::string order_band_text(std::size_t ent_idx) const;
@@ -171,7 +171,7 @@ public:
                                         int wrap_width) const;
 
 private:
-    // The cell's display name for an order line (the UX10-03 gate), "" none.
+    // The cell's display name for an order line (the gate), "" none.
     std::string order_cell_name(std::uint16_t col, std::uint16_t row) const;
 
     const core::World& w_;

@@ -2,7 +2,7 @@
 // keeps one index over the Economics rows (game[623..630] = the group bases,
 // game[632] the table) with the 15 illegal rows after them (game[614] =
 // the legal count): 0x756FE0's 0x20 / 0x100 tints compare it to the legend's
-// pick (L550-602), and vt+252 0x526A40 reads the row's name columns.
+// pick, and vt+252 0x526A40 reads the row's name columns.
 // By cell type: 1 empty land, 2 illegal (+84), 3 the business kind (vt+300),
 // 6 warehouse, 7 the charity base + sub-kind, 8 the municipal base + sub-kind
 // (+68), 9 interactive residential, 10 residential; anything else none.

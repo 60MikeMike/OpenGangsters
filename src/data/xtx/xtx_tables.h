@@ -152,7 +152,7 @@ private:
 
 // All economy XTX tables, loaded (and de-obfuscated) from the game's Data dir in
 // one shot — the full sub_5330C0 set incl. Land Value Reductions and both
-// illegal tables (D14-2). `ok()` is true only if every table parsed.
+// illegal tables. `ok()` is true only if every table parsed.
 struct EconomyTables {
     EconomicsTable economics;
     IntTable income_groups;    // 16 x 41

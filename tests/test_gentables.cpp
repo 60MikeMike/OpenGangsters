@@ -1,4 +1,4 @@
-// W19-2 generation/combat tables (§9): Cart.xtx / Character
+// generation/combat tables (§9): Cart.xtx / Character
 // Generation.xtx / Hoods.xtx parse byte-exactly from the retail files and
 // reach their chartered consumers — s4 hood_used seeds the 10 pre-consumed
 // Hoods and GOCS v26 round-trips the flags (the rolled hire
@@ -76,7 +76,7 @@ GOC_TEST(gentables_parse_retail_files) {
     if (cg) {
         EXPECT_EQ(cg->size(), 18u);
         // The SHIPPED weights sum to 140 (25+25+12+12+1+13x5)
-        // §8's "Σ=135" is a doc misprint (corrected at wave 19).
+        // §8's "Σ=135" is a doc misprint (corrected).
         EXPECT_EQ(cg->total_weight(), 140);
         const auto& r0 = cg->record(0);       // Poor Hood
         EXPECT_EQ(r0.weight, 25);
@@ -134,8 +134,8 @@ GOC_TEST(gentables_s4_flags_seed_and_named_hood_offer) {
     w.set_chargen_table(&*cg);
     EXPECT(w.load(*secs));
 
-    // W19-3: the s15 +1232..+1248 HoF baseline dwords parse (row 12
-    // pins Scene1 g0 = {0, 6, 26, 66019, 1117}: kills/blocks/
+    // The s15 +1232..+1248 HoF baseline dwords parse (row 12 pins
+    // Scene1 g0 = {0, 6, 26, 66019, 1117}: kills/blocks/
     // members/wealth/crime bases) and reach the World's scorer feeds.
     EXPECT_EQ(w.hof_kills(0), 0);            // +1232 base, no session kills
     EXPECT_EQ(w.hof_base_blocks(0), 6);      // +1236
@@ -166,7 +166,7 @@ GOC_TEST(gentables_s4_flags_seed_and_named_hood_offer) {
     }
     EXPECT(w.hoods_used()[static_cast<std::size_t>(hood_idx)] != 0);
 
-    // W19-3: the career stamp rides the same v26 tail (cmd+2084 semantics
+    // The career stamp rides the same v26 tail (cmd+2084 semantics
     // — serialized verbatim so a resumed save keeps its HoF dedupe key).
     w.set_career_stamp(0xC0FFEE01u);
     const std::string save_path = goctest::temp_fixture("goc_hoods_used");
@@ -180,7 +180,7 @@ GOC_TEST(gentables_s4_flags_seed_and_named_hood_offer) {
     int used2 = 0;
     for (const std::uint8_t f : w2.hoods_used()) used2 += f ? 1 : 0;
     EXPECT_EQ(used2, 11);
-    EXPECT_EQ(w2.career_stamp(), 0xC0FFEE01u);   // W19-3 v26 round-trip
+    EXPECT_EQ(w2.career_stamp(), 0xC0FFEE01u);   // v26 round-trip
     std::error_code ec;
     fs::remove(save_path, ec);
 }

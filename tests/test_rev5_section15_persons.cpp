@@ -1,4 +1,4 @@
-// (sweep 2026-11-11, E2-5): the top-level section-15 records carry the person
+// (sweep 2026-11-11): the top-level section-15 records carry the person
 // bytes of their stream, as the nested walks' records always did. The
 // byte cases build their own records; the Scene1 cases skip without the install.
 #include <cstdint>

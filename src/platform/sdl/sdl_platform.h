@@ -80,7 +80,7 @@ enum class Key : std::uint8_t {
     PageDown,
     Up,
     Down,
-    // (UI-TEAMNAME-B / UI-SAVENAME-B): the edit control's 0x89 Delete
+    // The edit control's 0x89 Delete
     // (0x5FAAF0 -> 0x5FB400, the character at the caret).
     Delete,
 };
@@ -126,7 +126,7 @@ struct InputFrame {
     float mouse_x = 0.0f;   // current cursor position (hover states)
     float mouse_y = 0.0f;
     bool lmb_down = false;  // left button currently held (drags)
-    // Right button currently held (wave-22): lets the book map tell an RMB
+    // Right button currently held: lets the book map tell an RMB
     // drag-pan from a right-click TAP (tap = back out one targeting stage;
     // drag must NOT back out, or panning-while-armed dies).
     bool rmb_down = false;
@@ -156,8 +156,8 @@ struct Texture;
 // Main-loop stall watchdog (stall_watchdog.h) — pump() stamps it when set.
 class StallWatchdog;
 
-// UX8-02 present-path profiler (QA TOOLING, env-gated GOC_RENDER_PROF=1 —
-// the RA3-01 [rprof] pattern extended into the present tail). The app frame
+// Present-path profiler (QA TOOLING, env-gated GOC_RENDER_PROF=1 —
+// the [rprof] pattern extended into the present tail). The app frame
 // tail reports its CPU terms here (ui = HUD/panel/book overlay draws after
 // the world render; pack = fb px -> RGBA byte pack + fade transfer) and
 // present_frame() adds its own texture-upload / GPU-blit / present-flip
@@ -247,7 +247,7 @@ public:
     // negative; the app also clamps, this keeps the window usable.
     void set_minimum_size(int w, int h);
 
-    // (wave-15): present vsync on/off — the retail SP_VSYNC toggle's
+    // Present vsync on/off — the retail SP_VSYNC toggle's
     // live consumer (SDL_SetRenderVSync; boot default ON). No-op headless.
     void set_vsync(bool on);
 

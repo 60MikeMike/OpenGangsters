@@ -24,7 +24,7 @@ std::string ObjectivesPage::briefing() const {
         if (const data::ScenarioEntry* me = manifest_->by_stem(scene_name_))
             brief = me->description;
     }
-    // QA7-05: retail data ships the authored placeholder "XXX" where a
+    // Retail data ships the authored placeholder "XXX" where a
     // victory target belongs ("...control XXX blocks.", Tutorial1/2 §25)
     // and never substitutes it. Fix at DISPLAY time — the data stays
     // retail-authentic on disk. Adjudicated against the authored blocks:

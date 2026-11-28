@@ -1,4 +1,4 @@
-// (wave 44): ESCORT-CAPTIVE-FBI-LIST - the F.B.I. detail's escorted captive goes on the
+// The F.B.I. detail's escorted captive goes on the
 // F.B.I.'s custody list.
 //  - 0x583DC0 case 3 (the detail's goal 32 at the station): the captive is appended to the
 //    force's +0xF8 list (= the F.B.I.'s +0xB0, JusticeSystem::fbi_custody; 0x434960 skips a man

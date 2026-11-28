@@ -551,7 +551,7 @@ GOC_TEST(fire_projectile_landing_strikes_buildings_only) {
 // ---- the cell violence event -------------------------------------------------
 
 GOC_TEST(fire_works_dressing_census) {
-    // W19-7 (17 §4.7 steps 2-4): the blast records the works-event
+    // (17 §4.7 steps 2-4): the blast records the works-event
     // dressing — state-0 rand%3 corpses and tough tag-26
     // (KillPerson) reactions vs the instigator — into the FireContext
     // queue World drains at the tick boundary.
@@ -642,7 +642,7 @@ GOC_TEST(fire_works_dressing_census) {
     std::printf("  census: %zu events (gawkers %d)\n", dressing.size(), n_gawk);
     // Re-pin: 0x627700 forwards the base event to every footprint
     // part, so a NON-tough part occupant DIES (0x43AB60 + vt+0x90) - it was
-    // evacuated (W19-7); no Evacuate record is produced any more.
+    // evacuated; no Evacuate record is produced any more.
     for (const auto& ev : dressing) EXPECT(ev.kind != K::Evacuate);
     EXPECT(!all[soft].alive);                   // the soft hood dies
     EXPECT(all[tough].alive);                   // Stealth 255 rides it out
@@ -859,7 +859,7 @@ GOC_TEST(fire_weekly_ruins_conversion) {
                 np0 - 64, c->works_weeks);
 }
 
-// W20-4 (I.10): the municipal type-8 works model — a violence
+// (I.10): the municipal type-8 works model — a violence
 // event CASCADES the works setup to every same-subkind type-8 cell in the
 // block (0x6FD910), municipal works run 1 week (0x6FD9D0 SetBuildTimer(1)),
 // and the FIRE DEPARTMENT (grp6 sub-kind 4) never scaffolds: works pending
@@ -1150,7 +1150,7 @@ GOC_TEST(fire_econ2b_repair_window_is_the_works_state) {
                 biz->works_pool);
     EXPECT_EQ(static_cast<int>(biz->works_state), 2);
     EXPECT(biz->works_weeks > 0);
-    // S41 re-pin (SHOP-VACATE, main's approval): the damage hook 0x627F90 still writes
+    // S41 re-pin (main's approval): the damage hook 0x627F90 still writes
     // only the works state, but the molotov (no perp: skill 32, 32 + 10 > 32) kills the free
     // shop's class-15 keeper (0x524820 step 5); his vt+8 = 0x5A3830 teardown detaches him
     // through cell vt+0xAC(0) -> 0x626F90 -> 0x525710's null arm, whose vt+0xBC(4) sets

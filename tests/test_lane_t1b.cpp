@@ -1,5 +1,5 @@
-// (wave 44, 2026-11-26): SQUAD-HEAD-FALL - every death of a class-28 / 31 head with a
-// squad runs his vt+0x30 team arm, not only the entry's ('s follow-up).
+// (2026-11-26): every death of a class-28 / 31 head with a
+// squad runs his vt+0x30 team arm, not only the entry's (the follow-up).
 // The head's vt+0x30 (class 31 0x496FF0 via vtable 0x77E848, class 28 0x4C7700 via 0x77EF60)
 // is his Die: the street fire calls it when the roll kills (0x516A70 @0x517328), the strike
 // 0x4E0220 on its target (@0x4E0288), the burning run at its end (0x5D2740 case 9, @0x5D4D65 /
@@ -7,7 +7,7 @@
 // bomb's walk (0x722610 @0x722710) and a set-on-fire with no door (0x5DC080 @0x5DC203). In
 // each, his first live +0x114 man takes a copy of his order (0x4C8450) and the rest of the
 // team (+0xBC := the new head). A burning head keeps his order: 0x5DC080 pushes goal 9 over his
-// +0x54 order (L38-L48), so the hand-over at the run's end still has it to copy.
+// +0x54 order, so the hand-over at the run's end still has it to copy.
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>

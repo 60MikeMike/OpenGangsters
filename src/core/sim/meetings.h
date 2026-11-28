@@ -11,7 +11,7 @@
 // - The original keys crews on the person +0x68 squad pointer and the two
 //   book queues (+0x88/+0x140); the recode keys crews on the
 //   crew_leader_index1 backref (the +0xC0 team; the check-ins write the +0xBC
-//   head, head_index1, ROSTER-LINKS) and captures the weekly AI's planned orders
+//   head, head_index1) and captures the weekly AI's planned orders
 //   into the meeting instead of the gangster-book commit path (which the
 //   recode does not model yet — SWARM GAP LEDGER item 1).
 // - Meetings round-trip through GOCS v13 saves (a mid-muster save resumes
@@ -92,10 +92,10 @@ public:
 
     // Per-person-update pump (Meeting_Update 0x522EA0 + the 0x4C3DD0 mode
     // machine, staggered 1/16 by id; the World calls it on its heavy tick
-    // only, MEETING-CADENCE): check-ins with the roster-transfer rules,
+    // only): check-ins with the roster-transfer rules,
     // crew-size order pruning, finish (release orders), and the mode-1
     // week-order completion banking (0x4C3AA0). `tick_scale` ages the
-    // meeting watchdog in SCALED units (SG4-02): ticks_per_week is a
+    // meeting watchdog in SCALED units: ticks_per_week is a
     // scaled budget, so a real-tick age let a stuck muster pin its crew
     // for 2.5 WEEKS at 10X (quarter-week watchdog x the 10x multiplier)
     // while the whole week's captured orders sat unreleased.
@@ -106,10 +106,10 @@ public:
 
     // Telemetry sink (crew-prune drops); optional.
     void set_telemetry(SimTelemetry* t) { telemetry_ = t; }
-    // CLASS30-READERS: each gang's command object (entity index + 1), retail's
+    // Each gang's command object (entity index + 1), retail's
     // class 30, which 0x5226D0's class switches send to their exits.
     void set_gang_commands(const std::array<std::uint32_t, 4>& c) { commands_ = c; }
-    // U7: the Crime.xtx table the crew prune reads (0x522EA0 L86-L101 tests
+    // U7: the Crime.xtx table the crew prune reads (0x522EA0 tests
     // the order kind's authored manpower, game+0x16F8 + 32 * kind + 4).
     void set_crime_table(const data::CrimeTable* t) { crimes_ = t; }
 

@@ -26,7 +26,7 @@
 #include <cstdlib>
 
 #include "core/combat/combat.h"
-#include "core/entity/person_class.h"   // CLASS30-READERS
+#include "core/entity/person_class.h"
 #include "core/sim/sim_log.h"
 
 namespace goc::core {
@@ -44,7 +44,7 @@ std::uint8_t look_t(const Entity& e) {
     return static_cast<std::uint8_t>(e.look_tick + street_look_phase(e.id));
 }
 
-// CLASS30-READERS: the class byte of entity i (person_class): the gang's command
+// The class byte of entity i (person_class): the gang's command
 // object reads 30 (the recode's raw_tag-31 boss), a raw-28 lieutenant record 31.
 int cls_at(const std::vector<Entity>& all, std::size_t i, const GangCommands& commands) {
     return person_class(all[i], static_cast<std::uint32_t>(i) + 1, &commands);
@@ -100,7 +100,7 @@ int World::street_look_attack_gang(std::size_t index,
     };
     const int r = own(index, target1);
     if (r != -1) return r;
-    // CLASS30-READERS: the command's vt+0xB4 is 0x5DE530, the person's own answer
+    // The command's vt+0xB4 is 0x5DE530, the person's own answer
     // alone (vtable off_781428); 28 / 31's 0x4E0A20 adds the staff fallback.
     const int cls = cls_at(all, index, gang_boss_index1_);
     if (cls != 28 && cls != 31) return -1;
@@ -122,7 +122,7 @@ bool World::street_look_valid(const Entity& looker, const Entity& x) const {
     if (!x.alive) return false;
     const int dx = std::abs(static_cast<int>(x.fine_col) - looker.fine_col);
     const int dy = std::abs(static_cast<int>(x.fine_row) - looker.fine_row);
-    // CLASS30-READERS: the command's vt+0x44 is 0x5A4000 itself (both deltas <= 3,
+    // The command's vt+0x44 is 0x5A4000 itself (both deltas <= 3,
     // no line test), not 28 / 31's 0x4DCC10.
     if (is_gang_command(looker, index1_in(looker, entities_.all()), &gang_boss_index1_))
         return dx <= 3 && dy <= 3;
@@ -208,7 +208,7 @@ void World::street_look_candidate(std::size_t li, std::size_t ci) {
     }
     // The psycho-mode flag game+0x23EC (the debug page's PSYCHO MODE) slots
     // everyone; it is never set in play and the recode has no such mode.
-    // CLASS30-READERS: 0x6F66E0 compares 1Ch / 1Dh / 1Fh (@0x6F67D9-@0x6F67E3): the
+    // 0x6F66E0 compares 1Ch / 1Dh / 1Fh (@0x6F67D9-@0x6F67E3): the
     // command (class 30) is never spotted as a rival.
     if (!gang_class(all, ci, gang_boss_index1_)) return;
     const int cgang = gang_code(c);
@@ -328,7 +328,7 @@ void World::street_look_scan(std::size_t li, bool ring, int dx, int dy) {
         }
         return;
     }
-    // 0x6F6BE0 (06F/006F6BE0.txt L37-148).
+    // 0x6F6BE0 (06F/006F6BE0.txt).
     if (dx != 0 && dy != 0) {
         int v3 = x, v4 = y, v25 = x, v27 = y, v21 = x, v23 = y;
         for (int k = 0; k < 4; ++k) {
@@ -382,7 +382,7 @@ void World::street_look_scan(std::size_t li, bool ring, int dx, int dy) {
     }
 }
 
-// 0x6F76B0 phase C keep test (L335-384). Kept: a slot attacking the
+// 0x6F76B0 phase C keep test. Kept: a slot attacking the
 // looker's gang (vt+0xB4 == looker gang); a gang PERSON (26..31, gang !=
 // 15) scored `0x5A4400(h) - (loyalty >> 3) + 16` on the looker's own
 // attitude pair, against the employer's stance toward h (+0x4BB[h]):
@@ -474,7 +474,7 @@ void World::street_look_order_ended(const EndedOrder& eo) {
     const auto& all = entities_.all();
     if (eo.entity_index >= all.size()) return;
     const Entity& sender = all[eo.entity_index];
-    // CLASS30-READERS: 0x4C5D70 (thunk 0x4067D0) is reached from the class-28 / 31
+    // 0x4C5D70 (thunk 0x4067D0) is reached from the class-28 / 31
     // methods only, so the command (class 30, raw_tag 31 here) tells nobody; and a
     // receiver is reached through vt+0x5C, which on the command is 0x5D6B70, not
     // 0x4C9A60.
@@ -517,7 +517,7 @@ void World::street_look_order_ended(const EndedOrder& eo) {
 }
 
 // vt+0x5C of tags 28/31 = 0x4C9A60 (raw vtable reads); the
-// gates ahead of its switch (L19-L100): receiver alive; not the sender
+// gates ahead of its switch: receiver alive; not the sender
 // itself; not a GoTo carrying the no-distract bit (+0x100); not on the
 // returning-home leg (+0x150 bit 0); vt+0xB0 (0x4E0A60, unread helper
 // 0x402748) taken as false; vt+0xA4 (0x5DDD60, in a car) = aboard.
@@ -527,7 +527,7 @@ void World::street_look_event(std::size_t ri, std::size_t sender,
     if (ri >= all.size()) return;
     const Entity& r = all[ri];
     if (!r.alive || (r.raw_tag != 28 && r.raw_tag != 31)) return;
-    // CLASS30-READERS: the command's vt+0x5C is 0x5D6B70 (vtable off_781428), not
+    // The command's vt+0x5C is 0x5D6B70 (vtable off_781428), not
     // 0x4C9A60: none of this runs for the boss.
     if (is_gang_command(r, static_cast<std::uint32_t>(ri) + 1, &gang_boss_index1_)) return;
     if (ri == sender) return;
@@ -539,7 +539,7 @@ void World::street_look_event(std::size_t ri, std::size_t sender,
     // The tag switch both cases end in (disasm 0x4CA49E-0x4CA4D1 /
     // 0x4CA4B6-0x4CA4D1): 17-20 → 0x4CA5E0(cop) consider-attack, 28/31 →
     // 0x4CA710(t, 0, event), 29 → 0x4CA710(t+0xBC, 0, event).
-    // CLASS30-READERS: both jumptables (@0x4CA497 / @0x4C9FB6, range checks @0x4CA487 /
+    // Both jumptables (@0x4CA497 / @0x4C9FB6, range checks @0x4CA487 /
     // @0x4C9FA2) send class 30 to def_4C9B8E: a boss target dispatches nothing.
     const auto dispatch = [&](std::size_t t, std::size_t police_arg) {
         const Entity& te = all[t];
@@ -554,7 +554,7 @@ void World::street_look_event(std::size_t ri, std::size_t sender,
         }
     };
     if (event == 21) {
-        // Case 21 (L579-600): vt+0x48 + LookNow, then t = AcquireTarget(0)
+        // Case 21: vt+0x48 + LookNow, then t = AcquireTarget(0)
         // (a second prune + look), dispatched on t's tag.
         street_look_scan(ri, true, 0, 0);
         const std::uint32_t t1 = street_look_acquire(ri);
@@ -573,7 +573,7 @@ void World::street_look_event(std::size_t ri, std::size_t sender,
         return;
     }
     if (event != 0) return;
-    // Case 0 "threat spotted" (L302-348; disasm 0x4C9F03-0x4C9FB6), sender
+    // Case 0 "threat spotted" (disasm 0x4C9F03-0x4C9FB6), sender
     // = the threat the hood's AcquireTarget kept.
     (void)target1;
     ++street_look_stats_.event0;
@@ -611,7 +611,7 @@ void World::street_look_event(std::size_t ri, std::size_t sender,
 // police "group" (+0x88 / the tag-18/20 head's +0x98 / +0x94 list) is the
 // live raid squad the officer serves in; the flee goal 5 is the
 // OrderSystem::start_flee (0x5DBF30); a crew's +0x114 staff list is the persons
-// whose +0xBC (head_index1, ROSTER-LINKS) names the head, in entity order.
+// whose +0xBC (head_index1) names the head, in entity order.
 
 namespace {
 
@@ -664,7 +664,7 @@ bool World::look_armed(std::size_t i) const {
     if (i >= all.size()) return false;
     const Entity& e = all[i];
     if (is_gun(e.weapon)) return true;
-    // CLASS30-READERS: vt+0x148 is 0 on the command's vtable (off_781428), so retail
+    // vt+0x148 is 0 on the command's vtable (off_781428), so retail
     // never asks him; 0x4E0950's staff majority belongs to 28 / 31 alone.
     const int cls = cls_at(all, i, gang_boss_index1_);
     if (cls != 28 && cls != 31) return false;
@@ -701,7 +701,7 @@ int World::look_gang_near(std::size_t i, int g) const {
              k1 = look_cell_next_[k1 - 1]) {
             const Entity& c = all[k1 - 1];
             if (c.aboard || !c.alive) continue;
-            // CLASS30-READERS: 0x4C6600 compares 1Ch / 1Dh / 1Fh (@0x4C667E-@0x4C6688,
+            // 0x4C6600 compares 1Ch / 1Dh / 1Fh (@0x4C667E-@0x4C6688,
             // @0x4C671D-@0x4C6727): the command is not counted.
             if (!gang_class(all, k1 - 1, gang_boss_index1_)) continue;
             if (los && !look_los(c, me)) continue;
@@ -804,7 +804,7 @@ bool World::look_police_watch(std::size_t i) const {
     return look_police_watch_at(i, me.fine_col, me.fine_row, me.sub_x, me.sub_y);
 }
 
-// DOOR-ANCHOR-B: 0x4C6A10 (thunk 0x403F44) takes the position as its argument; the
+// 0x4C6A10 (thunk 0x403F44) takes the position as its argument; the
 // business execs' walk-in arrivals pass the order's dest +0x14 (0x4D3290 L84, 0x4D3AB0 L89,
 // 0x4D2950 L85), the throw arms the man's own +4. The line test runs from the officer to that
 // point (0x407C1B = 0x609200).
@@ -895,7 +895,7 @@ void World::look_engage(std::size_t i, std::uint32_t target1) {
     auto& all = entities_.all_mutable();
     if (i >= all.size() || target1 == 0 || target1 > all.size()) return;
     const Entity& me = all[i];
-    // CLASS30-READERS: vt+0x14C is 0 on the command's vtable (off_781428).
+    // vt+0x14C is 0 on the command's vtable (off_781428).
     if (is_gang_command(me, static_cast<std::uint32_t>(i) + 1, &gang_boss_index1_)) return;
     if (me.raw_tag == 29) {
         look_engage_one(i, target1 - 1);
@@ -905,7 +905,7 @@ void World::look_engage(std::size_t i, std::uint32_t target1) {
     if (me.arrested) return;
     const std::size_t a = target1 - 1;
     const Entity& t = all[a];
-    // CLASS30-READERS: the jumptable @0x4C8562 lists class 30 with "default, cases
+    // The jumptable @0x4C8562 lists class 30 with "default, cases
     // 21-27,30" (the target alone) and reads the class byte, so a raw-28 lieutenant
     // record is its case 31.
     const int tcls = cls_at(all, a, gang_boss_index1_);
@@ -913,7 +913,7 @@ void World::look_engage(std::size_t i, std::uint32_t target1) {
     const auto add_valid = [&](std::size_t k) {
         if (cand.size() < 10 && street_look_valid(me, all[k])) cand.push_back(k);
     };
-    // ROSTER-LINKS: 0x4C8520 @0x4C8585-@0x4C8591: case 31 takes himself when his
+    // 0x4C8520 @0x4C8585-@0x4C8591: case 31 takes himself when his
     // +0xC0 names himself (the recode's lieutenant keeps crew_leader_index1 0 or himself),
     // else falls into case 29, +0xBC (head_index1); a zero head skips (@0x4C8599). The walk
     // is the head's +0x114 (@0x4C85B7).
@@ -1192,7 +1192,7 @@ void World::debug_street_look_event(std::size_t ri, std::size_t sender,
 void World::run_street_looks() {
     if (!grid_) return;
     auto& all = entities_.all_mutable();
-    // (1) 0x6F84B0 L289-292: a hood's death sends boss.vt+0x5C(dead, 21)
+    // (1) 0x6F84B0: a hood's death sends boss.vt+0x5C(dead, 21)
     // after clearing the dead man's threat slots. The recode's death sites
     // are spread over several systems, so the death is swept here on the
     // same tick (the reap_dead_weapons precedent).
@@ -1213,7 +1213,7 @@ void World::run_street_looks() {
         }
         look_alive_prev_[i] = now;
     }
-    // (2) the cooldown decay (0x5D2740 L436-449), every person.
+    // (2) the cooldown decay (0x5D2740), every person.
     for (Entity& e : all) {
         if (e.kind != EntityKind::Person || !e.alive) continue;
         for (std::uint8_t& c : e.seen_cooldown)
@@ -1226,7 +1226,7 @@ void World::run_street_looks() {
     for (std::size_t i = 0; i < all.size(); ++i) {
         Entity& e = all[i];
         if (e.kind != EntityKind::Person || !e.alive || e.custody) continue;
-        // CLASS30-READERS: the command's vt+0x4C tick is 0x6D7C80 (the base executor
+        // The command's vt+0x4C tick is 0x6D7C80 (the base executor
         // 0x460AE0, then his lists' members), with no street look of its own.
         if (!gang_class(all, i, gang_boss_index1_) || gang_code(e) == 15) continue;
         if (e.aboard) { ++e.look_tick; continue; }   // goal 10: no scan
@@ -1246,14 +1246,14 @@ void World::run_street_looks() {
         int dx = 0, dy = 0;
         std::uint32_t pick = 0;
         if (movement_.walk_dir(i, dx, dy) && (dx != 0 || dy != 0)) {
-            // Goal 2 (L573-628): ((tick + 16) & 31) == 0 → look-ahead along
+            // Goal 2: ((tick + 16) & 31) == 0 → look-ahead along
             // goal+8/+9; (tick & 63) == 0 → AcquireTarget(0); the base
             // executor's +1 follows (sub_405795).
             if (((look_t(e) + 16) & 31) == 0) street_look_scan(i, false, dx, dy);
             if ((look_t(e) & 63) == 0) pick = street_look_acquire(i);
             ++e.look_tick;
         } else {
-            // Goal 1 (L519-571): ++tick; & 31 → ring; & 63 → AcquireTarget;
+            // Goal 1: ++tick; & 31 → ring; & 63 → AcquireTarget;
             // the unchanged Stop goal falls to LABEL_964 → the base
             // executor's own ++ (0x5D2740 L505): +2 per person tick, kept.
             ++e.look_tick;
@@ -1262,7 +1262,7 @@ void World::run_street_looks() {
             ++e.look_tick;
         }
         // A tag-29 hood hands the pick to his boss: boss.vt+0x5C(pick, 0)
-        // (L552-557 / L616-621; the sender slot carries the threat).
+        // (the sender slot carries the threat).
         if (pick != 0 && e.head_index1 != 0 && e.head_index1 <= all.size())
             street_look_event(e.head_index1 - 1, pick - 1, pick, 0);   // +0xBC
     }

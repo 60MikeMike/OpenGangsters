@@ -116,7 +116,7 @@ constexpr std::array kTable = {
     chr('6', Action::RosterSlot6, kCtxBookPage),
     chr('7', Action::RosterSlot7, kCtxBookPage),
     chr('8', Action::RosterSlot8, kCtxBookPage),
-    // The street's 1-8 (byte_8FCC12..19, 0x709380 L148-L163).
+    // The street's 1-8 (byte_8FCC12..19, 0x709380).
     chr('1', Action::TeamKey1, kCtxStreet),
     chr('2', Action::TeamKey2, kCtxStreet),
     chr('3', Action::TeamKey3, kCtxStreet),

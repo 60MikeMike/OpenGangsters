@@ -2,15 +2,15 @@
 // retail model and anchors.
 //
 // Recode notes (reductions, each documented against the retail line):
-//  * Tint chain (L446-713, first match wins): only 0x10 Land Value is drawn
+//  * Tint chain (first match wins): only 0x10 Land Value is drawn
 //    — ramp[block+0x68 >> 5] (the 0x756FF9 ramp, v110[n-1]), skipped for
 //    the zones 34..37 and 41 (the tramway / tram-crossing blocks). Bit 8
 //    (the lieutenant legend's follow target, tint 0xFF), 0x20 / 0x100 (the
 //    Controlled / Business legend picks over the block's 3x3 inner lots,
 //    tint 8), 0x80 (block+0x73 security), 0x200 (block+0x72 hostility,
 //    gated by 0x407F3B), 0x400 (block+0x74 when +0x76 != 0
-//    disputed) and the view-request grids 1/2/4/0x1000 (job-card pickers,
-//) have no recode source yet: their blocks draw untinted
+//    disputed) and the view-request grids 1/2/4/0x1000 (job-card pickers,)
+//    have no recode source yet: their blocks draw untinted
 //    (the Rooftop's reduction, present/views/rooftop_view.cpp).
 //  * The 0x40 event icons (each cell's vt+0x28 flags -> Headquarters fr
 //    7/6/5/4 at the block origin + 6) are not drawn: no per-cell event flag
@@ -157,7 +157,7 @@ int CityPlanView::footprint_h(int client_h, bool street) {
 }
 
 int CityPlanView::border_frame(int col, int row, int bw, int bh) {
-    // The same ring order as the Rooftop's medborders (L377-447).
+    // The same ring order as the Rooftop's medborders.
     return RooftopView::border_frame(col, row, bw, bh);
 }
 
@@ -317,9 +317,9 @@ void CityPlanView::render(Framebuffer& fb, int x0, int y0, int w, int h,
                 static_cast<std::size_t>(row) * static_cast<std::size_t>(bw) +
                 static_cast<std::size_t>(col);
             const std::uint32_t z = grid_.block_zone(blk);
-            // The tint chain (0x4EE5B0 L446-713), first match wins. Retail reads
+            // The tint chain (0x4EE5B0), first match wins. Retail reads
             // the block's own bytes +104 / +114 / +115 and its inner 3x3 lots
-            // (+24, L498-602). Reduction: +114 / +115 have no recode store, so
+            // (+24). Reduction: +114 / +115 have no recode store, so
             // hostility and security read the known lots' strongest value.
             int tint = -1;
             const int lg = f.local_gang;
@@ -383,7 +383,7 @@ void CityPlanView::render(Framebuffer& fb, int x0, int y0, int w, int h,
                                                    static_cast<std::uint32_t>(row));
                 if (be.count != 0) tint = RooftopView::kRamp[be.heat >> 5];
             }
-            // The ground (L715-743).
+            // The ground.
             const goc::assets::Tile* eco =
                 (art_.eco && z < art_.eco->size()) ? &(*art_.eco)[z] : nullptr;
             if (eco && tile_empty(*eco)) eco = nullptr;
@@ -397,12 +397,12 @@ void CityPlanView::render(Framebuffer& fb, int x0, int y0, int w, int h,
                      pal[static_cast<std::uint8_t>(tint)]);
                 tile(fb, clip, *eco, sx, sy, true);
             }
-            // The HQ marker (L744-779), at the block's top-left.
+            // The HQ marker, at the block's top-left.
             if (art_.hq) {
                 const int fr = hq_marker_frame(col, row, f.local_gang);
                 if (fr >= 0) sprite(fb, clip, *art_.hq, fr, sx, sy);
             }
-            // Layer 0x800: the territory planes (L781-930).
+            // Layer 0x800: the territory planes.
             if (f.layers & kLayerTerritory) {
                 int bits[4];
                 for (int g = 0; g < 4; ++g) {
@@ -438,7 +438,7 @@ void CityPlanView::render(Framebuffer& fb, int x0, int y0, int w, int h,
         }
     }
 
-    // ---- the tail (L1085-1172) -------------------------------------------
+    // ---- the tail -------------------------------------------
     if (f.flash)
         outline(fb, clip, x0 + f.fl_x0 - f.cam_x, y0 + f.fl_y0 - f.cam_y,
                 x0 + f.fl_x1 - f.cam_x, y0 + f.fl_y1 - f.cam_y, 2,

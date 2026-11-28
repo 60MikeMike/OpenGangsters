@@ -10,8 +10,8 @@
 //   (01_sim_entities §4.5/§6). Door dwell = the seat-slot door timers
 //   (step 7).
 // * Travel decision (ai_Person_BeginTravel 0x4BFE00 — the five BeginTravel
-//   variants 0x4BFE00/0x4C5810/0x5821A0/0x744A70/0x75EC00 share the gate;
-//   ): with a car, the person DRIVES when (a) the
+//   variants 0x4BFE00/0x4C5810/0x5821A0/0x744A70/0x75EC00 share the gate;)
+//   : with a car, the person DRIVES when (a) the
 //   destination is not a built cell (0x6064C0: type 1..11) or lies > 1800
 //   fine units from him on an axis, AND the car is > 1800 fine units from
 //   the destination on an axis; or (b) he and the destination stand on
@@ -28,8 +28,8 @@
 //   wander; the only civilian vehicle interaction is hailing trams,
 //   0x5DCDF0). Ambient traffic is the section-14 baked stock; in the
 //   ORIGINAL those small-family cars are self-driving sprites with no sim
-//   driver (seeder 0x53B0A0 creates no person). AMBIENT-DRIVERS (GOCS v96):
-//   so are the recode's; the "no driverless moving car" rule
+//   driver (seeder 0x53B0A0 creates no person). (GOCS v96): so are the
+//   recode's; the "no driverless moving car" rule
 //   covers the cars that need a person (the gang fleets, the police fleet).
 #pragma once
 
@@ -86,7 +86,7 @@ public:
 
     // ---- load-time seeding (deterministic, RNG-free; run AFTER
     // TrafficSystem::spawn_ambient and BEFORE the sim systems bind) --------
-    // AMBIENT-DRIVERS (GOCS v96.3 / V3.4 / M2): retail's traffic
+    // (GOCS v96; V3.4 / M2): retail's traffic
     // spawn 0x53B0A0 makes each car with no person (the 0x164 / 0x168 constructors
     // allocate nothing; no tag 11 / 12 / 8 / 9 person in any stock scene) and the car
     // moves itself (vt+4 0x615E80 -> 0x7125C0). The recode's synthetic tag-12 driver per
@@ -116,7 +116,7 @@ public:
                                          const std::vector<int>& stock_counts,
                                          int min_garage = 2, bool model_zero = false,
                                          bool hq_spiral = false);
-    // Y4 (GEN-ROSTER-B (3)): 0x6161E0's parking spiral from (col, row) for a car built
+    // Y4 ((3)): 0x6161E0's parking spiral from (col, row) for a car built
     // with no route and +0x4A 0 (0x614E10 via vt+0x3C, from 0x6CC190): first step north,
     // then east, south, west, runs 1, 1, 2, 2, ..., at most 10,000 steps; the first cell
     // inside the 5-cell margin, not the start, of type 0 with no vehicle, of lane code
@@ -125,7 +125,7 @@ public:
     static bool hq_parking_cell(const EntityStore& entities, const CityGrid& grid, int col,
                                 int row, int& out_col, int& out_row);
 
-    // (PLANNER-5F2F60 (a)): retail's car target, the Pos6 the car
+    // ((a)): retail's car target, the Pos6 the car
     // planner 0x5F2F60 routes to (the car's +0x12C), for a journey's parked car.
     // The chain: the driver's vehicle goal (pushed by 0x4BFEE0 with goal+0x10 =
     // the order's destination +0x14) boards in phase 1, and 0x4C3DD0 (@0x4C457D)
@@ -157,7 +157,7 @@ public:
     // authoritative — after the garage seeding on a fresh boot, after the
     // v13 journey overlay on a load. Running inside bind() (pre-overlay,
     // all bindings reset) mis-kerbed every mid-journey gang car ~20 px off
-    // its true pose on each load — SG5-02's first-tick divergence.
+    // its true pose on each load — the first-tick divergence.
     void heal_parked_gang_cars(EntityStore& entities);
     void set_grid(const CityGrid* g) {
         if (g != grid_) route_dirty_ = true;
@@ -166,7 +166,7 @@ public:
     // The ambient cars' trip targets (their +0x12C claims, 0x40) for
     // retail_car_target's spiral.
     void set_traffic(const TrafficSystem* t) { traffic_ = t; }
-    // (PLANNER-5F2F60 (a)): the river course and band bytes the
+    // ((a)): the river course and band bytes the
     // journey planner (part (b): 0x5F2F60 for plan_route) reads.
     const RiverCourse& river_course() {
         if (route_dirty_) rebuild_road_index();
@@ -213,7 +213,7 @@ public:
     // squads' riders apart. Reductions: retail's per-member door index /
     // seat timers and the "wait until all aboard" handshake are not modeled
     // (no seat cap — the occupant bank count is not settled); a member out
-    // of reach keeps walking (the pre- model); the police squads
+    // of reach keeps walking (the earlier model); the police squads
     // (the raid squad, the backup squad: tags 17..20) keep their
     // World-side hidden riders and World's own set-down.
     static constexpr int kBoardReachCells = 2;
@@ -222,7 +222,7 @@ public:
     void alight_passengers(std::uint32_t car1, std::uint32_t driver1, int col,
                            int row, EntityStore& entities,
                            MovementSystem& movement);
-    // Order recall (SG4-02): a person re-tasked while his journey was still
+    // Order recall: a person re-tasked while his journey was still
     // in the WALK-TO-CAR stage abandons the fetch — the journey serves an
     // order that no longer exists (the weekly recall/muster re-targeted
     // him), and a live fetch pins riding() (every new order breaks on it)
@@ -242,7 +242,7 @@ public:
               int tick_scale = 1, const VehicleAuxTable* aux = nullptr,
               IRng* rng = nullptr);
 
-    // ICarHoldProbe (SG5-01): scaled units the journey bound to this
+    // ICarHoldProbe: scaled units the journey bound to this
     // vehicle entity has been ped-blocked without advancing (0 = moving /
     // no journey). TrafficSystem's sweep rebuild reads it so a held car
     // stops projecting approach marks — see traffic.h.
@@ -289,11 +289,11 @@ public:
     // invariant holds).
     long long driverless_moves = 0;
     std::size_t active_journeys() const { return journeys_.size(); }
-    // AMBIENT-DRIVERS (GOCS v96): there are no ambient drivers; always 0.
+    // (GOCS v96): there are no ambient drivers; always 0.
     // Kept for the driving pins' reads until main retires them.
     std::size_t ambient_driver_count() const { return 0; }
 
-    // ---- QA7-01 [tperf] instrumentation (GOC_TPERF=1; print-only) --------
+    // ---- [tperf] instrumentation (GOC_TPERF=1; print-only) --------
     // The journey half of the traffic pass: World dumps + resets these with
     // the TrafficSystem counters at each week rollover.
     struct PerfCounters {
@@ -337,7 +337,7 @@ private:
         int ticks = 0;                      // watchdog age
         // Walk-stage stall watchdog: the pinned cell and the age when
         // the walker last left its ±1-cell neighbourhood. Serialized in the
-        // GOCS v17 tail (SG5-02): the old "transient — a loaded journey
+        // GOCS v17 tail: the old "transient — a loaded journey
         // just re-measures" contract silently re-armed every in-flight
         // stall on load, handing the loaded world up to kWalkStallUnits of
         // extra walk budget — stalled fetches survived where the continuous
@@ -346,7 +346,7 @@ private:
         // Pre-v17 files keep the re-arm as the documented legacy default.
         int pin_col = -1, pin_row = -1;
         int pin_since = 0;
-        // SG5-01: scaled units this journey's car has been ped-blocked in
+        // Scaled units this journey's car has been ped-blocked in
         // drive_step without advancing a pixel; reset on any advance.
         // Gates the stationary-sweep suppression (see car_hold_age) — and
         // rides the same v17 tail (the suppression is sim-visible, so the
@@ -384,7 +384,7 @@ private:
                    ? road_[static_cast<std::size_t>(r) * road_w_ + c]
                    : 0;
     }
-    // (PLANNER-5F2F60 (b)): at boarding (0x4C3DD0 @0x4C457D ->
+    // ((b)): at boarding (0x4C3DD0 @0x4C457D ->
     // 0x617010 -> 0x617090), the car's target +0x12C = retail_car_target, then
     // 0x618360 -> 0x5F2F60 (CarPlanner) from the car's cell to it; the node
     // list expanded into j.route's cells, j.park = the route's tail (0x618360

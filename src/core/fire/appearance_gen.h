@@ -76,7 +76,7 @@ struct AppearanceRegistry {
 };
 
 // 0x7265D0 (faithful writer): mask = all level bits when `rebuild` (state 3)
-// else bit0 only. W19-6: the renderer now draws the retail closing-plane
+// else bit0 only. The renderer now draws the retail closing-plane
 // back-fill caps for masked levels (grids 537/538/539) instead
 // of hiding the stack, so BOTH arms are live — rebuilds cap every level,
 // state-4 new builds carry the ground-only construction slab.

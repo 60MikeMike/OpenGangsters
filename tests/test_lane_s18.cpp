@@ -186,11 +186,11 @@ GOC_TEST(s18_mayor_holds_the_scenarios_bytes) {
 }
 
 // S18: retail's weekly hire 0x6D7080 has no budget gate. Its loop over the
-// recruit list (L262-L300) hires while any of three clauses holds: members +0x528 below
+// recruit list hires while any of three clauses holds: members +0x528 below
 // (aggression >> 1) + 30, 0x407423() + 0x404313(gang) below +0x4F0 + +0x4F4, or
 // wealth +0x514 / (22 - aggression) above the wage bill +0x4FC; the AI budget +0x518 is only
 // debited by each hire's wage (L292, L405, L492). The recode's loop also stopped at a budget
-// of 0 or less ('s brake), so after g2's week-0 chief bribe (budget -4,259 at week 1) it
+// of 0 or less (the brake), so after g2's week-0 chief bribe (budget -4,259 at week 1) it
 // hired nobody at the rollover, where retail's g2 went from 17 free men to 21. Here g2,
 // below its member target with the budget at -5,000, hires at the next plan.
 GOC_TEST(s18_ai_hires_on_a_negative_budget) {

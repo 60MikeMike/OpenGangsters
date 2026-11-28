@@ -1,8 +1,8 @@
 // / pin: the street view's clock berths at the retail session-
 // init anchor (0x72BA90 @0x72C18D: the 67x88 clock window at (screenW - 100,
-// screenH - 100)), its insets scaled with the chrome tier —
+// screenH - 100)), its insets scaled with the chrome tier
 // the only persistent street-view chrome once the recode-only WEEK/SPEED
-// bar, gang scoreboard and world minimap are gone (C1TO1-6 = REMOVE ALL).
+// bar, gang scoreboard and world minimap are gone (= REMOVE ALL).
 #include "game/frame_context.h"
 #include "game/ui/clock_berth.h"
 #include "test_framework.h"

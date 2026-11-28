@@ -50,9 +50,9 @@ GOC_TEST(xtx_decodes_real_table_to_ascii) {
 }
 
 // Full one-shot economy-table load (the sub_5330C0 set) with the fidelity
-// fixes: all-37-column Economics rows + group stamping (D14-3), the
-// Empty-Land-Cost count-line off-by-one (D14-1), and the previously-missing
-// Land Value Reductions / Illegal Economics / Illegal Profit loads (D14-2).
+// fixes: all-37-column Economics rows + group stamping, the
+// Empty-Land-Cost count-line off-by-one, and the previously-missing
+// Land Value Reductions / Illegal Economics / Illegal Profit loads.
 GOC_TEST(xtx_economy_tables_full_load) {
     const fs::path data_dir = fs::path(GOC_GAME_ROOT) / "Data";
     std::error_code ec;
@@ -143,7 +143,7 @@ GOC_TEST(xtx_economy_tables_full_load) {
 }
 
 // Constants.txt service (loader 0x72AED0's 138 sequential values; file-order
-// index -> global map in).
+// index -> global map).
 GOC_TEST(xtx_constants_load) {
     const fs::path data_dir = fs::path(GOC_GAME_ROOT) / "Data";
     std::error_code ec;

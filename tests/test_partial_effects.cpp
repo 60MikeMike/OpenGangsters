@@ -1,6 +1,6 @@
 // Partial-effect settlement probe — the contract tests for every
-// executor the probe FIXED (wave-16
-// postscript carries the full per-executor table): an order that ends with
+// executor the probe FIXED (postscript carries the full per-executor
+// table): an order that ends with
 // LESS than its promised effect must push failure feedback (the tick watch
 // converts a plain-fail into the retail Msg_OrderFailed telegram "%s order
 // failed." 0x481290; reasoned refusals stay the retail voice surface and
@@ -310,8 +310,9 @@ GOC_TEST(partial_setup_and_run_settle_failures_message) {
 }
 
 // The politics family's no-effect arms message: BribeOfficial with no live
-// case (plain fail) / cash short (-7); EmployPolice with no officer (plain,
-//); Audit
+// case (plain fail) / cash short (-7); EmployPolice with no officer
+// (plain,);
+// Audit
 // partial payment (-7, tax stays due); RunForOffice blocks short (plain).
 GOC_TEST(partial_politics_no_effect_arms_message) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }

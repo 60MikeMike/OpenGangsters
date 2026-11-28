@@ -73,7 +73,7 @@ const CrimeEvent* s38_crime(const goc::core::World& w, std::uint32_t serial, Cri
 
 }  // namespace
 
-// (.2): a held hood let go by his gang runs 0x668AD0 from his release
+// A held hood let go by his gang runs 0x668AD0 from his release
 // callback 0x6F9300 (+0x84 low bits now 15). His solved police crime {man, co, civilian}
 // loses him; the walk's index steps past the shifted co-suspect and makes the civilian (faction
 // 15, as the man now) wanted. A state-7 copy with the old serial names him alone, with a
@@ -155,7 +155,7 @@ GOC_TEST(s38_sim26_held_mans_release_splits_his_open_crime) {
 
 // An in-court crime. The man leaves it, its court record (here in trial) closes guilty
 // at stage 3 with timer 1, the crime takes state 7, and every employed suspect left on it loses
-// his held bit and his gang (L404-L470). Red before: the record stayed in trial and both kept
+// his held bit and his gang. Red before: the record stayed in trial and both kept
 // their gang.
 GOC_TEST(s38_sim26_in_court_release_closes_the_case_and_frees_co_suspects) {
     if (!s38_install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -330,7 +330,7 @@ bool s38_give_g1_premises(goc::core::World& w, int to) {
 
 }  // namespace
 
-// (.1): the survive path of 0x6D1410 with one successor. g3's leader dies
+// The survive path of 0x6D1410 with one successor. g3's leader dies
 // behind passing gates. A hood of loyalty 200 (over Constants[126], 192) takes his release.
 // The heir is the first maximum of intelligence + 4 * organisation (0x6D3810): the later of two
 // tied men is passed over. The new command's book is the heir's, its own entry 106. The cash
@@ -527,8 +527,8 @@ std::optional<goc::core::World> s38_two_l5_deaths(std::vector<std::uint32_t>& de
 
 }  // namespace
 
-// (.3; C18c): two L5 hoods die; at the rollover the supply's head 0x661160
-// L225-L265 tops city+0x64 up to 10 with two hoods minted from unused Hoods.xtx records
+// Two L5 hoods die; at the rollover the supply's head 0x661160
+// tops city+0x64 up to 10 with two hoods minted from unused Hoods.xtx records
 // (0x6A24C0: the record's identity, used byte set). Each is placed at the mint (0x5D1FB0's
 // 0x606FF0(9) home and 0x606DC0 building cell), stands with no gang, and is on no hire list
 // and not on the reserve. Red before: the list stayed at 8 and no record was used.

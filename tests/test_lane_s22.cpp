@@ -42,12 +42,12 @@ std::size_t s22_first_ai_gang(const goc::core::World& w) {
 }  // namespace
 
 // S22 step 1 (main's ruling on S21's read): task 45's unarmed arm pays and arms nobody.
-// 0x4B76B0 L53-L54: unarmed = 0x6D8B80 (thunk 0x40715D) less stocks 203..207. With unarmed > 0
-// the arm L125-L158 takes the pistol word 4773 from +0x514 and +0x518 (unarmed x price when the
-// budget covers it, L154-L157) and writes no stock word. The only writers that raise 203..207 are
-// the gang ctor 0x6CC190 L257, the lieutenant release 0x48D830 L28-41, the human's equip moves
-// 0x683530 / 0x683680, the rebalance arm's [206] += 2 and the succession split 0x6D1410
-// L1126-1131. So the same men stay unarmed and the gang pays again the next week (C10: g1 /
+// 0x4B76B0: unarmed = 0x6D8B80 (thunk 0x40715D) less stocks 203..207. With unarmed > 0
+// the arm takes the pistol word 4773 from +0x514 and +0x518 (unarmed x price when the
+// budget covers it) and writes no stock word. The only writers that raise 203..207 are
+// the gang ctor 0x6CC190 L257, the lieutenant release 0x48D830, the human's equip moves
+// 0x683530 / 0x683680, the rebalance arm's [206] += 2 and the succession split 0x6D1410.
+// So the same men stay unarmed and the gang pays again the next week (C10: g1 /
 // g3 lose a flat 5,500 / 8,900 a week). The recode's PORTING DECISION (1) added
 // the bought pistols to the stock, and its spend stopped after one week.
 GOC_TEST(s22_unarmed_arm_pays_every_week_and_raises_no_stock) {
@@ -105,7 +105,7 @@ GOC_TEST(s22_unarmed_arm_on_a_negative_budget_returns_the_multiple) {
 
 // S22 step 1: task 45 reads no +0x340 (word 208, the sixth weapon row of 0x5304D0)
 // and writes no stock but [206] (0x4B76B0 L85 / L98 / L121). The recode spent the scheduling
-// error -6's +0x340 bumps (0x6D6070 L648-L649) as pistols added to arm[0] (word 204).
+// error -6's +0x340 bumps (0x6D6070) as pistols added to arm[0] (word 204).
 GOC_TEST(s22_weapons_task_spends_no_armory_budget_as_pistols) {
     if (!s22_install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = s22_scene1();
@@ -115,8 +115,8 @@ GOC_TEST(s22_weapons_task_spends_no_armory_budget_as_pistols) {
     EXPECT(g != SIZE_MAX);
     if (g == SIZE_MAX) return;
     // Everyone armed with the basic weapon and more: unarmed < 0, 3 * [204] > armed, the
-    // rebalance arm. Its ratios divide by armed - [204] = 0, so every ratio reads 0 (L69-L70)
-    // and the first branch buys: [206] += 2 at 2 x word 4771 (L76-L86).
+    // rebalance arm. Its ratios divide by armed - [204] = 0, so every ratio reads 0
+    // and the first branch buys: [206] += 2 at 2 x word 4771.
     for (int s = 0; s < goc::core::World::kArmorySlots; ++s) w->debug_set_armory(g, s, 0);
     const std::int32_t men = w->gang_list_strength(g);
     w->debug_set_armory(g, 0, men + 10);
@@ -131,8 +131,8 @@ GOC_TEST(s22_weapons_task_spends_no_armory_budget_as_pistols) {
                 men + 10, arm[goc::core::World::kArmoryRifle], w->gangs()[g].armory_budget);
     EXPECT_EQ(arm[0], men + 10);
     // S28 (main's approval): the same +2, on word 206's slot. Block = v2 + 206 (0x4B76B0 L85)
-    // is +0x338, the rifle word (code 1: the hire 0x6D8D10 L39-L56, the dispatch arming
-    // 0x6DBFE0 L905-L960), not the tommy slot.
+    // is +0x338, the rifle word (code 1: the hire 0x6D8D10, the dispatch arming
+    // 0x6DBFE0), not the tommy slot.
     EXPECT_EQ(arm[goc::core::World::kArmoryRifle], 2);
     EXPECT_EQ(paid, 2ll * goc::core::World::armory_price(2));
     EXPECT_EQ(w->gangs()[g].armory_budget, 25);

@@ -1,4 +1,4 @@
-// Newspaper deaths-delta seam tests (wave-13 F1 — soak report finding:
+// Newspaper deaths-delta seam tests (F1 — soak report finding:
 // every load path rebased clip.news_prev_dead to the -1 sentinel, so the
 // first rollover after a load reported zero deaths and the paper led
 // BUSINESS BOOMS over a bloody week).

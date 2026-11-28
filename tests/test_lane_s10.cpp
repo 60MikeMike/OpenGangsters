@@ -125,7 +125,7 @@ GOC_TEST(s10_rob_business_has_no_candidate_off_block_zero) {
         EXPECT(w->debug_rob_candidates(g).empty());
     }
     // A type-3 master in block (0, 0): a candidate while nobody runs it, or while a
-    // gang the robber stands at Aggression or War with runs it. PLANNER-SITE-PROBE (lane
+    // gang the robber stands at Aggression or War with runs it. (lane
     // O3): 0x6911E0 then runs the full 0x609F40 on the cell (@0x6914DA), so it must have a
     // door onto pavement; the first inner cell (column order) that has one as a type-3
     // master is used ((1, 1) has none).
@@ -434,7 +434,7 @@ GOC_TEST(s10_gang_leader_is_not_a_building_defender) {
         all[att].weapon = 9;       // a pistol: the Kill stays a Kill (0x4D6E40 ph0)
         all[att].firearms = 255;   // he wins most rounds, so the head defender falls
         // Re-pin: one of g2 has just seen the accountant. Unseen, a
-        // Kill on a gang's man indoors now ends at the door (0x5DE990 L121-L216: the
+        // Kill on a gang's man indoors now ends at the door (0x5DE990: the
         // pursuit goes straight in only for the cases of); this test
         // is about who defends once the hunter is in.
         all[acct1 - 1].seen_cooldown[2] = 166;
@@ -526,7 +526,7 @@ GOC_TEST(s10_kill_ends_when_the_walk_gives_up) {
 
 // S24 (replaces s10_ai_recruits_roll_on_retails_scale on main's ruling: its subject, the
 // retired HQ spawn's roll, 113cc6df). A rival's recruit is a free hood the weekly supply
-// 0x661160 mints at a recruiting site (L635-L642 / L1184-L1191 / L1476-L1483: new(0xCC),
+// 0x661160 mints at a recruiting site (new(0xCC),
 // the ctor 0x6F1AC0 (+0xB8 |= 2), vt+0x0C = 0x6F1BE0 -> 0x4F2730(this, -1)), and 0x6D7080
 // hires him from the gang's +0x27C list as he is. 0x4F2730 draws a Character Generation
 // row, +0x80 = intMin + rand % intRange and the ten skills min[i] + rand % range[i]; the
@@ -581,15 +581,15 @@ GOC_TEST(s24_supply_mints_hoods_off_character_generation) {
 
 // 0x6D6070 runs 0x6D6DA0 ahead of 0x6D7080 and 0x6D4690. 0x6D6DA0 releases every
 // lieutenant on +0xFC and +0x11C into the pool +0x13C (vt+0x158, a new 0xCC hood record
-// each), so 0x6D7080's quota pass (L436-L466) finds no team on +0x11C: while the team
+// each), so 0x6D7080's quota pass finds no team on +0x11C: while the team
 // count +0x128 is under clamp(15 * (2 * pool +0x148) / 100, 1, 3) it promotes the pool's
 // first best by Intelligence (0x6D55E0(0)) into a fresh 0x284 team. Those men leave the
-// pool, so 0x6D4690's free count (L213-L229, the 0x40000-clear members of +0x13C) is the
+// pool, so 0x6D4690's free count (the 0x40000-clear members of +0x13C) is the
 // pool less the quota (S14; retail's counter 0 on Scene1: 13 / 17 / 22 free men).
 // Re-pinned for S23 on main's approval: the quota teams sit out the binding, but 0x6D4690
-// step 7 (L484-L668, the recruit wave) then offers them its Recruiting orders, so a quota
+// step 7 (the recruit wave) then offers them its Recruiting orders, so a quota
 // man may hold the week's muster as the host of a team whose captured orders are all
-// Recruiting ones, and no other order. The pin read "no order at all" ('s reduction:
+// Recruiting ones, and no other order. The pin read "no order at all" (the reduction:
 // the wave was not ported).
 GOC_TEST(s14_ai_quota_lieutenants_sit_out_the_week_binding) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -766,7 +766,7 @@ GOC_TEST(s10_generated_crews_roll_on_retails_scale) {
         using Ten = std::array<std::uint8_t, 10>;
         for (const Entity& e : r->entities) {
             if (e.kind != EntityKind::Person || e.gang < 0) continue;
-            // G2 re-pin (main's approval): the arms re-keyed to the ROSTER-B3 model.
+            // G2 re-pin (main's approval): the arms re-keyed to the model.
             if (e.raw_tag == 31) {
                 // The 0x844 command: no skill bytes (0x6CAB20: +172 is his second base), the
                 // recode's no-HOODREC default as on the authored boss; +0x80 is 0x460640's
@@ -774,7 +774,7 @@ GOC_TEST(s10_generated_crews_roll_on_retails_scale) {
                 ++bosses;
                 EXPECT(e.hood_skills() == Entity{}.hood_skills());
             } else if (e.raw_tag == 28 && e.has_home) {   // the front's manager has no home
-                // v74, the 0x284 (ctor 0x48C950): the template L246-L282, +0x80 = 160 (L276
+                // v74, the 0x284 (ctor 0x48C950): the template, +0x80 = 160 (L276
                 // @0x6CC60D).
                 ++lts;
                 EXPECT(e.hood_skills() == (Ten{8, 20, 20, 4, 35, 12, 20, 32, 32, 40}));
@@ -783,7 +783,7 @@ GOC_TEST(s10_generated_crews_roll_on_retails_scale) {
                 ++crew;
                 EXPECT(e.order_ended);
                 if (e.crew_leader_index1 != 0) {
-                    // v73, the 0xCC under v74 (+0xC0 @0x6CCBD1): the template L472-L481,
+                    // v73, the 0xCC under v74 (+0xC0 @0x6CCBD1): the template,
                     // +0x80 = 112 (@0x6CCB40); the hood ctor 0x6F1AC0's +0xB8 bit 1 above.
                     EXPECT(e.hood_skills() == (Ten{12, 32, 32, 4, 12, 12, 40, 20, 20, 12}));
                     EXPECT_EQ(static_cast<int>(e.intelligence), 112);
@@ -848,8 +848,8 @@ GOC_TEST(s10_order_ended_bit_starts_as_retail_has_it) {
 
 // ---- (onward) ------------------------------------
 
-// The hood the weekly recruitment-site supply makes (0x661160 L635-L642, L1184-L1191,
-// L1476-L1483): new(0xCC), the hood ctor 0x6F1AC0, then vt+0x0C, which for the hood class
+// The hood the weekly recruitment-site supply makes (0x661160): new(0xCC), the hood ctor
+// 0x6F1AC0, then vt+0x0C, which for the hood class
 // (vtable 0x781878) is 0x6F1BE0 -> 0x4F2730(this, -1): the weighted Character Generation
 // row, Intelligence and the ten skills off it. Before, he kept the Entity's 128 on every
 // skill, twice the file's ceiling of 63; taken on by a Recruit order he walked into the
@@ -915,19 +915,19 @@ GOC_TEST(s11_supply_minted_hood_rolls_on_retails_scale) {
 
 // ---- the Kill's way in to a man indoors ---------------------------
 //
-// 0x4D6E40 phase 1 (04D/004D6E40.txt L293-L356) enters a building only when the target's
+// 0x4D6E40 phase 1 (04D/004D6E40.txt) enters a building only when the target's
 // cell is type 1..11 (0x6064C0) and is the hunter's own cell, and the pursuit goal
-// 0x5DE990 (L121-L216) takes him there at once only when the target is
+// 0x5DE990 takes him there at once only when the target is
 //   (i)   no gang person (0x712D30: class outside 26..31), or the hunter is of no gang,
 //   (ii)  class 30, the gang's leader,
 //   (iii) class 28 with +0x150 bit 0, a building's occupier,
 //   (iv)  gangless and not class 29,
 //   (v)   seen by the hunter's gang within 166 person ticks (person +0x5C + gang).
-// Any other gang person sends the goal to its search (phase 0 L205-L216 -> phase 1,
-//): bar to bar, asking about him (0x4E2130, 0x60B950, 0x4E1F00). Phase 1 never
-// ends by itself (the reset 0x460300 L63-L67 deletes it). Not at a bar, the hunter walks to
+// Any other gang person sends the goal to its search (phase 0 -> phase 1,)
+// : bar to bar, asking about him (0x4E2130, 0x60B950, 0x4E1F00). Phase 1 never
+// ends by itself (the reset 0x460300 deletes it). Not at a bar, the hunter walks to
 // 0x4E2130(man), which for a man within 15 cells, not class 30 and not in an HQ is his own
-// cell: standing in it in a building is L123-L137's way in.
+// cell: standing in it in a building is the way in.
 
 namespace {
 
@@ -1040,7 +1040,7 @@ bool searched_quietly(const IndoorKill& k) {
     return k.ran && k.searched && !k.failed_msg && k.target_alive && k.others_down == 0;
 }
 
-// 0x4E2130 L26-L27 / 0x4E1F00 L52-L53: the man's cell object is type 2 with +0x54 == 10 (the
+// 0x4E2130 0x4E1F00: the man's cell object is type 2 with +0x54 == 10 (the
 // recode's premises cell, not type 4, of illegal type 10).
 bool in_hq_cell(World& w, const Entity& e) {
     const Cell* x = w.grid()->at(e.fine_col, e.fine_row);
@@ -1053,7 +1053,7 @@ bool in_hq_cell(World& w, const Entity& e) {
 
 // A gang's accountant, lawyer, lieutenant or hood who keeps indoors, and a free hood at
 // his site, are none of (i) to (v): the Kill goes to the search (re-pin, main's
-// approval). In an HQ, 0x4E2130 and 0x4E1F00 never offer his cell (0x5DE990 L205-L269): the
+// approval). In an HQ, 0x4E2130 and 0x4E1F00 never offer his cell (0x5DE990): the
 // hunter searches, no failed message, nobody fights. Not in an HQ and within 15 cells (the
 // lieutenant, the free hood), 0x4E2130 gives his own cell and the hunter walks in. The
 // rivals' planted order and the human's own run the same executor.
@@ -1217,12 +1217,12 @@ GOC_TEST(s11_kill_walks_in_on_a_man_his_gang_has_seen) {
 
 // Retail's g1 and g2 plant task 58's Kill on their own accountant every week (0x73A130
 // and 0x73ED70 have no self test; run 3's census holds kind 26 x 1 for each from week 1),
-// a hunter of the same gang would meet no defender (0x665A90 L413-L417 skips his own
+// a hunter of the same gang would meet no defender (0x665A90 skips his own
 // side), and both accountants stand in every ROSTER row to week 12. Sweep B5 is the same
-// order from task 59: 0x73F0F0 has no self test either (L158-L165), so a gang that runs
-// for mayor may name its own lawyer (L533-L542). Neither man is any of (i) to (v), and both
-// stand in g1's HQ, so the Kill searches (0x5DE990 L205-L269; 0x4E2130 / 0x4E1F00 give no HQ
-// cell) until the reset 0x460300 L63-L67 deletes it (re-pin, main's approval; C9:
+// order from task 59: 0x73F0F0 has no self test either, so a gang that runs
+// for mayor may name its own lawyer. Neither man is any of (i) to (v), and both
+// stand in g1's HQ, so the Kill searches (0x5DE990; 0x4E2130 / 0x4E1F00 give no HQ
+// cell) until the reset 0x460300 deletes it (re-pin, main's approval; C9:
 // retail's accountants stand to week 12).
 GOC_TEST(s11_a_gangs_kill_on_its_own_accountant_or_lawyer_fails) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -1245,7 +1245,7 @@ GOC_TEST(s11_a_gangs_kill_on_its_own_accountant_or_lawyer_fails) {
 
 // Sweep B5, the planner's side: REJECTED as retail's own behaviour. 59 run with the
 // planner as its own rival draws the mayor wave against itself and, one time in three,
-// names its own lawyer (0x73F0F0 L272, L533-L542; no compare of task+8 with the planner).
+// names its own lawyer (0x73F0F0 L272; no compare of task+8 with the planner).
 GOC_TEST(s11_stop_winning_runs_against_the_planner_itself) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = scene1();
@@ -1271,7 +1271,7 @@ GOC_TEST(s11_stop_winning_runs_against_the_planner_itself) {
 
 // Task 58 against the planner itself. Scene1's g1 and g2 read Cease-fire on their own
 // stance byte, 0x73A130 has no self test and plants 26 on them, and 0x73ED70 has none
-// either: it makes a kind 26 on the accountant of the gang of task+8 (L72-L82). Retail's
+// either: it makes a kind 26 on the accountant of the gang of task+8. Retail's
 // census holds kind 26 x 1 for g1 and for g2 in every week of runs 2 and 3, and none for
 // g3 (self byte 1). The recode left that order out ("the self order isn't planted")
 // because its Kill landed; it ends at the door now, so it is planted.

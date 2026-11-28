@@ -27,7 +27,7 @@ struct RiverCourse {
     std::vector<std::uint8_t> bend;   // record bit0
     std::vector<int> row;             // record bits 1-7 (block row)
     std::vector<int> delta;           // record +4 (signed)
-    // (PLANNER-5F2F60 (a)): the river band bytes city+5336 / +5337
+    // ((a)): the river band bytes city+5336 / +5337
     // (fine rows; CityGrid::river_band_top / river_band_bottom), carried to the
     // move systems with the course table.
     int band_top = 0;

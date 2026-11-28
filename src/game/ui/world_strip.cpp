@@ -2,7 +2,7 @@
 // retail anchors).
 //
 // ---- Style 1: the STREET VIEW strip (window type 2) -------------
-// Retail action per slot (the update 0x709380's press switch L657-735) and
+// Retail action per slot (the update 0x709380's press switch) and
 // its authored caption (Tooltips row id-61, 0x70BC00 L34):
 //
 //   id  caption                  retail                          recode
@@ -27,11 +27,11 @@
 //   110, 111 (no caption)        no case, no face                dead
 //
 //  (s1) 101 sets the app's '?' latch (retail's ONE global dword_7C0BD8 —
-//       the book's help pad shares it). While armed (0x7368C0 L32-36) the
+//       the book's help pad shares it). While armed (0x7368C0) the
 //       hover captions and button actions stop; the next press on the
 //       street (a strip slot, or the city client = widget 9) disarms and
 //       opens that widget's 0x709220 topic in the (100,100) 300x200 topic
-//       window (0x7368C0 L77-102). Reductions: the windows routed ahead of
+//       window (0x7368C0). Reductions: the windows routed ahead of
 //       the strip (reader, watch windows, popups, clock) keep their own
 //       press while armed (their vtable+0x78 topics are not ported); the
 //       topic window is a plate dismissed by the next press (the recode's
@@ -52,7 +52,7 @@
 //
 // ---- Style 2: the ROOFTOP VIEW strip (window type 1; ) --
 // Carried by the Rooftop view (game/ui/rooftop_window.h).
-// Retail action per slot (the update 0x754E30's press switch, L404-539 +
+// Retail action per slot (the update 0x754E30's press switch,
 // the style-2 pre-hook 0x753DD0 called at L412 / disasm 00755715) and its
 // authored caption (Help\Tooltips row id-80, 0x756DB0 L16):
 //
@@ -60,11 +60,11 @@
 //   100 Pause                    Game_TogglePause 0x46AF90       LIVE
 //   101 Help                     toggle '?' mode dword_7C0BD8    LIVE (s1)
 //   102 City Plan                open the type-0 whole-city view LIVE (s2)
-//                                (0x753DD0 L44-68)
+//                                (0x753DD0)
 //   103 Rooftop View             dead in style 2 (no handler, no dead
 //                                pressed face, help topic 0)
 //   104 Street View              the street-footprint tool       LIVE (r1)
-//                                (0x753DD0 L19-41 + 0x753FD0)
+//                                (0x753DD0 0x753FD0)
 //   105 Center on Headquarters   centre on gang+0x2D0/+0x2D2     LIVE
 //                                (vtable+0x74 0x754180)
 //   106 Tagged Characters        raise / open the type-8 window  LIVE (s4)
@@ -84,7 +84,7 @@
 // ---- Style 3: the CITY PLAN strip (window type 0; 102) -----------
 // Retail action per slot (the update 0x4EC770's press switch + the
 // footprint pre-hook 0x4EB620) and its caption (Tooltips row id-99,
-// 0x4EE380 L14-17):
+// 0x4EE380):
 //
 //   id  caption                  retail                          recode
 //   100 Pause                    Game_TogglePause                LIVE
@@ -160,7 +160,7 @@ int WorldStripWindow::cursor_for(int code) {
 
 StripAction WorldStripWindow::action_for(StripStyle s, int id) {
     if (s == StripStyle::Street) {
-        // 0x709380 L691-735 (the cases the recode can carry out).
+        // 0x709380 (the cases the recode can carry out).
         switch (id) {
             case 100: return StripAction::Pause;
             case 101: return StripAction::Help;
@@ -175,7 +175,7 @@ StripAction WorldStripWindow::action_for(StripStyle s, int id) {
         }
     }
     if (s == StripStyle::CityPlan) {
-        // 0x4EC770 L216-330 + 0x4EB620.
+        // 0x4EC770 0x4EB620.
         switch (id) {
             case 100: return StripAction::Pause;
             case 101: return StripAction::Help;
@@ -191,7 +191,7 @@ StripAction WorldStripWindow::action_for(StripStyle s, int id) {
     }
     switch (id) {
         case 100: return StripAction::Pause;
-        case 101: return StripAction::Help;   // 0x754E30 L531-535
+        case 101: return StripAction::Help;   // 0x754E30
         case 102: return StripAction::CityPlan;    // (0x753DD0)
         case 104: return StripAction::Footprint;   // (0x753DD0)
         case 105: return StripAction::CentreHq;
@@ -208,13 +208,13 @@ StripAction WorldStripWindow::action_for(StripStyle s, int id) {
 
 int WorldStripWindow::pressed_frame(StripStyle s, int id) {
     if (s == StripStyle::Street) {
-        // 0x736FA0 L331-338 (style 1) / 0x737990 case 0: value = id-90 for
+        // 0x736FA0 (style 1) / 0x737990 case 0: value = id-90 for
         // 100..109, 104 none; the drawn frame is value-1.
         if (id < 100 || id > 109 || id == 104) return -1;
         return id - 91;                  // fr 9..18
     }
-    // 0x736FA0 L333-378 (style 2): value = id-90 for 100..107, 103 -> 0,
-    // 108..117 -> 21..30; the drawn frame is value-1. Style 3 (L387-425)
+    // 0x736FA0 (style 2): value = id-90 for 100..107, 103 -> 0,
+    // 108..117 -> 21..30; the drawn frame is value-1. Style 3
     // is the same table with 102 -> 0 instead of 103.
     const int dead = s == StripStyle::CityPlan ? 102 : 103;
     if (id < 100 || id > 117 || id == dead) return -1;
@@ -231,7 +231,7 @@ int WorldStripWindow::layer_mask(int id) {
 }
 
 unsigned WorldStripWindow::toggle_layers(unsigned word, unsigned mask) {
-    // 0x754960 L28-56: mask 0 -> {0x800000, 4088} = clear 0xFF8; else the
+    // 0x754960: mask 0 -> {0x800000, 4088} = clear 0xFF8; else the
     // bit's current state picks op 0x800000 (clear) or 1/49/65/129 (set;
     // 49/65/129 also open the 8/0x20/0x100 legend windows: game/ui/legend_windows).
     if (mask == 0) return word & ~0xFF8u;
@@ -279,8 +279,8 @@ int WorldStripWindow::tooltip_row(StripStyle s, int id) {
         // 0x70BC00 L34: tooltip_request(id - 61) for 100..109 (104's row
         // 43 is authored empty).
         return (id >= 100 && id <= 109) ? id - 61 : 0;
-    // 0x756DB0 L14-16: tooltip_request(id - 80) for 100..117; the City
-    // Plan's 0x4EE380 L14-17: id - 99 (rows 1..18).
+    // 0x756DB0: tooltip_request(id - 80) for 100..117; the City
+    // Plan's 0x4EE380: id - 99 (rows 1..18).
     if (s == StripStyle::CityPlan)
         return (id >= 100 && id <= 117) ? id - 99 : 0;
     return (id >= 100 && id <= 117) ? id - 80 : 0;
@@ -291,7 +291,7 @@ void WorldStripWindow::track(float mx, float my, bool lmb, int S, int fb_w,
     state.mx = mx;
     state.my = my;
     state.lmb = lmb;
-    // '?' armed: every hover id is forced to 0 (0x7368C0 L32-36).
+    // '?' armed: every hover id is forced to 0 (0x7368C0).
     const int id =
         (state.visible && !help_armed()) ? slot_at(S, fb_w, mx, my) : 0;
     const int cap = tooltip_row(style_, id) ? id : 0;
@@ -322,14 +322,14 @@ void WorldStripWindow::draw(FrameContext& fc) {
     if (!bank || bank->size() <= 29) return;
     present::Framebuffer& out = fc.fb;
     const int S = fc.wnd_scale;
-    // The frame and title (0x736FA0 L117-254, then the strip).
+    // The frame and title (0x736FA0, then the strip).
     const int cw = out.w / S - kFrameW, ch = out.h / S - kFrameH;
     draw_chrome_frame(out, assets_, S, 0, 0, cw, ch);
     if (style_ == StripStyle::Street && assets_.pal)
         draw_chrome_title_centred(out, assets_, S, 0, 0, cw, state.title,
                                   (*assets_.pal)[255]);
     // The style's strip art at the strip origin, fr 8 filler to the width
-    // (0x736FA0 L255-301).
+    // (0x736FA0).
     const int sx0 = kBorder * S, sy0 = kTitleH * S;
     const assets::Sprite& strip =
         (*bank)[static_cast<std::size_t>(strip_frame(style_))];
@@ -340,10 +340,10 @@ void WorldStripWindow::draw(FrameContext& fc) {
         for (int fx = sx0 + strip.w * S; fx < sx0 + cw * S; fx += fill.w * S)
             draw_sprite_clipped(out, fill, fx, sy0, S, sx0 + cw * S);
     // The pressed face while the button is held on a slot (0x736FA0
-    // L316-455; not while '?' is armed: the hover id is 0 then).
+    // not while '?' is armed: the hover id is 0 then).
     if (state.lmb && !help_armed())
         draw_face(out, S, slot_at(S, out.w, state.mx, state.my));
-    // The latched faces, after the chrome (0x7074E0 L43-47 + L130).
+    // The latched faces, after the chrome (0x7074E0 L130).
     if (style_ == StripStyle::Street) {
         if (acts_.latched && acts_.latched(108)) draw_face(out, S, 108);
         if (help_armed()) draw_face(out, S, 101);
@@ -353,11 +353,11 @@ void WorldStripWindow::draw(FrameContext& fc) {
         // The set filter bits show their faces (the latched face in
         // the palette-exact ui19_rooftop_filter_*.png frames; the writer
         // path is the 0x754960 flag op, not traced), then 0x756FE0's
-        // 101 (L244-245), 104 (footprint armed) and 100 (paused) faces.
+        // 101, 104 (footprint armed) and 100 (paused) faces.
         for (int id = 108; id <= 116; ++id)
             if (acts_.latched && acts_.latched(id)) draw_face(out, S, id);
         if (help_armed()) draw_face(out, S, 101);
-        // The plan's tail (0x4EE5B0 L1090-1096): the armed footprint shows
+        // The plan's tail (0x4EE5B0): the armed footprint shows
         // 103 (rooftop) or 104 (street).
         if (style_ == StripStyle::CityPlan && acts_.latched &&
             acts_.latched(103))
@@ -450,7 +450,7 @@ void WorldStripWindow::draw_help(present::Framebuffer& out, int S) const {
 }
 
 void WorldStripWindow::open_help(int topic) {
-    // 0x7368C0 L77-102: clear the latch, open the topic (0x589F90's miss
+    // 0x7368C0: clear the latch, open the topic (0x589F90's miss
     // string for an unmapped / empty topic; record ids are 1-based).
     *help_mode_ = false;
     const auto& topics = assets_.help_topics;

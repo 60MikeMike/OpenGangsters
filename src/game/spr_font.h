@@ -35,7 +35,7 @@ public:
     // apply_letterform_repairs() to it.
     void set_hires_twin(SprFont twin);
 
-    // R12 (QA round-2 menus P1-1): the shipped Interface\800 bank authors
+    // R12 (menus): the shipped Interface\800 bank authors
     // 'V'/'v' with near-parallel stems converging only in the last two rows;
     // 1:1 (the only regime the original drew that bank in) they scrape by,
     // but any resample averages the taper away and they read as 'U'/'u'

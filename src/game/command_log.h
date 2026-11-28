@@ -1,7 +1,7 @@
 // The command log + replay. Every SimCommand is recorded
 // with the sim tick it ran at (World::sim_ticks()), its stable CmdId (the
-// id the command fired: the retail net-command number where one exists,
-//) and its plain payload. Replaying the log against the same
+// id the command fired: the retail net-command number where one exists,)
+// and its plain payload. Replaying the log against the same
 // starting world reproduces the session: the sim is a pure function of
 // (state, tick_count), commands only ever run BETWEEN pumps, so
 // stepping one tick at a time and applying each record once the world

@@ -101,7 +101,7 @@ bool restamp(const std::string& path, std::uint32_t version) {
 }  // namespace
 
 // Task 3 Buy Legal has ONE retail planter, 32 FBI (0x4B1D50
-// L22-28: the FBI pressure dword > 0 AND an accountant). The old
+// the FBI pressure dword > 0 AND an accountant). The old
 // fat-treasury trigger planted it on cash > 12000 alone.
 GOC_TEST(sweep14_buy_legal_needs_fbi_pressure_and_accountant) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -125,10 +125,10 @@ GOC_TEST(sweep14_buy_legal_needs_fbi_pressure_and_accountant) {
         // and task 7's Collect batch, built next, takes it too). With the
         // load's free men that group gets one man, two Collect tours fill his
         // week, and the buy is refused -2 and dropped: retail's manning
-        // (0x4917D0 on the team's list, 0x6D4690 L797-L866). Four of the
+        // (0x4917D0 on the team's list, 0x6D4690). Four of the
         // human gang's idle hoods join this gang so the group is manned.
         // Set-up only (S14, on main's ruling). S15 (main's ruling): eight, since the
-        // weekly quota 0x6D7080 L436-L466 (89f15a35) now takes up to three of the pool
+        // weekly quota 0x6D7080 (89f15a35) now takes up to three of the pool
         // into fresh teams before the binding; with four the Officials group got one man
         // again and the buy was dropped ("no room in the team's week").
         {
@@ -245,7 +245,7 @@ GOC_TEST(sweep14_extort_takes_rival_rackets_not_owned_sites) {
 // (task 53, 0x6768D0): an FBI-watched gang with no accountant
 // knows no candidate -> it sets the strategy latch +0x4A once and batches
 // kind-15 Recruiting at the accountancy sites (type 3 kind 0 / 67); with a
-// free tag-26 agent on its +0x27C list (ON-SITE-HIRE: 0x6768D0 hires only
+// free tag-26 agent on its +0x27C list (0x6768D0 hires only
 // off +0x27C, @0x67695C-@0x6769EC) it hires him into +0x488 through the 0x6D8D10
 // register (wage = the 0x460A20 quote).
 GOC_TEST(sweep14_task53_recruit_accountant_latch_and_hire) {
@@ -281,8 +281,8 @@ GOC_TEST(sweep14_task53_recruit_accountant_latch_and_hire) {
         if (!site) return;
         std::size_t agent = SIZE_MAX;
         if (known) {
-            // ON-SITE-HIRE (Z2): he is listed on the gang's +0x27C as the Recruit sweep's
-            // accept lists him (off the reserve, 0x4CF0A0 L632-L720), not found on a site.
+            // (Z2): he is listed on the gang's +0x27C as the Recruit sweep's
+            // accept lists him (off the reserve, 0x4CF0A0), not found on a site.
             for (std::size_t i = 0; i < all.size(); ++i)
                 if (all[i].kind == EntityKind::Person && all[i].alive &&
                     all[i].gang < 0 && all[i].raw_tag == 12) {
@@ -414,7 +414,7 @@ GOC_TEST(savestate_v41_sweep14_recruit_latch_ladder) {
     fs::remove(tmp, ec);
 }
 
-// (0x661160 L434-497): a minted recruiting-site agent takes the
+// (0x661160): a minted recruiting-site agent takes the
 // site's attitude seed - an OCCUPIED site copies its occupier's hostility
 // into BOTH rows (0x403468 twice, same k: the fear row is the hostility) -
 // jittered by (rand & 0xF) - 8 per byte, and the site as his home.

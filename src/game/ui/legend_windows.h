@@ -5,9 +5,9 @@
 //    gang+0x108 member. The picked row drives the mask-8 tint.
 //  - 110 Controlled Businesses, type 23 (class 0x542E30, strip style 8): the
 //    kind list + the 3-slot strip All / Owned / Protected (0x544620). Its
-//    pick is v199 / v198 of the 0x20 tint (0x756FE0 L498-545).
+//    pick is v199 / v198 of the 0x20 tint (0x756FE0).
 //  - 114 Business Types, type 12 (the same class, style 0): the kind list,
-//    v199 of the 0x100 tint (L550-602).
+//    v199 of the 0x100 tint.
 // The kind list is every Economics row + the 15 illegal rows, sorted with
 // _strcmpi (0x543010). v199 is -1 until a row is picked (0x5445F0).
 //
@@ -73,7 +73,7 @@ public:
     void draw(present::Framebuffer& fb, int S) const;
 
     // v199 (0x5445F0): -1 until a row is picked. The 0x20 window wins when
-    // both are up (0x756FE0 L77-87).
+    // both are up (0x756FE0).
     int kind_pick() const;
     // v198 (0x544620): 0 All, 1 Owned, 2 Protected.
     int control_mode() const { return control_mode_; }

@@ -297,7 +297,7 @@ void AccountantPage::layout(const PageSpace& ps, WidgetList& wl) const {
     }
     // The Orders strip (729 Audit, while +5218): retail opens the job card
     // for the Audit order (+5336=24, 0x5B1B60(1)). REDUCTION: the recode's
-    // audit is the World::politics_audit levy settle ('s AUDIT verb).
+    // audit is the World::politics_audit levy settle (the AUDIT verb).
     if (st.acct_strip == BookState::kAcctStripOrders &&
         audit_order_state() != 2) {
         int wx = 0, wy = 0;

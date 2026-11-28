@@ -91,7 +91,7 @@ GOC_TEST(s25_recruit_sweep_takes_the_buildings_men_only) {
     EXPECT(ids == (std::vector<std::uint32_t>{18740u, 18741u}));
 }
 
-// S25: the ph3 refusals (0x4CF0A0 L596-L614). A tag-29 man whose top skill (vt+0x110,
+// S25: the ph3 refusals (0x4CF0A0). A tag-29 man whose top skill (vt+0x110,
 // 0x6F9620) exceeds (Constants[135] 40 + the recruiter's Intelligence) / 4 is refused; so
 // is a man whose own hostility byte toward the recruiter's gang (0x5A2AB0, +0x18 + g)
 // exceeds Intelligence / 2 + 128, and one whose mean (vt+0x10C) or top passes
@@ -159,7 +159,7 @@ GOC_TEST(s25_task30_exchange_anchor_0x5C4A60) {
     EXPECT(std::find(sites.begin(), sites.end(), std::make_pair(111, 106)) == sites.end());
 }
 
-// S25 ('s +0x9D): the hire register 0x6D8D10 sets the man's +0x9D to 100 (L33,
+// S25 (the +0x9D): the hire register 0x6D8D10 sets the man's +0x9D to 100 (L33,
 // @0x6D8D8B); the weekly reset 0x460300 adds one up to 255 (@0x4603FC..0x460408) and the
 // ctors 0x460120 / 0x460640 zero it. The prisoner ctor 0x4A6C60 draws +0x9D >> 3 men and
 // >> 4 buildings, so a man hired this week tells 12 and 6. The recode counted a hire from 0.
@@ -187,7 +187,7 @@ GOC_TEST(s25_hire_register_sets_service_100) {
     w->debug_run_ai_recruit(1);
     EXPECT_EQ(ents.all()[man].gang, 1);
     EXPECT_EQ(ents.all()[man].age_weeks(w->week()), 100);
-    // One reset later: 101 (0x460300 L97-L99's ++; R10, main's approval: the byte is live).
+    // One reset later: 101 (0x460300 the ++; R10, main's approval: the byte is live).
     w->debug_run_weekly_crew_morale();
     EXPECT_EQ(ents.all()[man].age_weeks(w->week()), 101);
 }

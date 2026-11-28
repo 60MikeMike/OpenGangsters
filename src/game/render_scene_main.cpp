@@ -175,7 +175,7 @@ int main(int argc, char** argv) {
         std::printf("ran %d sim ticks\n", ticks);
     }
 
-    // Cell-window dump (RA2-01 diagnostics): type/shape/levels of the cells
+    // Cell-window dump (diagnostics): type/shape/levels of the cells
     // around a point, so painter questions have the static side too.
     if (dump_cells_c >= 0 && dump_cells_r >= 0) {
         for (int r = dump_cells_r - dump_cells_rad;
@@ -204,7 +204,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    // Mobile-position dump (RA2-01 diagnostics): every on-map person/vehicle
+    // Mobile-position dump (diagnostics): every on-map person/vehicle
     // with its paint keys (s = fc+fr diagonal, d = fr-fc depth) so painter/
     // cull questions are answerable without a debugger.
     if (dump_mobiles) {

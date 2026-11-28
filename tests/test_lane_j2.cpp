@@ -1,13 +1,13 @@
-// (wave 47): JUSTICE-WEEKLY.
-//  - CRIME-KIND-WEEKLY-SKIP: the crime weekly 0x723DA0 hands 0x723FC0 (the case pipeline and
+// JUSTICE-WEEKLY.
+//  - the crime weekly 0x723DA0 hands 0x723FC0 (the case pipeline and
 //    the +0x28 countdown) only the kinds of its switch (@0x723DC3-@0x723DEF): 0, 3-29, 31-37,
 //    41, 44-60. Kinds 1, 2, 30, 38-40, 42, 43 and above 60 keep the head alone (the decay step
 //    and the 0x724770 prune, whose tail sends a state-2 crime with no squad back to state 1).
-//  - SK01-ORDER: 0x56D5E0 runs the squads' weeklies, then the prisoner walk (@0x56DC49-
+//  - 0x56D5E0 runs the squads' weeklies, then the prisoner walk (@0x56DC49-
 //    @0x56DEBC), then the crime loop (@0x56E249); 0x4F4340 runs its custody walk (@0x4F4710-
 //    @0x4F493C) before its crime loop (@0x4F4A06). A held man not wanted is released before
 //    his solved crime's case 4 marks him wanted, and the crime waits for a re-arrest.
-//  - FBI-DETAIL-ROLL: the F.B.I. detail's weekly 0x580360 solves its crime with value + detail
+//  - the F.B.I. detail's weekly 0x580360 solves its crime with value + detail
 //    +0x70 + rand % 32 > 255 for a kind below 0x2C (@0x580EB0-@0x580ED9), refills +0x28
 //    (0x724750 @0x580F99), and drops it "investigation out of time" with +0x28 at 0; a held
 //    suspect solves nothing.
@@ -158,7 +158,7 @@ GOC_TEST(j2_skipped_kinds_keep_their_state_and_window) {
     EXPECT_EQ(static_cast<int>(gg->decay), 1);
 }
 
-// SK01-ORDER, police: the man is held (custody) but not wanted, and his crime is already
+// police: the man is held (custody) but not wanted, and his crime is already
 // solved. The prisoner walk releases him first; the crime loop's case 4 then seats the jury,
 // marks him wanted and, with nobody held, waits (the docket-first order sent him to court).
 GOC_TEST(j2_police_walk_releases_before_the_crime_loop) {
@@ -192,7 +192,7 @@ GOC_TEST(j2_police_walk_releases_before_the_crime_loop) {
     EXPECT_EQ(got->grace, 2);
 }
 
-// SK01-ORDER, F.B.I.: the same on the F.B.I.'s custody list (+0xB0) and docket. The custody
+// F.B.I.: the same on the F.B.I.'s custody list (+0xB0) and docket. The custody
 // walk (0x4F4340 @0x4F4710) sends the man home before the F.B.I. crime loop's case 4.
 GOC_TEST(j2_fbi_custody_walk_runs_before_its_crime_loop) {
     EntityStore ents;
@@ -226,7 +226,7 @@ GOC_TEST(j2_fbi_custody_walk_runs_before_its_crime_loop) {
     EXPECT_EQ(r.fbi_walked.size(), 1u);
 }
 
-// FBI-DETAIL-ROLL: kind 18 (below 0x2C), value 100, the detail's +0x70 128 (the recode's stand-in
+// Kind 18 (below 0x2C), value 100, the detail's +0x70 128 (the recode's stand-in
 // for the drawn agent). rand % 32 = 27 gives 255, not above 255: no solve, +0x28 3 -> 2 (the
 // crime loop's step). 28 gives 256: solved, +0x28 := the row's byte (4 with no table), then
 // case 4 seats the default jury, marks the suspect wanted, waits (nobody held) and steps it to 3.
@@ -263,7 +263,7 @@ GOC_TEST(j2_fbi_detail_roll_solves_above_255) {
     }
 }
 
-// FBI-DETAIL-ROLL: a held suspect solves nothing (the captured-suspect stand-in is gone), and a
+// A held suspect solves nothing (the captured-suspect stand-in is gone), and a
 // failed roll with +0x28 at 0 drops the crime "investigation out of time" (+0x28 := 1, state 3,
 // the detail gone; the crime loop then steps the state-3 byte to 0), whatever the Crime row's
 // week budget says.

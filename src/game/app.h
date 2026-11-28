@@ -55,14 +55,14 @@ struct AppConfig {
     int new_game_w = 40;                   // stock New Game map is 40x32
     int new_game_h = 32;
     std::string dump_citygen;              // write the generated block map here
-    // Single-instance guard (wave-13): set by main.cpp when the
+    // Single-instance guard: set by main.cpp when the
     // working-directory named mutex already exists — another live instance
     // shares saves\ + settings.ini (last-writer-wins). Non-fatal: main.cpp
     // logs the warning; parallel QA instances stay legitimate. (The in-game
     // banner that also carried it went  retail shows no
     // such notice; nothing in the app reads the flag now.)
     bool second_instance = false;
-    // W19-5: --dump-help N — print Help.dat topic N and exit (the reader
+    // --dump-help N — print Help.dat topic N and exit (the reader
     // surface for the 0x589F90 topic fetch; -1 = off).
     int dump_help_topic = -1;
     // --fixed-dt S — QA-only fixed-step frame clock. When > 0 every

@@ -49,7 +49,7 @@ struct OrderResult {
     std::uint8_t code = kResultFailed;   // payload +4
     std::uint16_t dest_col = 0xFFFF, dest_row = 0xFFFF;   // the order's cell
     std::vector<std::uint32_t> names_index1;   // payload +0xC (a5) persons
-    // The order copy's +24 target person (0x4AF560 L149-151), GOCS v59.
+    // The order copy's +24 target person (0x4AF560), GOCS v59.
     std::uint32_t target_index1 = 0;
 };
 

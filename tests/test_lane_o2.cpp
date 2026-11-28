@@ -1,9 +1,9 @@
-// (wave 43): the movement follow-ups.
-// ORDER-GOTO-STEP - every retail walk install puts its goals at the head of the goal list
+//  's movement follow-ups.
+// Every retail walk install puts its goals at the head of the goal list
 // (0x407FD1 = 0x5631B0 empties it first, or 0x563080 / 0x565C30 push on top), and the step
-// is the head goal's own (0x5D2740 case 2, L605-L610), so a re-issued walk starts from where
+// is the head goal's own (0x5D2740 case 2), so a re-issued walk starts from where
 // he stands. MovementSystem::order_goto kept a Walk-mode agent on the leg in hand to its end.
-// DRIVE-BOARD-STEP - the car goal's boarding phase (0x4C3DD0 case 10, +12 == 1) runs with the
+// The car goal's boarding phase (0x4C3DD0 case 10, +12 == 1) runs with the
 // walk goals popped and moves nobody, so the rider stands through the door wait.
 #include <cstdint>
 #include <cstdio>
@@ -85,9 +85,9 @@ std::size_t o2_street_man(goc::core::World& w, int run, int& col, int& row) {
 
 }  // namespace
 
-// ORDER-GOTO-STEP: a man walking east, in the outbound half of his step, is sent back west.
+// A man walking east, in the outbound half of his step, is sent back west.
 // Retail's new walk goal is the head goal at once and steps him along its own signs from where
-// he stands (0x5D2740 L605-L610). Red at af4dc204: he walked on east to the next cell's centre
+// he stands (0x5D2740). Red at af4dc204: he walked on east to the next cell's centre
 // band before the new walk planned.
 GOC_TEST(o2_reissued_walk_starts_from_where_he_stands) {
     if (!o2_install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -127,7 +127,7 @@ GOC_TEST(o2_reissued_walk_starts_from_where_he_stands) {
     EXPECT(o2_wx(e) < o2_wx(at));  // and on his way west
 }
 
-// DRIVE-BOARD-STEP: 0x4C3DD0 case 10 phase 1 (goal +12 == 1) opens the door and waits for
+// 0x4C3DD0 case 10 phase 1 (goal +12 == 1) opens the door and waits for
 // the squad with no position write; the walk goals that brought him are popped. Red at
 // af4dc204: the boarding cancel at d <= 1 left him walking his step through the door wait.
 GOC_TEST(o2_boarding_rider_stands_through_the_door_wait) {
@@ -197,7 +197,7 @@ GOC_TEST(o2_boarding_rider_stands_through_the_door_wait) {
     EXPECT_EQ(moved, 0);
 }
 
-// STOP-PUSH-WALK: the lawyer's Employ Police search (0x75E0E0, run while his ph0 walk goal is
+// The lawyer's Employ Police search (0x75E0E0, run while his ph0 walk goal is
 // on top) empties his goal list (0x407FD1 @L101) when an officer consents, then pushes the
 // 160..319 wait (0x402DB0) and the run to him (0x407068): no walk resumes under the wait, and
 // the step that was the walk goal's goes with it. Red at af4dc204: the recode cancelled the

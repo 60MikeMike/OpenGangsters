@@ -23,3 +23,7 @@ installed.ini
 *.user
 Thumbs.db
 .DS_Store
+
+# Images some tests write when the suite runs from the repo root
+/_tmpobj/
+/scripts/asset_probe/

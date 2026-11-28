@@ -2,7 +2,7 @@
 // accountant page's Finances report 719):
 // the human gang's weekly ledger snapshot in the ctor's named label rows
 // (colour 146) — 3 income lanes, 4 expense lanes, the 20% boss levy and the
-// accountant's launder pool — the W19-5 six-week page markers, the
+// accountant's launder pool — the six-week page markers, the
 // MoneyClip block (§6) and the retail close control 146.
 #pragma once
 

@@ -1,6 +1,6 @@
-// (wave 42, 2026-11-23): GEN-OFFICE-PROMINENCE - the generated office's +0x44 from
-// 0x6EC950 off its front (0x6566A0 L725-L755); and a diagnostic for GEN-IDLE-KILLED /
-// GEN-IDLE-RAIDS on a generated idle city wired as the app wires it..
+// (2026-11-23): the generated office's +0x44 from
+// 0x6EC950 off its front (0x6566A0); and a diagnostic
+// on a generated idle city wired as the app wires it..
 #include <algorithm>
 #include <array>
 #include <cstdint>

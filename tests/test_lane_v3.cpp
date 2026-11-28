@@ -1,4 +1,4 @@
-// (wave 38, 2026-11-20): ASSETS-B (0x4B4500's bands 1 / 2), GEN-ROSTER-B (the
+// (2026-11-20): (0x4B4500's bands 1 / 2), (the
 // generated roster men's own 0x460640 draws and the blob's face word).
 #include <algorithm>
 #include <cstdint>
@@ -75,7 +75,7 @@ int cheb(const Cell& a, int col, int row) {
 
 }  // namespace
 
-// ASSETS-B (1): 0x4B4500 @0x4B479F / @0x4B4826. With a counted keeper and +0x4BA 1 (2), the
+// (1): 0x4B4500 @0x4B479F / @0x4B4826. With a counted keeper and +0x4BA 1 (2), the
 // pass plants Torch (28) (Bomb (25)) orders while its 200 x 160 bitmap holds a bit: each at
 // a random bit (0x414140, rand(0x137) % count), the +-5 square round it cleared (0x413090),
 // the point walked off the gangs' premises (0x60DCC0). Two keepers more than 5 cells apart
@@ -158,7 +158,7 @@ GOC_TEST(v3_keeper_pass_bands_plant_torch_and_bomb) {
         orders.clear();
         EXPECT_EQ(w->debug_ai_keeper_pass(g, &orders, 0), counted);
         EXPECT_EQ(orders.size(), 0u);
-        // Band 0: the Intimidate tours, as W1 ported.
+        // Band 0: the Intimidate tours, ported.
         gd.profile[6] = 0;
         orders.clear();
         EXPECT_EQ(w->debug_ai_keeper_pass(g, &orders), counted);
@@ -167,7 +167,7 @@ GOC_TEST(v3_keeper_pass_bands_plant_torch_and_bomb) {
     }
 }
 
-// ---- GEN-ROSTER-B (GOCS v91) -------------------------------------------------------------
+// ---- (GOCS v91) -------------------------------------------------------------
 
 namespace {
 
@@ -228,7 +228,7 @@ bool v3_roster_man(const Entity& e) {
 
 }  // namespace
 
-// GEN-ROSTER-B (1): every generated roster man (v74, v73, the crew) runs 0x460640 (through
+// (1): every generated roster man (v74, v73, the crew) runs 0x460640 (through
 // 0x495A00 / 0x6F1BE0 / 0x6F1CD0), whose loop ends each k with 0x5A43B0(k, vt+0x78(k)): the
 // +0x20 byte from the bytes just drawn (0x49B4A0 on the 0x284 v74, 0x6F9720 on the 0xCC
 // hoods), before the HOOD pair overwrites the hostility and fear. The commands' draws are
@@ -279,7 +279,7 @@ GOC_TEST(v3_generated_roster_men_take_their_own_460640_draws) {
     EXPECT_EQ(commands_same, commands);
 }
 
-// GEN-ROSTER-B (2): 0x6CBE10's named arm copies the blob's face word a2 + 12 onto the human
+// (2): 0x6CBE10's named arm copies the blob's face word a2 + 12 onto the human
 // command's +0x24 bits 0..14 (masks 0x3F / 0xC0 / 0x700 / 0x800 / 0x7000). Red before: the
 // command's face word stayed 0.
 GOC_TEST(v3_human_command_takes_the_blob_face_word) {

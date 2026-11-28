@@ -630,7 +630,7 @@ GOC_TEST(gangai_solvency_downsizes_instead_of_bankrupt) {
     const long long defections0 = w->telemetry().defections;
     long wage_bill_peak = 0;
     // 10-week window: the squeeze bites within ~3 sustained no-pay weeks
-    // (the retail 0x6D3D20 -48/wk crew hit; SG5-03 recomposed the morale
+    // (the retail 0x6D3D20 -48/wk crew hit; recomposed the morale
     // pass onto the retail 0x460300 §6-7 satisfaction ladder, so the old
     // one-week -112 double-hit mass defection is gone) — and the dump-
     // assets windfall legitimately buys full-pay weeks in between. The
@@ -1016,13 +1016,13 @@ GOC_TEST(gangai_weekly_plan_musters_meetings) {
     EXPECT(w->meetings().releases > 0);
 }
 
-// SG5-05 (QA round 6) — the designated boss is NOT a field unit. Retail's
+// (QA round 6) — the designated boss is NOT a field unit. Retail's
 // gang leader is the kind-30 GangCommand object (ctor 0x6CAB20 chains the
 // person base 0x460120); mission teams draft from the pool/member rosters
 // only (0x6DA6D0/0x6CC190) and the kill-the-leader order 60 targets HIM at
 // his HQ. The recode planner used to field him like any tag-31 — bosses
 // walked solo attack legs into rival HQs and every Scene1 war triple-
-// decapitated by week 11 (the wave-6 auditor's s20 walkover). Pin: across
+// decapitated by week 11 (the auditor's s20 walkover). Pin: across
 // the early war weeks no designated boss ever holds an auto-issued order.
 GOC_TEST(gangai_designated_boss_never_fielded) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -1057,7 +1057,7 @@ GOC_TEST(gangai_designated_boss_never_fielded) {
     EXPECT_EQ(boss_auto_orders, 0);
 }
 
-// SG5-03 (QA round 6) — the retail 0x460300 §6-7 satisfaction ladder with
+// (QA round 6) — the retail 0x460300 §6-7 satisfaction ladder with
 // the wage-demand ratchet: a $24 hood ratchets his expectation to the $50
 // rank base (44 < 50) and bleeds -16/wk (ratio 48%); a $32 hood does not
 // ratchet (52 >= 50) and heals +4 (diff 0); wage-0 authored members only
@@ -1106,7 +1106,7 @@ GOC_TEST(gangai_morale_demand_ratchet_bands) {
     if (cheap == SIZE_MAX || fair == SIZE_MAX) return;
     // Re-pin (2026-11-12): set-up lines only, the assertions below are
     // untouched. The pass now reads the hood's stored demand +0x9A and his
-    // full role figure (0x460300 L106-L137), where it took the bare rank base
+    // full role figure (0x460300), where it took the bare rank base
     // for both. Scene1's hoods author a demand of 67..177 with skills to
     // match, so the two subjects are put on what this case is about: a demand
     // equal to the wage and a figure equal to the $50 rank base (no

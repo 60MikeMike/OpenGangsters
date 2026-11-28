@@ -32,8 +32,8 @@ private:
     std::vector<ScenarioEntry> entries_;
 };
 
-// Tutorial briefing page list: Tutorials/Tutorial%i.xtx (loader 0x64A0E0,
-//): `u32 pageCount` then per page two
+// Tutorial briefing page list: Tutorials/Tutorial%i.xtx (loader 0x64A0E0,)
+// : `u32 pageCount` then per page two
 // string tokens {backdrop BMP path, narration WAV path}. The retail token
 // reader (0x701B70 per §0.2) runs to TAB/CR/LF — spaces stay INSIDE the
 // token ("Tutorials\BMP\00000 Logo.bmp"), so this parser is line-token

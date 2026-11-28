@@ -277,7 +277,7 @@ GOC_TEST(sweep7_news_page_packer) {
     EXPECT(Newspaper::pack_pages({}, h, 8).empty());
 }
 
-// Rows b + h (0x596640 L265-304 / L377-398, 0x59A510): a rollover
+// Rows b + h (0x596640, 0x59A510): a rollover
 // with deaths builds the header then one line per record, the gang command
 // first; the lines survive a planning-halt save (GOCS v42) and the next
 // rollover replaces them (the event log is cleared weekly).
@@ -338,7 +338,7 @@ GOC_TEST(ui21_sp_fonts_set_solid) {
 }
 // The campaign generators' lead pairs (0x59AD30 / 0x59B270) fill
 // an empty slot after the milestone lead and BEFORE the race begin
-// (0x596640 L319-374 vs @0x596A5A); the name is the command's, upper-cased.
+// (0x596640 vs @0x596A5A); the name is the command's, upper-cased.
 GOC_TEST(sweep8_campaign_front_page_leads) {
     PaperRig& r = rig();
     if (!r.ok) { std::printf("  (no install - skip)\n"); return; }
@@ -406,7 +406,7 @@ GOC_TEST(photo_remap_lut_matches_the_exe) {
     EXPECT_EQ(static_cast<int>(goc::game::ui::photo_remap(255)), 255);
     EXPECT_EQ(static_cast<int>(goc::game::ui::photo_remap(4)), 248);
 }
-// Row m (0x596640 L1090-1182): a priest (type 24) whose 11x11
+// Row m (0x596640): a priest (type 24) whose 11x11
 // block window averages a land value under 40 appeals for funds, naming the
 // horizontal street of his block row (recased, first letter capital); a
 // richer window posts nothing.

@@ -29,24 +29,24 @@ void draw_chrome_window(present::Framebuffer& out, const AppAssets& assets,
 // top-left is (x,y): 400 close box, 402 title drag, 0 elsewhere.
 int chrome_hit(int S, int x, int y, float mx, float my);
 
-// The chrome alone (0x736FA0 L117-206): no client fill and no title, for a
+// The chrome alone (0x736FA0): no client fill and no title, for a
 // window that paints its own client (a full-screen view keeps the world).
 void draw_chrome_frame(present::Framebuffer& out, const AppAssets& assets,
                        int S, int x, int y, int cw, int ch);
-// The title centred between the cap and the right border (0x736FA0 L235-246,
+// The title centred between the cap and the right border (0x736FA0,
 // align mode 0), in `ink` (the 0x7388B0 renderer's colour argument).
 void draw_chrome_title_centred(present::Framebuffer& out,
                                const AppAssets& assets, int S, int x, int y,
                                int cw, const std::string& title,
                                assets::Rgba ink);
-// A sprite cut off at x = clip_right (the clip 0x736FA0 L169-171 holds).
+// A sprite cut off at x = clip_right (the clip 0x736FA0 holds).
 void draw_sprite_clipped(present::Framebuffer& out,
                          const assets::Sprite& spr, int px, int py, int S,
                          int clip_right);
 
 // The flip badge: WindowIcons (dword_80CA24) frame 79,
 // which retail paints right after the compose of a flipped view - the street
-// draw 0x7074E0 (L58-62) and the watch window's draw 0x4A8D10 (L40-47) - at
+// draw 0x7074E0 and the watch window's draw 0x4A8D10 at
 // x = view_x + view_w - w(79) - 10, y = view_y + 5, plus the frame's hotspot
 // (0x6A0820 adds its +4 / +6). view_x / view_y = the view's top-left under
 // the strip (the street's client, the watch window's client below its

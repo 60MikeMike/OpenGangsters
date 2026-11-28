@@ -103,7 +103,7 @@ constexpr B kRAccPanel{353, 325, 436, 407};
 constexpr Rec kRAccept{{353, 330, 450, 415}, {101, 102, 103}, {101, 102, 103}};
 constexpr Rec kRReject{{430, 330, 537, 415}, {104, 105, 106}, {104, 105, 106}};
 
-// ---- left page (table +5120 = 0x7A99F0; §0x4766B0 L231-294) -------------
+// ---- left page (table +5120 = 0x7A99F0; §0x4766B0) -------------
 constexpr B kLWpPlate{44, 168, 56, 212};
 constexpr B kLWpIcon[6] = {{51, 175, 68, 225},  {53, 231, 72, 291},
                            {57, 275, 73, 347},  {54, 329, 64, 412},
@@ -507,7 +507,7 @@ void ResourcesPage::draw_left(const BookPaint& p) const {
     p.put_hotB(a.mg_ll, kRepBaseFr, kBCatCol);
     for (int i = 0; i < kRepTabs; ++i)
         p.put_hotB(a.mg_ll, static_cast<std::size_t>(47 + i), rep_item_berth(i));
-    // Target 0's roster (L170-184): strip +1632, fr63+i on the
+    // Target 0's roster: strip +1632, fr63+i on the
     // selected tab, fr71+i on an empty one; the time pies +1648+14i on the
     // occupied ones (LL1 fr66 / fr67 + state).
     if (target == 0) {
@@ -550,7 +550,7 @@ void ResourcesPage::draw_left(const BookPaint& p) const {
             if (!nick.empty()) p.textB(kBCardName[1], "`" + nick + "'", ink);
             p.textB(kBCardName[2], sur, ink);
         }
-        // +150 (y 132) "$" demand, +170 (y 146) "$" pay: 0x5FF5E0 L322-325.
+        // +150 (y 132) "$" demand, +170 (y 146) "$" pay: 0x5FF5E0.
         p.put_hotB(a.mg_ll1, 65, kBCardMoneyPlate);
         p.textB(kBCardPay, "$" + std::to_string(e.wage_demand), ink);
         p.textB(kBCardDemand, "$" + std::to_string(e.paid_wage()), ink);
@@ -580,7 +580,7 @@ void ResourcesPage::draw_left(const BookPaint& p) const {
             p.put_hotB(a.mg_ll, 20, kBCardBtn[4]);
             p.put_hotB(a.mg_ll, 37, kBTogReports);
             p.put_hotB(a.mg_ll, 40, kBTogOrders);
-            // L208-226: the team (+32, the hoods, + 1), the five guns
+            // the team (+32, the hoods, + 1), the five guns
             // (+0x184..+0x194, not the non-gun kind 5), the vehicles.
             int team_n = 1;
             for (std::size_t i = 0; i < all.size(); ++i)

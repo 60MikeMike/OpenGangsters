@@ -1,5 +1,5 @@
-// The city-map page (right mode 2 / the left-2 City Maps SPREAD,
-//). The page is retail's own map child, the flat City Plan or
+// The city-map page (right mode 2 / the left-2 City Maps SPREAD,).
+//  the page is retail's own map child, the flat City Plan or
 // Rooftop view (ui/book_map.h levels) rendered at design px into a window-px
 // cache; the zoom strip (779-781, 0x5E52D0), the ten-slot filter strip (782-791,
 // 0x4EBF00 / 0x754960 on the view's layer word) and the map client: an unarmed
@@ -7,7 +7,7 @@
 // armed order GRADES the
 // pick (City Plan -> Rooftop) then STAGES its target through the target
 // gate (game/target_gate.h). The cursor pick runs the click's own gates
-// (ui::book_hover_live — the wave-22 cursor/click agreement), so the map
+// (ui::book_hover_live — the cursor/click agreement), so the map
 // client's widget is laid out against the pass's point.
 #pragma once
 
@@ -103,7 +103,7 @@ private:
     std::size_t lt_area_lieutenant() const;
     // The armed card's own band is enabled (+432): an area
     // pick mode, not switched dead by the layer, and not cleared by the layer
-    // standing on without a lieutenant (0x756FE0 L317-331).
+    // standing on without a lieutenant (0x756FE0).
     bool card_band_live() const;
     // `cue` = false when the press also stages a card, which clicks.
     void lt_area_click(const PageSpace& ps, float cx, float cy, bool cue = true) const;

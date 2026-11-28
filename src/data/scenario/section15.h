@@ -36,7 +36,7 @@ struct MobileRecord {
     std::uint8_t frame = 0;
     std::uint8_t detail = 0;
     std::uint8_t anim_id = 0;
-    // / L1-18 (I19/K21): the PCORE (small family,
+    // / (I19/K21): the PCORE (small family,
     // tags 8/9/11/12/13) flag bits the per-tick mover 0x611300 reads
     // (@0x6113B6: suppressed and not mounted -> return before movement).
     // The loader 0x610430 unpacks the stream's +96 byte bit 0 into flags96
@@ -69,7 +69,7 @@ struct MobileRecord {
     // HOODREC +0xC4 carried weapon. has_ao2 = the AO2 block was walked.
     std::uint8_t first_name = 0, second_name = 0, ethnic = 0;
     std::uint8_t nick_name = 0;   // T1: AO2 byte 1 -> +0x70, the nickname index
-    // M stream 34..39 -> +0x24 face bits (0x44CC60 L55-L69),
+    // M stream 34..39 -> +0x24 face bits (0x44CC60),
     // stream 44 -> +0x28 bit 0 (set = female).
     std::uint32_t face_bits = 0;
     std::uint8_t gender_bit = 0;
@@ -97,7 +97,7 @@ struct MobileRecord {
     bool order_ended = false;
     // The tag-31 lieutenant armory +0x184..+0x198.
     std::array<std::int32_t, 6> lt_armory{};
-    // UI-TEAMNAME: the tag-31 record's +352 blob, the team name (up to its NUL).
+    // The tag-31 record's +352 blob, the team name (up to its NUL).
     std::string team_name;
     // (1): a class-35 newspaper org's office fine cell (Pos6 +0xCC /
     // +0xCE, reader 0x6EF380 @0x6EF3CA); -1 on every other record.
@@ -106,8 +106,9 @@ struct MobileRecord {
     // 0x468BE0 -> 0x6062F0), the centre of its 0x4692D0 opinion spread; -1 on
     // every other record.
     std::int16_t anchor_col = -1, anchor_row = -1;
-    // Law-enforcement stat quartet (+0x70..+0x73; tags 17/18/19/20 walks,
-    //): [0] melee(>>5)/interrogation(>>3),
+    // Law-enforcement stat quartet (+0x70..+0x73; tags 17/18/19/20
+    // walks,)
+    // : [0] melee(>>5)/interrogation(>>3),
     // [1] firearm skill, [2] ranged dodge, [3] weapon id (1 rifle /
     // 2 shotgun / 9 pistol in the stock scenes). All-zero when the record
     // is not a law-enforcement walk.
@@ -135,7 +136,7 @@ inline void apply_person_bytes(core::Entity& e, const MobileRecord& m) {
     if (m.has_skills) e.skills_aux = m.skills_aux;
     if (m.has_skills) e.order_ended = m.order_ended; // +0xB8 bit 1, as the file has it
     e.lt_armory = m.lt_armory;
-    e.team_name = m.team_name;                       // UI-TEAMNAME (+352)
+    e.team_name = m.team_name;                       // (+352)
     e.ethnic = m.ethnic;
     // The stream's +0x24 face word. A record without the M base
     // carries 0 and keeps whatever its loader set.
@@ -159,8 +160,8 @@ inline void apply_person_bytes(core::Entity& e, const MobileRecord& m) {
         // The +0x84 bits as authored (Entity::settled / leaving).
         e.settled = (m.flags84 & 0x200000u) != 0;
         e.leaving = (m.flags84 & 0x100000u) != 0;
-        e.watch_scatter = (m.flags84 & 0x800000u) != 0;   // WATCH-SCATTER
-        // SEED-KNOWN-RIDER: +0x84 bits 8..11 are the identity bits (0x4615A0 sets
+        e.watch_scatter = (m.flags84 & 0x800000u) != 0;
+        // +0x84 bits 8..11 are the identity bits (0x4615A0 sets
         // them, 0x461600 tests them); 0x44A350 reads the dword whole and no setter runs at a
         // scenario load, so the week-0 bits are the authored ones (Scene1: 87 of its 141 gang
         // people 0xF). The own gang's bit (the code, bits 0..4) is implied by
@@ -336,7 +337,7 @@ struct GangDetail {
                                             // hostility-event window
                                             // (applied by
                                             // apply_retail_overlay)
-    // The five HoF baseline dwords +1232..+1248 (W19-3; the 0x667DA0
+    // The five HoF baseline dwords +1232..+1248 (the 0x667DA0
     // scorer adds them to the live metrics: kills base, blocks base,
     // members base, wealth base, crime base — the "+0x4D0
     // five dwords" question RESOLVED). Stock scenes ship zeros; retail
@@ -359,7 +360,7 @@ struct GangDetail {
                                       // [racketOwner + 248] == g; stock: the
                                       // section index 0..3)
     std::vector<MobileRecord> lieutenants;  // both tag-31 lists, file order
-    // (ROSTER-B): how many of `lieutenants` came from the FIRST list -
+    // How many of `lieutenants` came from the FIRST list -
     // the one GangCommand_Load 0x4474A0 banks on +0xFC (the book's roster); the
     // rest are the second list, banked on +0x11C.
     std::size_t lieutenants_first = 0;

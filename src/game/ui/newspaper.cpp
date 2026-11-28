@@ -111,7 +111,7 @@ int Newspaper::camp_lead_gang(const core::NewsDigest& d) {
     return core::World::news_camp_lead_gang(d);
 }
 // Front page (0x477910): text-only v1 records, or — when the lead story
-// carries a person — the W19-4 PHOTO layout.
+// carries a person — the PHOTO layout.
 //
 // The lead slot fills in 0x596640's program order, each
 // generator only into an EMPTY slot (World::compose_front_page). Retail
@@ -130,7 +130,7 @@ static Newspaper::Lead lead_of(const core::World& world,
     lead.headline = pick.headline;
     lead.body = pick.subline;
     lead.photo_seed = seed_of_index1(pick.subject_index1);
-    // A pre- save's lead may name a rolled recruitment-pool
+    // An earlier save's lead may name a rolled recruitment-pool
     // candidate (LUCKY'S IN TOWN!, no entity); its name keys the portrait
     // seed. The sim no longer writes subject_name (World::NewsLead).
     if (lead.photo_seed == 0 && !pick.subject_name.empty())
@@ -159,8 +159,7 @@ Newspaper::Lead Newspaper::printed_lead(const core::NewsDigest& d) const {
 // is disabled). Section k = 1..6 reads cat {5,2,1,4,6,3}.
 // Ported rows (the §5.2 letters, in program order inside each list):
 //   cat 6 Deaths    b + h: World::news_death_lines() (built at the rollover
-//                   off the closed week's type-6 book; cleared weekly,
-//);
+//                   off the closed week's type-6 book; cleared weekly,);
 //   cat 3 Political a (the race poll 0x599780 phases 1..5 / the phase-6
 //                   result), e (0x59AD30 enters / 0x59B270 bows out),
 //                   f (0x59B7B0 race begin), i (0x599520 crackdown);
@@ -175,7 +174,7 @@ std::vector<std::string> Newspaper::section_stories(
     const core::World& world = app_.world;
     std::vector<std::string> stories;
     switch (tab) {
-    case 1: {   // Business Moves (cat 5): p (L975-988) then q (L989-1029).
+    case 1: {   // Business Moves (cat 5): p then q.
         // . The L2 context line, style 1 (0x59A240 L53, L808): "the X".
         const auto l2 = [&](int col, int row) {
             return world.news_context_line(col, row, 1);
@@ -191,7 +190,7 @@ std::vector<std::string> Newspaper::section_stories(
                           world.news_location_l1(ev.col, ev.row).c_str(),
                           who.c_str());
             if (buf[0] >= 'a' && buf[0] <= 'z')
-                buf[0] = static_cast<char>(buf[0] - 32);   // 0x59A240 L83-91
+                buf[0] = static_cast<char>(buf[0] - 32);   // 0x59A240
             stories.push_back(buf);
         }
         for (const auto& ev : world.news_closed_events()) {
@@ -215,11 +214,11 @@ std::vector<std::string> Newspaper::section_stories(
         }
         break;
     }
-    case 3:   // Crimes (cat 1): k (L516-580).
+    case 3:   // Crimes (cat 1): k.
         stories = world.news_crime_lines();
         break;
     case 4: {   // Charitable Acts (cat 4): n, then m below.
-        // N (L619-743): the week's type-12 records summed per gang.
+        // n: the week's type-12 records summed per gang.
         {
             std::array<long long, 4> given{};
             for (const auto& ev : world.news_closed_events())
@@ -231,7 +230,7 @@ std::vector<std::string> Newspaper::section_stories(
                         world.news_command_display_name(g) + " donates $" +
                         std::to_string(given[g]) + " to worthy causes");
         }
-        // m, 0x596640 L1090-1182: every priest (type byte +10 == 24) in the
+        // m, 0x596640: every priest (type byte +10 == 24) in the
         // city person list; the 11x11 block window from (x/5 - 5, y/5 - 5)
         // clipped to the map; the integer mean of the block land value
         // (+0x68) < 40 posts the appeal, the district = the horizontal
@@ -280,13 +279,13 @@ std::vector<std::string> Newspaper::section_stories(
         break;
     }
     case 2: {   // Law Enforcement (cat 2)
-        // C + d (L290-318): arrests, then the week's verdicts.
+        // C + d: arrests, then the week's verdicts.
         stories = world.news_law_lines();
         // g, 0x59B9C0: the four gangs' lawyers' employed-police books
         // (gang+1164 lawyer +216) summed; > 100 posts the dismissal.
         if (fbi_dismissal())
             stories.push_back("FBI crackdown: officers dismissed");
-        // L (L582-605): the week's type-8 raid closures; the byte
+        // l: the week's type-8 raid closures; the byte
         // set picks the "led away" string (double space, 0x7A2A74).
         for (const auto& ev : world.news_closed_events())
             if (ev.type == 8)
@@ -303,7 +302,7 @@ std::vector<std::string> Newspaper::section_stories(
     case 6: {   // Political News (cat 3)
         const auto& pol = world.politics();
         // a, 0x599780: phases 1..5 with >= 2 candidates print the poll of
-        // the two leaders (tallies sorted descending — the L295-404
+        // the two leaders (tallies sorted descending — the
         // exchange sort, swaps on strict <); phase 6 prints the result.
         if (pol.race_phase >= 1 && pol.race_phase <= 5) {
             struct Cand { std::uint32_t index1; std::int32_t tally; };
@@ -392,7 +391,7 @@ std::vector<std::string> Newspaper::section_stories(
                 world.news_command_display_name(
                     static_cast<std::size_t>(slam)) +
                 " highlighted as prime target for immediate action'");
-        // J (L450-515): types 10 / 11, the last record of each.
+        // j: types 10 / 11, the last record of each.
         {
             const core::OrderSystem::NewsEvent* police = nullptr;
             const core::OrderSystem::NewsEvent* fbi = nullptr;
@@ -414,7 +413,7 @@ std::vector<std::string> Newspaper::section_stories(
     return stories;
 }
 
-// The 0x59E8A0 packer (L30-85): each page starts with one story (always
+// The 0x59E8A0 packer: each page starts with one story (always
 // taken); the next ones are joined with "\n\n" while the measured block
 // stays within the columns record's 300 px; the first story that does not
 // fit opens the next page. `height_of` measures a joined block (the
@@ -534,7 +533,7 @@ void Newspaper::draw(present::Framebuffer& out, int news_tab,
     };
     const auto font_px = [&](int n) { return static_cast<int>(n * TS); };
     const int text_dy = ps.hi ? 0 : -static_cast<int>(3.0f * ps.s);
-    // W-D: the hi rung composes the 1024 desk scene (newspaper1024 — the
+    // The hi rung composes the 1024 desk scene (newspaper1024 — the
     // retail 1024 news presentation) or the 800 paper; content
     // sits at the rung's own authored berths (the 800 table is re-authored).
     if (ps.hi && A.desk1024_bmp) {
@@ -548,7 +547,7 @@ void Newspaper::draw(present::Framebuffer& out, int news_tab,
         draw_tile_scaled(out, A.news_bmp->image, ps.X(0), ps.Y(0), ps.W(640),
                          ps.W(480));
     }
-    // W-D: the hi-rung bank resolver for the paper's banks (their 800 twins;
+    // The hi-rung bank resolver for the paper's banks (their 800 twins;
     // a missing twin falls back).
     const auto bank_for = [&](const std::optional<assets::SpriteBank>& lo)
         -> const std::optional<assets::SpriteBank>& {
@@ -595,13 +594,13 @@ void Newspaper::draw(present::Framebuffer& out, int news_tab,
           static_cast<short>(kBTabR.x8 + kTabOffX8[0]), kTabOffY8});
     put(news_bank, 27, kBNewsFold);
     put(A.mg_lr, 121, kBCurlTop);
-    // 7 page tabs (ids 101-107): frame 3i (+1 active). menus P2-5:
-    // the strip art orders the icons SECTIONS-FIRST (fr 0..17 = the six
+    // 7 page tabs (ids 101-107): frame 3i (+1 active). menus
+    // the strip art orders the icons (fr 0..17 = the six
     // kNewsSections icons in order: $, handcuffs, revolver, soup bowl,
     // obituary list, eagle) with the mini front-page icon LAST (fr 18..20)
     // - strip position != news_tab (0 = front page).
     const auto tab_of_pos = [](int pos) { return pos == 6 ? 0 : pos + 1; };
-    // (0x594EA0 L22-24 + 0x59DB60): every section tab starts
+    // (0x594EA0 0x59DB60): every section tab starts
     // disabled (state 2 = frame 3i+2) and only a section with stories is
     // enabled; the front page's tab is always live.
     for (int i = 0; i < 7; ++i) {
@@ -654,7 +653,7 @@ void Newspaper::draw(present::Framebuffer& out, int news_tab,
 
     if (news_tab == 0) {
         // Front page (0x477910): text-only v1 records, or — when the lead
-        // story carries a person — the W19-4 PHOTO layout (v2 records
+        // story carries a person — the PHOTO layout (v2 records
         // +0x10E/+0x122 indented beside the hatless lead photo at rec
         // +0x136 = (41,158); spec §B.2/§B.4).
         // B23: no headline rule: 0x477910's front-page path never draws +0xE0, and
@@ -662,7 +661,7 @@ void Newspaper::draw(present::Framebuffer& out, int news_tab,
         Lead lead = printed_lead(d);
         std::string& headline = lead.headline;
         const std::string& body = lead.body;
-        // W19-4 photo layout switch (mgmt+0x3BCC semantics): a lead photo
+        // Photo layout switch (mgmt+0x3BCC semantics): a lead photo
         // shifts headline/body to the v2 records — x 106, width 468 — with
         // the 64x64 hatless portrait at (41,158).
         const assets::Sprite* lead_photo =
@@ -685,7 +684,7 @@ void Newspaper::draw(present::Framebuffer& out, int news_tab,
         };
         // Lead body (§B.3): up to two 29-px lines. 0x596640's
         // +15468 state: 2 lines = state 1 (marks +0x166 / +0x16C), more = state
-        // 2 (+0x172 / +0x178), truncated on line 2. (QA P2-4: the old
+        // 2 (+0x172 / +0x178), truncated on line 2. (QA: the old
         // single-line cut chopped mid-sentence.) The marks draw under the
         // headline and the body, 0x477910 order.
         std::vector<std::string> lines;
@@ -734,7 +733,7 @@ void Newspaper::draw(present::Framebuffer& out, int news_tab,
         // Keep the photo's footprint below a short body (the v1 body block
         // ends above the photo's 222 / 282 bottom when it wraps once).
         if (lead_photo) body_bottom = std::max(body_bottom, ps.hi ? 282 : 222);
-        // W19-4 secondary photos (rec +0x146 grid, 4x2 at x 142/229/316/
+        // Secondary photos (rec +0x146 grid, 4x2 at x 142/229/316/
         // 403, y 258/370): the week's casualties' hatless photos. Retail
         // draws the divider rule ONLY when the grid is empty
         // (mgmt+0x3C14[0]==0 — 0x477910 @0x477BFA/0x477C49).
@@ -792,7 +791,7 @@ void Newspaper::draw(present::Framebuffer& out, int news_tab,
                 }
             }
         }
-        // Nav arrows (records +0x238/+0x246; 0x59EB90 L54-60): 108 =
+        // Nav arrows (records +0x238/+0x246; 0x59EB90): 108 =
         // previous, state 0 when sub > 0 else 2; 109 = next, state 0 when
         // page[sub+1] exists else 2 (frames 21..23 / 24..26).
         const bool has_prev = sub > 0;

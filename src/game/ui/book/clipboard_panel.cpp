@@ -557,7 +557,7 @@ ClipMask clipboard_verb_mask(int ui_id, int own) {
 }
 
 ClipMask clipboard_recruit_mask(int cls, int own) {
-    // 0x5BC170 L249-L292: the accountant (+12933) and lawyer (+12949) tables
+    // 0x5BC170: the accountant (+12933) and lawyer (+12949) tables
     // hold building categories 9 and 12 only; the hood table (+12917) is the
     // UI id 11 one (people category 4 = the colours | 0x40, buildings 9 / 10 /
     // 12).
@@ -636,7 +636,7 @@ std::vector<ClipRow> clipboard_people(const BookContext& bx, int list) {
         return false;
     };
     switch (list) {
-        // 0x4FE990 L831-845 and L806-825: the persons embedded in the mayor and FBI
+        // 0x4FE990 and: the persons embedded in the mayor and FBI
         // records (game[169] + 72, game[168] + 72). An elected mayor's is his own person.
         case 0: {
             if (!w.politics().mayor_org) break;   // game[169] == 0 (0x4C3280)
@@ -667,12 +667,12 @@ std::vector<ClipRow> clipboard_people(const BookContext& bx, int list) {
         // 9: Investigating Crimes (+144, 0x51B550): the recode's investigation is
         // a per-crime skill, no officer holds it. Empty.
         case 10:
-            // L807-812: the head leads this list too.
+            // the head leads this list too.
             official(core::World::kOfficialFbiHead, kClipOfficialFbiHead);
             each_person([](const core::Entity& e) { return e.raw_tag == 19 || e.raw_tag == 20; });
             break;
         case 11:
-            // (.2): 0x4FE990 fills its lists per gang slot through
+            // 0x4FE990 fills its lists per gang slot through
             // 0x501C80 (thunk 0x403A30) on 0x666B10(k)'s command, k = 0..3
             // (@0x4FFD16-@0x4FFD5D). A command that is not the local one
             // (dword_7C0024[132]) goes on list 11 (this[11], count this[297]) when his
@@ -698,7 +698,7 @@ std::vector<ClipRow> clipboard_people(const BookContext& bx, int list) {
             });
             break;
         case 13: case 14: case 15: case 16: {
-            // (CLIP-LISTS.2): 0x501C80 on every command (the local
+            // 0x501C80 on every command (the local
             // one too) puts him on his colour list 13 + c (c = 0x403463 = 0x6DDEE0) when
             // he is known (+0x84 bits 8-11 & this[399]) and not dead (+0x24 & 0x38000000
             // != 0x10000000), then each known man of his lists +0xFC and +0x11C (with
@@ -1158,7 +1158,7 @@ void clipboard_layout(const BookContext& bx, const PageSpace& ps, WidgetList& wl
                });
     }
     // The search box (rec +502, its own edit window in retail): a press on it
-    // takes the keyboard back after a Return gave it up (0x5FAAF0 L97-122;
+    // takes the keyboard back after a Return gave it up (0x5FAAF0;
     // the caret it also places is not modelled, the box types at its end).
     wl.add(kClipSearchId, search_rect(ps), [&bx] { bx.st.cb.focus = true; });
     // 0x5903D0's tail: the plate itself takes the click (returns 9).

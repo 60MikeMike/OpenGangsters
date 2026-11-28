@@ -132,8 +132,8 @@ int Settings::import_registry() {
 bool Settings::import_value(const std::string& name, std::string value) {
     // Names bind literally, the way every exe path binds them:
     // DEFAULT_SECONDNAME is the surname (+2603) and DEFAULT_NICKNAME the
-    // nickname (+2617) for the reads (0x636C60 L95-96), the EN_CHANGE writes
-    // (0x63C090 L972-982) and the restore (0x647710 L31-32); the caption is
+    // nickname (+2617) for the reads (0x636C60), the EN_CHANGE writes
+    // (0x63C090) and the restore (0x647710); the caption is
     // "%s \"%s\" %s" (first, +2617, +2603). This install's registry holds
     // SECONDNAME=Hothouse / NICKNAME=Drake, which retail shows verbatim as
     // Louie "Drake" Hothouse — the old v0.13.23 swap at import diverged.

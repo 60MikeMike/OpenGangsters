@@ -99,7 +99,7 @@ struct FireContext {
     // dept arms book onto its dept-favor channel.
     JusticeSystem* justice = nullptr;
     // The gang books: the 0x4DE430 cascade's gang-host arm scales one
-    // (a blast kill books no +33: KILL-CREDIT); optional.
+    // (a blast kill books no +33); optional.
     std::vector<GangDef>* gangs = nullptr;
     // Mayor-org sentiment channels (14 chain 1): the
     // 0x4DE430 cascade's mayor arms (per victim class, scaled by the
@@ -107,10 +107,10 @@ struct FireContext {
     CivicSentiment* mayor = nullptr;
     // Sim event counters + "[sim]" lines (observability); optional.
     struct SimTelemetry* telemetry = nullptr;
-    // Telegram producer sink; optional. BURN-DEATH-KILL:
+    // Telegram producer sink; optional.
     // the blast no longer sends Msg_Dead (0x524820 sends none; the Die does).
     class TelegramFeed* telegrams = nullptr;
-    // W19-7 (17 §4.7 steps 2-4): the works-event dressing queue. The blast
+    // (17 §4.7 steps 2-4): the works-event dressing queue. The blast
     // pass RECORDS footprint evacuations / tough-occupier reactions /
     // gawker spawns here; World drains it AFTER the fire tick — order
     // issue and entity-store growth are tick-boundary operations (the
@@ -121,7 +121,7 @@ struct FireContext {
     // an occupant has no escape and dies in place (the door-less branch).
     const class MovementSystem* movement = nullptr;
     const class CivilianDirector* civilians = nullptr;
-    // SQUAD-HEAD-FALL: the persons whose Die (vt+0x30) ran in this tick, in order
+    // The persons whose Die (vt+0x30) ran in this tick, in order
     // (entity index + 1): the street bomb's walk (0x722610 @0x722710) and a set-on-fire with
     // no door (0x5DC080 @0x5DC203). World runs each one's head team arm after the fire tick
     // (OrderSystem::head_fell; the order system is not the fire system's to call). A man set
@@ -355,7 +355,7 @@ public:
         return master.works_state == 3 && master.type != 8 && master.type != 1 &&
                master.type != 10 && master.runner_gang < 0;
     }
-    // (VACANT-B 4): 0x527640's state-3 arm on a Lot / type-10 master (their weekly
+    // (4): 0x527640's state-3 arm on a Lot / type-10 master (their weekly
     // for every occupier): the teardown and 0x80, no raze.
     static bool base_teardown_due(const Cell& master) {
         return master.works_state == 3 && (master.type == 1 || master.type == 10);

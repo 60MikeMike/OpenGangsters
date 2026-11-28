@@ -1,4 +1,4 @@
-// (wave 36): SETTLE-FIRST-TICK - 0x4CD2E0 runs each new cell's weekly once at
+// 0x4CD2E0 runs each new cell's weekly once at
 // the settle (case 2 0x6ED000 + 0x6EC580, case 3 0x6272B0 + 0x626DC0, case 6 0x52D330,
 // case 7 0x55F270). "S43".
 #include <algorithm>
@@ -74,7 +74,7 @@ void run_order(goc::core::World& w, std::size_t ent, const goc::core::Order& o,
         w.debug_run_ticks(1);
 }
 
-// A block whose inner 3x3 is made nine fresh Lots held by gang g ('s rig).
+// A block whose inner 3x3 is made nine fresh Lots held by gang g (the rig).
 std::size_t lot_block(goc::core::World& w, int g) {
     CityGrid& grid = const_cast<CityGrid&>(*w.grid());
     for (std::uint32_t by = 1; by + 1 < grid.height(); ++by)
@@ -403,7 +403,7 @@ GOC_TEST(s43_premises_production_is_one_step_a_week) {
     c->premises.reset();
 }
 
-// ---- FLAG-100: the cell's 11-bit order flag word ---------------------------------------
+// ---- the cell's 11-bit order flag word ---------------------------------------
 
 namespace {
 

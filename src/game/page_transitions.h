@@ -1,6 +1,6 @@
-// R-11 page transitions as ONE app-level service
+// Page transitions as ONE app-level service
 // (rider; the `fade_transition` remainder): the fade ramp, the
-// deferred page swap and the UX8-04 buffered click, which were run() locals
+// deferred page swap and the buffered click, which were run() locals
 // the menu, the street view and the session paths all reached through one
 // `fade_transition` lambda. Screens take a reference and call begin().
 //
@@ -60,7 +60,7 @@ public:
     // re-stamps its frame clock (the swap may block for seconds), then arms
     // the fade-in with begin_in.
     std::function<void()> take_pending();
-    // Frame driver, after the tick: UX8-04 ★ buffered-click default (ledger2
+    // Frame driver, after the tick: ★ buffered-click default (ledger2
     // row 10) — the documented input-buffering deviation AT THE FADE SITE:
     // retail fades BLOCKED the message pump, so a click landed mid-fade sat
     // in the OS queue and the ARRIVED page's handler received it when the

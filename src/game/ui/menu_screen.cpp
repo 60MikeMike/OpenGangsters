@@ -51,7 +51,7 @@ void draw_plain_button(present::Framebuffer& fb, const MenuWidget& w,
                       hover ? kGold : kWhite, w.label);
 }
 
-// Occupation -> wardrobe outfit class (composer switch 0x53D690 L83-136).
+// Occupation -> wardrobe outfit class (composer switch 0x53D690).
 int outfit_for(std::uint8_t occ) {
     switch (occ) {
         case 0x0F: case 0x10: case 0x24: return 6;
@@ -220,7 +220,7 @@ bool MenuScreen::roll_first_run_identity(Settings& s,
     if (s.has("DEFAULT_GENDER") || heads == nullptr ||
         heads->categories().empty() || heads->heads().empty())
         return false;
-    // 0x63A550 L34-63 in its draw order; rand() = the MSVC CRT stream.
+    // 0x63A550 in its draw order; rand() = the MSVC CRT stream.
     core::Msvc1998Rng rng(seed);
     const auto crt_rand = [&rng] { return static_cast<int>(rng.next_u32()); };
     s.set_int("DEFAULT_GENDER", 0);
@@ -342,7 +342,7 @@ const assets::Sprite* MenuScreen::leader_portrait() {
 void MenuScreen::load_brief_deck() {
     if (brief_deck_) return;
     // (2026-11-04, retail-exact): the deck is exactly the shipped
-    // page list — the recode-authored UX10-01(b) "intel-loop" slide is gone.
+    // page list — the recode-authored "intel-loop" slide is gone.
     if (auto p = app_.vfs.resolve("Tutorials/Tutorial1.xtx"))
         brief_deck_ = data::TutorialPageList::load(p->string());
 }
@@ -504,7 +504,7 @@ void MenuScreen::layout(const FrameContext& fc) {
         }
     };
     // List rows (Scenarios / Load / Tutorials): text rows inside the page
-    // art's black plaque (~page-space 47..462 x 28..172). menus P2-4: rows
+    // art's black plaque (~page-space 47..462 x 28..172). menus rows
     // sit 4px below the page art's frame border (border ends at page y=37)
     // on the dark list plaque the render pass draws - row 0 used to cut
     // through the border.
@@ -641,7 +641,7 @@ void MenuScreen::layout(const FrameContext& fc) {
             add(kIdPageCancel, 448, 440, 128, 24, "Cancel", true);
             break;
         case MenuPage::ChangeDetails: {
-            // p5 builder 0x636EF0 (L43-79): the gender toggle (272,100,96,32)
+            // p5 builder 0x636EF0: the gender toggle (272,100,96,32)
             // Menu Buttons fr 3 male / 4 female (R6/E4); the head ◄ ►
             // (272,132)/(336,132) and variant ◄ ► (272,164)/(336,164)
             // buttons, 32x32, fr 5 / fr 6 (E5/E6); the decor art fr 8
@@ -747,7 +747,7 @@ void MenuScreen::layout(const FrameContext& fc) {
         }
         case MenuPage::AdvancedOptions: {
             // p9 builder 0x639290: tick/cross art toggles (fr 13 ON / fr 14
-            // OFF) at x=208, labels beside. (wave-15): VSYNC is LIVE
+            // OFF) at x=208, labels beside. VSYNC is LIVE
             // (SP_VSYNC -> Window::set_vsync); MMX remains the one
             // dropped-arch row (I5) and draws GREYED so its inertness is
             // readable.
@@ -760,7 +760,7 @@ void MenuScreen::layout(const FrameContext& fc) {
             toggle(kIdTogMmx, 239, true, false);
             toggle(kIdTogMouse, 295, ms.opt_mouse_rev, true);
             // Retail's front end has NO volume
-            // controls - the recode-placed A-03 mixer sliders moved to the
+            // controls - the recode-placed mixer sliders moved to the
             // in-game Game Options view's Volume panel (book tab 707).
             add(kIdPagePrimary, 64, 440, 128, 24, "OK", true);
             add(kIdRestoreDefaults, 256, 440, 128, 24, "Restore Defaults",
@@ -849,7 +849,7 @@ void MenuScreen::to_page(MenuPage p) {
 
 // ESC/Cancel follow the original parent-page table (0x63C090 @0x63CCC8):
 // Details/Options -> New Game -> Main; Scenarios -> Game Options (page-7
-// Cancel -> 0x6372C0, the p6 builder; wave-11 R2
+// Cancel -> 0x6372C0, the p6 builder; R2
 // rider); Short Game/Advanced -> Game Options; Load/HoF/Tutorials -> Main;
 // briefing p18 -> Tutorials (K7); Main -> quit.
 std::optional<MenuPage> MenuScreen::parent_page() const {
@@ -1199,7 +1199,7 @@ void MenuScreen::activate(const MenuWidget& w, float click_x) {
         // (retail-exact, 2026-11-04): Quit quits at once — retail
         // 0x63C090 page 1, the +0x1A0C button: click sound 0x405272, fade
         // step 10 (0x4021AD(10)), pending mode 1 (quit). No confirm; the
-        // loop exits at black (R-11).
+        // loop exits at black.
         transitions_.begin(10, [this] {
             if (hooks.quit) hooks.quit();
         });
@@ -1211,7 +1211,7 @@ void MenuScreen::activate(const MenuWidget& w, float click_x) {
     } else if (w.id == kIdContinue && m.page == MenuPage::Main) {
         if (session_live_) {
             // A game is in progress (Quit Game): resume it in place - no
-            // disk load, same week/camera. R-11: menu fade-out step 10 (the
+            // disk load, same week/camera. Menu fade-out step 10 (the
             // 0x63BD00 pending-start block), then the view re-entry fade-in
             // (step 7 + 2-frame arm) via the runner.
             transitions_.begin(10, [this] {
@@ -1221,7 +1221,7 @@ void MenuScreen::activate(const MenuWidget& w, float click_x) {
             // Cold boot: Continue targets the NEWEST weekly autosave
             // (semantics — the original cold-loads the slot-12
             // file); with none, fall back to the newest original save.
-            // R-11: the whole load chain runs at black (retail loads behind
+            // The whole load chain runs at black (retail loads behind
             // the blanked palette); the runner fades into whatever the load
             // produced — the city (step 7 + arm) or the menu + failure
             // status (step 5).
@@ -1238,7 +1238,7 @@ void MenuScreen::activate(const MenuWidget& w, float click_x) {
         // page list no-ops with the page unchanged, like the retail bail.
         load_brief_deck();
         if (brief_deck_) {
-            // R-11: p18 entry is a normal page transition (builder fade-out
+            // p18 entry is a normal page transition (builder fade-out
             // 10 / fade-in 5); the slide + narration start at black like
             // the retail build (0x64A0E0 arms +0x11CC then narrates).
             transitions_.begin(10, [this] {
@@ -1251,7 +1251,7 @@ void MenuScreen::activate(const MenuWidget& w, float click_x) {
             cues_.play(UiCue::Invalid);
         }
     } else if (w.id == kIdBriefPrev && m.page == MenuPage::Briefing) {
-        // R-11: retail slide nav swaps the backdrop QUIET (0x6352F0) and
+        // Retail slide nav swaps the backdrop QUIET (0x6352F0) and
         // arms ONLY the step-5 fade-in (+0x11CC — 0x5CFD20 blanks to black
         // first), so a slide change is a hard cut to black + fade-in, no
         // ramp out.
@@ -1272,7 +1272,7 @@ void MenuScreen::activate(const MenuWidget& w, float click_x) {
         to_page(MenuPage::HallOfFame);
     } else if (w.id == kIdCredits && m.page == MenuPage::Main) {
         // The credits reel (skippable); silently no-op when the video files
-        // are absent. R-11: retail Menu_playCredits fades out step 10
+        // are absent. Retail Menu_playCredits fades out step 10
         // before opening the reel AND after it ends (0x649BB0 ->
         // 0x4021AD(10) twice); the reel itself swaps palettes raw (0x5CFA50
         // — no ramp). Mapped: fade-out(10) -> reel at black -> menu
@@ -1364,7 +1364,7 @@ void MenuScreen::activate(const MenuWidget& w, float click_x) {
         m.opt_mouse_rev = !m.opt_mouse_rev;
         settings.set_int("SP_MOUSE", m.opt_mouse_rev ? 1 : 0);
     } else if (w.id == kIdHofNext) {
-        // Next Best <-> Top Gangsters (pages 2/3). R-11: retail HoF1/HoF2
+        // Next Best <-> Top Gangsters (pages 2/3). Retail HoF1/HoF2
         // are separate dispatcher pages (builders 0x638810/0x638D50) — a
         // full backdrop swap, so it fades like any page transition.
         transitions_.begin(10, [this] {
@@ -1443,7 +1443,7 @@ void MenuScreen::activate(const MenuWidget& w, float click_x) {
                                                         : m.head_m));
         save_face_parts();
         place_portrait();
-        // A-01: the leader's voice set follows the bit.
+        // The leader's voice set follows the bit.
         if (hooks.leader_female) hooks.leader_female(m.gender != 0);
     } else if (w.id == kIdResPrev || w.id == kIdResNext) {
         // Screen Resolution cycler (the retail F7 row): step through the
@@ -1553,7 +1553,7 @@ void MenuScreen::activate(const MenuWidget& w, float click_x) {
             // LAUNCHES a new generated-city game
             // directly with the New Game page's settings; it never detoured
             // through the scenario list (page 7 is reached via Game Options
-            // ── Scenarios). Same R-11 session-start fade as every other
+            // ── Scenarios). Same session-start fade as every other
             // start.
             transitions_.begin(10, [this] {
                 if (hooks.start) hooks.start(kGeneratedCityPick);
@@ -1565,7 +1565,7 @@ void MenuScreen::activate(const MenuWidget& w, float click_x) {
                    m.page == MenuPage::AdvancedOptions) {
             to_page(MenuPage::GameOptions);   // OK keeps edits
         } else if (m.sel >= 0 && m.sel < static_cast<int>(entries.size())) {
-            // R-11: session start = menu fade-out step 10 (0x63BD00
+            // Session start = menu fade-out step 10 (0x63BD00
             // pending-start), load at black, view fade-in step 7 + 2-frame
             // arm via the runner.
             const std::string pick = entries[static_cast<std::size_t>(m.sel)];
@@ -1649,7 +1649,7 @@ void MenuScreen::draw(FrameContext& fc) {
         ui_font->draw_centred(mfb, ps.X(320), ps.Y(468), "OpenGangsters by KeenAsGreen",
                               Rgba{215, 215, 215, 255}, ts);
     }
-    // UX8-06: the Overview deck is a retail-faithful dead-end while the
+    // The Overview deck is a retail-faithful dead-end while the
     // narration drains (0x63BD00 builds Previous/Cancel/Next only when the
     // voice handle stops — re-verified from the export this wave; no widget
     // exists before that). DOCUMENTED DEVIATION: the recode teaches the one
@@ -1669,7 +1669,7 @@ void MenuScreen::draw(FrameContext& fc) {
         };
         // Settings-summary statics (original 0x63AC90 builds the same text
         // for every call site: page 4 draws it at (64,200), pages 6/8/9 at
-        // (64,78)). R4 re-landed page 4 only; menus P2-2: Game
+        // (64,78)). R4 re-landed page 4 only; menus Game
         // Options shows it in the framed top panel.
         const auto draw_summary = [&](int sx, int sy) {
             static const char* kEcoName[3] = {"Weak", "Normal", "Strong"};
@@ -1690,7 +1690,7 @@ void MenuScreen::draw(FrameContext& fc) {
                         kOpponentNames[static_cast<std::size_t>(
                             std::clamp(ms.opponents, 0, 3))]);
         };
-        // menus P2-4: the Scenarios/Load lists get the original's dark
+        // menus the Scenarios/Load lists get the original's dark
         // listbox plaque inside the page art's metal frame (inner rect
         // measured off the BMPs: x 64..575, y 38..208) - rows previously
         // drew straight on the busy art and row 0 cut the top border.
@@ -1719,7 +1719,7 @@ void MenuScreen::draw(FrameContext& fc) {
                    ms.page == MenuPage::Tutorials) {
             // R5 K3: the manifest's bracketed description for the
             // selected row, at the original (64,226,512,128) panel (page
-            // 11's sel-change desc uses the same rect family). :
+            // 11's sel-change desc uses the same rect family).
             // the page titles are label statics at (124,20,392,16) —
             // "Scenarios" 0x638550 L26, "Tutorials" 0x639D00 L53.
             if (ms.page == MenuPage::Tutorials)
@@ -1740,7 +1740,7 @@ void MenuScreen::draw(FrameContext& fc) {
                 }
             } else if (ms.sel >= 0 &&
                        ms.sel < static_cast<int>(catalog_.scen_entries.size())) {
-                // Authored scenarios only (wave-11 R2: the generated-city
+                // Authored scenarios only (R2: the generated-city
                 // start is the New Game page's Start Game button, never a
                 // list row).
                 if (catalog_.manifest) {
@@ -1815,7 +1815,7 @@ void MenuScreen::draw(FrameContext& fc) {
                                       "Original 1998 save  -  %s  -  "
                                       "%ux%u blocks",
                                       ri.version.c_str(), ri.width, ri.height);
-                        // QA7-04: the container week, 1-based (the ONE week
+                        // The container week, 1-based (the ONE week
                         // convention, v0.13.56) — retail autosave stems
                         // equal it by construction ("Week %i" = in-file
                         // week + 1); hand-named/renamed slots
@@ -1859,7 +1859,7 @@ void MenuScreen::draw(FrameContext& fc) {
                                    ps.W(64));
         } else if (ms.page == MenuPage::GameOptions) {
             label(124, 20, 392, "Game Options");
-            // menus P2-2: the framed top panel carries the same summary as
+            // menus the framed top panel carries the same summary as
             // New Game (original pages 6/8/9 call site at 64,78).
             draw_summary(64, 78);
             label(32, 222, 268, "Screen Resolution");
@@ -1995,7 +1995,7 @@ void MenuScreen::draw(FrameContext& fc) {
                 const std::size_t idx = 3 + e;
                 if (idx >= hof_.size()) break;
                 const HofRecord& r = hof_[idx];
-                // menus P2-3: the page art bakes 70x70 gold frames at
+                // menus the page art bakes 70x70 gold frames at
                 // x=22/326, y=32+96*row (measured off Hall Of Fame2.bmp;
                 // flags the exact row rects untranscribed) - the
                 // 64x64 photo centres inside its frame, text clears it.
@@ -2158,8 +2158,8 @@ void MenuScreen::draw(FrameContext& fc) {
         }
         if (w.art_frame >= 0) {
             // Art hotspot (0x645FF0): the sprite frame IS the clickable.
-            // (wave-15): held-press draws the ODS_SELECTED inset (the
-            // P3- owner-draw model, 0x642E40) — the face spinner /
+            // Held-press draws the ODS_SELECTED inset (the
+            // owner-draw model, 0x642E40) — the face spinner /
             // gender arrows now depress like every labelled button instead
             // of reading as a no-op on similar heads.
             const bool art_pressed = hover && ms.lmb_down && w.enabled;
@@ -2191,7 +2191,7 @@ void MenuScreen::draw(FrameContext& fc) {
                 static_cast<std::size_t>(w.enabled ? w.face_n : w.face_d);
             if (menu_buttons->size() > frame) face = &(*menu_buttons)[frame];
         }
-        // P3- held-LMB over the button = the retail pressed state
+        // Held-LMB over the button = the retail pressed state
         // (owner-draw painter 0x642E40, ODS_SELECTED branch: the face floods
         // with the record's SHADOW colour and the art/text draw inset — art
         // +2,+2, text centre vs centre−1). The recode mirrors it: the hover
@@ -2209,7 +2209,7 @@ void MenuScreen::draw(FrameContext& fc) {
             // §4.1 standard palette) — an explicit tint, NOT the bank's
             // native colours (the 800-set twin's native pixels are light and
             // washed out on the button faces).
-            // UX9-03: the Briefing (Overview-deck) tray sits over the slide
+            // The Briefing (Overview-deck) tray sits over the slide
             // ART — pale-gold hover ink vanished on light newsprint slides
             // (slide-2 "Next" nearly invisible), so the deck keeps the hover
             // shift but takes a DARK ink that reads on both the parchment

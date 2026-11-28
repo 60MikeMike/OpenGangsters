@@ -68,7 +68,7 @@ void works_tick_cell(Cell& c, std::vector<GangDef>& gangs, std::vector<long>* ga
         }
     }
     if (--c.works_weeks == 0) {
-        // FLAG-100: 0x6272B0's gang branch sets the operational bit at count 0
+        // 0x6272B0's gang branch sets the operational bit at count 0
         // (`BYTE1(flags) |= 1`); the base weekly 0x527640 (a civilian occupier) does not.
         // A Lot / type-10 cell runs 0x527640 whatever its occupier (vt+0x18 of
         // vtables 0x77F710 / 0x7801B0).
@@ -106,7 +106,7 @@ void warehouse_tick_cell(Cell& c, std::vector<GangDef>& gangs, EntityStore& enti
     // family; tracked gap 6.16). A dead runner clears the station.
     if (c.runner_gang < 0 ||
         static_cast<std::size_t>(c.runner_gang) >= gangs.size()) {
-        // W2 (item 1e): the base weekly 0x527640's works countdown (its +0x35 stanza): the
+        // The base weekly 0x527640's works countdown (its +0x35 stanza): the
         // first week marks the footprint (+0x40 bit 0), the count steps down, and at 0 the
         // reveal 0x4045E3 runs, the bit clears and the state goes to 0 (vt+0xCC(0)). The
         // recode's civilian warehouse never ran down a works count.
@@ -191,7 +191,7 @@ void warehouse_tick_cell(Cell& c, std::vector<GangDef>& gangs, EntityStore& enti
             c.works_marked = true;
         }
         // Crate installment: inst = pool/count, ledger lane by the CRATE
-        // CONTENT (W20-3; -Q2 SETTLED-STATIC): the content
+        // CONTENT (Q2 SETTLED-STATIC): the content
         // byte (Economics.xtx +0x3C: 0 none / 1 cars / 2 goods /
         // 3 trucks / 4 GUNS) rides the warehouse cell's own +0x38&7
         // state field — the ONLY persisted 0..4 slot in the type-6
@@ -217,7 +217,7 @@ void warehouse_tick_cell(Cell& c, std::vector<GangDef>& gangs, EntityStore& enti
         }
         if (--c.works_weeks == 0) {
             // count 0 -> unmark, status 0, flags |= 0x100 (operational).
-            c.order_flags = static_cast<std::uint16_t>(c.order_flags | 0x100);   // FLAG-100
+            c.order_flags = static_cast<std::uint16_t>(c.order_flags | 0x100);
             c.works_state = 0;
             c.works_funded = false;
             c.works_marked = false;
@@ -244,7 +244,7 @@ void weekly_finance_pass(std::vector<GangDef>& gangs, EntityStore& entities,
             continue;   // The block resets at the rollover's end
         }
 
-        // 0. The GangCommand weekly's notoriety decay (0x6CFB30 L671-678:
+        // 0. The GangCommand weekly's notoriety decay (0x6CFB30:
         // command alive and unconvicted -> +0x7C += +0x7C/-10, floor 0) on
         // the gang's FBI suspicion word. Nothing in the finance core
         // reads the word; the 0x4F5860 rise runs after the justice weekly
@@ -256,7 +256,7 @@ void weekly_finance_pass(std::vector<GangDef>& gangs, EntityStore& entities,
         }
 
         // 0a. Every row of the book falls 4 a week, floor 106, the gang's own
-        // slot included (0x6CFB30 L838-858: above 90, `sub_401942(i, -4)` then vt+0x68(i, 106)).
+        // slot included (0x6CFB30: above 90, `sub_401942(i, -4)` then vt+0x68(i, 106)).
         // Retail run 3, g0 toward g3: 232, 228, 224, ... and each rival's row reads its
         // rollover-in value less 4.
         for (std::size_t i = 0; i < 4; ++i) {
@@ -291,7 +291,7 @@ void weekly_finance_pass(std::vector<GangDef>& gangs, EntityStore& entities,
                             static_cast<int>(e.attitude_fear[g])
                       : 0;
             // The head's +0x180 team box (0x48E140
-            // L273-289, inside the alive + not-arrested (+0x84 bit 7) gate):
+            // inside the alive + not-arrested (+0x84 bit 7) gate):
             // cut = box * (u8)0x5A4400(g) >> 8 when Block > 64 and wage
             // +0x7E < demand +0x9A (into +0x13C), the illegal lane +0x4F4
             // += box - cut, box := 0.
@@ -325,7 +325,7 @@ void weekly_finance_pass(std::vector<GangDef>& gangs, EntityStore& entities,
         }
 
         // 1b. The retained accountant's weekly (gang+0x488; 0x4BEF30, which
-        // the GangCommand weekly 0x6CFB30 dispatches at L1223-1225 — after
+        // the GangCommand weekly 0x6CFB30 dispatches after
         // the member walks that remit, ahead of the wage ladder and the
         // levy): his evasion ring advances, slot = (slot+1)&15, the new
         // slot zeroed for this week's skim.
@@ -413,7 +413,7 @@ void weekly_finance_pass(std::vector<GangDef>& gangs, EntityStore& entities,
         }
 
         // 2b. The retained lawyer's police retainer
-        // (0x6CFB30 L1264-1265 `if (+0x48C) +0x4FC += 0x75DA90()`, after the
+        // (0x6CFB30 `if (+0x48C) +0x4FC += 0x75DA90()`, after the
         // wage ladder and the campaign stanza, ahead of the levy). The
         // payroll walk pays / half-pays / lets go against the treasury and
         // returns the week's total, which retail books into the wages lane
@@ -431,7 +431,7 @@ void weekly_finance_pass(std::vector<GangDef>& gangs, EntityStore& entities,
                     static_cast<std::int32_t>(law.payroll.size());
         }
 
-        // 3. Net -> the boss levy (0x6CFB30 L1266-1291). base (+0x50C) =
+        // 3. Net -> the boss levy (0x6CFB30). base (+0x50C) =
         // 20% of the positive net. The skim applies only for
         // the gang's RETAINED accountant (+0x488) and only while he evades
         // (his +0xF8 toggle — the recode's PoliticsState::tax_evading, the
@@ -466,14 +466,14 @@ void weekly_finance_pass(std::vector<GangDef>& gangs, EntityStore& entities,
         // 4. AI spendable budget (+0x518): the opponents byte
         // (city+0x25BD) picks the branch — an active AI difficulty banks
         // 4·(treasury − wages − purchases)/5, Passive (0) the cautious /2.
-        // Stored SIGNED (0x6CFB30 L1292-1297 writes +0x518 as
+        // Stored SIGNED (0x6CFB30 writes +0x518 as
         // computed); every spender gates on `budget > 0` / `>= price`, so a
         // negative budget blocks spending exactly like the old 0-clamp did.
         const std::int64_t free_cash =
             gang.cash - led.wages_paid - led.purchases_paid;
         led.ai_budget = opponents_ai > 0 ? 4 * free_cash / 5 : free_cash / 2;
 
-        // 5. Launder-pool suspicion (0x6CFB30 L1322-1337, @0x6D130D): every
+        // 5. Launder-pool suspicion (0x6CFB30, @0x6D130D): every
         // premises on the gang's +0x1FC list takes `+0x44 += (pool −
         // 1000)/1000` as a PLAIN u8 add (`add [ecx+44h], al`; =
         // The recode clamped to 0..255). An empty pool adds -1: every
@@ -814,7 +814,7 @@ void weekly_depot_pass(std::vector<GangDef>& gangs, CityGrid* grid,
                 if (c.master_col != 0xFFFF || c.master_row != 0xFFFF) continue;
                 if (!c.premises || c.premises->ill_type > 14) continue;
                 CellPremises& pr = *c.premises;
-                // FLAG-100: 0x41E260's test is the operational bit, state 0
+                // 0x41E260's test is the operational bit, state 0
                 // and a tag-28 host (was: count 0 for the bit).
                 if (pr.owner_gang != static_cast<int>(g) || pr.status != 0 ||
                     (c.order_flags & 0x100) == 0 || !premises_hosted(c))
@@ -833,7 +833,7 @@ void weekly_depot_pass(std::vector<GangDef>& gangs, CityGrid* grid,
                 if (c.master_col != 0xFFFF || c.master_row != 0xFFFF) continue;
                 if (!c.is_business() || c.runner_gang != static_cast<int>(g))
                     continue;
-                // FLAG-100: the operational bit and state 0 (0x41E260),
+                // The operational bit and state 0 (0x41E260),
                 // not the works / closure timers.
                 if (c.runner_entity == 0 || (c.order_flags & 0x100) == 0 ||
                     c.works_state != 0)
@@ -848,7 +848,7 @@ void weekly_depot_pass(std::vector<GangDef>& gangs, CityGrid* grid,
             for (Cell& c : grid->cells_mutable()) {
                 if (c.type != 6 || c.runner_gang != static_cast<int>(g))
                     continue;
-                // W2 (item 1d): 0x41E260's spill test on the +0x23C list: flags & 0x100,
+                // 0x41E260's spill test on the +0x23C list: flags & 0x100,
                 // works state 0, an occupier that is not class 30 (the stationed runner;
                 // the buy 0x4CC8F0 case 6 installs the buyer on the bought cell only).
                 if ((c.order_flags & 0x100) == 0 || c.works_state != 0 || !premises_hosted(c))

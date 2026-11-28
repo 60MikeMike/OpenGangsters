@@ -292,7 +292,7 @@ void AudioSystem::loop_fill(LoopVoice& v) {
     const int target_bytes = v.freq * 4 / 3;
     if (v.freq < 7) return;   // An empty slice would never fill
     const std::size_t slice_frames = static_cast<std::size_t>(v.freq) * 3 / 20;
-    // SP_SOUND gates ACTIVE voices too (UX9-02 mute verification catch):
+    // SP_SOUND gates ACTIVE voices too (mute verification catch):
     // loop_start refuses new voices when SFX is disabled, but a running
     // loop (engine, footsteps, siren - alive for as long as its entity
     // qualifies) must fall silent within one refill slice of the toggle,

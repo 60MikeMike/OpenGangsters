@@ -1,5 +1,5 @@
-// (wave 40, 2026-11-21): the AI's recruiting - the specialist hire off +0x27C only
-// (ON-SITE-HIRE) and g2's week-1 list against capture C29 (G2-WK1-EXTRA-TEAM).
+// (2026-11-21): the AI's recruiting - the specialist hire off +0x27C only
+// and g2's week-1 list against capture C29.
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -75,7 +75,7 @@ std::optional<World> z2_idle_scene1(int burn) {
 }  // namespace
 
 // Probe (GOC_Z2_PROBE=1; GOC_Z2_BURN, default 0; GOC_Z2_WEEKS, default 3): C29's Scene1
-// readings like for like (.2). Each rival's +0x27C as it grows inside the week
+// readings like for like. Each rival's +0x27C as it grows inside the week
 // (the week tick, against C29's t / 30), then at each rollover its members and list. With
 // GOC_SIM_LOG_FILE set the Recruit exec logs each listing ("recruit: gN listed").
 GOC_TEST(z2_probe_recruit_lists_by_counter) {
@@ -134,8 +134,8 @@ std::uint32_t z2_free_reserve_man(const World& w, std::uint8_t tag) {
 
 }  // namespace
 
-// ON-SITE-HIRE (.1): retail's Recruit Lawyer 0x676D60 walks only the gang's
-// +0x27C list for a tag 27 (L83-L107, the list walk @0x676DE8-@0x676ECA); with none listed it
+// Retail's Recruit Lawyer 0x676D60 walks only the gang's
+// +0x27C list for a tag 27 (the list walk @0x676DE8-@0x676ECA); with none listed it
 // goes to the latch +0x49 and the kind-15 batch over the marked blocks (@0x677120). The
 // recode's reduction also hired a free lawyer standing on a site the gang knows (P3, 5c8690e7).
 GOC_TEST(z2_ai_lawyer_hire_takes_no_free_man_off_a_known_site) {
@@ -171,8 +171,8 @@ GOC_TEST(z2_ai_lawyer_hire_takes_no_free_man_off_a_known_site) {
     for (const std::size_t i : free_lawyers) EXPECT_EQ(all[i].gang, -1);
 }
 
-// ON-SITE-HIRE: nor does 0x676D60 seat a tag 27 of the gang's own who is not in the slot (the
-// recode's member loop): the slot +0x48C is filled only off +0x27C (L200-L225).
+// Nor does 0x676D60 seat a tag 27 of the gang's own who is not in the slot (the
+// recode's member loop): the slot +0x48C is filled only off +0x27C.
 GOC_TEST(z2_ai_lawyer_slot_is_not_refilled_from_the_gang) {
     auto w = z2_scene1();
     if (!w) { std::printf("  (skipped: no install)\n"); return; }
@@ -191,7 +191,7 @@ GOC_TEST(z2_ai_lawyer_slot_is_not_refilled_from_the_gang) {
     EXPECT_EQ(w->gangs()[g].attorney_index1, 0u);
 }
 
-// ON-SITE-HIRE: the man off +0x27C goes through the register 0x6D8D10 (0x676D60 L220 /
+// The man off +0x27C goes through the register 0x6D8D10 (0x676D60 L220 /
 // 0x6768D0 @0x676BAC.., thunk 0x4059C0), which sets him down at the HQ +0x2D0 (L28), and
 // Recruit Accountant 0x6768D0 takes the first tag 26 on the list with no money test (the walk
 // @0x67695C-@0x6769EC compares the tag only; the hit arm @0x676BAC goes straight to the

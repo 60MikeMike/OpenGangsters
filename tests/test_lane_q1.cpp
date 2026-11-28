@@ -26,7 +26,7 @@
 //
 // The idle and s2 gates are GOC_SOAK class (about 4 min and 80 s a stream on the shared
 // machine). The active-player and war reads are not gates: their one-stream pins hold
-// on every stream measured (.2), so they run only with GOC_Q1_READS=1.
+// on every stream measured, so they run only with GOC_Q1_READS=1.
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -210,7 +210,7 @@ S2Read q1_s2(int burn) {
     r.burn = burn;
     auto w = q1_scene1();
     if (!w || !w->grid()) return r;
-    // S39 (AI-HIRE, main's approval): retail always loads the table (0x6F1BE0 -> 0x4F2730);
+    // S39 (main's approval): retail always loads the table (0x6F1BE0 -> 0x4F2730);
     // the app wires it in Session::inject_tables.
     wire_app_chargen_table(*w);
     wire_app_crime_table(*w);
@@ -261,7 +261,7 @@ struct ActiveRead {
     int blocks = 0, end_week = 0, outcome = 0;
 };
 
-// R11-NOTES (1) (main's approval): the play is deep49_scene1_active_player_
+// (1) (main's approval): the play is deep49_scene1_active_player_
 // stays_solvent's as R11 re-set it (deep49_play.h: the week-0 roster step, every order
 // booked through World::plan_assign and released by begin_working_week()'s muster), so
 // the median reads the same game as the pin's stream 0 and R11's streams read. The old
@@ -384,8 +384,9 @@ GOC_TEST(q1_idle_scene1_pacing_median_of_streams) {
 }
 
 // The rivals' paid share at counter 4 over N streams (default 27; was 9): g1's and g3's median
-// share holds test_lane_s2.cpp:178's floor, 60% (g2's 55%, merge 46) (under retail's lowest, C3's g2 67.5%,
-//), and the three gangs' median income its 40,000 (:181). GOC_SOAK class.
+// share holds test_lane_s2.cpp:178's floor, 60% (g2's 55%, merge 46) (under retail's lowest, C3's g2
+// 67.5%,),
+// and the three gangs' median income its 40,000 (:181). GOC_SOAK class.
 GOC_TEST(q1_s2_paid_share_median_of_streams) {
     if (!q1_install_present() || !q1_soak()) {
         std::printf("  (skipped: GOC_SOAK=1 runs this)\n");

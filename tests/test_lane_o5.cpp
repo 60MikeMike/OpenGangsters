@@ -1,4 +1,4 @@
-// (wave 43, 2026-11-24): PREMISES-WEEKLY-RESTAMP - the premises weekly 0x6ED000
+// (2026-11-24): the premises weekly 0x6ED000
 // re-runs 0x6EC950 on its +0x56 / +0x58 every rollover (@0x6ED304, skipped only on the
 // gang branch's sale-pending 0x200 return), so every premises' +0x44 is re-based each week,
 // the stock HQs' authored 255 / 254 / 47 / 0 included; and World::premises_suspicion
@@ -109,7 +109,7 @@ GOC_TEST(o5_scene1_stock_hq_restamped_at_first_rollover_0x6ED000) {
         const int g = c.premises->owner_gang;
         EXPECT(g >= 0 && static_cast<std::size_t>(g) < w->gangs().size());
         if (g < 0 || static_cast<std::size_t>(g) >= w->gangs().size()) continue;
-        // 0x6CFB30 L1322-1337: +0x44 += (pool - 1000) / 1000 as a u8 add; the pool is not
+        // 0x6CFB30: +0x44 += (pool - 1000) / 1000 as a u8 add; the pool is not
         // touched after the add in the rollover.
         const auto pool = w->gangs()[static_cast<std::size_t>(g)].ledger.launder_pool;
         const auto add = static_cast<std::uint8_t>(static_cast<int>((pool - 1000) / 1000));

@@ -1,5 +1,5 @@
-// T17 medium-map POI art (RA2-05/R-15 art half) — pins for the
-// wave-6 render/minimap lane:
+// T17 medium-map POI art (art half) — pins for the
+// render/minimap lane:
 //   1. frame-pick semantics (poi_icons.h) against the IDA-adjudicated draw
 //      sites 0x4EE5B0 / 0x756FE0 / 0x4A9F60 (LUTs, colour rows, civic map);
 //   2. the shipped banks' shapes (Dots.spr 23 fr, Headquarters.spr 39 fr —
@@ -66,7 +66,7 @@ GOC_TEST(poi_frame_semantics) {
     EXPECT_EQ(poi::gang_colour_row(2), 1);
     EXPECT_EQ(poi::gang_colour_row(3), 3);
     // Dots.spr: rings 0-3 = gang rows; police 4, unknown 5, FBI 6; crowd
-    // dots 7 + (id & 15) (0x4A9F60 L484-601).
+    // dots 7 + (id & 15) (0x4A9F60).
     EXPECT_EQ(poi::dots_ring_gang(1), 2);
     EXPECT_EQ(poi::kDotsRingPolice, 4);
     EXPECT_EQ(poi::kDotsRingUnknown, 5);
@@ -89,7 +89,7 @@ GOC_TEST(poi_frame_semantics) {
     EXPECT_EQ(poi::civic_icon(0xFF), -1);
 }
 
-// T22 gang text-colour LUT (wave-7 port): byte_7AF9FC =
+// T22 gang text-colour LUT (port): byte_7AF9FC =
 // {188, 8, 227, 209} in bank-row order; gang_text.h bakes the game.pal
 // resolution. This pins (a) the pal indices, (b) the baked RGBAs against
 // the INSTALLED game.pal (bake equivalence — the header constants ARE the

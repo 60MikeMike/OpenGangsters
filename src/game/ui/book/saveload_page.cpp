@@ -33,7 +33,7 @@ namespace {
 
 // A SaveAndLoad.spr record's frame rect on the active rung: the frame's
 // pixel size is set-native (the hi rung's 800 art 1:1 at the page scale,
-// the 640 art through W()) — exactly BookPaint::put_at's blit box. :
+// the 640 art through W()) — exactly BookPaint::put_at's blit box.
 // with the frame's hot spot, the retail blit's: knob fr44 (6,2 / 4,1), fr45
 // (9,1 / 14,6) paint and hit there.
 WidgetRect art_rect(const PageSpace& ps, const AppAssets& a, const B& b,
@@ -218,7 +218,7 @@ bool save_name_has_keyboard(const BookState& st) {
 
 namespace {
 
-// A key read by 0x5FAAF0 (L40-42): the blink restarts shown, 500 ms out.
+// A key read by 0x5FAAF0: the blink restarts shown, 500 ms out.
 void save_blink_restart(BookState& st) {
     st.save_blink_ms = st.clock_ms + 500;
     st.save_caret_on = true;
@@ -267,7 +267,7 @@ void save_name_click(BookState& st, const SprFont* font, float rel_x, float scal
         st.save_caret = len;
         return;
     }
-    // 0x5FAAF0 L104-123 over the column table +320 (the line padded with spaces
+    // 0x5FAAF0 over the column table +320 (the line padded with spaces
     // to its capacity, each column the sum of the widths before it).
     std::string padded = st.save_name;
     if (padded.size() < kSaveNameMax) padded.append(kSaveNameMax - padded.size(), ' ');
@@ -378,7 +378,7 @@ void SaveLoadPage::layout_slots(const PageSpace& ps, WidgetList& wl) const {
     const AppAssets& a = bx_.app.assets;
     // U13: the name edit is its own window over the rows (0x62A1D0 builds it
     // with 0x40933B), so it is front-most; a press on it gives it the keyboard
-    // back (0x5FAAF0 L90-L125: a click on the control takes dword_7B3B80 and
+    // back (0x5FAAF0: a click on the control takes dword_7B3B80 and
     // +272; U17: and puts the caret at the clicked column).
     if (st.slot_sel >= 0 && o.slot_mode == 4) {
         const WidgetRect er = save_name_rect(ps);
@@ -428,7 +428,7 @@ void SaveLoadPage::layout_slots(const PageSpace& ps, WidgetList& wl) const {
         const int slot = s.slot_sel;
         if (slot < 0) return;
         const auto do_load = [this, slot] {
-            // QA4- the same in-session reload as the boot chain
+            // The same in-session reload as the boot chain
             // (scene rebuild + snapshot); foreign-scene slots refuse.
             bool ok = false;
             bool rebuilt = false;
@@ -771,9 +771,9 @@ void SaveLoadPage::track(const PageSpace& ps, float mx, float my, bool lmb) {
         test_live_ = false;
     }
     if (!up) return;
-    // 0x5EC440 L59-64: the Quit lits drop once the dialog slot is gone.
+    // 0x5EC440: the Quit lits drop once the dialog slot is gone.
     if (!bx_.confirm.active) o.quit_lit = 0;
-    // 0x5EC440 L128-157: while LMB holds a pressed knob, the knob follows
+    // 0x5EC440: while LMB holds a pressed knob, the knob follows
     // the mouse (grabbed 10 px below its top), clamped to the travel, and
     // 0x7049D0 re-derives BOTH volumes and applies them live.
     if (o.drag != 0) {
@@ -894,7 +894,7 @@ void SaveLoadPage::draw(const BookPaint& p, float mx, float my) const {
     if (list) {
         p.put_hotB(a.sav_bank, 26, kBOptSlotBg);
         // Row inks (21 / 181 / 3): the hovered selectable row lit, the
-        // picked row the alt face (0x5EC440 L65-77).
+        // picked row the alt face (0x5EC440).
         for (int i = 0; i < 12; ++i) {
             const WidgetRect nr = slot_name_rect(ps, i);
             const WidgetRect dr = slot_date_rect(ps, i);
@@ -916,11 +916,11 @@ void SaveLoadPage::draw(const BookPaint& p, float mx, float my) const {
         if (st.slot_sel >= 0) {
             // The picked slot: the load preview plate (fr15) or the save
             // name plate (fr27), with the slot-number piece (fr n-1).
-            // U13 (UI-SAVENAME): the load pick prints the slot's name on
+            // U13: the load pick prints the slot's name on
             // record @924 (0x703B50); the save pick's name edit (record
             // +1024, 0x703E70) prints its text, ink 21 (the record's byte
             // +8), with the "_" caret while it has the keyboard (the
-            // recode's edit-box convention, UI-TEAMNAME).
+            // recode's edit-box convention).
             const B kPlate{184, 141, 215, 167};
             const B kNumber{198, 150, 237, 175};
             p.put_hotB(a.sav_bank, o.slot_mode == 1 ? 15 : 27, kPlate);
@@ -932,7 +932,7 @@ void SaveLoadPage::draw(const BookPaint& p, float mx, float my) const {
             else {
                 const WidgetRect er = rec_rect(ps, 196, 180, 220, 16, 227, 214, 155, 21);
                 row_text(er, st.save_name, pal(21));
-                // U17 (UI-SAVENAME-B): the edit's caret (0x5FA7B0 L46-62) while
+                // U17: the edit's caret (0x5FA7B0) while
                 // it has the keyboard: flipped every 500 ms of the book clock, a
                 // 2-px bar the text's height in its ink at column x - 2 (x 0 at
                 // column 0) - the recode's old fixed "_" is gone.

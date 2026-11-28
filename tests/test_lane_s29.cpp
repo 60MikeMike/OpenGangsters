@@ -42,7 +42,7 @@ std::optional<World> s29_scene1() {
 }  // namespace
 
 // remainder: a task handler appends every order its rules give
-// (0x73F0F0's site waves, L169-L263 / L480-L531: one per known site up to 27); the
+// (0x73F0F0's site waves: one per known site up to 27); the
 // binding mans what it can. The staged crew budget (free men / 2 + 1) was the
 // recode's. g1 with six men: its Bomb wave holds an order for every known site.
 GOC_TEST(s29_ai21_a_site_wave_plants_past_the_crew) {

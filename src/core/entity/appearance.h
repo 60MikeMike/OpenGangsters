@@ -40,7 +40,7 @@ struct PersonLookTables {
 // PeopleSprites pool — tags 17/18 re-pick from pool.B. Returns false (and
 // leaves the person untouched) when a table the pick indexes is missing.
 // The draw source is any callable returning a u32 (the citygen LCG, or IRng).
-// 0x666CC0 (066/00666CC0.txt L25-70).
+// 0x666CC0 (066/00666CC0.txt).
 template <class Next>
 bool pick_appearance_fn(Entity& e, const PersonLookTables& t, Next&& next) {
     const std::size_t ethnic = e.ethnic & 0x0Fu;         // +0x28 bits 1-4
@@ -77,8 +77,8 @@ inline bool pick_appearance(Entity& e, const PersonLookTables& t, IRng& rng) {
     return pick_appearance_fn(e, t, [&rng]() { return rng.next_u32(); });
 }
 
-// Mobile_init2 0x5A2CD0's +0x24 roll (05A/005A2CD0.txt
-// L146-183), run by every runtime-minted person (all person init2 chains
+// Mobile_init2 0x5A2CD0's +0x24 roll (05A/005A2CD0.txt),
+// run by every runtime-minted person (all person init2 chains
 // reach 0x5D1FB0 -> 0x4A4380 -> 0x5A2CD0): head =
 // list[(rand(0x1BE male / 0x1BF female) % n) & 0x3F] & 0x3F over the
 // ethnic group's list, then hair rand(0x1C0) % feat[4] << 6, eyes

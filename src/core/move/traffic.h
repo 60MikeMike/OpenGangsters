@@ -57,7 +57,7 @@ namespace goc::core {
 // Hold-age probe for driven (non-ambient) vehicles — implemented by
 // DrivingSystem over its serialized journeys. The sweep rebuild uses it to
 // stop projecting approach marks for a car that has been ped-blocked for a
-// while (SG5-01): a STATIONARY car is not "approaching" any crossing, so
+// while: a STATIONARY car is not "approaching" any crossing, so
 // the pedestrians it was gating are released, finish crossing, and clear
 // the car's corridor — breaking the mutual kerb-hold/last-metre-hold
 // deadlock the round-5 soak caught at HQ muster kerbs. Reading the probe
@@ -153,7 +153,7 @@ public:
         if (index_dirty_) rebuild_index();
         return turn_lane(c, r, ndx, ndy, rng);
     }
-    // (PLANNER-5F2F60 (a)): the river course and band bytes the
+    // ((a)): the river course and band bytes the
     // ambient planner (part (b): 0x618360 -> 0x5F2F60 for plan_trip) reads.
     const RiverCourse& river_course() {
         if (index_dirty_) rebuild_index();
@@ -162,7 +162,7 @@ public:
     std::size_t driving_count() const;   // agents on the road net (not parked)
     static bool drivable(const Cell* c);
 
-    // ---- pedestrian/vehicle crossing interaction (USER-PED) --------------
+    // ---- pedestrian/vehicle crossing interaction --------------
     // Retail model (0x5D2740 goal-2 + 0x5DC8C0, movement.cpp for the ped
     // side): PEDESTRIANS WAIT AT THE KERB FOR CARS; cars do not brake for
     // people. Every driving small-family vehicle maintains per-cell
@@ -180,7 +180,7 @@ public:
     // backstop, the car-side last-metre hold and the overlap tests.
     static constexpr int kBoxAlongHalf = 24;
     static constexpr int kBoxAcrossHalf = 14;
-    // SG5-01: a car that has not advanced for this many SCALED units stops
+    // A car that has not advanced for this many SCALED units stops
     // projecting forward approach marks (its body box stays — that is
     // physical). Retail's claim counters are written by MOVING vehicles
     // along their waypoint window; a stopped car threatens no crossing, and
@@ -190,9 +190,9 @@ public:
     // since v13, journey held_ticks in the v17 tail) so loads re-derive
     // identical sweeps.
     static constexpr int kStationarySweepUnits = 16;
-    // SG9-02: a permanently boxed-in ambient car (a dead-end fossil — its
+    // A permanently boxed-in ambient car (a dead-end fossil — its
     // only lane continuation is illegal, so the jam-breaker's pick_direction
-    // fails every cycle and, post-SG9-01, blocked_ticks now climbs without
+    // fails every cycle and, later, blocked_ticks now climbs without
     // bound) is RECYCLED onto a fresh inbound border lane once it has been
     // stuck this many SCALED units. This is the retail replaceOnRoute
     // model (point 4: hard route failure ->
@@ -264,7 +264,7 @@ public:
     // last-metre hold is a recode robustness extension so a car never
     // sweeps over a pedestrian the kerb check could not save.
     void set_ped_yield(bool on) { ped_yield_ = on; }
-    // Test/diagnostic switch: disable the SG9-02 dead-end fossil recycle
+    // Test/diagnostic switch: disable the dead-end fossil recycle
     // (the pre-fix behaviour, for the before/after fossil census). Default
     // ON — a boxed-in ambient car recycles onto a fresh lane like retail's
     // replaceOnRoute instead of fossilizing at a lane-graph dead-end.
@@ -279,12 +279,12 @@ public:
     }
     // Journey-car hold ages for the stationary-sweep suppression (World
     // wires the DrivingSystem in beside set_traffic; null = journey cars
-    // always project, the pre-SG5-01 behaviour).
+    // always project, the earlier behaviour).
     void set_hold_probe(const ICarHoldProbe* p) { hold_probe_ = p; }
 
-    // ---- QA7-01 [tperf] instrumentation (GOC_TPERF=1) ---------------------
+    // ---- [tperf] instrumentation (GOC_TPERF=1) ---------------------
     // Env-gated sub-phase timers + volume counters over the traffic pass —
-    // the /RA3-01 measure-before-code discipline applied to the sim
+    // the / measure-before-code discipline applied to the sim
     // side. Print-only: nothing here feeds sim logic, RNG or saves; when the
     // env is unset the counters cost one cached-bool branch per site. World
     // dumps + resets them at each week rollover ([tperf] rows on stdout).
@@ -375,7 +375,7 @@ private:
         std::int8_t lane = 0;
     };
 
-    // / (PLANNER-5F2F60 (b)): 0x6121F0's route-empty step for
+    // / ((b)): 0x6121F0's route-empty step for
     // an ambient car. The resolve loop 0x606AF0 -> 0x60C0D0 (pick_destination)
     // -> 0x607B10 -> 0x6161E0 (the parking spiral from the door's lane point)
     // until the target differs from the car's cell in both column and row and
@@ -397,8 +397,8 @@ private:
     const CityGrid* grid_ = nullptr;
     std::vector<Car> cars_;
     bool ped_yield_ = true;
-    bool fossil_recycle_ = true;   // SG9-02 dead-end recycle (replaceOnRoute)
-    const ICarHoldProbe* hold_probe_ = nullptr;   // journey hold ages (SG5-01)
+    bool fossil_recycle_ = true;   // Dead-end recycle (replaceOnRoute)
+    const ICarHoldProbe* hold_probe_ = nullptr;   // journey hold ages
     // ---- crossing-interaction scratch (transient; rebuilt per tick from
     // serialized state — never saved) ----
     // Per-cell approach mask (quadrant bits) + active footprint boxes.
@@ -414,7 +414,7 @@ private:
     // CELL: pedhead_[cell] = first index into road_peds_ (-1 empty),
     // pednext_[i] = next person in the same cell. Rebuilt at every traffic
     // tick; the frame order (traffic before driving) keeps DrivingSystem's
-    // ped_blocks_car_at queries on this tick's positions. QA7-01: the old
+    // ped_blocks_car_at queries on this tick's positions. The old
     // shape (per-cell 0/1 flag + ONE flat person list) made every
     // prune-passing ped_in_path walk the WHOLE map's street population —
     // ~2,700 point-in-box tests per probed pixel, ~20M/tick at 10X on the

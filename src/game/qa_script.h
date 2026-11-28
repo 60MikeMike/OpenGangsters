@@ -48,10 +48,10 @@
 // "simorder KIND FC FR" (QA surface: issue explore/goto/extort/
 // collect/bribe to the first free human field unit at fine cell FC,FR,
 // bypassing the book UI — kind 12 now ALSO has its retail book row,
-// Personnel Orders item 2 on the verb-picker strip; wave-17 adds
+// Personnel Orders item 2 on the verb-picker strip; adds
 // collect (the till-exchange bark lane) and bribe (targets the nearest
 // non-police civilian to FC,FR at a deliberately unaffordable authored
-// price — the deterministic sim-side -7 refusal-voice lane); wave-18
+// price — the deterministic sim-side -7 refusal-voice lane)
 // adds bomb (BombBusiness at FC,FR — buys one armoury bomb first when
 // the slot is empty so the exec's -6 gate passes; the detonation-blast
 // smoke) and assault (AssaultPerson on the nearest non-police civilian
@@ -72,24 +72,24 @@
 // an organic develop/burn so the WEEKLY paper pass has a venue to
 // name inside a short scripted window; the reveal itself still runs
 // the real rollover writer; test-only surface) /
-// "clickmap FC FR" (the wave-9 target-gate evidence aid: click the
+// "clickmap FC FR" (the target-gate evidence aid: click the
 // BOOK's right-page city map at the projected page position of fine
 // cell FC,FR — the exact inverse of the staging handler's
 // screen_to_cell, so armed picks land on a NAMED cell; "-1 -1" = the
 // last clickcell/clickbiz target; test-only surface) /
-// "rclick X Y" (wave-15: the coordinate-carrying right
+// "rclick X Y" (the coordinate-carrying right
 // press — lands at X,Y so the MEN-spinner decrement and the pay -$5
 // become auditable; the bare "rclick" keeps the coordinate-less
 // disarm semantics) /
-// "wheel N" (wave-15: N wheel detents through the real
+// "wheel N" (N wheel detents through the real
 // in.zoom_mul path — wheel-zoom becomes auditable) /
-// "pan DX DY" (wave-22: one frame of drag-pan deltas through the real
+// "pan DX DY" (one frame of drag-pan deltas through the real
 // in.pan_x/pan_y path — the RMB-drag / held-arrow feed the street view
 // AND the book map consume; map panning becomes auditable) /
-// "dumpblock BX BY" (wave-15 diagnostic: print block BX,BY's 25 cells
+// "dumpblock BX BY" (diagnostic: print block BX,BY's 25 cells
 // type/master/knownness/business — coordinate identification only,
 // nothing graded; the l12 clickcell-probe convention) /
-// "camunit" (wave-17 evidence aid: centre the camera on the popup
+// "camunit" (evidence aid: centre the camera on the popup
 // unit and print its cell — the bark smoke keeps the 535px speech
 // gate satisfied at issue time and learns where to stage; pure
 // camera + a [qa] line, no state; test-only surface).

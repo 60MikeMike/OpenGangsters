@@ -35,7 +35,7 @@ void BookScreen::draw(FrameContext& fc) {
     }
     const PageSpace ps = page_space(out.w, out.h);
     bx_.st.face_hi = ps.hi;
-    // W-D: the hi rung composes on the authored desk surround (the
+    // The hi rung composes on the authored desk surround (the
     // retail 1024 model); the 640 rung keeps the plain letterbox.
     if (ps.hi)
         draw_desk_surround(out, ps);
@@ -82,7 +82,7 @@ void BookScreen::draw(FrameContext& fc) {
         // book_map_rect(). "The City Maps display the City Plan and
         // Rooftop Views full screen within the limits of the
         // journal".
-        // Mode 12 (W-C): the GRAPHS spread likewise owns
+        // Mode 12: the GRAPHS spread likewise owns
         // both pages (retail 705 -> setMode(12,12)) — the plate
         // draws from the right-page pass.
     } else if (clip.left_mode == BookLeft::Accountant) {
@@ -130,7 +130,7 @@ void BookScreen::draw(FrameContext& fc) {
         // game/ui/book/resources_page.
         resources.draw(paint);
     } else if (clip.right_mode == BookRight::Graphs) {
-        // Graphs (mode 12) — W-C: the AUTHORED full-spread page;
+        // Graphs (mode 12) — the AUTHORED full-spread page;
         // game/ui/book/graphs_page.
         graphs.draw(paint, mx, my);
     } else if (clip.right_mode == BookRight::Diplomacy) {
@@ -237,13 +237,13 @@ bool BookScreen::live(const PageSpace& cps, float mx, float my) const {
     if (clip.left_mode == BookLeft::Accountant &&
         page_live(accountant, cps, mx, my))
         return true;
-    // The ledger (right mode 7): the 146 close control + the W19-5
+    // The ledger (right mode 7): the 146 close control + the
     // page markers — game/ui/book/ledger_page.
     if (clip.right_mode == BookRight::Ledger &&
         page_live(ledger, cps, mx,
                                         my))
         return true;
-    // W-C graphs controls: the 11 authored icon slots
+    // Graphs controls: the 11 authored icon slots
     // (game/ui/book/graphs_page).
     if (clip.right_mode == BookRight::Graphs &&
         page_live(graphs, cps, mx,
@@ -252,8 +252,8 @@ bool BookScreen::live(const PageSpace& cps, float mx, float my) const {
     // Gang page: the toggles, the card buttons, the planning [X]
     // chips, the reports column + prisoners chips, the open orders
     // book (game/ui/book/gang_page; the job-card chips and
-    // the booked-row edit text take clicks under the deny cursor —
-    //).
+    // the booked-row edit text take clicks under the deny cursor
+    // —).
     if (clip.left_mode == BookLeft::Gang &&
         page_live(gang, cps, mx, my))
         return true;
@@ -399,14 +399,14 @@ bool BookScreen::click(FrameContext& fc, float click_x, float click_y) {
     if (!consumed && clip.left_mode == BookLeft::Lawyer)
         consumed = page_click(
             lawyer, cps, click_x, click_y);
-    // W-C graphs page controls: the ELEVEN authored icon
+    // Graphs page controls: the ELEVEN authored icon
     // buttons (widget ids 100..110 — seven series pickers +
     // Line/Bar/Your/All: game/ui/book/graphs_page).
     if (!consumed && clip.right_mode == BookRight::Graphs)
         consumed = page_click(
             graphs, cps, click_x, click_y);
     // The ledger (right mode 7): the 146 close control (0x5E4500
-    // psL495-505) + the W19-5 page markers (game/ui/
+    // psL495-505) + the page markers (game/ui/
     // book/ledger_page).
     if (!consumed && clip.right_mode == BookRight::Ledger)
         consumed = page_click(

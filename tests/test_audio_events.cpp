@@ -142,7 +142,7 @@ GOC_TEST(audio_order_bark_table_resolves) {
         EXPECT_EQ(static_cast<int>(exportg->issue.base), 20);
         EXPECT_EQ(static_cast<int>(exportg->complete.base), 21);  // Unload
     }
-    // Recruit (0x0F — the UX8-01/SG8-03 adjudication): the 0x4CF0A0 trio is
+    // Recruit (0x0F — the / adjudication): the 0x4CF0A0 trio is
     // Offer (13) + OkNormal 49..51 accepted + NoRecruit 67/68 refused.
     const OrderBarks* recruit = order_barks(0x0F);
     EXPECT(recruit != nullptr);
@@ -153,7 +153,7 @@ GOC_TEST(audio_order_bark_table_resolves) {
         EXPECT_EQ(static_cast<int>(recruit->fail.base), 67);
         EXPECT_EQ(static_cast<int>(recruit->fail.count), 2);
     }
-    // Fail column ('s refusal branches): NotPaying
+    // Fail column (the refusal branches): NotPaying
     // 56..59 for the collect/extort exchanges (0x4CD730/0x4D0B10), NoBribe
     // 65 (0x4D0060), HuhNoWay 70..73 for intimidate + the assault grab
     // (0x4D1200/0x4DFCB0), NoKidnap 69 (0x4D45B0), PubFail 39 for bomb and
@@ -187,7 +187,7 @@ GOC_TEST(audio_order_bark_table_resolves) {
 }
 
 GOC_TEST(audio_person_gender_model) {
-    // A-01 deterministic identity-bit stand-in: police (17-20) and gang
+    // Deterministic identity-bit stand-in: police (17-20) and gang
     // units resolve male; civilians split on the stable id ^ group hash so
     // BOTH sample sets are reachable; the result never changes per entity.
     goc::core::Entity e;
@@ -254,7 +254,7 @@ GOC_TEST(audio_sound_dat_defs_and_indices) {
     EXPECT_EQ(dat->size(), std::size_t{75});
     EXPECT_EQ(dat->ambients().size(), std::size_t{2});
     // Every def index referenced by the combat one-shot map and the
-    // observable entity-state rows (A-02 sirens/horn/engine included)...
+    // observable entity-state rows (sirens/horn/engine included)...
     const int combat_defs[] = {kDefScreamMale,      kDefScreamFemale,
                                kDefBodyFallA,       kDefBodyFallB,
                                kDefRicochet,        kDefGunshotAltA,
@@ -481,7 +481,7 @@ GOC_TEST(audio_service_dispatch_chain) {
     all[victim].fine_row = static_cast<std::uint16_t>(all[shooter].fine_row + 1);
     all[vehicle].fine_col = all[shooter].fine_col;
     all[vehicle].fine_row = all[shooter].fine_row;
-    // A-01: author the victim FEMALE (Entity::gender identity bit) so the
+    // Author the victim FEMALE (Entity::gender identity bit) so the
     // female scream (64) + WomanDie dispatch deterministically through the
     // real pipeline (run with GOC_SND_DEBUG=1 for the [snd] evidence lines).
     all[victim].gender = 2;
@@ -509,7 +509,7 @@ GOC_TEST(audio_service_dispatch_chain) {
     o.dest_row = all[victim].fine_row;
     w->orders().assign(shooter, o);
 
-    // A-01: the victim's death scream/voice follows their modelled gender.
+    // The victim's death scream/voice follows their modelled gender.
     const bool victim_fem = person_female(all[victim]);
     bool saw_issue_bark = false, saw_combat_shot = false;
     bool saw_death_gunshot = false, saw_scream = false, saw_death_voice = false;
@@ -662,7 +662,7 @@ GOC_TEST(audio_card_kill_execution_voice_only) {
 }
 
 GOC_TEST(audio_police_siren_and_vehicle_states) {
-    // A-02: the previously dormant 0x6A89D0 rows dispatch from observable
+    // The previously dormant 0x6A89D0 rows dispatch from observable
     // state - pursuit siren (14) on an ArrestEscort responder, the precinct
     // siren (69) on the custody march, engine idle (3) for a driven car
     // standing still, engine start (5) on the stop->move edge, and the
@@ -692,7 +692,7 @@ GOC_TEST(audio_police_siren_and_vehicle_states) {
         else if (e.kind == goc::core::EntityKind::Vehicle && e.raw_tag == 13 &&
                  goc::core::DrivingSystem::ambient_traffic(e, *w->grid()) &&
                  car == SIZE_MAX)
-            car = i;   // AMBIENT-DRIVERS: an ambient car runs its own engine (0x53B0A0)
+            car = i;   // An ambient car runs its own engine (0x53B0A0)
     }
     EXPECT(officer != SIZE_MAX);
     EXPECT(perp != SIZE_MAX);
@@ -755,8 +755,8 @@ GOC_TEST(audio_police_siren_and_vehicle_states) {
     EXPECT(saw_female_react);
 
     // A running car standing still keeps its drive voice (def 2): 0x6A89D0 case 0xD asks
-    // for def 2 whenever +79 is set, moving or held; def 3 is the van's row (case 0xC,
-    // VAN-SOUND-ROWS). Drive it one step first: a car that NEVER moved during observation
+    // for def 2 whenever +79 is set, moving or held; def 3 is the van's row (case 0xC,).
+    // Drive it one step first: a car that NEVER moved during observation
     // counts as eternal scenery (the horn window keys off time-since-last-move).
     all[car].sub_x = static_cast<std::int8_t>(all[car].sub_x + 4);
     (void)svc.update(*w, lis, 0.25);
@@ -1332,7 +1332,7 @@ GOC_TEST(audio_bomb_bark_public_private_split) {
             }
     EXPECT(placed);
     // S28 (main's approval): the bomb stock is the +0x340 word, kArmoryBomb (0x4D2950 @0x4D2CE1;
-    // the -6 bump 0x6D4690 L669-L670); slot 4 was the recode's, which no retail word fills.
+    // the -6 bump 0x6D4690); slot 4 was the recode's, which no retail word fills.
     const_cast<std::int32_t*>(w->armory(static_cast<std::size_t>(hg)))[goc::core::World::kArmoryBomb] = 2;
 
     SoundEventService svc;
@@ -1408,7 +1408,7 @@ GOC_TEST(audio_doppler_and_iso_anchor_math) {
 }
 
 // ===========================================================================
-// UX9-02 ambient beds - the AmbientDef consumer. Retail model per the corpus
+// ambient beds - the AmbientDef consumer. Retail model per the corpus
 // adjudication (sound_events.cpp note): city-global beds, each re-firing its
 // clip as a plain one-shot every base + rand()%mod ms at a freshly rolled
 // volume ([min,max) linear units -> Log.dat) and stereo pan (DirectSound
@@ -2066,7 +2066,7 @@ GOC_TEST(audio_assault_resolution_voices) {
     auto& all = const_cast<goc::core::EntityStore&>(w->entities()).all_mutable();
 
     // The assaulter (gang person) and two civilian victims with authored
-    // identity bits (A-01 Entity::gender): female survivor, male casualty.
+    // identity bits (Entity::gender): female survivor, male casualty.
     std::size_t perp = SIZE_MAX, vic_a = SIZE_MAX, vic_b = SIZE_MAX;
     for (std::size_t i = 0; i < all.size(); ++i) {
         if (all[i].kind != goc::core::EntityKind::Person || !all[i].alive ||
@@ -2132,7 +2132,7 @@ GOC_TEST(audio_assault_resolution_voices) {
     w->orders().assign(perp, ob);
     (void)svc.update(*w, lis, 0.25);
     // A death DURING the assault mission (retail's 0x682980 kill mask
-    // keys on any death; the beating itself never kills —
+    // keys on any death; the beating itself never kills
     // e.g. a bystander's shot) and the order pop on the same tick.
     all[vic_b].alive = false;
     w->orders().clear(perp);
@@ -2147,8 +2147,8 @@ GOC_TEST(audio_assault_resolution_voices) {
     EXPECT(has(killed, "Samples/ManKillAssault.wav"));
     EXPECT(!has(killed, "Samples/ManDie.wav"));         // replaced, not doubled
     EXPECT(!has(killed, "Samples/ManAssault.wav"));     // no survived line
-    // 0x6ABCA0's combat one-shots leave at def volume - 1000 (wave-18,
-    // the minor-BUG row): no Sound.dat in this fixture, so the
+    // 0x6ABCA0's combat one-shots leave at def volume - 1000 (the
+    // minor-BUG row): no Sound.dat in this fixture, so the
     // scream's fallback def is 2000 -> 1000 through the curve; the victim
     // sits inside min-dist and pan keeps the loud channel unattenuated.
     EXPECT(scream_peak >= 0.0f);
@@ -2184,7 +2184,7 @@ GOC_TEST(regrade24_stop_all_clears_speech_and_loops) {
     EXPECT_EQ(s.queued_speech(), std::size_t{0});
     EXPECT(s.loops().empty());
 }
-// (0x6A89D0 L315-659): the per-weapon sample layered
+// (0x6A89D0): the per-weapon sample layered
 // over the base gunshot, by shooter class and weapon (= the animSet).
 GOC_TEST(aud1b_weapon_layer_table) {
     using goc::game::weapon_layer_def;

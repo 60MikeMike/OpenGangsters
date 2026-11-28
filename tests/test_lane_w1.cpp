@@ -1,4 +1,4 @@
-// (wave 37, 2026-11-20): the AI's kind-0x11 Bribe on a person (the Assets block of
+// (2026-11-20): the AI's kind-0x11 Bribe on a person (the Assets block of
 // 0x4B3C50 and its gate 0x4B4500), task 21 Sell Empty Land (0x691C20), the staff pay
 // 0x4B4D40's heat flag and +0x15C tail.
 #include <algorithm>
@@ -47,7 +47,7 @@ CityGrid& w1_grid(World& w) { return const_cast<CityGrid&>(*w.grid()); }
 
 }  // namespace
 
-// W1.2: task 21 Sell Empty Land 0x691C20 sells the first owned Lot of the lowest land value
+// Task 21 Sell Empty Land 0x691C20 sells the first owned Lot of the lowest land value
 // in its column-major scan (0x691B80 on block +0x68) through 0x6D8E60: the Lot's vt+0xE8
 // 0x527890 tears it down (vt+0xAC(0): the host's claim -1, the +0x34 timer 4) and the wealth
 // and the sales lane +0x4F8 take vt+0xE0(15) = 6 * ELC[lv >> 4] / 5. A Lot hosted by a posted
@@ -110,7 +110,7 @@ void w1_set_skills(Entity& e, std::uint8_t v) {
 }
 }  // namespace
 
-// W1.3: the staff pay 0x4B4D40 gives every pool / lieutenant-walk man whose +0x7C is over
+// The staff pay 0x4B4D40 gives every pool / lieutenant-walk man whose +0x7C is over
 // 5 * (4 * +0x4BA + 32) the +0x84 bit 0x40000, and 0x6D4690's free pool (L228) skips it in the
 // same plan (the reset 0x460300 clears it before the next). Red before: the hot men were
 // bound to the week's teams like any other (pass 3 binds every man left).
@@ -149,7 +149,7 @@ GOC_TEST(w1_heat_flag_keeps_hot_men_out_of_the_bind) {
     EXPECT(bound_cold > 0);
 }
 
-// W1.3: the staff pay's +0x15C tail (0x4B4D40 L744-L792): a parked man whose vt+0x10C
+// The staff pay's +0x15C tail (0x4B4D40): a parked man whose vt+0x10C
 // (0x6F95C0: (+0x80 / 4 + the ten skills) / 11) reads under 32 goes through 0x6D8360: 0x6D40A0
 // (-10) on the lists, off the gang, dead; every pool man fears the gang 16 more (0x5A2BB0).
 // One at 32 or more stays parked. Red before: both stayed parked.
@@ -201,8 +201,8 @@ GOC_TEST(w1_staff_pay_executes_a_weak_parked_man) {
     EXPECT_EQ(static_cast<int>(pool_man.loyalty), 90);
 }
 
-// W1.1: Assets' keeper pass 0x4B4500 counts the gang's racket keepers whose 0x5A4400 is over
-// 3 * +0x4B4 + 140; with a count the bribe block (0x4B3C50 L133-L316) picks, among the
+// Assets' keeper pass 0x4B4500 counts the gang's racket keepers whose 0x5A4400 is over
+// 3 * +0x4B4 + 140; with a count the bribe block (0x4B3C50) picks, among the
 // priests whose hostility - 32 * +0x4BA is over 160, the one with the most turf cells within
 // 25 of his +0x70, and plants kind 0x11 {+0x20 him, +0x18 his spot, +0x24 RELIGIOUS 2000 +
 // 2000 * res / 255}, the budget +0x518 paying. Not under the budget: GainMoney's price.
@@ -284,7 +284,7 @@ GOC_TEST(w1_assets_bribes_the_hostile_priest_on_its_turf) {
     EXPECT_EQ(price, static_cast<std::int64_t>(quote));
 }
 
-// W1.1: the planted kind-0x11 order runs through the order system's existing Bribe exec
+// The planted kind-0x11 order runs through the order system's existing Bribe exec
 // (0x4D0060 -> 0x4DD6A0): a briber whose +0x80 + +0xB2 beats the priest's 0x5A4400 sets the
 // priest's hostility toward the gang to 80% and his fear to 110% (C19: 178 / 68 -> 142 / 74).
 // Red before: no planter made the order.

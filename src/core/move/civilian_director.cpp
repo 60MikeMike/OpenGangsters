@@ -34,7 +34,7 @@ constexpr int kPickThreshold[10] = {10, 30, 140, 140, 110, 90, 70, 50, 30, 20};
 
 }  // namespace
 
-// The pre- anchor: the nearest walkable cell around the building
+// The earlier anchor: the nearest walkable cell around the building
 // (radius 1, then radius 2). Kept only as the doorless-building fallback.
 bool CivilianDirector::find_anchor(int bcol, int brow, const MovementSystem& movement,
                                    int& acol, int& arow) const {
@@ -124,14 +124,14 @@ bool CivilianDirector::has_door(int fc, int fr, const MovementSystem& movement) 
 // outright (0x6071E0 steps one cell west instead). One rand(0x13) % 4 start
 // side is drawn once the front gate passes; the result is whether ANY side
 // has a door onto pavement (the start side only orders the scan).
-// SITE-GATE-FLAG-WINDOW: the front gate (@0x609D1F-@0x609D5D) is GetType 1..10,
+// The front gate (@0x609D1F-@0x609D5D) is GetType 1..10,
 // the flag word vt+0x88 clear of 0x480 (`test ax, 480h` @0x609D47) and the works state
 // vt+0xC8 zero (@0x609D55); the office's link cell takes the same four tests again
 // (@0x609DAE-@0x609DE0), so a centre whose link cell is flagged or under works fails
 // before the draw. vt+0x88 = 0x5275A0 `(this[14] >> 3) & 0x7FF` (Cell::order_flags) and
 // vt+0xC8 = 0x5268B0 `this[14] & 7` (Cell::works_state) in every cell class but the part
 // (0x781260), which forwards both to its master (0x6B7660 / 0x6B7940): read off type_cell.
-// RING-PART-TYPE-FORWARD: each GetType here (the front gate, the centre's type-2 test, the
+// Each GetType here (the front gate, the centre's type-2 test, the
 // link cell's gate) is read off type_cell (a part answers its master's type: 0x6B79A0); the
 // link words (+0x56 / +0x58) and the door table (vt+0x1C = 0x61F7B0, `this + 12`) stay the
 // cell's own.
@@ -168,7 +168,7 @@ bool CivilianDirector::site_gate(int fc, int fr, const MovementSystem& movement,
 
 // 0x60DB50 (thunk 0x4041AB): the cell at the point, GetType 1..10 (no master redirect,
 // no flag window, no works state), then sides 0..3 in order through its template's door
-// table: a door opening onto a pavement cell passes. No draw. RING-PART-TYPE-FORWARD: the
+// table: a door opening onto a pavement cell passes. No draw. The
 // GetType is read off type_cell (a part: its master's, 0x6B79A0); the template (vt+0x1C =
 // 0x61F7B0) is the cell's own.
 bool CivilianDirector::own_door(int fc, int fr, const MovementSystem& movement) const {
@@ -182,7 +182,7 @@ bool CivilianDirector::own_door(int fc, int fr, const MovementSystem& movement) 
     return false;
 }
 
-// RING-MASTER-FORWARD: vt+0x58(gang) || vt+0x60(gang) on a cell. A part (class 0x781260)
+// vt+0x58(gang) || vt+0x60(gang) on a cell. A part (class 0x781260)
 // forwards both slots to its master (+0x6C): 0x6B7AB0 / 0x6B7AD0. On the master, vt+0x58 =
 // 0x61FBE0 (cell +0x07 in 1..10 and the occupier vt+0xA8 a class 28..31 person of the gang:
 // Cell::runner_gang) and vt+0x60 = 0x61FCA0 (+0x07 in 1..10 and the racket vt+0xB0's +248 the
@@ -197,7 +197,7 @@ bool CivilianDirector::gang_holds(const Cell& c, int gang) const {
     return m->runner_gang == gang || m->racket_gang == gang;
 }
 
-// RING-PART-TYPE-FORWARD: a part (class 0x781260, ctor 0x6B7540: the type-3 / 9 cells linked
+// A part (class 0x781260, ctor 0x6B7540: the type-3 / 9 cells linked
 // to a master, Cell::cls BusinessB) answers GetType (vt+0x20 = 0x6B79A0) and the vacant flag
 // (vt+0xDC = 0x6B7990) with its master's (+0x6C), as it does the flag word (vt+0x88), the
 // works state (vt+0xC8) and vt+0x58 / vt+0x60. Every other class answers for itself
@@ -215,7 +215,7 @@ const Cell* CivilianDirector::type_cell(const Cell& c) const {
 // (+0x14), a2 = the gang (+0x84 & 0x1F; 0x4CC470 @0x4CC574-@0x4CC587).
 //  - the front gate (0x609CF0's): GetType 1..10, vt+0x88 & 0x480 clear, works state
 //    (vt+0xC8) 0; a part forwards the flag word and the works state to its master;
-//  - the Lot arm (L49-L83): a type-1 cell that is vacant (vt+0xDC) and fails its own door
+//  - the Lot arm: a type-1 cell that is vacant (vt+0xDC) and fails its own door
 //    test 0x60DB50 scans its block's inner cells (block slots 6..8, 11, 13, 16..18; the
 //    centre skipped) for one that passes 0x60DB50 and that the gang runs or protects
 //    (vt+0x60 / vt+0x58, a part forwarding both to its master: gang_holds); none fails;
@@ -234,7 +234,7 @@ bool CivilianDirector::buy_site_gate(int fc, int fr, int gang, const MovementSys
     };
     const Cell* cell = cell_at(fc, fr);
     if (!cell) return false;
-    // RING-PART-TYPE-FORWARD: GetType (vt+0x20), the flag word (vt+0x88), the works state
+    // GetType (vt+0x20), the flag word (vt+0x88), the works state
     // (vt+0xC8) and the Lot arm's vacant flag (vt+0xDC) are all read off type_cell: a part
     // answers with its master's (0x6B79A0, 0x6B7660, 0x6B7940, 0x6B7990). The centre arm's
     // link words (+0x56 / +0x58) and the door table stay the cell's own.
@@ -326,7 +326,7 @@ bool CivilianDirector::gang_door(int fc, int fr, int gang, const MovementSystem&
     int col = fc, row = fr;
     if (col % 5 == 2 && row % 5 == 2) {
         // Column-major block slots, as buy_site_gate's ring; the held test forwards a part
-        // to its master (gang_holds, RING-MASTER-FORWARD).
+        // to its master (gang_holds).
         const auto ring = [&](int bx, int by) {
             for (int v = 5; v < 20; v += 5)
                 for (int i = 1; i < 4; ++i) {
@@ -598,8 +598,8 @@ bool CivilianDirector::weekly_home(Entity& e, std::size_t index, MovementSystem&
     e.fine_row = static_cast<std::uint16_t>(hr);
     e.sub_x = 48;
     e.sub_y = 48;
-    // CANCEL-GOTO-REVIEW: 0x5D1EC0 empties his goal stack (0x407FD1) before the
-    // SetPos, and the step is the walk goal's (0x5D2740 L605-L610): he stands on the point.
+    // 0x5D1EC0 empties his goal stack (0x407FD1) before the
+    // SetPos, and the step is the walk goal's (0x5D2740): he stands on the point.
     movement.halt_walk(e, index, rng);
     return true;
 }
@@ -629,7 +629,7 @@ int CivilianDirector::weekly_redistribute(EntityStore& entities, MovementSystem&
         e.fine_row = static_cast<std::uint16_t>(y);
         e.sub_x = 48;
         e.sub_y = 48;
-        // CANCEL-GOTO-REVIEW: his goals went in 0x5D1EC0 above (0x407FD1), so
+        // His goals went in 0x5D1EC0 above (0x407FD1), so
         // nothing finishes a step after this SetPos either (one still walking because the
         // home pass found no home).
         movement.halt_walk(e, c.entity_index, rng);
@@ -716,7 +716,7 @@ void CivilianDirector::tick(EntityStore& entities, MovementSystem& movement,
                     // waiting on a walk that was neither done nor active: the
                     // shot-at civilian stood where he was.
                     // The dropped errand's step goes with its goals (0x5631B0
-                    // destroys them; the step is the walk goal's, 0x5D2740 L605-L610),
+                    // destroys them; the step is the walk goal's, 0x5D2740),
                     // so he stands where he is instead of finishing his leg.
                     if (errand_walk_in_hand(c)) {
                         movement.cancel_goto(c.entity_index);

@@ -130,7 +130,7 @@ bool cell_held_by(const core::CityGrid& grid, const std::vector<core::Entity>& e
                   int x, int y, int human) {
     if (human < 0 || human > 3) return false;
     const core::Cell* c = cell_at(grid, x, y);
-    if (!c || c->type < 1 || c->type > 10) return false;   // 0x61FB40 L7-L10
+    if (!c || c->type < 1 || c->type > 10) return false;   // 0x61FB40
     const core::Cell* m = master_of(grid, c);              // 0x6B7880 / 0x6B7A90
     return m && master_held_by(*m, ents, human);
 }
@@ -167,7 +167,7 @@ SetupSites build_setup_sites(const core::CityGrid& grid,
     std::fill(s.full.bits.begin(), s.full.bits.end(), std::uint8_t{1});
     if (human < 0 || human > 3) return s;
 
-    // S40 (.1): +0x2AC Bribe (0x5AB500 pseudocode L2043-L2258). Each
+    // S40: +0x2AC Bribe (0x5AB500 pseudocode). Each
     // hit sets the cell's own bit (0x405420 on cell+4 / +5), then for a type
     // 1..10 cell its footprint (vt+0x70: the master and every part of it).
     const auto bribe_hit = [&](int x, int y) {
@@ -215,7 +215,7 @@ SetupSites build_setup_sites(const core::CityGrid& grid,
     if (orgs)
         for (const core::NewspaperOrg& o : *orgs) bribe_hit(o.office_col, o.office_row);
 
-    // U8-INFER (.3): the Ground area pages' planes. A master is
+    // The Ground area pages' planes. A master is
     // scanned only inside its block's inner 3x3 (the 0x5AB500 loops start at
     // bx*5+1 / by*5+1 and run three cells), passes the master check (0x408AEE:
     // the cell is its own master) and its footprint gets the bit (vt+0x70,
@@ -284,7 +284,7 @@ SetupSites build_setup_sites(const core::CityGrid& grid,
                 s.exp.set(x, y);
             // +0xFC (0x5AC3ED-0x5AC52E): a type 1..10 master. A held cell
             // passes only when vt+0x50 holds and the human does not know it
-            // (L4570-L4584); every holder install reveals the cell (0x525710
+            //every holder install reveals the cell (0x525710
             // case 0x1C / 0x1E -> vt+0x94), so no held cell passes. Then
             // vt+0x40 in {0, 1, 2, 7, 9} and 0x5B05E0's block reach; the bit
             // goes on the master and its footprint (vt+0x70).
@@ -334,7 +334,7 @@ SetupSites build_setup_sites(const core::CityGrid& grid,
             }
         }
 
-    // (NIBBLES-40.2): the four planes that read the +0x40 nibbles. Each
+    // The four planes that read the +0x40 nibbles. Each
     // walks every cell; a type 1..10 cell the human does not hold (vt+0x20, vt+0x5C; a part
     // forwards to its master) takes its master's cell terms and then the persons on its
     // occupant chain (0x61EF40 / 0x61EF60 on cell+0x20); either sets the bit only when the
@@ -471,20 +471,20 @@ SetupSites build_setup_sites(const core::CityGrid& grid,
                         men_ak = true;
                 }
                 if (men_ak && m.type == 2 && !known) men_ak = false;
-                {   // +0x1BC (pseudocode L1636-L1700)
+                {   // +0x1BC (pseudocode)
                     bool lit = false;
                     if (c017) lit = (o.any && (o.marked || nib != 0 || paper)) || rr;
                     else if (cat == 6) lit = sub8 == 0 || sub8 == 7 || sub8 == 3;
                     if (lit || men_ak) paint(s.assault, m);
                 }
-                {   // +0x31C (pseudocode L2930-L2995)
+                {   // +0x31C (pseudocode)
                     bool lit = false;
                     if (c017 || (cat == 5 && sub7 == 0))
                         lit = (o.any && (o.marked || nib == 2 || paper)) || rr;
                     else if (cat == 6) lit = sub8 == 0 || sub8 == 1 || sub8 == 7 || sub8 == 3;
                     if (lit || men_ak) paint(s.kill, m);
                 }
-                {   // +0x1CC Intimidate (pseudocode L1840-L1900): no knownness term; the
+                {   // +0x1CC Intimidate (pseudocode): no knownness term; the
                     // occupier tag-35 term (a jail site) has no recode occupier. Persons: tag
                     // 16 with the witness or tip mark; 24, 25, 35.
                     bool lit = false;
@@ -629,9 +629,9 @@ bool strip_item_covered(const StripCover& c, int cat, int item) {
 }
 
 const SiteMask* setup_row_mask(const SetupSites& s, int mode, int size) {
-    // 0x542540 L13-L34: the size class first, then a mode-2 row takes +0x10C
+    // 0x542540: the size class first, then a mode-2 row takes +0x10C
     // (0x5AAE30(0)). 0x4121D0 copies, so the last copy is the mask.
-    // (SETUP-MASK-DEFAULT): the default arm 0x403260 = 0x5AAD00 (`add ecx, 5Ch`,
+    // The default arm 0x403260 = 0x5AAD00 (`add ecx, 5Ch`,
     // so +0x2E08) -> 0x411F60 fills the plane with 0xFF: every cell passes.
     if (mode == 2) return &s.ill;
     switch (size) {
@@ -645,7 +645,7 @@ const SiteMask* setup_row_mask(const SetupSites& s, int mode, int size) {
 
 bool setup_front(const core::CityGrid& grid, const std::vector<core::Entity>& ents,
                  int human, int fc, int fr, int* out_fc, int* out_fr) {
-    // 0x69DAB0 L27-L37: N, NE, E, SE, S, SW, W, NW (0x69D920's bit order).
+    // 0x69DAB0: N, NE, E, SE, S, SW, W, NW (0x69D920's bit order).
     static constexpr int kDx[8] = {0, 1, 1, 1, 0, -1, -1, -1};
     static constexpr int kDy[8] = {-1, -1, 0, 1, 1, 1, 0, -1};
     int bits = 0, n = 0, masters = 0;
@@ -654,7 +654,7 @@ bool setup_front(const core::CityGrid& grid, const std::vector<core::Entity>& en
         if (!cell_held_by(grid, ents, x, y, human)) continue;   // vt+0x5C
         bits |= 1 << k;
         ++n;
-        // L45-L50: a type 3 / 9 cell whose master link (vt+0x11C) is 0.
+        // a type 3 / 9 cell whose master link (vt+0x11C) is 0.
         const core::Cell* c = cell_at(grid, x, y);
         if (c && (c->type == 3 || c->type == 9) && c->master_col == 0xFFFF &&
             c->master_row == 0xFFFF)
@@ -663,7 +663,7 @@ bool setup_front(const core::CityGrid& grid, const std::vector<core::Entity>& en
     if (n == 0) return false;
     int pick = -1;
     if (n == 1 || masters == 1) {
-        for (int k = 0; k < 8; ++k)   // L60-L75: the highest set bit
+        for (int k = 0; k < 8; ++k)   // the highest set bit
             if (bits & (1 << k)) pick = k;
     } else {
         for (int k = 7; k >= 0; --k)   // REDUCTION: the chooser's first row

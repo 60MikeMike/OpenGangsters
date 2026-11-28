@@ -3,7 +3,7 @@
 // pick / watch-window rules next to them.
 //
 //  1. The cut-away band is retail's integer wedge (0x5C5400 step 2, the
-//     eighths 0x5C2B20, the block test 0x5C7430 L189-283): the apexes are
+//     eighths 0x5C2B20, the block test 0x5C7430): the apexes are
 //     the map points under client points of the OUTER window height
 //     (0x7074E0 -> 0x738490), measured from the client top (screen row 45).
 #include <algorithm>
@@ -177,7 +177,7 @@ GOC_TEST(u5_cutaway_band_is_retails_wedge_render) {
     }
 }
 
-// Item 1, the wedge's integers against retail's arithmetic (0x5C5400 L66-L100,
+// Item 1, the wedge's integers against retail's arithmetic (0x5C5400,
 // 0x5C2B20, 0x737F20), plain / flipped street and the watch window's single V.
 GOC_TEST(u5_cut_wedge_integers_match_retail) {
     Camera cam;
@@ -214,7 +214,7 @@ GOC_TEST(u5_cut_wedge_integers_match_retail) {
     watch.set_compose_window(ww);
     w = IsoView::cut_wedge(watch, 124 * 2, 239 * 2);
     EXPECT(!w.band && w.u_near == 4451 && w.v_near == 5549);
-    // L267-276: inside iff u_near > bu && v_near < bv, ring 0.
+    // inside iff u_near > bu && v_near < bv, ring 0.
     EXPECT_EQ(IsoView::cut_ring(w, 40, 60), 0);    // bu 4080, bv 6000
     EXPECT_EQ(IsoView::cut_ring(w, 50, 60), -1);   // bu 5040
     EXPECT_EQ(IsoView::cut_ring(w, 40, 50), -1);   // bv 5040
@@ -311,7 +311,7 @@ GOC_TEST(u5_territory_overlay_on_the_block_diamond) {
 
 // ---- item 3: the watch window's own flip --------------------------------------
 
-// 0x4A9380 L80-L111 (every frame of a street-mode watch window, from its draw
+// 0x4A9380 (every frame of a street-mode watch window, from its draw
 // 0x4A8D10): a built cell (vt+0x20 != 0) at col - 1 or row + 1 next to the
 // man sets the window's flip (this[79] = +0x13C), one at col + 1 or row - 1
 // clears it, in that order (the last wins); with none of the four, the same
@@ -514,7 +514,7 @@ GOC_TEST(u5_street_scroll_reaches_the_corner_and_stops) {
 }
 
 // A focus already on the map is left alone, bit for bit: retail re-centres
-// only when the centre clamped (0x7079B0 L50-L74). The old clamp round-tripped
+// only when the centre clamped (0x7079B0). The old clamp round-tripped
 // every focus through floats (-944 came back -944.00024).
 GOC_TEST(u5_street_scroll_clamp_leaves_an_onmap_focus_alone) {
     const float pts[][2] = {{19296.0f, -1009.0f}, {19297.0f, -944.0f}, {15360.0f, -944.0f},
@@ -534,11 +534,11 @@ GOC_TEST(u5_street_scroll_clamp_leaves_an_onmap_focus_alone) {
 // ---- item 5: the ground pick at the map's top / left edges -----------------------
 
 // Retail's pointer-cell is (map px) / 96 with C's truncating divide (0x708470
-// L82-83 after 0x7381B0; the title 0x7074E0 L72-74), so a pointer up to one
+// after 0x7381B0; the title 0x7074E0), so a pointer up to one
 // cell off the top or left edge (map px -95..-1) names the edge cell: the
 // title shows it, a move-to order (mode 3, 0x708470: bounds test on the
 // truncated cell, then the target) goes to it, and the rotate pivot (0x709380
-// L874-877, no bounds test at all) glides to its block.
+// no bounds test at all) glides to its block.
 GOC_TEST(u5_pointer_just_off_the_top_left_edge_is_the_edge_cell) {
     rev3::BookRig rig("u5_edge_pick");
     if (!rig.load() || !rig.session->view || !rig.world.grid()) {

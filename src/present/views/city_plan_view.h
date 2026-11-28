@@ -1,7 +1,7 @@
 // 102: retail's CITY PLAN (factory window type 0, class 0x4EAD90,
 // vtable off_77F120, draw vt+0x14 0x4EE5B0) — the strategic 32-px-per-block
-// map the Street view's 102 (0x707B80 L34-59) and the Rooftop's 102 / Insert
-// (0x753DD0 L52-76) open full screen. Spec
+// map the Street view's 102 (0x707B80) and the Rooftop's 102 / Insert
+// (0x753DD0) open full screen. Spec
 // §9.1 / §9.4, (the window rect (0,0,W-8,H-25), the client below
 // the style-3 strip as for type 1).
 //
@@ -26,11 +26,11 @@
 //      - off-map: lowborders fr 0 L / 1 R / 2 T / 3 B / 4 TL / 5 TR / 6 BL
 //        / 7 BR (map+0x764) on the ring col -1 / W, row -1 / H (retail
 //        hard-codes the stock -1/40/-1/32), a black COLORFILL beyond;
-//      - the tint chain (first match wins, L446-713) — see the .cpp notes;
-//      - the ground (L715-743): z = block+0x64 (the block zone). Untinted,
+//      - the tint chain (first match wins) — see the .cpp notes;
+//      - the ground: z = block+0x64 (the block zone). Untinted,
 //        or EcoOverlay[z] empty -> maptiles[z] opaque (BltFast 16); tinted
 //        -> COLORFILL of the tint + EcoOverlay[z] keyed (BltFast 17);
-//      - the HQ marker (L744-779): the block's centre cell (block+48 =
+//      - the HQ marker: the block's centre cell (block+48 =
 //        cell 12 = sub (2,2)) when it is a type-2 lot the local gang can see
 //        (vt+0x90) owned by a gang boss (vt+0xA8 -> kind 0x1E, through
 //        +0x74 for kind 0x1C): Headquarters fr colour+13 for the HQ office
@@ -40,7 +40,7 @@
 //        2-px edges 1 top / 2 bottom / 4 left / 8 right and 2x2 inner
 //        corners 0x10 TL / 0x20 BL / 0x40 TR / 0x80 BR, each from the first
 //        plane carrying it in the +408 rotation, coloured by the gang LUT.
-//   2. the tail (L1085-1172): the flash rect (2 px, colour this[55 +
+//   2. the tail: the flash rect (2 px, colour this[55 +
 //      this[54]]: 177 / 182), the
 //      0x690 scale legend (Headquarters fr 8 at clipR-w-16, clipT), the
 //      block label (the window draws it — game/ui/city_plan_window), the
@@ -75,7 +75,7 @@ struct CityPlanFrame {
     std::uint32_t layers = 0;    // +456, the 108-117 filter bits
     int local_gang = -1;         // map+0x505
     int plane_phase = 0;         // +408, the 0x800 rotation (0..3)
-    // The rest of the tint chain (0x4EE5B0 L446-713, the Rooftop's picks).
+    // The rest of the tint chain (0x4EE5B0, the Rooftop's picks).
     int kind_pick = -1;
     int control_mode = 0;
     const std::vector<std::uint8_t>* lt_blocks = nullptr;
@@ -84,7 +84,7 @@ struct CityPlanFrame {
     // The footprint rect this[75..78] (client px, x0 = -1 hidden).
     int fp_x0 = -1, fp_y0 = 0, fp_x1 = 0, fp_y1 = 0;
     // The 2-s flash rect this[88..91] (map px) while `flash` (this[86]),
-    // in palette `flash_colour`: this[55 + this[54]] (0x4EE5B0 L1099-1122,
+    // in palette `flash_colour`: this[55 + this[54]] (0x4EE5B0,
     // +216 / +220). The plan's update 0x4EC770 runs the base update
     // 0x7368C0 first (L38), so the rect cycles 177 / 182 every 400 ms as the
     // Rooftop's does.

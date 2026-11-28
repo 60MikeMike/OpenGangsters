@@ -1,5 +1,5 @@
 // Planning-book tests: the book-map zoom model
-// (ui/book_map.h — retail scrolled tile-view levels; wave-22: the armed
+// (ui/book_map.h — retail scrolled tile-view levels: the armed
 // -click zoom grading that carries the retail two-stage ground pick, and
 // the drag/key pan clamp contract), and the U1 location-formatting
 // contract (World::location_text = the 0x60C590 street grammar; no raw
@@ -75,7 +75,7 @@ GOC_TEST(book_map_zoom_ladder) {
     EXPECT(std::abs(kBookMapPlanZoom * 96.0f - 20.0f) < 0.001f);
 }
 
-// Armed-click zoom grading (wave-22, ui/book_map.h): the retail two-stage
+// Armed-click zoom grading (ui/book_map.h): the retail two-stage
 // ground pick (a City-Plan click zooms to Rooftop; the Rooftop click
 // stages).
 GOC_TEST(book_map_pick_zoom_grading) {
@@ -90,7 +90,7 @@ GOC_TEST(book_map_pick_zoom_grading) {
     EXPECT_EQ(book_pick_zoom_step(StageTargetClass::Person, 2), -1);
 }
 
-// Book-map pan clamp (wave-22, ui/book_map.h): the RMB-drag / held-arrow
+// Book-map pan clamp (ui/book_map.h): the RMB-drag / held-arrow
 // pan contract — screen-px deltas scale by 1/zoom, an off-diamond focus
 // snaps back to the nearest fine cell (the extent box's corner triangles
 // are void), the focus keeps half a viewport inside the extent, and an
@@ -172,7 +172,7 @@ GOC_TEST(book_map_qol_helpers) {
     EXPECT_EQ(book_backout_step(false, true), 0);
 }
 
-// Stuck-deny regression (the wave-22 cursor/click agreement): armed-hover
+// Stuck-deny regression (the cursor/click agreement): armed-hover
 // liveness == "the armed click ACTS here" across the class x level matrix.
 // Deny survives only where the click really refuses — void picks at City
 // Plan/Rooftop (non-ground), intel denies, and Rooftop true misses. The
@@ -244,7 +244,7 @@ GOC_TEST(location_text_street_grammar) {
     EXPECT_EQ(w->location_text(4, -5), std::string("Unknown"));
 }
 
-// / L1-15: the 0x60C590 street arm's terrain forms, keyed on the
+// The 0x60C590 street arm's terrain forms, keyed on the
 // block's +0x64 zone dword — staged by re-zoning one Scene1 block in place.
 GOC_TEST(location_text_full_street_grammar_0x60C590) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -289,7 +289,7 @@ GOC_TEST(location_text_full_street_grammar_0x60C590) {
     g.set_block_zone(blk, saved);
 }
 
-// W-A (wave 23): the spine bookmark clips' lit-state truth
+// The spine bookmark clips' lit-state truth
 // table — a red-ring face draws ONLY while its section is open (ref3: one
 // ring with the hire page up; ref4: none idle). Re-pin (§4): the clips
 // are Pool (right 5) / Vehicles / Weapons (right 10 with
@@ -322,7 +322,7 @@ GOC_TEST(book_gutter_bookmark_states) {
     EXPECT_EQ(kBmItemX[2], 264); EXPECT_EQ(kBmItemY[2], 402);
 }
 
-// W-B (wave 23): the person-card authored composition — layout pins for
+// The person-card authored composition — layout pins for
 // the fr29 plate family berths (records 0x7A5AD6/0x7A5AE6/0x7A5B30/
 // 0x7A5AF4../0x7A5B7E/0x7A5B50) and the time-dial projection (13 authored
 // states fr30..fr42; the register-F whole-week reduction maps the booking
@@ -344,7 +344,7 @@ GOC_TEST(book_person_card_layout) {
     EXPECT(kCardPortX >= kCardPlateX);
     EXPECT(kCardPortX + kCardPortS <= kCardNameX);
     // (re-pinned from the booking-count projection): the dial
-    // reads the team's +0x174 share t, 0x5FF5E0 L320-324:
+    // reads the team's +0x174 share t, 0x5FF5E0:
     // min(12, 13*((t<<6)/12000) >> 6), at least 1 when t != 0.
     EXPECT_EQ(card_dial_state(0), 0);
     EXPECT_EQ(card_dial_state(1), 1);
@@ -354,7 +354,7 @@ GOC_TEST(book_person_card_layout) {
     EXPECT_EQ(card_dial_state(-1), 0);
 }
 
-// W-B identity triple: pick_nickname rides an independent lane off the
+// Identity triple: pick_nickname rides an independent lane off the
 // same seed — deterministic, and pick_full_name's first/last picks stay
 // bit-identical whether or not the nickname is drawn (one identity per
 // seed across every surface).
@@ -385,7 +385,7 @@ GOC_TEST(names_nickname_lane) {
                 nd->pick_full_name(7, false).c_str());
 }
 
-// W-D (wave 23): the presentation ladder — the hi rung's activation gate,
+// The presentation ladder — the hi rung's activation gate,
 // the integer-snap rule (retail 1024x768 = the 800 canvas at 1:1 with the
 // authored desk surround), and the dual-berth table's authored 800 pairs
 // (spot pins on the movers the record dumps exposed: the spine bookmark

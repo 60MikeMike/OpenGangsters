@@ -3,7 +3,7 @@
 // inside its outline and above the pavement line.
 //
 // Three causes were possible. Each is settled here by a run.
-//   1. The walk cache of the city loaded before ('s fix, f1f61ab2).
+//   1. The walk cache of the city loaded before (the fix, f1f61ab2).
 //   2. A walk that steps onto a cell nobody can walk.
 //   3. The street compose.
 // Part 1 watches every walker on every tick in four load cases: no cell is read
@@ -384,10 +384,10 @@ GOC_TEST(u3_walkers_keep_to_the_street_save_after_another_city) {
     expect_walks_keep_to_the_street(w, "Scene1 save after city 7");
 }
 
-// U3-1, the report. Retail's populate 0x5C2C30 makes no render entry for a person
+// The report. Retail's populate 0x5C2C30 makes no render entry for a person
 // on a built cell: branch A (cell vt+0x20 > 0, @0x5C3007) walks the cell's chain
 // for subtypes 9 / 10 / 6 and the exterior decals only and returns (@0x5C3175).
-// 0x5C7430 draws from that chain only the interior decals (L745-752). The recode
+// 0x5C7430 draws from that chain only the interior decals. The recode
 // drew everyone on a cut cell after the cell's levels: the residents of the
 // arcaded building stood painted over its ground floor.
 GOC_TEST(u3_people_indoors_are_not_drawn) {
@@ -418,7 +418,7 @@ GOC_TEST(u3_people_indoors_are_not_drawn) {
     }
 }
 
-// U3-1: one man, cell by cell round the same building, at the cell centre and in
+// One man, cell by cell round the same building, at the cell centre and in
 // its front half (where a one-level built cell's own art does not cover him). He
 // shows on flat cells and on no built cell, cut-away or not.
 GOC_TEST(u3_a_man_shows_on_flat_cells_only) {
@@ -461,15 +461,15 @@ GOC_TEST(u3_a_man_shows_on_flat_cells_only) {
     }
 }
 
-// U3-2. Retail picks a built cell's ground-floor grid from the cell alone:
-// 0x5C7430 L455-459 takes the two extra grids of the 52-byte record when
+// . Retail picks a built cell's ground-floor grid from the cell alone:
+// 0x5C7430 takes the two extra grids of the 52-byte record when
 // cell+0x38 bit 14 is set (0x529110) and the works state +0x38 & 7 (vt+0xC8,
 // 0x5268B0) is 1 or 2. Bit 14 is set by the fire's block notify 0x528170
 // (@0x5281A4) and cleared when works end (0x529120(0), four callers). No person
 // code writes either: the vt+204 calls of 0x5DE990 / 0x5DF4C0 / 0x5E03A0 are on
 // the person, not on a cell. The recode keyed those grids, the furnished floor
 // 540 and the ground-cut room on who stood on the cell, so a man indoors still
-// changed his building after U3-1 took his own art off it.
+// changed his building took his own art off it.
 GOC_TEST(u3_people_indoors_leave_the_frame_as_it_is) {
     using namespace u3_test;
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }

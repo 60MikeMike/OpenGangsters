@@ -57,7 +57,7 @@ std::optional<goc::core::CityGenResult> s35_gen(std::uint32_t seed) {
 
 }  // namespace
 
-// GEN-NAMES (.6): 0x58DD20 walks from the rolled pair to the next unmarked one
+// 0x58DD20 walks from the rolled pair to the next unmarked one
 // (forename first, wrapping into the next surname), marks it, and clears the group's grid
 // once it has stepped past count * surnames pairs. Group 14 (the predefined hoods' pool)
 // has 2 male forenames and 2 surnames: four rolls hand out the four pairs, the fifth clears
@@ -95,11 +95,11 @@ GOC_TEST(s35_gen_names_roll_walks_the_used_pair_grid) {
     EXPECT_EQ(roller.roll(14, true, rng, ff, fs2), !g14.female.empty());
 }
 
-// GEN-NAMES: a generated city's gang rosters carry rolled identity bytes (Mobile_init2's
+// A generated city's gang rosters carry rolled identity bytes (Mobile_init2's
 // ethnic table never gives 14; 0x460640's names and nickname; the boss and the first
-// lieutenant made male and rolled again, 0x6CC190 L269-L271 / L466-L468), no two men of a
+// lieutenant made male and rolled again, 0x6CC190), no two men of a
 // group and gender share a pair while the grid has room, and the gang's name is the boss's
-// team name from his forename (0x6CC190 L428-L452). Before, every roster man had no bytes
+// team name from his forename (0x6CC190). Before, every roster man had no bytes
 // and read the id-keyed Names.dat pick.
 GOC_TEST(s35_gen_names_generated_roster_rolls_identity_bytes) {
     auto r = s35_gen(7);
@@ -119,7 +119,7 @@ GOC_TEST(s35_gen_names_generated_roster_rolls_identity_bytes) {
         EXPECT(e.nick_name < names->nicknames().size());
         if (e.gender == 2) ++female;
         // G2 re-pin (main's approval): v74 (rank 28) and v73 (the crew-led hood) are made male
-        // (0x6CC190 L269-L271 / L466-L468); the command is not (0x6CBE10 -> 0x460640 only).
+        // (0x6CC190); the command is not (0x6CBE10 -> 0x460640 only).
         if (e.raw_tag == 28 || (e.raw_tag == 29 && e.crew_leader_index1 != 0))
             EXPECT_EQ(static_cast<int>(e.gender), 1);
         if (!pairs.insert({e.ethnic, e.gender, e.first_name, e.second_name}).second) ++dup;
@@ -136,7 +136,7 @@ GOC_TEST(s35_gen_names_generated_roster_rolls_identity_bytes) {
         EXPECT(boss != nullptr);
         if (!boss) continue;
         // G2 re-pin (main's approval): the gang's name is 0x46C010's "F. Surname" of the tag-31
-        // command (0x6CC190 -> sub_402D8D); the team name is v74's (rank 28, L413-L440), the
+        // command (0x6CC190 -> sub_402D8D); the team name is v74's (rank 28), the
         // command has none.
         goc::core::PersonName pn;
         EXPECT(goc::core::person_name_parts(names, *boss, pn));
@@ -156,7 +156,7 @@ GOC_TEST(s35_gen_names_generated_roster_rolls_identity_bytes) {
     }
 }
 
-// ---- (.3, S35.1): the walk-in case ----------------------------------
+// ---- (S35.1): the walk-in case ----------------------------------
 
 namespace {
 
@@ -180,7 +180,7 @@ auto& s35_people(goc::core::World& w) {
 
 }  // namespace
 
-// 0x5DF4C0 L123-L135 runs ahead of its phase switch on every call: a hunter standing in the
+// 0x5DF4C0 runs ahead of its phase switch on every call: a hunter standing in the
 // man's own cell, a building, sets the goal's phase 4 at once (C15: g2's hunter 19296
 // started in his accountant's HQ cell; the goal went to phase 4 on its first call and the
 // executor ran to its end). An accountant in his HQ is none of the walk-in cases, so before,
@@ -249,7 +249,7 @@ GOC_TEST(s35_sim10b_hunter_in_the_mans_cell_walks_in_at_once) {
     EXPECT(over);   // the entry resolved: the Kill ran to its end
 }
 
-// ---- (.4, S35.3): the retired hire pool's save fields --------------
+// ---- (S35.3): the retired hire pool's save fields --------------
 
 // The rolled pool is gone, its GOCS fields are not (no bump): every pool site writes a count
 // and that many records, 0 in play. A pre-S35 save carries real records at the v2 tail and

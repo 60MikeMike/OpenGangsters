@@ -81,7 +81,7 @@ GOC_TEST(world_queries_gang_roster) {
     // Brute force: every live human-gang Person of tag 28, in order, less the
     // section-15 team / owner records (T1 re-pin, main's approval: 0x450F80 cases 28 / 31
     // put them on the city's mobile list, not on a gang list; C13's team list).
-    // U13 re-pin (main's approval): the roster 0x5FF5E0 (L174-L178) walks gang +0xFC
+    // U13 re-pin (main's approval): the roster 0x5FF5E0 walks gang +0xFC
     // alone - GangCommand_Load 0x4474A0 banks the first 0x284 list there, the 0x160
     // owners on +0x1BC and the hoods on +0x13C / +0x15C - so the boss, the hoods and the
     // authored owners are no rows.

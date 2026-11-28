@@ -1,4 +1,4 @@
-// Police raid squad machine pins (wave-8 squads
+// Police raid squad machine pins (squads
 // lane): the weekly heat trigger now musters a VISIBLE squad at the precinct
 // instead of resolving the raid abstractly at dispatch.
 //   1. lifecycle: heat >= 3 -> squad forms (leader + <= 7 more, reserve
@@ -164,7 +164,7 @@ int count_msg(const std::vector<Telegram>& v, const std::string& msg) {
     return n;
 }
 
-// GOC_QA_FORCE_RAID is read PER CALL (the SG9-03 hardening), so tests can
+// GOC_QA_FORCE_RAID is read PER CALL (the hardening), so tests can
 // set it around one staged pass. ALWAYS clear before the test returns —
 // the rest of the suite must never see the knob. On Windows _putenv_s with
 // "" removes the variable.
@@ -190,7 +190,7 @@ int ai_gang_of(const goc::core::World& w) {
 // The knob's pending crimes charging `gang`: suspect-bound to live
 // same-gang members, pairwise-distinct (kind, cell, suspects) triples —
 // nothing for the docket dedupe to merge, nothing for the no-perps prune
-// to drop (the SG9-03 contract).
+// to drop (the contract).
 void expect_knob_crimes_survive_shape(const goc::core::World& w, int gang) {
     const auto& all = w.entities().all();
     std::vector<const goc::core::CrimeEvent*> mine;
@@ -723,8 +723,8 @@ GOC_TEST(police_raid_no_force_fallback) {
     EXPECT_EQ(count_msg(got, "The police are raiding my site!"), 0);
 }
 
-// --- 3: SG9-03 multi-gang staging — 2 concurrent squads on demand, ------
-// suspect-bound seeds that survive the justice pass, and the SG9-04
+// --- 3: multi-gang staging — 2 concurrent squads on demand, ------
+// suspect-bound seeds that survive the justice pass, and the
 // staffed plant (arrest pairing finally exercised through the knob).
 GOC_TEST(police_raid_force_knob_multi_gang_staging) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
@@ -771,7 +771,7 @@ GOC_TEST(police_raid_force_knob_multi_gang_staging) {
                 sq_h->members.size(), sq_a->members.size(), sq_h->target_col,
                 sq_h->target_row, hg, sq_a->target_col, sq_a->target_row, ai);
 
-    // Both plants staffed (SG9-04): a live same-gang occupant stands AT
+    // Both plants staffed: a live same-gang occupant stands AT
     // each target cell before the squads arrive.
     const auto& all = w->entities().all();
     std::size_t occ_h = SIZE_MAX;
@@ -829,7 +829,7 @@ GOC_TEST(police_raid_force_knob_multi_gang_staging) {
     EXPECT_EQ(static_cast<int>(host_h->pending_disposal()), 1);
     EXPECT_EQ(static_cast<int>(host_a->pending_disposal()), 1);
 
-    // SG9-04: the staffed human-site occupant was flagged AND an arrest
+    // The staffed human-site occupant was flagged AND an arrest
     // was dispatched on him — an officer holds ArrestEscort on the
     // occupant, or the escort already banked him (arrested/custody). The
     // arm 12/12 round-9 lifecycles never saw fire.
@@ -872,7 +872,7 @@ GOC_TEST(police_raid_force_knob_multi_gang_staging) {
     EXPECT(disbanded);
 }
 
-// --- 4: SG9-03 heat persistence — a knob-staged MID-RAID save reloads ----
+// --- 4: heat persistence — a knob-staged MID-RAID save reloads ----
 // with its heat alive and the raid RE-ARMS without re-setting the knob
 // (round 9's fr4b lost the raid outright: the loading session needed the
 // knob re-set — fr4c — because the suspect-less seeds died at the first

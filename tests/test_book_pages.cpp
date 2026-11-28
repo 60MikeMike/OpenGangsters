@@ -726,7 +726,7 @@ GOC_TEST(book_hire_page_stars_and_keys_ui4) {
         EXPECT_EQ(book::hp_skill(e, k), k + 1);
 }
 
-// Net cmd 47 (0x681980 L146-L150) moves every listed man not a 26 / 27
+// Net cmd 47 (0x681980) moves every listed man not a 26 / 27
 // into the gang pool; the specialists stay listed. (re-pinned on main's
 // approval): the list is the human's +0x27C, not the retired rolled pool.
 GOC_TEST(world_hire_all_to_pool_cmd47) {
@@ -931,7 +931,7 @@ GOC_TEST(book_saveload_page_slots_and_plates) {
     EXPECT(book::BookScreen::page_click(v, ps, 150.0f, 90.0f + 22.0f * 10 + 4));
     EXPECT_EQ(r.st.slot_sel, -1);
     // Accept on an empty slot saves at once (0x703F80 via 0x703F60). U13 re-pin
-    // (UI-SAVENAME, main's approval): the pick builds the name edit (0x703E70); an
+    // (main's approval): the pick builds the name edit (0x703E70); an
     // empty slot's leaves Accept dead (+16815 = 2) until a name is typed, and the
     // save goes to <name>.0<slot> (0x703F80).
     EXPECT(book::BookScreen::page_click(v, ps, 150.0f, 164.0f));
@@ -1199,14 +1199,14 @@ GOC_TEST(book_gang_team_rows_click) {
     EXPECT_EQ(row->rect.x, ps.BX(goc::game::ui::kBTeamRow0));
     EXPECT_EQ(row->rect.y, ps.BY(goc::game::ui::kBTeamRow0));
     EXPECT(find(book::kHoodBtnId0) == nullptr);
-    EXPECT(find(book::kSheetBackId) != nullptr);  // 0x58F810 L41-L43, the list shown (rec+62)
+    EXPECT(find(book::kSheetBackId) != nullptr);  // 0x58F810, the list shown (rec+62)
     find(book::kTeamRowId0)->on_click();
     EXPECT_EQ(r.st.team_sel, hood);
     for (int i = 0; i < 5; ++i) EXPECT(find(book::kHoodBtnId0 + i) != nullptr);
     // (re-pinned to retail; was "again = back"): with the sheet up
-    // the rows take no press - the hit pre-pass 0x58F810 L36-L38 skips them
+    // the rows take no press - the hit pre-pass 0x58F810 skips them
     // while the row's sheet flag +32 is up, and the no-card row press
-    // (0x5E5E70 L628-L640 -> 0x417AF0(1)) only ever sets that flag. The
+    // (0x5E5E70 -> 0x417AF0(1)) only ever sets that flag. The
     // sheet goes back to the list through widget 107 (0x417780(1)).
     EXPECT(find(book::kTeamRowId0) == nullptr);
     goc::game::ui::Widget* back = find(book::kSheetBackId);
@@ -1217,7 +1217,7 @@ GOC_TEST(book_gang_team_rows_click) {
     back->on_click();
     EXPECT_EQ(r.st.team_sel, SIZE_MAX);
     EXPECT(find(book::kTeamRowId0) != nullptr);
-    EXPECT(find(book::kSheetBackId) != nullptr);  // 0x58F810 L41-L43, the list shown (rec+62)
+    EXPECT(find(book::kSheetBackId) != nullptr);  // 0x58F810, the list shown (rec+62)
     r.st.book_open = true;
     r.st.order_pending = static_cast<int>(goc::core::OrderKind::Patrol);
     find(book::kTeamRowId0)->on_click();
@@ -1398,7 +1398,7 @@ GOC_TEST(book_gang_page_orders_book_list) {
     WidgetList wl;
     r.screen->gang.layout(ps, wl);
     const int nverbs = ui::kVerbCats[3].count;
-    // 107 with the team list shown (0x58F810 L41-L43), +1.
+    // 107 with the team list shown (0x58F810), +1.
     EXPECT_EQ(wl.size(),
               static_cast<std::size_t>(5 + 4 + nverbs + 4 + 2 + 2 + 1));
     bool has107 = false;
@@ -1970,7 +1970,7 @@ GOC_TEST(gang_reports_retry_and_prisoner_buttons) {
                                       goc::core::kResultFailed, {1u});
     r.st.report_idx = 3;
     EXPECT(has(kRepRetryId));
-    // The order copy keeps its target (0x4AF560 L149-151), and a fallen one greys it (L24-30).
+    // The order copy keeps its target (0x4AF560), and a fallen one greys it.
     std::size_t victim = SIZE_MAX;
     for (std::size_t i = 0; i < all.size() && victim == SIZE_MAX; ++i)
         if (all[i].kind == goc::core::EntityKind::Person && all[i].alive && all[i].gang >= 0 &&

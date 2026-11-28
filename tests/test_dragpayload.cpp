@@ -108,7 +108,7 @@ GOC_TEST(dragpayload_single_slot_gate) {
     EXPECT_EQ(p.code, ui::kDragPoolHood);
 }
 
-// (wave-15): the card PAY editor step — a click RAISES the shown wage
+// The card PAY editor step — a click RAISES the shown wage
 // by $5, never resets it. Authored members carry wage 0 and the
 // card displays the $40 flat: the step must start from that effective
 // base (the audit's boss $40 -> $5 DEAD row), ceiling 999, floor $5.

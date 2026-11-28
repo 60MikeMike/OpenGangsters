@@ -73,7 +73,7 @@ void run_order(goc::core::World& w, std::size_t ent, const goc::core::Order& o,
         w.debug_run_ticks(1);
 }
 
-// (wave-15): run an order while watching the per-tick feedback surface
+// Run an order while watching the per-tick feedback surface
 // for a plain Msg_OrderFailed from `ent` (the feedback vector self-drains
 // each tick, so the watch must ride the loop).
 bool run_order_watch_fail(goc::core::World& w, std::size_t ent,
@@ -126,7 +126,7 @@ GOC_TEST(bizops_buy_run_and_setup) {
     buy.dest_row = target->fine_row;
     buy.money = 800;
     run_order(*w, thug, buy);
-    // HUMAN-BUY-SETTLE: 0x4CC470 never settles; the buyer stands posted at phase 4
+    // 0x4CC470 never settles; the buyer stands posted at phase 4
     // (@0x4CC7D2 / @0x4CC8A4) until the rollover's report settles him (0x49B700 -> 0x4C7DE0 case 6
     // @0x4C7EDB -> 0x4CC8F0), for every gang (no gang test in the exec).
     w->debug_settle_week_buys();
@@ -154,8 +154,8 @@ GOC_TEST(bizops_buy_run_and_setup) {
         EXPECT_EQ(target->runner_entity, static_cast<std::uint32_t>(other) + 1);
     }
 
-    // SET UP an illegal premises (mode 2) behind the bought front. S37 (UI-SETUP-B
-    // (2), main's ruling): 0x556110 case 2 takes only a type-1 Lot at the destination
+    // SET UP an illegal premises (mode 2) behind the bought front. S37 ((2), main's
+    // ruling): 0x556110 case 2 takes only a type-1 Lot at the destination
     // (@0x556238, else 0x4CD2E0 fails) and makes it a type-2 premises cell, so the
     // order goes to the target's block-centre Lot, held by the gang (else the first
     // centre Lot whose LV fits kind 7), with the bought target as its front (+70).
@@ -221,7 +221,7 @@ GOC_TEST(bizops_buy_run_and_setup) {
     }
 }
 
-// (wave-15): the settlement contract end to end — staging-accepts =>
+// The settlement contract end to end — staging-accepts =>
 // settles-or-messages, NEVER silent. Covers the two audit branches (soup
 // kitchen + normal business), the new warehouse arm, and the refusal
 // feedback for contract breaches and funds-short sweeps.
@@ -261,7 +261,7 @@ GOC_TEST(bizops_buy_settles_or_messages) {
         buy.money = 0;   // settle falls back to the charity quote
         const bool failed = run_order_watch_fail(*w, thug, buy);
         EXPECT(!failed);
-        // HUMAN-BUY-SETTLE: posted until the rollover's report (0x4C7DE0 case 6).
+        // Posted until the rollover's report (0x4C7DE0 case 6).
         w->debug_settle_week_buys();
         EXPECT_EQ(static_cast<int>(kitchen->runner_gang), g);
         EXPECT(w->gangs()[gs].cash < cash0);   // the quote was charged
@@ -288,7 +288,7 @@ GOC_TEST(bizops_buy_settles_or_messages) {
         buy.money = 0;   // settle falls back to the warehouse quote
         const bool failed = run_order_watch_fail(*w, thug, buy);
         EXPECT(!failed);
-        // HUMAN-BUY-SETTLE: posted until the rollover's report (0x4C7DE0 case 6).
+        // Posted until the rollover's report (0x4C7DE0 case 6).
         w->debug_settle_week_buys();
         EXPECT_EQ(static_cast<int>(wh->runner_gang), g);
         EXPECT(w->gangs()[gs].cash < cash0);
@@ -341,8 +341,8 @@ GOC_TEST(bizops_buy_settles_or_messages) {
         buy.dest_col = biz->fine_col;
         buy.dest_row = biz->fine_row;
         buy.money = 800;
-        // HUMAN-BUY-SETTLE: the funds gate is the rollover report's (0x4C7DE0 case 6
-        // L78-L81, +0x514 >= +0x1C, else LABEL_7: the failed report), so the arrival posts
+        // The funds gate is the rollover report's (0x4C7DE0 case 6
+        // +0x514 >= +0x1C, else LABEL_7: the failed report), so the arrival posts
         // him with no message and the settle reports the failure.
         EXPECT(!run_order_watch_fail(*w, thug, buy));
         w->orders().clear_feedback();
@@ -542,7 +542,7 @@ GOC_TEST(bizops_collect_one_pass_then_crime_wait_ord10) {
     EXPECT_EQ(all[thug].fine_row, stand_r);
 }
 
-// ---- wave-16: building-panel Shut Down / Sell / Sack sim backing -----------
+// ---- building-panel Shut Down / Sell / Sack sim backing -----------
 
 namespace {
 // Pick an unlinked civilian-run type-3 business master (fresh state).
@@ -699,7 +699,7 @@ GOC_TEST(bizops_sale_settles_at_rollover) {
     const std::uint16_t fc = biz->fine_col, fr = biz->fine_row;
     biz->runner_gang = static_cast<std::int8_t>(g);
     biz->occupied = 1;
-    // W2 (main's approval): Gang_SellCell 0x6D8E60 (L81-L85) sells only with a class-28
+    // (main's approval): Gang_SellCell 0x6D8E60 sells only with a class-28
     // occupier of the seller's gang: a live member is stationed as the runner.
     for (std::size_t i = 0; i < w->entities().all().size(); ++i) {
         const auto& p = w->entities().all()[i];
@@ -741,7 +741,7 @@ GOC_TEST(bizops_sale_settles_at_rollover) {
     }
 }
 
-// W19-8 (setup_protection §5 / 7.5): the racket-tier attitude drift
+// (setup_protection §5 / 7.5): the racket-tier attitude drift
 // {0:-16, 1:-8, 2:0, 3:+2, 4:+10} toward the racket gang, booked ONCE a week by the
 // business master's weekly cell tick 0x6272B0 (cell vt+0x18, called only from the
 // rollover's block walk 0x557A40; S36 / main's ruling replaced the old x7 "daily" fold).
@@ -804,7 +804,7 @@ GOC_TEST(bizops_sack_manager) {
     // No manager stationed -> refuses.
     EXPECT(!w->sack_manager(biz->fine_col, biz->fine_row, g));
 
-    // Station our manager (the wave-15 fixture shape: runner_gang +
+    // Station our manager (the fixture shape: runner_gang +
     // runner_entity), give him a live order + a wage.
     all[thug].gang = g;
     all[thug].wage = 44;

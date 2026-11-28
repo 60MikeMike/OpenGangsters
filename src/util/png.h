@@ -11,7 +11,7 @@ namespace goc::util {
 // rgba: row-major w*h, 4 bytes/pixel. Returns false on IO failure.
 bool write_png_rgba(const std::string& path, int w, int h,
                     const std::vector<std::uint8_t>& rgba);
-// Pointer form (UX8-02): the app presents its Framebuffer pixels directly
+// Pointer form: the app presents its Framebuffer pixels directly
 // (no per-frame byte repack), so frame captures hand over the same raw
 // pixel span. `rgba` must hold w*h*4 bytes.
 bool write_png_rgba(const std::string& path, int w, int h,

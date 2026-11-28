@@ -1,6 +1,6 @@
 // (2026-11-12): row the save / load, generator, order
 // and movement findings of the read-only sweep:
-// C1-C4, C10's load side, E1-11, D2-D4, D6-D12 and A6's order half. Each test
+// C10's load side, and A6's order half. Each test
 // failed on the unfixed code in the way its finding says. (The session-load
 // findings F3 and F4 are in test_lane_r5_session.cpp.)
 #include <algorithm>
@@ -785,7 +785,7 @@ GOC_TEST(rev2_c10_load_sizes_no_order_area_before_checking_it) {
     fs::remove(tmp, ec);
 }
 
-// ---- E1-11: the generated victory block carries the AI level ----------------
+// ---- the generated victory block carries the AI level ----------------
 // VictoryInfo::opponents_ai is the GangAI difficulty (the menu blob's byte
 // +21 = city+0x25BD, the byte 0x6CAB20 bands the personality roll on); the
 // generator filled it from CityGenParams::opponents, the number of rival
@@ -900,7 +900,7 @@ GOC_TEST(rev2_c6_load_keeps_the_news_snapshot_of_the_last_rollover) {
 }
 
 // ---- Block +0x6E: the churn's last business count rides the save -----------
-// ('s question.) The weekly block walk ends each block with the land
+// (the question.) The weekly block walk ends each block with the land
 // value rescale (0x5511A0's tail; lot_churn.cpp): where the block's byte
 // +0x6E is set and differs from its live business count, LV = LV * count /
 // +0x6E, and +0x6E takes the count. The byte comes from the scene file's
@@ -1023,7 +1023,7 @@ const Order* order_of_kind(const goc::core::World& w, std::size_t i, OrderKind k
 // Retail's Assault 0x4D6060, phase 1, result 2 of the victim's vt+0xA8 (he
 // shoots): an armed attacker with no Shoot goal yet pushes one on top of his
 // goal stack (vt+0x14C) and the ORDER goes back to phase 0 (flags &=
-// 0xFFFF83FF); nothing ends (04D/004D6060.txt L502-521). The recode's Shoot
+// 0xFFFF83FF); nothing ends (04D/004D6060.txt). The recode's Shoot
 // is a host order pushed over the current one (OrderQueue::preempt), so after
 // the push the executor's `Order& o` named the Shoot: the phase reset landed
 // on it, the 8-round bail completed it, and the queue's generation step read
@@ -1254,7 +1254,7 @@ GOC_TEST(rev2_d3_kidnap_keeps_its_captive_under_a_reactive_shoot) {
     EXPECT(all[g.civ].arrested);
 }
 
-// (b) Retail's custody step (0x4D45B0 phase 6, 04D/004D45B0.txt L942-963)
+// (b) Retail's custody step (0x4D45B0 phase 6, 04D/004D45B0.txt)
 // registers the prisoner only if he is alive, on the hideout cell, carries
 // the held bits (+0x84 & 0x80, & 0x80000) and is controlled by THIS captor
 // (+0xA4); anything else sets the order's done bit and registers nobody
@@ -1438,7 +1438,7 @@ bool unreachable_cell(goc::core::World& w, int c, int r, int& oc, int& orow) {
 }  // namespace
 
 // ---- D6: a Guard, and a squad member, whose walk gives up -------------------
-// Retail's Guard 0x4CBD00, phase 1 (04C/004CBD00.txt L84-150): the route goal
+// Retail's Guard 0x4CBD00, phase 1 (04C/004CBD00.txt): the route goal
 // has ended; if the arrival test (0x609F40 through thunk 0x4046A6) passes he
 // takes his post (phase 2), else he barks (samples 4 / 5), Msg_OrderFailed
 // goes out (0x40818E, order flags & 0xA0) and the order's done bit is set.
@@ -1768,7 +1768,7 @@ GOC_TEST(rev2_d10_adjust_protection_stamps_the_orders_area) {
 // already debited and the depot not yet credited. clear() zeroed the scratch,
 // so a Stop, or the weekly recall of an AI exporter caught on the road, made
 // the contraband vanish. The cases go back to the depot's fresh pool, as the
-// executor's own failure arm returns them ('s refund branch).
+// executor's own failure arm returns them (the refund branch).
 GOC_TEST(rev2_d11_stopping_an_export_refunds_the_loaded_cases) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = world_of("Scene1");
@@ -2092,7 +2092,7 @@ bool pocket_cell(goc::core::World& w, int tc, int tr, int& oc, int& orow) {
 // The street's own walkers out of the way: the civilians plan a few walks a
 // tick, off the same budget, and the counts below are exact without them.
 // S27 (set-up, on main's ruling): so are section 5's free L5 hoods on city+0x64.
-// The hood Update's tail (0x6F22D0 L4068-L4093) sends each on the person's errand
+// The hood Update's tail (0x6F22D0) sends each on the person's errand
 // 0x5D25A0 whenever he holds no goal (e15e9382), and their ten plans came off the
 // tick's budget ahead of these walkers.
 void clear_the_street(goc::core::World& w) {

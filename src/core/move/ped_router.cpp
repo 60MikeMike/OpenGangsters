@@ -292,7 +292,7 @@ void PedRouter::push_leg(const PedPos& f, const PedPos& t, bool flag) {
     for (const PedGoal& g : leg(f, t, flag)) push(g);
 }
 
-// 0x564850 (056/00564850.txt L1-L400; disasm 0x564850-0x5650C4) from F =
+// 0x564850 (056/00564850.txt; disasm 0x564850-0x5650C4) from F =
 // a2 to T = a3: the crawler walks BACKWARDS from T emitting a Walk goal at
 // every corner. Read field by field:
 //   +0x10 band = an end on the river band (0x606540 == 0 for T or F);
@@ -633,7 +633,7 @@ std::vector<std::uint32_t> PedRouter::steps(const PedPos& from, bool lanes) cons
         const PedGoal& g = *it;
         const bool along_x = g.dx != 0;
         // Retail snaps the cross axis to the goal's own byte on the first
-        // step (0x5D2740 L619-627: a level direction against a nonzero sign
+        // step (0x5D2740: a level direction against a nonzero sign
         // to the destination). The chain walks it instead, inside the cell.
         if (lanes) {
             if (along_x && sy != g.sy) out.push_back(ped_node(x, y, g.sy, 1));

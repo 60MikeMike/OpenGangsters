@@ -14,7 +14,7 @@ inline bool is_whole(float s) {
     return s == static_cast<float>(static_cast<int>(s));
 }
 
-// Letterform repair table (R12, QA round-2 menus P1-1). The shipped
+// Letterform repair table (R12, menus). The shipped
 // Interface\800 Font.spr draws 'V' (7x11) and 'v' (5x6) with parallel stems
 // that converge only in the bottom two rows — a 1:1-only design: the moment
 // the glyph is resampled the two-row taper averages away and the letters
@@ -24,7 +24,7 @@ inline bool is_whole(float s) {
 // degenerate ink mask as a guard: a bank whose pixels differ (modded font,
 // future asset fix) is left untouched.
 //
-// P3- extends the table with a METRIC repair: entries may re-seat the
+// Extends the table with a METRIC repair: entries may re-seat the
 // glyph's hotspot_y (pixels unchanged), guarded on the authored value so a
 // fixed bank is never double-shifted.
 constexpr int kKeepHot = INT_MIN;
@@ -73,7 +73,7 @@ constexpr GlyphRepair kLetterformRepairs[] = {
      ".#.#."
      ".###."
      "..#.."},
-    // P3- (visual audit): the 800 bank's '.' is authored ONE ROW BELOW
+    // (visual audit): the 800 bank's '.' is authored ONE ROW BELOW
     // the letter baseline — letters bottom at hotY+h-1 = 15, period 2x2 at
     // hotY 15 → rows 15..16 (the 640 set seats it flush: rows 10..11 vs
     // letter bottoms 11). Invisible at the bank's native 1:1, but the
@@ -114,7 +114,7 @@ void SprFont::apply_letterform_repairs() {
         if (r.ch >= bank_.size()) continue;
         const Sprite& g = bank_[r.ch];
         if (g.w != r.w || g.h != r.h) continue;
-        // Metric-repair guard (P3): only the authored seating.
+        // Metric-repair guard: only the authored seating.
         if (r.req_hy != kKeepHot && g.hotspot_y != r.req_hy) continue;
         // Signature guard: the current ink mask must be exactly the known
         // degenerate one, and the glyph must be single-colour ink.
@@ -194,7 +194,7 @@ int SprFont::draw(goc::present::Framebuffer& fb, int x, int y, const std::string
 // framebuffer by that coverage. Kills the uneven stroke-doubling the old
 // nearest-neighbour path produced at menu scales like 1.25x.
 //
-// Destination box (QA round-3): the box is the glyph's TRUE fractional
+// Destination box: the box is the glyph's TRUE fractional
 // span [dxf, dxf+w*s) rounded half-open, so it never extends more than half
 // a pixel past the span on any side. The previous floor(origin) +
 // round(w*s) box could start ~1 px early AND overshoot the right edge, and

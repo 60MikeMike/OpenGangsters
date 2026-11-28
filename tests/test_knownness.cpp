@@ -1,6 +1,6 @@
 // Knownness (Round-3 §5 — the retail cell +0x28 nibble):
-// writer-set pins (arrival W1, scout order kind 12 W2/W3, occupier
-// install/flip/teardown W6, newspaper W5, know-all seeds W7), the
+// writer-set pins (arrival, scout order kind 12 occupier
+// install/flip/teardown, newspaper, know-all seeds), the
 // no-decay/churn-survival contracts, and the GOCS v18 round-trip incl.
 // the adjudicated pre-v18 all-known-to-human default.
 #include <algorithm>
@@ -139,7 +139,7 @@ GOC_TEST(knownness_primitives_master_and_type_gate) {
                                               road->fine_row, 1) == nullptr);
 }
 
-// ---- W6/W7 load seeds: the retail week-0 knownness state -------------------
+// ---- / load seeds: the retail week-0 knownness state -------------------
 GOC_TEST(knownness_week0_seeds) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = load_world("Scene1");
@@ -170,12 +170,12 @@ GOC_TEST(knownness_week0_seeds) {
             if (c.known_to(g)) ++own_assets_known;
         }
     }
-    // SEED-KNOWN-CENTRE (Y1): the load writes the pack's nibble over the ctors' know-all
+    // (Y1): the load writes the pack's nibble over the ctors' know-all
     // bits (0x5241B0): Scene1's municipal cells read 0xF, its warehouses and soup kitchens /
     // churches 0.
     EXPECT(civic > 0);
     EXPECT_EQ(civic_known_all, 142);
-    // W6 install replay: every gang knows 100% of its own assets.
+    // Install replay: every gang knows 100% of its own assets.
     EXPECT(own_assets > 0);
     EXPECT_EQ(own_assets, own_assets_known);
     // The week-0 city is a mostly-Unknown city for the human (the retail
@@ -188,7 +188,7 @@ GOC_TEST(knownness_week0_seeds) {
                 civic, biz_unknown_to_human, biz_masters, own_assets);
 }
 
-// ---- W1: arrival at a destination cell reveals it to the walker's gang -----
+// ---- arrival at a destination cell reveals it to the walker's gang -----
 GOC_TEST(knownness_arrival_writer) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = load_world("Scene1");
@@ -219,7 +219,7 @@ GOC_TEST(knownness_arrival_writer) {
     if (after) EXPECT(after->known_to(human));
 }
 
-// ---- UX10-01(c): the W1/W2 reveal-flip feed (the toast bridge) --------------
+// ---- the / reveal-flip feed (the toast bridge) --------------
 // A human-gang arrival that FLIPS a venue known queues exactly one
 // RevealFlip at the master cell; re-arriving at the now-known venue queues
 // nothing (flip = 0 -> 1 only). Presentation-only feed: transient, cleared
@@ -270,11 +270,11 @@ GOC_TEST(knownness_reveal_flip_feed) {
     EXPECT_EQ(human_flips_at(dc, dr), 0);
 }
 
-// ---- W3: the authored HQ prominence byte (wave-7 port) ----------
+// ---- the authored HQ prominence byte (port) ----------
 // Scene1 parse pin against the file census: exactly 4 type-2 premises cells
 // (the gang HQs), authored +0x44 prominence {0 covert at the O'Malley HQ
 // (107,47), 255 landmark at the other three}, anchors on the +0x56 tile
-// records. Oracle: the wave-6/7 section-2 probes (probe_premises.py walk).
+// records. Oracle: the section-2 probes (probe_premises.py walk).
 GOC_TEST(knownness_hq_prominence_parse_census) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = load_world("Scene1");
@@ -286,7 +286,7 @@ GOC_TEST(knownness_hq_prominence_parse_census) {
         ++n_type2;
         EXPECT(c.premises.has_value());
         if (!c.premises) continue;
-        // Anchor tile record present (the W3 stand-at cell).
+        // Anchor tile record present (the stand-at cell).
         EXPECT(c.premises->tile_col != 0xFFFF);
         EXPECT(c.premises->tile_row != 0xFFFF);
         if (c.premises->suspicion == 0) {
@@ -306,8 +306,8 @@ GOC_TEST(knownness_hq_prominence_parse_census) {
     EXPECT_EQ(n_landmark, 3);
 }
 
-// ---- W2/W3: the scout order (kind 12) + the HQ front-door gate --------------
-// retarget: W3 is a rival-HQ anchor spot check (type-2 cells
+// ---- the scout order (kind 12) + the HQ front-door gate --------------
+// retarget: is a rival-HQ anchor spot check (type-2 cells
 // only, walker at the front door, authored prominence + stealth > 60) —
 // ordinary block-centre businesses are NEVER passively revealed (the
 // v0.13.69 kProminenceStandIn behaviour, retired this wave).
@@ -409,7 +409,7 @@ GOC_TEST(knownness_scout_order_and_blockcentre_gate) {
     EXPECT(w->grid()->at(cc, cr)->known_to(human));
 }
 
-// ---- W6: extort flip = teardown(old gang) + install(new gang + centre) -----
+// ---- extort flip = teardown(old gang) + install(new gang + centre) -----
 GOC_TEST(knownness_extort_flip_clear_and_reveal) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = load_world("Scene1");
@@ -460,13 +460,13 @@ GOC_TEST(knownness_extort_flip_clear_and_reveal) {
     EXPECT(done);
     EXPECT_EQ(c->racket_gang, human);          // the racket flipped
     EXPECT(c->known_to(human));                // install arm reveals
-    EXPECT(!c->known_to(rival));               // teardown arm clears (W6)
+    EXPECT(!c->known_to(rival));               // teardown arm clears
     // 0x526570 (cell vt+0xB4, @0x4DDB2B / @0x4DDDC4) reveals only the shop; the
     // block-centre reveal (@0x5260EA) is 0x525710's class-30 occupier arm.
     if (bc0 && bc0 != c) EXPECT_EQ(bc0->known_to(human), centre_known_before);
 }
 
-// ---- W6: premises install/teardown + no-decay ------------------------------
+// ---- premises install/teardown + no-decay ------------------------------
 GOC_TEST(knownness_premises_install_teardown_no_decay) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = load_world("Scene1");
@@ -488,12 +488,12 @@ GOC_TEST(knownness_premises_install_teardown_no_decay) {
     }
     EXPECT(host != nullptr);
     if (!host) return;
-    EXPECT(host->known_to(human));    // W6 install arm
+    EXPECT(host->known_to(human));    // Install arm
     EXPECT(w->remove_premises(host->fine_col, host->fine_row));
-    EXPECT(!host->known_to(human));   // W6 teardown arm (only clear path)
+    EXPECT(!host->known_to(human));   // Teardown arm (only clear path)
 }
 
-// ---- W5: the weekly newspaper + the 11x11 rival suppression ----------------
+// ---- the weekly newspaper + the 11x11 rival suppression ----------------
 GOC_TEST(knownness_newspaper_reveals_and_suppression) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = load_world("Scene1");
@@ -597,7 +597,7 @@ GOC_TEST(knownness_newspaper_reveals_and_suppression) {
     EXPECT(venue_b->known_to(rival));    // the rival's own paper names it
 }
 
-// ---- W4: interrogation of a held rival captive dumps the asset list --------
+// ---- interrogation of a held rival captive dumps the asset list --------
 GOC_TEST(knownness_interrogation_dumps_victim_assets) {
     if (!install_present()) { std::printf("  (skipped: no install)\n"); return; }
     auto w = load_world("Scene1");
@@ -653,7 +653,7 @@ GOC_TEST(knownness_interrogation_dumps_victim_assets) {
     for (int i = 0; i < 40 && w->orders().abductions().empty(); ++i)
         w->debug_run_ticks(25);
     EXPECT(!w->orders().abductions().empty());
-    // The weekly evaluation runs for every record (0x6CFB30 L698-699).
+    // The weekly evaluation runs for every record (0x6CFB30).
     // Snapshot the victim roster BEFORE the rollover: the dump names the
     // members that exist at interrogation time (the same rollover's AI
     // recruit wave can add hoods AFTER the walk — those stay unknown, the
@@ -791,7 +791,7 @@ GOC_TEST(knownness_gocs_v18_roundtrip_and_prev18_default) {
     fs::remove(path);
 }
 
-// ---- identity writer 1: seed derivation + the W1 arrival reveal rider ------
+// ---- identity writer 1: seed derivation + the arrival reveal rider ------
 // A building reveal names its installed occupier. Week-0 seeds
 // replay the model (a rival runner on a rival-known-only cell is identity-
 // unknown to the human; own-gang knowledge is implied, never stored); a
@@ -808,7 +808,7 @@ GOC_TEST(knownness_identity_seed_and_arrival_reveal) {
     if (u == SIZE_MAX) return;
     auto& all = const_cast<goc::core::EntityStore&>(w->entities()).all_mutable();
     auto& grid = const_cast<CityGrid&>(*w->grid());
-    // Stage a rival-RUN business (the W6 install shape) on the free
+    // Stage a rival-RUN business (the install shape) on the free
     // human-unknown master NEAREST the human unit, bound to a live rival
     // hood — the deterministic fixture the arrival walk targets.
     std::size_t runner = SIZE_MAX;
@@ -851,7 +851,7 @@ GOC_TEST(knownness_identity_seed_and_arrival_reveal) {
                       0);
         }
     }
-    // W1 live: the human unit walks to the building — the goal arrival
+    // live: the human unit walks to the building — the goal arrival
     // reveals the cell AND names the occupier (the reveal's identity
     // rider; same walk shape as knownness_arrival_writer).
     goc::core::Order o;
@@ -945,7 +945,7 @@ GOC_TEST(knownness_identity_passer_spot_1in7) {
     std::printf("  passer-spot: %d of 32 named (%d recorded)\n", named, recorded);
 }
 
-// ---- W23 (QA round-12 F-2): the snitch purchase feeds the Kidnap gate ------
+// ---- the snitch purchase feeds the Kidnap gate ------
 // The settlement, from the corpus: retail's info purchase 0x631FC0
 // (Gang_RevealMembersToGang_InfoPurchase — writer 4) walks the
 // target gang's member lists and calls Person_SetIdentityKnownToGang
@@ -957,7 +957,7 @@ GOC_TEST(knownness_identity_passer_spot_1in7) {
 // where the hood is VISIBLE; locations still come from sightings (the
 // round-12 o2 repro clicked the HQ CELL, where no named hood stood — the
 // "no known person" deny was the visibility arm telling the truth).
-// The recode wired this chain at wave 13 (world.cpp snitch_buy); this pins
+// The recode wired this chain (world.cpp snitch_buy); this pins
 // the JOIN end-to-end: the purchase makes EXACTLY the named hoods pass the
 // Kidnap person gate, everyone else and every cell bit unchanged.
 GOC_TEST(knownness_snitch_purchase_feeds_kidnap_person_gate) {
@@ -1129,7 +1129,7 @@ GOC_TEST(knownness_identity_gocs_v20_roundtrip) {
         // the v19 speed byte; this file has NO squads and EXACTLY three
         // identity entries, so the tail is [count=3][3 x {idx1 u32, mask
         // u8}][next_id u32][pump u64][squads=0 u32] = 39 bytes, followed
-        // by the wave-12 v22 tail: 69 fixed bytes (mayor channels + race
+        // by the v22 tail: 69 fixed bytes (mayor channels + race
         // block + audit/snitch stamps + employed-police books) + the
         // hire-pool tag array (u32 + one byte per candidate) + the
         // abduction action array (u32; none live here) + the

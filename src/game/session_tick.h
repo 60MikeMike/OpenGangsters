@@ -59,7 +59,7 @@ public:
     // week before the step.
     std::uint32_t step(double dt, double& perf_sim);
     // The rollover chain when the step crossed a week (stop-all,
-    // the W19-3 HoF re-score, the digest, the W19-5 ledger bank, the
+    // the HoF re-score, the digest, the ledger bank, the
     // weekly autosave), the Weekly report + the interstitial / paper, the
     // autosave-failure cue. `cam` / `zoom` = the street view the
     // autosave records.

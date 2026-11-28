@@ -52,7 +52,7 @@ std::uint32_t command_person_id(const core::World& w, std::size_t g) {
 }
 
 std::vector<std::size_t> gang_roster(const core::World& w, std::size_t cap) {
-    // U13 (.1): the roster 0x5FF5E0 (L174-L178) walks the gang's +0xFC list
+    // U13: the roster 0x5FF5E0 walks the gang's +0xFC list
     // alone: GangCommand_Load 0x4474A0 puts the first 0x284 list there (the second on
     // +0x11C, the 0x160 owners on +0x1BC, the hoods on +0x13C / +0x15C), and the
     // promotion 0x67DC90 (@0x67DD7B) and the listed hire 0x680E40 (@0x681020) add to it
@@ -105,7 +105,7 @@ std::string leader_initial_name(const std::string& first,
 }
 
 // ---- person identity --------------------------------------------------------
-// UX8-05 — the person DISPLAY identity for every book/roster surface.
+// The person DISPLAY identity for every book/roster surface.
 // Retail model (0x5FF5E0 roster refresh + 0x601760 personnel rows +
 // 0x6B4BC0 manager line + 0x481000): a person carries first,
 // last AND nickname; compact surfaces print the NICKNAME FORM
@@ -285,7 +285,7 @@ std::int32_t WorldQueries::buy_quote_at(int fc, int fr) const {
     return q > 0 ? q : 0;
 }
 
-// U9.4 (.4): retail reads the cell at the picked person's home tile
+// U9.4: retail reads the cell at the picked person's home tile
 // (+62 / +63) and 0x55EC80 takes its block's land value (block +104); the
 // recode's Donate target is the cell itself (the KnownBuilding stage), whose
 // land_value is that block byte.
@@ -378,7 +378,7 @@ std::string WorldQueries::order_cell_name(std::uint16_t col, std::uint16_t row) 
     std::string nm;
     if (auto ci = make_cell_info(*w_.grid(), *econ_, col, row, w_.economy()))
         nm = ci->kind_name;
-    // UX10-03: the status line obeys the same name gate as the
+    // The status line obeys the same name gate as the
     // chip/popup title (vt+0x90 predicate) — a masked
     // venue's REAL type must not leak through the in-book order row
     // while the popup still says "Unknown". (Inline known-or-ours
@@ -398,11 +398,11 @@ std::string WorldQueries::order_cell_name(std::uint16_t col, std::uint16_t row) 
     return nm;
 }
 
-// WATCH-STRIP-B: 0x68E120 as the watch window's band
+// 0x68E120 as the watch window's band
 // reads it (0x4AB250 drops the leading tab, so the line here has none).
 //  - Dead ((+0x24 & 0x38000000) == 0x10000000): "Dead".
 //  - Class 0x1A..0x1F (0x712D30) with +0x84 bit 0x80: "I've been arrested!".
-//  - A hood (class 29) with +0xBC set shows that man's order (L45-46).
+//  - A hood (class 29) with +0xBC set shows that man's order.
 //  - No order (+0x54): "No current orders."; OTGT flag 0x8000: "Waiting for hoods".
 //  - The verb by the kind byte (cases 4, 5, 10, 11, 13, 22, 32-35 and any other:
 //    "Waiting"). Suffixes, "\t%s %s": a person kind (3, 0x11, 0x13, 0x18, 0x1A,
@@ -415,7 +415,7 @@ std::string WorldQueries::order_cell_name(std::uint16_t col, std::uint16_t row) 
 //    byte. No other kind takes a suffix, and nothing counts the queued orders.
 // Reductions: the recode's arrest is arrested / custody / jail_weeks; it sets no
 // OTGT bit 15 and keeps no recruit class on the order (Recruiting is bare); the
-// cell name is order_cell_name (with the UX10-03 gate).
+// cell name is order_cell_name (with the gate).
 std::string WorldQueries::order_band_text(std::size_t ent_idx) const {
     const auto& all = w_.entities().all();
     if (ent_idx >= all.size()) return "No current orders.";

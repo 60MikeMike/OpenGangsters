@@ -149,11 +149,11 @@ GOC_TEST(s42_read_idle_racket_flow_by_week) {
     }
 }
 
-// -B (.4): a class-31 lieutenant held (+0x84 bit 7) at his weekly 0x48E140
+// A class-31 lieutenant held (+0x84 bit 7) at his weekly 0x48E140
 // is re-made as a class-29 hood on the gang's +0x15C list (the tail's held arm, @0x48F3FD):
 // his men go to the pool and his arms to the gang's stock (vt+0x158 -> 0x48D8F0). While he
-// is held each reset leaves him there with no vt+0x50 (0x6CFB30 L1080-L1084); once freed the
-// next reset moves him to the pool +0x13C and resets him (L1085-L1089). 0x6CFB30 runs for
+// is held each reset leaves him there with no vt+0x50 (0x6CFB30); once freed the
+// next reset moves him to the pool +0x13C and resets him. 0x6CFB30 runs for
 // the human's slot too (0x65FA00 @0x660073), so the pin uses g0. Red before: he stayed a
 // rank-28 lieutenant with his crew.
 GOC_TEST(s42_held_lieutenant_is_parked_on_15c_until_freed) {
@@ -250,7 +250,7 @@ GOC_TEST(s42_v84_parked_round_trip) {
     fs::remove(path);
 }
 
-// C19 follow-up 1 (.6): Assets' staff pay 0x4B4D40 (0x4B3C50 L129) sets every list
+// C19 follow-up 1: Assets' staff pay 0x4B4D40 (0x4B3C50 L129) sets every list
 // man's wage +0x7E to his demand +0x9A while the budget +0x518 covers the difference. C19
 // read wage == demand on retail's g3 box holders at every counter (16267: 174 / 174, then
 // 224 / 224 once the reset had raised his demand). Red before: the wages stayed where they
@@ -289,7 +289,7 @@ GOC_TEST(s42_assets_pays_each_man_his_demand) {
     EXPECT_EQ(short_paid, 0);
 }
 
-// C19 follow-up 2 (B.6): at the rollover 0x6D1410 remakes each class-28
+// C19 follow-up 2 (B): at the rollover 0x6D1410 remakes each class-28
 // head as a new class-29 record on the pool at the gang's HQ (C19 4a: g1's four heads at
 // (107,47)), carrying nothing of the old object (+0x184..+0x198 are no arm words); the new
 // command is a fresh 0x844 object whose ctor 0x6CAB20 zeroes +0x4CB (L406), so it is not

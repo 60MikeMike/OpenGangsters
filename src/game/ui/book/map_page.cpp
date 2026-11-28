@@ -41,8 +41,8 @@ WidgetRect strip_item(const PageSpace& ps, const ui::B& base, int i) {
 // mask the blue overlay and the area pick share (game::pick_cell_ok; the
 // 0x755FF0 eligibility plane). Person verbs keep stage_cell_ok here (Intimidate's
 // area toggles through it as before); Employ Police takes every cell.
-// RECRUIT-LIT (U11.1): Recruit's plane is the card class's (0x5B10E0 swaps it).
-// U12 item 4 (.1; 0x5AB500 @0x5AC3ED-0x5AC52E): Buy Premises
+// (U11.1): Recruit's plane is the card class's (0x5B10E0 swaps it).
+// U12 item 4 (0x5AB500 @0x5AC3ED-0x5AC52E): Buy Premises
 // stages a cell of the planning phase's +0xFC mask - a type 1..10 master the
 // human does not hold, of vt+0x40 category 0 / 1 / 2 / 7 / 9 (a Lot among
 // them), within 0x5B05E0's reach of the human's blocks (game/setup_cover.h).
@@ -50,10 +50,10 @@ WidgetRect strip_item(const PageSpace& ps, const ui::B& base, int i) {
 // conjunct, so the card never books a buy the settle refuses (retail's mask
 // also holds rival-held premises the settle then fails). Every other
 // building verb keeps stage_cell_ok.
-// S37 (.3): Collect Protection's page (4) passes +0xBC to
+// S37: Collect Protection's page (4) passes +0xBC to
 // 0x5AB150 (0x5B1D70 case 4), the 0x5AB8A5-0x5ABAFB arm: Adjust's predicate
 // (protected by the human, not held, order flag 8 clear), not stage_cell_ok.
-// S40 (.2): Run's page 3 takes +0x19C (held masters of types 2..10
+// S40: Run's page 3 takes +0x19C (held masters of types 2..10
 // less an Office premises) and Guard's page 8 +0x1AC (held masters of types
 // 1..10), 0x5B1D70 cases 3 / 8 (@0x5B21F0 / @0x5B25F7).
 bool building_stage_ok(const BookState& st, const core::CityGrid& g, int c, int r,
@@ -66,7 +66,7 @@ bool building_stage_ok(const BookState& st, const core::CityGrid& g, int c, int 
     // hand their planes to 0x5AB150 the same way (0x5B1D70 cases 3 / 8).
     if (k == core::OrderKind::RunBusiness) return st.strip_cover.sites.run.test(c, r);
     if (k == core::OrderKind::GuardLocation) return st.strip_cover.sites.guard.test(c, r);
-    // (NIBBLES-40.2): Smash Up / Torch / Bomb (pages 18 / 20 / 21) hand
+    // Smash Up / Torch / Bomb (pages 18 / 20 / 21) hand
     // the +0xEC plane to 0x5AB150 (0x5B1D70 cases 0x12 / 0x14 / 0x15).
     if (const game::SiteMask* tp =
             game::target_page_plane(st.strip_cover.sites, static_cast<int>(k)))
@@ -74,7 +74,7 @@ bool building_stage_ok(const BookState& st, const core::CityGrid& g, int c, int 
     return game::stage_cell_ok(g, c, r, human, k);
 }
 
-// U8-INFER (.3): a Ground area page's own plane - Adjust
+// A Ground area page's own plane - Adjust
 // Protection, Patrol, Ambush, Go To and Explore read the planning snapshot's
 // page bitmap (0x5AB500 -> 0x5B1D70 -> 0x5AB150; game/setup_cover.h); the
 // other kinds keep game::pick_cell_ok. The caller refreshes the snapshot
@@ -95,7 +95,7 @@ std::vector<std::uint8_t> pick_mask(BookState& st, const core::World& w,
     const auto k = static_cast<core::OrderKind>(kind);
     const bool person = game::stage_target_class(k) == game::StageTargetClass::Person &&
                         k != core::OrderKind::EmployPolice;   // U8: 0x760560, any block
-    // (NIBBLES-40): Assault / Intimidate / Kill (pages 19 / 14 / 22) light their
+    // Assault / Intimidate / Kill (pages 19 / 14 / 22) light their
     // 0x5AB500 planes (+0x1BC / +0x1CC / +0x31C), and Smash Up / Torch / Bomb +0xEC. The
     // person pick itself keeps stage_person_ok (REDUCTION: 0x5AB150's person rows, the
     // people standing on lit cells, are not ported).
@@ -215,7 +215,7 @@ void MapPage::layout(const PageSpace& ps, WidgetList& wl, float px,
     // children call no scroll from a client press: the Rooftop child
     // 0x754E30 runs 0x754420 (the name chip 0x754570 for 4 s, a re-click the
     // business panel 0x752BD0) and 0x7564E0 (pick modes 1 / 5 / 2 only); the
-    // City Plan child 0x4EC770 L145-160 shows the block label 0x4EC3D0. The
+    // City Plan child 0x4EC770 shows the block label 0x4EC3D0. The
     // world camera's jump 0x753FD0 needs this[74], which only the full-screen
     // view's widget 104 sets (0x753DD0). The recode recentred the map and
     // flew the street camera there. the labels and the
@@ -260,7 +260,7 @@ void MapPage::layout(const PageSpace& ps, WidgetList& wl, float px,
                            }
                        });
     // The armed-order deny cursor (the retail +11828/+11724 page-cursor
-    // gate), wave-22 cursor/click AGREEMENT (the stuck-deny
+    // gate), cursor/click AGREEMENT (the stuck-deny
     // report): hover reports LIVE wherever the armed CLICK would act â€”
     // stage, zoom-grade, miss-navigation, Rooftop snap (the ui/book_map
     // grading model the click path runs) â€” and deny ONLY where the click
@@ -281,7 +281,7 @@ void MapPage::rebuild(const PageSpace& ps, float mx, float my) const {
     // Alpha-0 background: the page plate shows through if the art is missing.
     clip.map.px.assign(static_cast<std::size_t>(mw) * mh, Rgba{0, 0, 0, 0});
     if (clip.map_cx == 0.0f && clip.map_cy == 0.0f) {
-        // One-time scroll init (0x414BA0 L131-138): the map child's scroll
+        // One-time scroll init (0x414BA0): the map child's scroll
         // target starts at the player HQ, 96*hq + 48.
         for (const core::GangDef& g : world.gangs())
             if (g.human && g.hq_col >= 0) {
@@ -333,7 +333,7 @@ void MapPage::rebuild(const PageSpace& ps, float mx, float my) const {
                         std::clamp(clip.roster_sel, 0,
                                    static_cast<int>(clip.roster.size()) - 1))]) +
                     1);
-            // (WATCH-STRIP-B (3).2): the child's update
+            // ((3)): the child's update
             // 0x754E30 runs 0x7368C0 first (the 177 / 182 cycle, 400 ms), then,
             // in pick mode 6 (+448: the Set Up card with a staged row, 0x542540;
             // 0x414BA0 replays the mode to a new child), 0x756790's hover rect
@@ -409,7 +409,7 @@ void MapPage::rebuild(const PageSpace& ps, float mx, float my) const {
                              : game::StageTargetClass::Ground;
         std::vector<std::uint8_t> ok;
         if (clip.order_pending >= 0 && tgc != game::StageTargetClass::Person) {
-            // (wave-15): per-FINE-CELL eligibility, not block
+            // Per-FINE-CELL eligibility, not block
             // centres — retail's candidate machine paints each
             // candidate's own footprint into the pick map (0x5AB150 ->
             // 0x528C00), so off-centre eligible targets (the Scene1
@@ -417,7 +417,7 @@ void MapPage::rebuild(const PageSpace& ps, float mx, float my) const {
             // exactly the settlement contract. U8: the set is
             // the click's own (pick_mask), so the Ground verbs light too -
             // Recruit the card class's sites (U11.1 0x5AB500), and
-            // (U8-INFER.3) Adjust Protection / Patrol / Ambush /
+            // Adjust Protection / Patrol / Ambush /
             // Go To / Explore their 0x5AB500 page planes.
             if (clip.order_pending == static_cast<int>(core::OrderKind::SetUpBusiness)) {
                 // U9.1: the staged type's sites (0x542540's size-class mask;
@@ -448,7 +448,7 @@ void MapPage::rebuild(const PageSpace& ps, float mx, float my) const {
             }
         }
         // The Clipboard's highlight plane (+11644, map message {5,2}),
-        // narrowed by the armed order's mask (0x50F050 L65-66). Same wash: the
+        // narrowed by the armed order's mask (0x50F050). Same wash: the
         // retail plane's colour was not traced.
         if (cb_lit && clip.cb.highlight.size() == static_cast<std::size_t>(fw) * fh) {
             if (ok.empty()) {
@@ -459,7 +459,7 @@ void MapPage::rebuild(const PageSpace& ps, float mx, float my) const {
         }
         if (!ok.empty()) {
             // Reduction of record: a wash with a firmer rim, not retail's
-            // COLORFILL + EcoOverlay pass (0x4EE5B0 L715-743). Interior
+            // COLORFILL + EcoOverlay pass (0x4EE5B0). Interior
             // pixels 4:4, BOUNDARY pixels (a 4-neighbour maps to an
             // ineligible cell) 2:6. the "highlighted in blue".
             const Rgba blue{70, 110, 220, 255};
@@ -741,7 +741,7 @@ bool MapPage::armed_live(const PageSpace& cps, float mx, float my) const {
     if (tgc == game::StageTargetClass::Ground && amode != 0) {
         if (!on_dia || !world.grid()) return false;
         const auto pk = static_cast<core::OrderKind>(clip.order_pending);
-        clip.strip_cover.refresh(world);   // U8-INFER: the page planes
+        clip.strip_cover.refresh(world);   // The page planes
         if (amode == 3)
             return ground_pick_ok(clip, *world.grid(), hfc, hfr, human, pk);
         for (int r = hfr - hfr % 5; r < hfr - hfr % 5 + 5; ++r)
@@ -792,7 +792,7 @@ bool MapPage::band_step(const PageSpace& ps, float press_x, float press_y,
     // What enables the band (the plan's +432). Retail sets it for
     // the area pick modes 3 / 4 / 7 (0x759DA0) AND, on every draw, while the
     // Lieutenant's Area layer is on with a lieutenant on the card (0x756FE0
-    // L317-331: `+512 & 8` and +480 resolved), whatever the pick mode - so
+    // `+512 & 8` and +480 resolved), whatever the pick mode - so
     // the layer's drag needs no armed area order. A press that does not move
     // is the same band, one tile wide (lt_area_click notes it, the release
     // below applies it), and it does not recentre the map: retail's client
@@ -955,7 +955,7 @@ void MapPage::armed_click(const PageSpace& cps, float click_x,
         bx_.cues.play(UiCue::Click);
         return;
     }
-    // The TARGET-STAGE gate (game/target_gate.h —
+    // The gate (game/target_gate.h —
     // ledger2 row 11 + the features obs-1 join): retail
     // gates at the target stage through known-lists, so
     // business-entity verbs stage only KNOWN (or
@@ -1083,7 +1083,7 @@ void MapPage::armed_click(const PageSpace& cps, float click_x,
         // Non-destructive deny: status + beep
         // only — an already-staged pick (and its red
         // bake) survives the misclick untouched.
-        // UX10-01(a): the unknown-target deny gets its
+        // The unknown-target deny gets its
         // own TEACHING line — a mask-0 building pick is
         // "you haven't scouted this", not "nothing
         // there" (the shared misclick string taught
@@ -1164,7 +1164,7 @@ void MapPage::lt_area_click(const PageSpace& cps, float click_x,
 // The unarmed, layer-off press on the book map. The map
 // stands for the City Plan child at the City Plan level and the Rooftop child
 // at the Rooftop level; neither scrolls on a client press.
-//  * City Plan (0x4EC770 L156-168): the block under the press, when on the
+//  * City Plan (0x4EC770): the block under the press, when on the
 //    map, gets the 0x4EC3D0 label for 4 s: its zone's text (block +0x64),
 //    w = text + 6, h = font + 6, above the pointer ((x - w / 2, y - h - 5)),
 //    pushed back inside the client (right / bottom edge, then x < 0 -> 4,

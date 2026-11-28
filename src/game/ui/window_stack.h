@@ -8,7 +8,7 @@
 // (the doubly-linked z-list
 // dword_80CA1C, create 0x62CC00 inserts at the top, raise 0x62E830; the
 // frame driver 0x62D850 hit-scans front-to-back for the hovered panel —
-// L121-132 — and draws back-to-front — L329-342). Click routing, the
+// And draws back-to-front). Click routing, the
 // cursor pick and the paint all walk the SAME list now (kept three
 // disagreeing orders: the plaque and the watch windows took presses before
 // the reader but painted behind it; the cursor ladder never asked the
@@ -16,14 +16,14 @@
 //  - the street view's strip (the full-screen view = the bottom-most
 //    window, type 2);
 //  - the clock (world layer: its hit-test runs after ALL panels, 0x62D850
-//    L133-138 — so it sits under every floating window);
+//    So it sits under every floating window);
 //  - the floating windows, in a live z-order: a window that consumes a
 //    press is raised to the front of the band (0x7357E0 sets the raise
-//    flag +0x08 on any click inside; the driver raises it, L166-169) —
+//    flag +0x08 on any click inside; the driver raises it) —
 //    except the week-ended interstitial, the modal type-18 window (+0x3C
 //    modal grab), which stays front-most;
 //  - the tooltips (the chip, the popup captions): the cursor pass paints
-//    the hovered panel's tooltip text AFTER the draw pass (L346-378), so
+//    the hovered panel's tooltip text AFTER the draw pass, so
 //    they paint over every window and never take input.
 // Recorded reduction: the floating band starts in the old paint order and
 // re-orders only on presses — the stack cannot see a window's creation
@@ -49,7 +49,7 @@ enum class WindowId : std::uint8_t {
     Watch,         // the person watch windows (their own inner z-order)
     Reader,        // telegram reader (type 21)
     Toast,         // telegram arrival toast
-    RevealToast,   // UX10-01(c) scout-reveal toast
+    RevealToast,   // Scout-reveal toast
     BizPopup,      // business info popup (case 10)
     BizTooltip,    // the popup's hover captions
     Chip,          // plan-view tooltip chip

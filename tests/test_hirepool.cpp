@@ -212,7 +212,7 @@ GOC_TEST(armory_ext07_catalogue_and_vehicles) {
     EXPECT_EQ(w->gangs()[g].garage_vehicles, fleet0 + 2);   // fleet grows
     // S28 (main's approval; the authored words, from 3b6923d3): Scene1's human starts with word
     // 206's rifles on the rifle slot (+0x338, code 1: the loader 0x4474A0 @0x447633, the hire
-    // 0x6D8D10 L39-L56), so the buy adds one to that count, not to 0.
+    // 0x6D8D10), so the buy adds one to that count, not to 0.
     const std::int32_t rifles0 = w->armory(g)[W::kArmoryRifle];
     EXPECT(w->buy_armory(g, W::kArmoryRifle));
     EXPECT_EQ(w->armory(g)[W::kArmoryRifle], rifles0 + 1);

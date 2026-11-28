@@ -154,7 +154,7 @@ const Order* s31_live_kill(World& w, std::size_t i) {
 }  // namespace
 
 // An unseen gang man indoors, none of 0x5DE990's walk-in cases, far
-// off: the pursuit goal goes to its search phase (phase 0 L205-L216 -> phase 1) and stays
+// off: the pursuit goal goes to its search phase (phase 0 -> phase 1) and stays
 // there; not at a bar, the hunter walks to 0x4E2130(man): the man 15 cells or more away (or
 // in an HQ), the point moves toward him by d * intelligence / 256 cells and 0x60B950 picks
 // the nearest bar not yet picked from there (marked in the order's bitmap +0x28). Before,

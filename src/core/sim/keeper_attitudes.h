@@ -29,7 +29,7 @@ void priest_opinion_spread(const Entity& priest, CityGrid& grid);
 // at 0). Over every master cell of the grid.
 void keeper_fear_decay(CityGrid& grid);
 
-// 0x6272B0's civilian branch after 0x527640 (W19-8, the same weekly cell tick - once a week:
+// 0x6272B0's civilian branch after 0x527640 (the same weekly cell tick - once a week:
 // 0x6272B0 is the business master's vt+0x18, reached only from the rollover's 0x557A40 block
 // walk): a keeper whose cell has a racket owner takes vt+0x6C(owner +0xF8, d) with d by the
 // block's protection tier toward the owner (block +0x79 + owner): 0 -> -16, 1 -> -8, 3 -> +2,

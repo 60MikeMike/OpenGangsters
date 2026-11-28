@@ -1,4 +1,4 @@
-// GEN-NAMES (.6): the person-name roll 0x58DD20 (thunk 0x405DF8) and
+// The person-name roll 0x58DD20 (thunk 0x405DF8) and
 // its used-pair grids, the nickname roll 0x58DD00 (thunk 0x402E64) and the ethnic table of
 // Mobile_init2 0x5A2CD0. Retail's Names.dat object (loader 0x58DB50) keeps a 56-byte record
 // per ethnic group: the male / female / surname pools (+0 / +4 / +8), their counts (+12 / +16
@@ -71,7 +71,7 @@ public:
         return true;
     }
 
-    // Mobile_init2 0x5A2CD0 L80-L135: rand(0x1BD) % 29 picks the ethnic group, +0x28 bits
+    // Mobile_init2 0x5A2CD0: rand(0x1BD) % 29 picks the ethnic group, +0x28 bits
     // 1-4 (0x5A2CD0 never rolls 14, the predefined hoods' pool).
     static std::uint8_t roll_ethnic(IRng& rng) {
         static constexpr std::uint8_t kTable[29] = {0,  0,  8,  8, 9, 9, 10, 10, 11, 11,

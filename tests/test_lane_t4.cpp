@@ -1,4 +1,4 @@
-// (wave 44): RING-PART-TYPE-FORWARD.
+// .
 //
 // 0x609F40 (the Buy exec's phase-1 site test and the AI planners' site probe), its Lot ring's
 // door test 0x60DB50 and its centre ring's held-cell gate 0x609CF0 read the cell's GetType

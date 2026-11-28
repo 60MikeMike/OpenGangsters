@@ -1,8 +1,8 @@
-// UX8-02 pin: the SSE2 alpha-over kernel in Framebuffer::blit produces
+// pin: the SSE2 alpha-over kernel in Framebuffer::blit produces
 // byte-identical frames to the scalar predicate it replaced.
 //
 // The kernel's contract (iso_view.cpp): per pixel, `src.a == 0 ? keep dst
-// : copy src`, applied over the RA3-01 per-tile clip window. The vector
+// : copy src`, applied over the per-tile clip window. The vector
 // path selects on (src & 0xFF000000) == 0 four pixels at a stride and
 // stores the kept destination value back where the scalar loop skipped
 // the write — the RESULT bytes must be identical for every pixel, at
@@ -62,7 +62,7 @@ Framebuffer make_fb(int w, int h, std::uint32_t& seed) {
     return fb;
 }
 
-// The pre-UX8-02 scalar loop, kept verbatim as the reference oracle.
+// The earlier scalar loop, kept verbatim as the reference oracle.
 void blit_reference(Framebuffer& fb, const Tile& t, int dx, int dy) {
     const int y0 = dy < 0 ? -dy : 0;
     const int y1 = t.h < fb.h - dy ? t.h : fb.h - dy;

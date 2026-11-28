@@ -1,6 +1,6 @@
-// (wave 35): the police leftovers. SOUND-LABEL (the kind-0x1E bark row),
-// RAID-TICK (the police squad's raid order 0x7477D0), EMPLOY-POLICE-AREA (the
-// lawyer's area order 0x26) and LANE-CHAIN (the in-cell lane chain).
+// The police leftovers. (the kind-0x1E bark row),
+// (the police squad's raid order 0x7477D0), (the
+// lawyer's area order 0x26) and (the in-cell lane chain).
 // "X5".
 #include <algorithm>
 #include <cstdint>
@@ -120,7 +120,7 @@ int count_raid_telegrams(goc::core::World& w) {
 
 }  // namespace
 
-// SOUND-LABEL: retail's kind-0x1E executors (the gang man's 0x4CB0C0, the
+// Retail's kind-0x1E executors (the gang man's 0x4CB0C0, the
 // police squad's 0x747290) never call 0x401F32, so a guard leaving his post is
 // silent. Sound 12 (Raid2) belongs to the raid ticks 0x7477D0 / 0x584940. The
 // issue ack (Uh-Huh / Ah-Ah) stays.
@@ -134,7 +134,7 @@ GOC_TEST(x5_guard_position_has_no_completion_bark) {
     EXPECT_EQ(static_cast<int>(ob->issue.count), 2);
 }
 
-// RAID-TICK: the gathered squad starts the Raid order's phase 3 (0x7477D0): the
+// The gathered squad starts the Raid order's phase 3 (0x7477D0): the
 // notify-22 telegram and sound 12 at once, then the +8 word (CrimeTime[0x15] =
 // 500) counts down by the speed byte, and only then does 0x748C20 (the site's
 // work: the teardown, the wanted flags, the arrests) run. At base the work ran
@@ -253,7 +253,7 @@ EmployRig employ_rig(goc::core::World& w) {
 
 }  // namespace
 
-// EMPLOY-POLICE-AREA: the area order (0x75FFF0 + 0x75E0E0). The lawyer walks to
+// The area order (0x75FFF0 + 0x75E0E0). The lawyer walks to
 // pavement points of the set blocks (0x760560); on the walk the ring search
 // (0x7607C0 / 0x760690) finds an officer not on the gang's payroll, who
 // consents when hostility - fear <= the lawyer's +0x80 (0x74A090); the lawyer
@@ -299,7 +299,7 @@ GOC_TEST(x5_employ_police_area_order_finds_and_enlists_an_officer) {
     }
 }
 
-// EMPLOY-POLICE-AREA: 0x74A090 refuses when hostility - fear beats the lawyer's
+// 0x74A090 refuses when hostility - fear beats the lawyer's
 // +0x80; the refusal raises the officer's hostility by 16 (vt+0x6C), and he is
 // asked again on the next search. Nobody is enlisted.
 GOC_TEST(x5_employ_police_refusal_raises_hostility) {
@@ -337,8 +337,8 @@ GOC_TEST(x5_employ_police_refusal_raises_hostility) {
     EXPECT(q != nullptr && q->has_current());
 }
 
-// SIM6-BACKUP (main's row, lane/s34's sim6 stand of 3,040 ticks): the car route
-// BFS 0x5F6880 (L266-273) refuses only buildings and shapes 20, 41, >= 0x38, so
+// (main's row, lane/s34's sim6 stand of 3,040 ticks): the car route
+// BFS 0x5F6880 refuses only buildings and shapes 20, 41, >= 0x38, so
 // retail's cars cross a boulevard over its median where the road runs (shape
 // 37..39 with the road-net bit). The recode's router fenced the medians out and
 // every east-west road stopped at Scene1's boulevard columns 157 and 177: a
@@ -378,7 +378,7 @@ GOC_TEST(x5_police_ride_crosses_the_boulevards) {
     EXPECT(d <= 2);
 }
 
-// SIM6-BACKUP: 0x744A70 (disasm 0x744A84..0x744B0C), the squad's move: the car
+// 0x744A70 (disasm 0x744A84..0x744B0C), the squad's move: the car
 // only when it stands more than 1800 (0x708) fine units from the point on an axis,
 // or across the river; else the squad walks. The same gate as 0x4BFE00.
 GOC_TEST(x5_squad_move_takes_the_car_beyond_1800_units) {
