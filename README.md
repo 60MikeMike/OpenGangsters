@@ -1,6 +1,6 @@
 # OpenGangsters
 
-**Gangsters: Organised Crime, rebuilt for modern Windows.**
+**Gangsters: Organised Crime, rebuilt for modern Windows. Under the correct conditions, meaning installing the exe file in the right path on Heroic games launcher, it can work on Linux as well.**
 
 OpenGangsters is a reimplementation of *Gangsters: Organised Crime* (Hothouse Creations, 1998), written from scratch in
 C++20 on SDL3. Its aim is to play exactly like the original: the same city, the same rules, the same rival gangs, the
